@@ -20,3 +20,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Dữ liệu thật của khách (file sao lưu) – không bao giờ đưa lên git
+docs/data/
