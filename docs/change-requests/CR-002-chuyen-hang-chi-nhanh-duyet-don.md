@@ -25,11 +25,17 @@ Chi nhánh (⚙ › 🏪 Chi nhánh, thanh chọn nơi làm việc), mỗi nơi 
 | 4 | Thư mục trả lại hàng cho cửa hàng | Ở chi nhánh, chế độ **↩ Trả hàng, chuyển hàng** của Bán vải chọn sẵn nơi nhận Cửa hàng chính và có ô **lý do trả** (hàng lỗi, hàng hỏng, không bán được, khác). Phiếu trả đi cùng luồng duyệt hai bước (cửa hàng chính duyệt nhận, chi nhánh chốt) | Không |
 | 5 | Cả hai bên xem tồn của nhau | Bấm mã vải: bảng tồn từng màu ở mọi nơi (đã có). Danh sách chi nhánh (ý 1) thêm tổng tồn từng nơi | Không |
 | 6 | Nơi nhận duyệt đơn | Lưu phiếu chuyển: hàng **rời kho nơi gửi ngay** (đang chuyển), **chưa vào kho nơi nhận**. Màn **Nhập vải** của nơi nhận hiện khung **đỏ**: "Có N đơn chuyển hàng mới cần duyệt". Bấm: xem đơn, sửa số lượng nhận từng cây, trả về kho cây lỗi/hỏng, ghi chú, rồi **Xác nhận đã nhận** hoặc **Hủy đơn** | Không |
-| 7 | Chi phí vận chuyển, đơn vị vận chuyển, công nợ | Phiếu chuyển (nơi gửi) và lúc duyệt (nơi nhận) đều có mục **🚚 Chi phí vận chuyển**: chọn đơn vị vận chuyển hoặc **+ Mới**, số tiền, **Trả ngay** (tiền mặt/chuyển khoản) hoặc **Ghi nợ** đơn vị vận chuyển. Ghi vào chi phí vận chuyển của nơi điền; ghi nợ thì hình thành công nợ với đơn vị vận chuyển trong Khách, công nợ (đối tác dịch vụ, đã có) | Chi phí phát sinh lúc nhận tính cho nơi nhận: hỏi lại khách nếu muốn tính cho nơi gửi |
+| 7 | Chi phí vận chuyển, đơn vị vận chuyển, công nợ | Phiếu chuyển có mục **🚚 Chi phí vận chuyển** do **nơi gửi điền lúc lập phiếu**: chọn đơn vị vận chuyển hoặc **+ Mới**, số tiền, **Trả ngay** (tiền mặt/chuyển khoản) hoặc **Ghi nợ** đơn vị vận chuyển. Ghi vào chi phí vận chuyển của nơi gửi; ghi nợ thì hình thành công nợ với đơn vị vận chuyển trong Khách, công nợ (đối tác dịch vụ, đã có). Bước nơi nhận duyệt không có chi phí vận chuyển | Đã chốt 18/12/2026: chi phí phát sinh ở cửa hàng lập phiếu |
 | 8 | Nơi gửi xác nhận cuối | Nơi nhận xác nhận hoặc hủy thì trang chủ và màn Bán vải của nơi gửi hiện khung **cam nhấp nháy**: "Có N đơn hàng từ chi nhánh chờ xác nhận". Bấm: so số gửi và số nhận từng cây, cây trả về, ghi chú, rồi **Xác nhận, hoàn tất đơn**. Lúc này đơn mới xong | Nơi gửi chưa có quyền từ chối kết quả của nơi nhận (chỉ xác nhận); cần thì CR mới |
 | 9 | Tồn kho theo xác nhận cuối | Chỉ khi nơi gửi xác nhận cuối: số nhận vào kho nơi nhận (cây mới, giữ giá vốn), phần thiếu và cây trả về cộng lại kho nơi gửi; đơn bị hủy thì toàn bộ về lại kho nơi gửi, phiếu ghi **Đã hủy** (giữ lịch sử, chi phí vận chuyển đã chi vẫn giữ). Trước đó nơi gửi còn hủy được đơn chưa xong (hàng về kho) | Không |
 
 Trạng thái phiếu chuyển (`moves.st`): `wait` chờ nơi nhận duyệt → `recv` nơi nhận đã nhận / `rej` nơi nhận hủy → `done` xong / `cx` đã hủy. Phiếu chuyển cũ không có `st` coi như `done`.
+
+## Trả lời của chủ dự án (18/12/2026)
+
+> Đổi lại lúc cửa hàng làm phiếu bán sẽ phát sinh ở đó
+
+Chi phí vận chuyển chỉ phát sinh ở cửa hàng lập phiếu chuyển (nơi gửi). Bỏ mục chi phí vận chuyển ở bước nơi nhận duyệt (bản demo đầu tiên `c39f91b` có mục này, đã bỏ ở commit sau).
 
 ## Ảnh hưởng
 
@@ -44,10 +50,11 @@ Trạng thái phiếu chuyển (`moves.st`): `wait` chờ nơi nhận duyệt �
 |---|---|---|---|
 | spec (dev) | commit thêm CR này | 18/12/2026 | |
 | demo | `c39f91b` | 18/12/2026 | Đã deploy fabric.manabihub.me |
+| demo (sửa) | `215d338` | 18/12/2026 | Bỏ chi phí vận chuyển ở bước nhận |
 | dev | | | Chưa làm |
 | prod | | | |
 
 ## Kiểm thử
 
-- Demo (18/12/2026, Playwright, khung 430px, dữ liệu giả), **đạt hết**: danh sách chi nhánh có tồn từng nơi; cửa hàng chính chuyển 2 cây (80 m) sang chi nhánh, chi phí 150k ghi nợ đơn vị vận chuyển (không có khoản trả); kho chính trừ ngay, chi nhánh chưa cộng; chi nhánh thấy khung đỏ ở màn Nhập, nhận cây 1 = 45 m, cây 2 trả về kho (lỗi), chi phí phát sinh 50k ghi nợ đơn vị vận chuyển của chi nhánh, phiếu vẫn thuộc cửa hàng chính; cửa hàng chính thấy khung cam ở trang chủ và Bán vải, xác nhận: chi nhánh 45 m, kho chính về lại 35 m; đơn thứ hai chi nhánh hủy, xác nhận thì hàng về lại kho chính, phiếu Đã hủy; chi nhánh trả hàng về cửa hàng chính lý do Hàng lỗi, đủ hai bước; danh sách phiếu có nhãn trạng thái; không lỗi trên trang. Kiểm lại CR-001 (ngôn ngữ, cỡ chữ phiếu bán) vẫn đạt.
+- Demo (18/12/2026, Playwright, khung 430px, dữ liệu giả), **đạt hết**: danh sách chi nhánh có tồn từng nơi; cửa hàng chính chuyển 2 cây (80 m) sang chi nhánh, chi phí 150k ghi nợ đơn vị vận chuyển (không có khoản trả); kho chính trừ ngay, chi nhánh chưa cộng; chi nhánh thấy khung đỏ ở màn Nhập, nhận cây 1 = 45 m, cây 2 trả về kho (lỗi), (bản sửa) màn duyệt không còn chi phí vận chuyển, chi nhánh không ghi chi phí, phiếu vẫn thuộc cửa hàng chính; cửa hàng chính thấy khung cam ở trang chủ và Bán vải, xác nhận: chi nhánh 45 m, kho chính về lại 35 m; đơn thứ hai chi nhánh hủy, xác nhận thì hàng về lại kho chính, phiếu Đã hủy; chi nhánh trả hàng về cửa hàng chính lý do Hàng lỗi, đủ hai bước; danh sách phiếu có nhãn trạng thái; không lỗi trên trang. Kiểm lại CR-001 (ngôn ngữ, cỡ chữ phiếu bán) vẫn đạt.
 - Dev: cần `test/features/chuyen-hang-duyet.test.mjs` khi làm.
