@@ -146,7 +146,7 @@ function appHtml() {
 
 const isHttps = (req) => String(req.headers["x-forwarded-proto"] || "").includes("https");
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   if (NOINDEX) res.setHeader("X-Robots-Tag", "noindex, nofollow");
   try {
     const url = new URL(req.url, "http://x");
@@ -256,7 +256,10 @@ http.createServer(async (req, res) => {
     console.error(e);
     if (!res.headersSent) send(res, 500, { error: "server_error" });
   }
-}).listen(PORT, HOST, () => {
-  console.log(`Kamy vải đang chạy: http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
+});
+// Trên hosting (Hostinger) cổng/socket do biến PORT cấp: lắng nghe đúng giá trị đó, không gắn host từ config.json.
+const listenArgs = process.env.PORT ? (process.env.HOST ? [process.env.PORT, process.env.HOST] : [process.env.PORT]) : [PORT, HOST];
+server.listen(...listenArgs, () => {
+  console.log(`Kamy vải đang chạy: ${listenArgs.join(" ")}`);
   console.log(`Dữ liệu lưu ở: ${DATA}`);
 });
