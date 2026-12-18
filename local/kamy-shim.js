@@ -228,5 +228,14 @@
       if (name === "db" || name === "user" || name === "assets") await ready;
       return services[name] ?? null;
     },
+    // PIN kiểm ở server (POST /api/pin); trình duyệt không giữ mã băm. Trả true khi đúng.
+    pin: async (v) => {
+      try {
+        const r = await fetch("/api/pin", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin: String(v ?? "") }) });
+        const b = await r.json().catch(() => ({}));
+        if (r.status === 429 && b.error) alert(b.error);
+        return b.ok === true;
+      } catch { return false; }
+    },
   };
 })();

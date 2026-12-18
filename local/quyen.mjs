@@ -72,3 +72,35 @@ export function canWriteDoc(w, c, id, data, prev, del) {
   if (c === 'partners' && (num(data?.ob) !== num(prev?.ob) || num(data?.obCny) !== num(prev?.obCny))) return w.rights.p_pay;
   return true;
 }
+
+/**
+ * Lệnh ghi của nhân viên cần vừa nhập PIN (giao diện hỏi PIN trước các thao tác này). Chủ không bị server đòi PIN.
+ * Chỉ gồm những lệnh server nhận ra được từ bản ghi; xem bảng ở kế hoạch 3, Task 3.
+ */
+export function needsPin(c, data, prev, del) {
+  const imgsCut = () => !!prev && (prev.imgs?.length || 0) > (data?.imgs?.length || 0);
+  switch (c) {
+    case 'fabrics': return !!del;
+    case 'funds': return !!del;
+    case 'rolls': return !!del && !prev?.open;
+    case 'moves':
+      if (del) return !(prev?.type === 'open' && !prev?.qa);
+      if (data?.liq && !prev?.liq) return true;
+      if (data?.qa && (data.type === 'open' || data.ob)) return !prev || !sameExcept(data, prev, 'imgs');
+      return imgsCut();
+    case 'partners':
+      if (del) return true;
+      if (!prev || (num(prev.ob) === 0 && num(prev.obCny) === 0)) return false;
+      return num(data?.ob) !== num(prev.ob) || num(data?.obCny) !== num(prev.obCny);
+    case 'payments':
+      if (del) return true;
+      if (!prev) return false;
+      return ['amount', 'dir', 'method', 'partner'].some((k) => !same(data?.[k], prev[k])) || imgsCut();
+    case 'expenses':
+      if (del) return true;
+      if (!prev) return false;
+      return !same(data?.amount, prev.amount) || imgsCut();
+    case 'holds': return !del && data?.status === 'cancel' && prev?.status !== 'cancel';
+    default: return false;
+  }
+}

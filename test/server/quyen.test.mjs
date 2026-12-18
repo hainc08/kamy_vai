@@ -1,7 +1,7 @@
 // Quyền ghi của nhân viên kiểm ở server (local/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rightsOf, canWriteDoc, RIGHT_KEYS } from '../../local/quyen.mjs';
+import { rightsOf, canWriteDoc, needsPin, RIGHT_KEYS } from '../../local/quyen.mjs';
 
 const ROLE = {
   viewer: [],
@@ -104,4 +104,80 @@ test('tạo khách mới kèm nợ đầu kỳ cũng cần p_pay', () => {
   assert.equal(set(nv(ROLE.sales), 'partners', 'k9', { name: 'Mới', ob: 300000 }), false);
   assert.equal(set(nv(ROLE.sales), 'partners', 'k9', { name: 'Mới', obCny: 10 }), false);
   assert.equal(set(nv(ROLE.cashier), 'partners', 'k9', { name: 'Mới', ob: 300000 }), true);
+});
+
+// ---------- lệnh ghi cần PIN (chỉ xét với nhân viên) ----------
+const pinSet = (c, data, prev) => needsPin(c, data, prev, false);
+const pinDel = (c, prev) => needsPin(c, undefined, prev, true);
+
+test('PIN: xóa mẫu vải', () => {
+  assert.equal(pinDel('fabrics', { code: 'A' }), true);
+  assert.equal(pinSet('fabrics', { code: 'A', name: 'mới' }, { code: 'A' }), false);
+});
+
+test('PIN: phiếu thanh lý, bán thường thì không', () => {
+  assert.equal(pinSet('moves', { type: 'out', liq: 1 }), true);
+  assert.equal(pinSet('moves', { type: 'out' }), false);
+  assert.equal(pinSet('moves', { type: 'out', liq: 1, imgs: ['a'] }, { type: 'out', liq: 1 }), false, 'thêm ảnh cho phiếu thanh lý đã có');
+});
+
+test('PIN: tồn đầu kỳ qua sửa số lượng (qa), kiểm kho thường thì không', () => {
+  assert.equal(pinSet('moves', { type: 'open', qa: 1 }), true);
+  assert.equal(pinSet('moves', { type: 'adj', qa: 1, ob: 1 }), true);
+  assert.equal(pinSet('moves', { type: 'adj', qa: 1 }), false);
+  assert.equal(pinSet('moves', { type: 'open' }), false, 'nhập tồn kỳ trước theo cây');
+});
+
+test('PIN: hủy phiếu (xóa moves), trừ dòng tồn kỳ trước', () => {
+  assert.equal(pinDel('moves', { type: 'out' }), true);
+  assert.equal(pinDel('moves', { type: 'open', qa: 1 }), true);
+  assert.equal(pinDel('moves', { type: 'open' }), false);
+});
+
+test('PIN: xóa cây vải, trừ cây tồn kỳ trước', () => {
+  assert.equal(pinDel('rolls', { fab: 'f' }), true);
+  assert.equal(pinDel('rolls', { fab: 'f', open: 1 }), false);
+});
+
+test('PIN: khách, nợ đầu kỳ', () => {
+  assert.equal(pinDel('partners', { name: 'A' }), true);
+  assert.equal(pinSet('partners', { name: 'A', ob: 500 }, { name: 'A' }), false, 'nợ đầu kỳ lần đầu');
+  assert.equal(pinSet('partners', { name: 'A', ob: 500 }, { name: 'A', ob: 0 }), false, 'ob 0 coi như chưa có');
+  assert.equal(pinSet('partners', { name: 'A', ob: 500 }, { name: 'A', ob: 300 }), true, 'đổi nợ đầu kỳ đã có');
+  assert.equal(pinSet('partners', { name: 'B', ob: 300 }, { name: 'A', ob: 300 }), false, 'đổi tên');
+});
+
+test('PIN: khoản tiền', () => {
+  const p = { partner: 'k', dir: 'in', amount: 100, method: 'cash' };
+  assert.equal(pinDel('payments', p), true);
+  assert.equal(pinSet('payments', { ...p, amount: 200 }, p), true);
+  assert.equal(pinSet('payments', { ...p, method: 'transfer' }, p), true);
+  assert.equal(pinSet('payments', { ...p, move: 'm1' }, p), false, 'gán khoản cọc vào phiếu');
+  assert.equal(pinSet('payments', p), false, 'khoản mới');
+});
+
+test('PIN: chi phí', () => {
+  const e = { amount: 100, cat: 'ship' };
+  assert.equal(pinDel('expenses', e), true);
+  assert.equal(pinSet('expenses', { ...e, amount: 50 }, e), true);
+  assert.equal(pinSet('expenses', { ...e, note: 'x' }, e), false);
+  assert.equal(pinSet('expenses', e), false);
+});
+
+test('PIN: hủy giữ hàng', () => {
+  assert.equal(pinSet('holds', { status: 'cancel' }, { status: 'open' }), true);
+  assert.equal(pinSet('holds', { status: 'done', move: 'm' }, { status: 'open' }), false, 'khách lấy hàng');
+  assert.equal(pinSet('holds', { status: 'cancel', note: 'x' }, { status: 'cancel' }), false);
+});
+
+test('PIN: xóa ảnh chứng từ', () => {
+  for (const c of ['moves', 'payments', 'expenses']) {
+    assert.equal(pinSet(c, { type: 'out', imgs: ['a'] }, { type: 'out', imgs: ['a', 'b'] }), true, c);
+    assert.equal(pinSet(c, { type: 'out', imgs: ['a', 'b'] }, { type: 'out', imgs: ['a'] }), false, c);
+  }
+});
+
+test('PIN: xóa dòng quỹ', () => {
+  assert.equal(pinDel('funds', { kind: 'add' }), true);
+  assert.equal(pinSet('funds', { kind: 'add' }), false);
 });
