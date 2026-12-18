@@ -35,3 +35,15 @@ Nhập ngày **18/12/2026**, khoảng 15:05–15:20 giờ Việt Nam (trừ bư�
 - Lương bước 17: 6.000.000 − 2 × 6.000.000 / 30 = 5.600.000 đ.
 - Chốt sổ 18/12 gộp cả phiếu 23:30: 2 phiếu bán, 5.080.000 đ (3.880.000 + 1.200.000).
 - Bước 10 trừ nợ 2.537.865 đ (55 × 46.143, giá vốn/m đã làm tròn), trong khi phiếu nhập phân bổ cho màu Đỏ 2.537.857 đ: lệch 8 đ do làm tròn.
+
+## Đối chiếu tay với golden master (`test/golden/shop-basic.snapshot.json`)
+
+Tính theo `docs/02-NGHIEP-VU-CONG-THUC.md`, so với ảnh chụp ngày 18/12/2026:
+
+| Số | Tính tay | Ảnh chụp |
+|---|---|---|
+| (a) Công nợ Chị Lan `balance` | 2.000.000 + 3.880.000 − 2.000.000 − 325.000 − 1.000.000 − 300.000 (cọc) = 2.255.000 | 2.255.000 ✓ |
+| (b) K01 tổng mét còn `stockOf` | 150,5 − 50 (bán nguyên cây) + 5 (khách trả) − 1,5 (kiểm kho) = 104 | 104 ✓ |
+| (c) Doanh thu `pnl.all` | tiền hàng 3.900.000 + 1.200.000 = 5.100.000; trừ bớt 20.000, khách trả 325.000 → 4.755.000 | `sales` 5.100.000, `rev` 4.755.000 ✓ |
+| Thêm: nợ Xưởng A | 7.875.000 − 1.000.000 − 2.537.865 = 4.337.135 (cước 200.000 ghi nợ Xe Hùng) | 4.337.135 ✓ |
+| Thêm: K02 Trắng ở Chi nhánh 1 | 60 − 20 = 40 | 40 ✓ |
