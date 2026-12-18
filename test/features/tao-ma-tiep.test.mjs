@@ -26,7 +26,12 @@ async function goNhap(mode = 'in') {
 
 /** Điền khối 0 của form Nhập: mã, tên (nếu có), 1 màu 1 cây, giá. */
 async function fillBlock({ code, name, color = 'Đen', len = '50', price = '45000' }) {
-  await p.fill('#bc-0', code); await p.locator('#bc-0').press('Tab'); await p.waitForSelector('#bn-0');
+  await p.fill('#bc-0', code); await p.locator('#bc-0').press('Tab');
+  // chờ app vẽ lại khối theo mã vừa gõ (gõ tiếp khi đang vẽ lại làm app báo lỗi innerHTML)
+  await p.waitForFunction(code => {
+    const old = Object.values(window.__kamy.F).some(f => f.code === code);
+    return document.querySelector('#nblocks').innerText.includes(old ? 'Mã có sẵn' : 'Mã mới');
+  }, code);
   if (name) await p.fill('#bn-0', name);
   await p.click('[data-bu="0|m"]');
   if (await p.locator('[data-bcur="0|vnd"]').count()) await p.click('[data-bcur="0|vnd"]');
