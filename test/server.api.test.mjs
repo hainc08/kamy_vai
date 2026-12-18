@@ -1,6 +1,8 @@
 // Đặc tả hành vi hiện tại của server (local/server.mjs). Mỗi test chạy một server riêng.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { startServer, api } from './helpers/server.mjs';
 
 test('server phục vụ trang app có chèn shim', async () => {
@@ -11,3 +13,198 @@ test('server phục vụ trang app có chèn shim', async () => {
     assert.match(await r.text(), /<script src="\/kamy-shim\.js"><\/script>\s*<script>/);
   } finally { await s.stop(); }
 });
+
+/* ---------- tiện ích ---------- */
+const login = (s, email, password = '123456') => api(s.url, '/api/login', { body: { email, password } });
+const me = (s, cookie) => api(s.url, '/api/me', { cookie });
+const set = (s, cookie, c, id, data) => api(s.url, '/api/set', { cookie, body: { c, id, data } });
+async function withServer(opts, fn) {
+  const s = await startServer(opts);
+  try { return await fn(s); } finally { await s.stop(); }
+}
+const INVITE = { env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } };
+// Chủ đăng nhập, mời nv@x.vn, nv đăng nhập.
+async function chuVaNhanVien(s) {
+  const chu = (await login(s, 'chu@x.vn')).cookie;
+  assert.equal((await set(s, chu, 'invites', 'nv@x.vn', { role: 'ban' })).status, 200);
+  const r = await login(s, 'nv@x.vn');
+  assert.equal(r.status, 200);
+  return { chu, nv: r.cookie, nvUid: (await me(s, r.cookie)).json.uid };
+}
+
+// Đọc luồng SSE: trả về hàm next() lấy sự kiện kế tiếp {event, data}, và close().
+async function openEvents(s, cookie) {
+  const ac = new AbortController();
+  const r = await fetch(s.url + '/api/events', { headers: { cookie }, signal: ac.signal });
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  async function next(ms = 3000) {
+    const deadline = Date.now() + ms;
+    for (;;) {
+      const i = buf.indexOf('\n\n');
+      if (i >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (raw.startsWith(':')) continue; // ping
+        const ev = /^event: (.*)$/m.exec(raw)?.[1];
+        const data = JSON.parse(/^data: (.*)$/m.exec(raw)?.[1] ?? 'null');
+        return { event: ev, data };
+      }
+      const left = deadline - Date.now();
+      if (left <= 0) throw new Error('Không nhận được sự kiện SSE');
+      const chunk = await Promise.race([reader.read(), new Promise((_, rej) => setTimeout(() => rej(new Error('Không nhận được sự kiện SSE')), left))]);
+      if (chunk.done) throw new Error('SSE đóng');
+      buf += dec.decode(chunk.value, { stream: true });
+    }
+  }
+  return { next, close: () => ac.abort() };
+}
+
+/* ---------- đăng nhập ---------- */
+test('chưa đăng nhập thì /api/me trả 401', () => withServer({}, async s => {
+  const r = await me(s);
+  assert.equal(r.status, 401);
+  assert.equal(r.json.error, 'login');
+}));
+
+test('chế độ mở: người đăng ký đầu tiên là chủ', () => withServer({}, async s => {
+  const r = await login(s, 'a@x.vn');
+  assert.equal(r.status, 200);
+  const m = (await me(s, r.cookie)).json;
+  assert.equal(m.owner, true);
+  assert.equal(m.member, true);
+}));
+
+test('người thứ hai không phải chủ', () => withServer({}, async s => {
+  await login(s, 'a@x.vn');
+  const b = await login(s, 'b@x.vn');
+  const m = (await me(s, b.cookie)).json;
+  assert.equal(m.owner, false);
+  assert.equal(m.member, false);
+}));
+
+test('sai mật khẩu', () => withServer({}, async s => {
+  await login(s, 'a@x.vn');
+  const r = await login(s, 'a@x.vn', '654321');
+  assert.equal(r.status, 401);
+  assert.equal(r.json.error, 'Sai mật khẩu');
+}));
+
+test('mật khẩu dưới 6 ký tự', () => withServer({}, async s => {
+  const r = await login(s, 'a@x.vn', '12345');
+  assert.equal(r.status, 400);
+  assert.equal(r.json.error, 'Mật khẩu cần ít nhất 6 ký tự');
+}));
+
+test('email sai dạng', () => withServer({}, async s => {
+  const r = await login(s, 'abc');
+  assert.equal(r.status, 400);
+  assert.equal(r.json.error, 'Email không hợp lệ');
+}));
+
+test('chế độ mời: người lạ bị từ chối', () => withServer(INVITE, async s => {
+  const r = await login(s, 'la@x.vn');
+  assert.equal(r.status, 403);
+  assert.equal(r.json.error, 'Email này chưa được chủ cửa hàng mời');
+}));
+
+test('chế độ mời: chủ và người được mời vào được', () => withServer(INVITE, async s => {
+  const { chu, nv } = await chuVaNhanVien(s);
+  assert.equal((await me(s, chu)).status, 200);
+  assert.equal((await me(s, nv)).status, 200);
+}));
+
+test('KAMY_AUTH=none: không cần đăng nhập, là chủ Demo', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
+  const r = await me(s);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.email, 'demo@kamy.local');
+  assert.equal(r.json.owner, true);
+}));
+
+/* ---------- quyền ghi (mau-code/firestore.rules) ---------- */
+test('nhân viên không ghi được settings, staff, invites', () => withServer(INVITE, async s => {
+  const { nv } = await chuVaNhanVien(s);
+  for (const c of ['settings', 'staff', 'invites']) {
+    const r = await set(s, nv, c, 'x', { a: 1 });
+    assert.equal(r.status, 403, c);
+    assert.equal(r.json.error, 'permission-denied', c);
+  }
+}));
+
+test('nhân viên ghi được bảng nghiệp vụ', () => withServer(INVITE, async s => {
+  const { nv } = await chuVaNhanVien(s);
+  assert.equal((await set(s, nv, 'fabrics', 'f1', { code: 'K01' })).status, 200);
+}));
+
+test('nhân viên chỉ ghi members của chính mình', () => withServer(INVITE, async s => {
+  const { nv, nvUid } = await chuVaNhanVien(s);
+  assert.equal((await set(s, nv, 'members', nvUid, { name: 'NV' })).status, 200);
+  assert.equal((await set(s, nv, 'members', 'khac', { name: 'X' })).status, 403);
+}));
+
+test('tên bảng hoặc id lạ bị từ chối', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
+  const a = await set(s, null, '../x', 'a', { a: 1 });
+  assert.equal(a.status, 400);
+  assert.equal(a.json.error, 'invalid-argument');
+  assert.equal((await set(s, null, 'fabrics', 'a/b', { a: 1 })).status, 400);
+}));
+
+test('data không phải object bị từ chối', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
+  assert.equal((await set(s, null, 'fabrics', 'f1', 5)).status, 400);
+}));
+
+test('xóa bản ghi', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
+  assert.equal((await set(s, null, 'fabrics', 'f1', { code: 'K01' })).status, 200);
+  const r = await api(s.url, '/api/delete', { body: { c: 'fabrics', id: 'f1' } });
+  assert.equal(r.status, 200);
+  const saved = JSON.parse(fs.readFileSync(path.join(s.dataDir, 'db', 'fabrics.json'), 'utf8'));
+  assert.equal('f1' in saved, false);
+}));
+
+/* ---------- đồng bộ thời gian thực ---------- */
+test('SSE gửi snapshot ngay khi kết nối', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
+  await set(s, null, 'fabrics', 'f1', { code: 'K01' });
+  const ev = await openEvents(s);
+  try {
+    const e = await ev.next();
+    assert.equal(e.event, 'snapshot');
+    assert.deepEqual(e.data.fabrics.f1, { code: 'K01' });
+  } finally { ev.close(); }
+}));
+
+test('người chưa được mời không thấy dữ liệu', () => withServer({}, async s => {
+  const a = (await login(s, 'a@x.vn')).cookie;
+  await set(s, a, 'fabrics', 'f1', { code: 'K01' });
+  const c = (await login(s, 'c@x.vn')).cookie;
+  const ev = await openEvents(s, c);
+  try {
+    const e = await ev.next();
+    assert.equal(e.event, 'snapshot');
+    assert.deepEqual(e.data.fabrics ?? {}, {});
+  } finally { ev.close(); }
+}));
+
+test('ghi xong thì máy khác nhận op', () => withServer(INVITE, async s => {
+  const { chu, nv } = await chuVaNhanVien(s);
+  const ev = await openEvents(s, nv);
+  try {
+    assert.equal((await ev.next()).event, 'snapshot');
+    await set(s, chu, 'fabrics', 'f2', { code: 'K02' });
+    const e = await ev.next();
+    assert.equal(e.event, 'op');
+    assert.equal(e.data.type, 'set');
+    assert.equal(e.data.c, 'fabrics');
+    assert.equal(e.data.id, 'f2');
+  } finally { ev.close(); }
+}));
+
+/* ---------- chặn Google, giao diện ---------- */
+test('chặn index khi KAMY_NOINDEX=1', () => withServer({ env: { KAMY_NOINDEX: '1' } }, async s => {
+  const r = await fetch(s.url + '/');
+  assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.match(await (await fetch(s.url + '/robots.txt')).text(), /Disallow: \//);
+}));
+
+test('trang app không chèn CSS giao diện', () => withServer({}, async s => {
+  assert.doesNotMatch(await (await fetch(s.url + '/')).text(), /theme-[a-z0-9-]+\.css/);
+}));
