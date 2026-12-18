@@ -95,7 +95,7 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - **Số m thực tế từng cây** sửa được: thiếu → hao hụt, dư → lợi nhuận phát sinh.
 - Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước).
 - **Nhớ giá theo khách**: chọn khách và mã vải (màu) thì giá tự điền là giá của **lần bán hoặc lần sửa phiếu gần nhất** của đúng mã đó cho đúng khách đó (theo thời điểm lưu phiếu; sửa phiếu lưu lại thành phiếu mới với thời điểm sửa, nên giá đã sửa thành giá nhớ mới). Giá này dùng cho mọi phiếu sau tới khi có lần bán/sửa mới hơn. Ưu tiên cùng màu, không có thì cùng mã khác màu. Bỏ qua phiếu thanh lý, dòng giá 0 và phiếu chuyển hàng nội bộ. Khách mới để trống. Người bán sửa tay trên phiếu đang làm thì giữ số đã sửa; đổi sang khách khác thì giá tự điền cũ bị xóa và điền lại theo khách mới.
-- Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11).
+- Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11). Giá bán theo khách của từng đơn vị là riêng, không dùng chung giữa xưởng và chi nhánh, chỉ lưu giá lần bán gần nhất (chốt 18/12/2026, [CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)).
 - Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, trả ngay hay ghi nợ.
 - Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
 - Bán **dưới giá vốn** bị chặn, nhập PIN để lưu thành phiếu **Thanh lý**.

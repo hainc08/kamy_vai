@@ -17,8 +17,14 @@
 | # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
 | 1 | Hỏi tạo mã mới tiếp | Lưu phiếu nhập từ NCC có mã mới thì hỏi "Bạn có muốn tạo mã mới tiếp không?". Không: về trang chủ (Kho vải). Có: phiếu nhập mới giữ mọi thông tin phiếu trước, để trống mã, tên mã và ảnh. Không áp cho khách trả lại. Spec mục 4.2 | Không |
-| 2 | Nhớ giá theo khách | Giá tự điền = giá lần bán hoặc lần sửa phiếu gần nhất của đúng mã (màu) cho đúng khách. Áp ở cửa hàng chính (xưởng) và từng chi nhánh; mỗi nơi nhớ theo khách của nơi đó, vì khách lưu riêng từng nơi. Spec mục 4.3 | Nếu khách muốn cùng một người mua ở xưởng rồi sang chi nhánh vẫn ra giá cũ thì phải ghép khách giữa các nơi: hỏi lại khách |
-| 3 | Ngôn ngữ, cỡ chữ phần bán vải | ⚙ Cài đặt › Phiếu bán vải. **Ngôn ngữ phiếu bán**: Tiếng Việt, English, 中文: đổi chữ in sẵn trên phiếu bán gửi khách (xem phiếu, PDF, Excel, Copy Zalo); không dịch dữ liệu người dùng gõ, không đổi phiếu loại khác và màn hình thao tác. **Cỡ chữ** 70–160%: màn Bán vải, khung xem phiếu bán, PDF phiếu bán. Lưu chung mọi máy. Spec mục 4.9 | Hiểu "phần bán vải" là phiếu bán gửi khách. Nếu khách muốn cả màn Bán vải bằng tiếng Anh, Trung thì là CR mới. Cỡ chữ có nên riêng từng máy không: hỏi lại khách |
+| 2 | Nhớ giá theo khách | Giá tự điền = giá lần bán hoặc lần sửa phiếu gần nhất của đúng mã (màu) cho đúng khách. Áp ở cửa hàng chính (xưởng) và từng chi nhánh; mỗi nơi nhớ theo khách của nơi đó, vì khách lưu riêng từng nơi. Spec mục 4.3 | Đã chốt 18/12/2026: mỗi đơn vị (xưởng, từng chi nhánh) có giá bán riêng cho khách của mình, không dùng chung giữa các nơi; chỉ nhớ giá lần bán gần nhất |
+| 3 | Ngôn ngữ, cỡ chữ phần bán vải | ⚙ Cài đặt › Phiếu bán vải. **Ngôn ngữ phiếu bán**: Tiếng Việt, English, 中文: đổi chữ in sẵn trên phiếu bán gửi khách (xem phiếu, PDF, Excel, Copy Zalo); không dịch dữ liệu người dùng gõ, không đổi phiếu loại khác và màn hình thao tác. **Cỡ chữ** 70–160%: màn Bán vải, khung xem phiếu bán, PDF phiếu bán. Lưu chung mọi máy. Spec mục 4.9 | Hiểu "phần bán vải" là phiếu bán gửi khách. Nếu khách muốn cả màn Bán vải bằng tiếng Anh, Trung thì là CR mới. Đã chốt 18/12/2026: cỡ chữ áp chung cho mọi máy |
+
+## Trả lời của chủ dự án (18/12/2026)
+
+> Tất cả các khách sẽ theo giá bán khác nhau của từng đơn vị, giá chỉ lưu lại của lần bán hàng gần nhất, cỡ chữ cho mọi máy
+
+Khớp với cách app đang làm (không ghép khách giữa xưởng và chi nhánh; `settings/shop.saleFs` dùng chung). Không cần sửa code. Sửa phiếu bán lưu lại thành phiếu mới với thời điểm sửa, nên được tính là lần bán gần nhất.
 
 ## Ảnh hưởng
 
