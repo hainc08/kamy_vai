@@ -36,11 +36,12 @@ export function fileStore(DATA) {
 export async function mysqlStore(env) {
   const mysql = (await import("mysql2/promise")).default;
   const pool = mysql.createPool({
-    host: env.MYSQL_HOST || "127.0.0.1",
-    port: +(env.MYSQL_PORT || 3306),
-    user: env.MYSQL_USER,
-    password: env.MYSQL_PASSWORD,
-    database: env.MYSQL_DATABASE,
+    // MYSQL_* (docker trên máy) hoặc DB_* (Hostinger hosting_databases_setup-website tự ghi)
+    host: env.MYSQL_HOST || env.DB_HOST || "127.0.0.1",
+    port: +(env.MYSQL_PORT || env.DB_PORT || 3306),
+    user: env.MYSQL_USER || env.DB_USER,
+    password: env.MYSQL_PASSWORD || env.DB_PASSWORD,
+    database: env.MYSQL_DATABASE || env.DB_NAME,
     charset: "utf8mb4",
     connectionLimit: 5,
     waitForConnections: true,
