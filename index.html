@@ -1020,8 +1020,19 @@ $('#nsave').onclick=()=>{if(!need())return;const ret=NMODE==='ret';
    const mv={type:ret?'ret':'in',no:slipNo(ret?'T':'N',at),partner:NP||'',lines,total,...(buy?{buy}:{}),...(shipTo?{shipTo,ship:shipT}:{}),note:NNOTE.trim(),at,by:myName,...(EDITNO?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};W.push(mref.set(mv));
    let y=null;if(pay>0&&NP){const pr=db.collection('payments').doc();y={partner:NP,dir:'out',amount:pay,method:meth,move:mref.id,note:(ret?'Hoàn tiền phiếu ':'Trả tiền phiếu ')+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(y)))}
    await Promise.all(W);upd1(MV,{...mv,id:mref.id},1);if(y)upd1(PY,y);
-   const nR=lines.reduce((a,l)=>a+l.lens.length,0);NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NDATE='';NAT=[];sheetDirty=false;EDITNO='';
-   slipView(mref.id,mv,ret?'Đã lưu phiếu khách trả, vải đã cộng lại vào kho':'Đã nhập '+nR+' cây vải vào kho');later(()=>{natDraw();renderNhap();window.scrollTo(0,0)})}
+   const nR=lines.reduce((a,l)=>a+l.lens.length,0),okMsg=ret?'Đã lưu phiếu khách trả, vải đã cộng lại vào kho':'Đã nhập '+nR+' cây vải vào kho';
+   /* phiếu nhập có tạo mã mới: hỏi có tạo mã tiếp không; giữ thông tin phiếu vừa lưu, chỉ bỏ mã vải và ảnh */
+   const nBlk=ret?[]:blks.filter(x=>!x.b.fab).map(({b})=>({...JSON.parse(JSON.stringify({...b,nf:[]})),fab:'',code:'',imgs:[],nf:[]}));
+   const keep={NP,NPAY,NNOTE,NSHIP,NDATE,NMETH};
+   NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NDATE='';NAT=[];sheetDirty=false;EDITNO='';
+   if(!nBlk.length){slipView(mref.id,mv,okMsg);later(()=>{natDraw();renderNhap();window.scrollTo(0,0)});return}
+   const nc=blks.filter(x=>!x.b.fab).map(x=>x.b.code.trim().toUpperCase());
+   sheet(`<div class="okb"><i>✓</i><span>${esc(okMsg)}</span></div><h2>Đã tạo mã ${nc.map(c=>'<b>'+esc(c)+'</b>').join(', ')}</h2><p>Bạn có muốn tạo mã mới tiếp không?</p><p class="hint">Chọn Có: giữ nguyên thông tin vừa nhập, chỉ để trống mã vải và ảnh.</p>
+   <div class="row" style="margin-top:14px"><button class="btn" data-nyes>Có, tạo mã tiếp</button><button class="btn g" data-nno>Không, về trang chủ</button><button class="btn g" data-nview>Xem phiếu vừa lưu</button></div>`);
+   $('#sh').onclick=e=>{const q=e.target.closest('button');if(!q)return;
+    if('nview' in q.dataset){slipView(mref.id,mv,okMsg);later(()=>{natDraw();renderNhap()});return}
+    if('nno' in q.dataset){close();natDraw();renderNhap();show('kho');render('kho');window.scrollTo(0,0);return}
+    if('nyes' in q.dataset){NB=nBlk;({NP,NPAY,NNOTE,NSHIP,NDATE,NMETH}=keep);close();natDraw();show('nhap');renderNhap();window.scrollTo(0,0);setTimeout(()=>$('#bc-0')?.focus(),60)}}}
   catch(er){busy(bt,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);toast('Chưa lưu được: '+wErr(er),5000)}}};
 
 /* ---------- AI điền nhanh: đính kèm ảnh, PDF, Excel ---------- */
@@ -1114,7 +1125,9 @@ $('#bx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 /* màu còn hàng mà các dòng khác của phiếu bán chưa chọn */
 function freeColors(fab,i){return colorsWithStock(fab).filter(c=>!SL.some((o,j)=>j!==i&&o.fab===fab&&o.color===c))}
 function colorsWithStock(fab){return [...new Set(recsOf(fab).map(r=>r.color||''))]}
-function lastSale(fab,color){if(!BP||!fab)return null;let any=null;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){if(color!=null&&l.color===color)return{price:+l.price,at:m.at,no:m.no,same:true};if(!any)any={price:+l.price,at:m.at,no:m.no,same:false}}return any}
+/* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa được lưu lại với thời điểm sửa nên tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
+function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
+ return same?{...same,same:true}:any?{...any,same:false}:null}
 /* tự điền giá lần bán gần nhất cho đúng khách (khách mới để trống); người bán sửa tay thì giữ số đã sửa */
 function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color;if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||!BP)return;const ls=lastSale(l.fab,l.color);if(ls){l.price=String(ls.price);l.pauto=key;l.pautoV=l.price}})}
 function lastPrice(fab,color){return lastSale(fab,color)?.price||0}
