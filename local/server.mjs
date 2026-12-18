@@ -15,6 +15,11 @@ import { fileStore, mysqlStore } from "./store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "index.html");
+// Mã nguồn giao diện (CSS, JS, ảnh). Tính theo vị trí file server, không theo thư mục đang chạy.
+const WEB_DIR = path.join(HERE, "..", "web");
+// Chỉ phục vụ tên file phẳng trong web/ (không thư mục con, không "..").
+const STATIC_NAME = /^[a-z0-9][a-z0-9_.-]*\.(css|js|png|svg|ico|webmanifest)$/i;
+const STATIC_TYPE = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", png: "image/png", svg: "image/svg+xml", ico: "image/x-icon", webmanifest: "application/manifest+json" };
 const SHIM = path.join(HERE, "kamy-shim.js");
 // KAMY_DATA_DIR: đặt thư mục dữ liệu (ảnh) ngoài thư mục code khi chạy trên hosting
 const DATA = process.env.KAMY_DATA_DIR || path.join(HERE, "data");
@@ -165,6 +170,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/kamy-shim.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(fs.readFileSync(SHIM));
+    }
+    if (req.method === "GET") {
+      let name = "";
+      try { name = decodeURIComponent(p.slice(1)); } catch {}
+      const file = path.join(WEB_DIR, name);
+      if (STATIC_NAME.test(name) && path.dirname(file) === WEB_DIR && fs.existsSync(file)) {
+        res.writeHead(200, { "Content-Type": STATIC_TYPE[name.split(".").pop().toLowerCase()], "Cache-Control": "no-cache" });
+        return res.end(fs.readFileSync(file));
+      }
     }
     if (req.method === "GET" && p === "/robots.txt") {
       res.writeHead(200, { "Content-Type": "text/plain" });

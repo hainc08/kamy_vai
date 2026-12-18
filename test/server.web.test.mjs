@@ -1,0 +1,49 @@
+// Server phục vụ mã nguồn trong web/: CSS, JS ghép, file tĩnh. Không lộ file ngoài web/.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from './helpers/server.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WEB = path.join(ROOT, 'web');
+
+// Gửi đường dẫn thô (fetch sẽ tự rút gọn "..", nên không thử được tấn công đường dẫn).
+function rawGet(url, p) {
+  const { hostname, port } = new URL(url);
+  return new Promise((resolve, reject) => {
+    http.get({ hostname, port, path: p }, res => { let b = ''; res.on('data', d => b += d); res.on('end', () => resolve({ status: res.statusCode, body: b })); }).on('error', reject);
+  });
+}
+
+test('/app.css là web/app.css, không lưu đệm', async () => {
+  const s = await startServer({});
+  try {
+    const r = await fetch(s.url + '/app.css');
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /^text\/css/);
+    assert.equal(r.headers.get('cache-control'), 'no-cache');
+    assert.equal(await r.text(), fs.readFileSync(path.join(WEB, 'app.css'), 'utf8'));
+  } finally { await s.stop(); }
+});
+
+test('không lộ file ngoài web/', async () => {
+  const s = await startServer({});
+  try {
+    for (const p of ['/%2e%2e/local/.env', '/app.css/../local/.env', '/..%2Flocal%2F.env', '/web/../package.json', '/..%5Cpackage.json', '/package.json', '/local/server.mjs']) {
+      const r = await rawGet(s.url, p);
+      assert.equal(r.status, 404, p);
+      assert.doesNotMatch(r.body, /MYSQL|"devDependencies"|createServer/, p);
+    }
+  } finally { await s.stop(); }
+});
+
+test('server chạy từ thư mục khác vẫn tìm thấy web/', async () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'kamy-cwd-'));
+  const s = await startServer({ cwd });
+  try { assert.equal((await fetch(s.url + '/app.css')).status, 200); }
+  finally { await s.stop(); fs.rmSync(cwd, { recursive: true, force: true }); }
+});
