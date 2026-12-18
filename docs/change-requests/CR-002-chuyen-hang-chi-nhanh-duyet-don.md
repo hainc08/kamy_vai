@@ -4,6 +4,7 @@
 - **Người yêu cầu**: khách (qua chủ dự án)
 - **Phạm vi làm**: chỉ trên `demo` (chủ dự án yêu cầu); `dev` làm sau theo spec
 - **Trạng thái**: đã có trên demo, chờ làm trên dev
+- **Gộp qua dev**: chưa (chờ chủ dự án ok bản demo)
 
 ## Nguyên văn yêu cầu
 

@@ -3,6 +3,7 @@
 - **Ngày nhận**: 18/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
 - **Trạng thái**: ý 1, 2 đã có trên dev; ý 3 đã có trên demo, chờ làm trên dev
+- **Gộp qua dev**: một phần. Ý 1, 2 đã có; ý 3 chưa (chờ chủ dự án ok bản demo)
 
 ## Nguyên văn yêu cầu
 
