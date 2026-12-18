@@ -41,5 +41,15 @@ npm start                   # http://127.0.0.1:8090
 - Biến môi trường khi đưa lên mạng: xem `local/.env.example`.
 
 ## Nhánh
-- `main`: mã nguồn chính.
+- `main`: bản gốc, để nguyên.
+- `dev`: phát triển; mỗi việc tách `feat/<tên>` từ `dev` rồi gộp lại.
 - `demo`: bản demo cho khách soát nghiệp vụ, tự deploy lên Hostinger (fabric.manabihub.me).
+- `prod`: bản thật (chưa có site).
+- `redesign`: giao diện mới, tạm gác.
+
+## Tài liệu
+- [docs/00-TONG-QUAN.md](docs/00-TONG-QUAN.md): dự án là gì, phạm vi, lộ trình 4 kế hoạch.
+- [docs/05-KIEN-TRUC.md](docs/05-KIEN-TRUC.md): server, API, MySQL, biến môi trường, nhánh, triển khai.
+- [docs/PHAN-HOI-KHACH.md](docs/PHAN-HOI-KHACH.md): sổ góp ý của khách và lỗi phát hiện khi viết test.
+- [CLAUDE.md](CLAUDE.md): hướng dẫn cho Claude Code (lệnh, cách làm TDD, quy tắc cứng).
+- Test: `npm test` (không cần MySQL); golden master ở `test/golden/`.
