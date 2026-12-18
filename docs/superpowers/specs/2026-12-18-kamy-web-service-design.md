@@ -99,7 +99,7 @@ Cổng review bắt buộc: `/code-review` sau mỗi task tách code; `/security
 |---|---|---|
 | 1 ✅ | **Nền tảng TDD + golden master** (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-01-nen-tang.md`) | `npm test` chạy test server, golden master của app cũ, test 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách), xanh; có tài liệu dự án, CLAUDE.md, 2 skill; gộp vào `dev` |
 | 2 ✅ | **Tách `index.html`** thành `web/` (trang khung, CSS, file JS theo khu, công thức ở `web/js/10-cong-thuc.js`) (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-02-tach-index.md`). Dời `local/` → `server/` chuyển sang kế hoạch 4 | Golden master và ảnh chụp giao diện của bản tách khớp 100% bản cũ; công thức nạp được trong Node, có unit test; demo không bị ảnh hưởng |
-| 3 | **Bảo mật phía server**: quyền chi tiết theo `staff/<uid>.rights`, PIN kiểm tra ở server, giới hạn tần suất đăng nhập | Test API chứng minh nhân viên thiếu quyền bị chặn khi gọi thẳng API; `/security-review` không còn mục nghiêm trọng |
+| 3 | **Bảo mật phía server** (thiết kế: mục "Kế hoạch 3" dưới đây): quyền chi tiết theo `staff/<uid>.rights`, PIN kiểm tra ở server, giới hạn tần suất đăng nhập | Test API chứng minh nhân viên thiếu quyền bị chặn khi gọi thẳng API; `/security-review` không còn mục nghiêm trọng |
 | 4 | **Bản thật trên Hostinger**: dời `local/` → `server/`, site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu `docs/04-KIEM-THU.md` mục H khớp số; chạy song song vài ngày |
 
 ### Kế hoạch 1 để lại gì cho kế hoạch 2
@@ -118,6 +118,15 @@ Cổng review bắt buộc: `/code-review` sau mỗi task tách code; `/security
 - **Hai lưới an toàn khi dời mã:** golden master số liệu (trình duyệt và Node, `test/core/nap.test.mjs`) và ảnh chụp giao diện `test/golden/ui.snapshot.json` (vị trí, màu, cỡ chữ từng phần tử ở 7 màn, điện thoại và máy tính).
 - **Công thức trong Node:** `loadCore()` (`test/helpers/core.mjs`). Kiểm tra quyền và PIN phía server (kế hoạch 3) có thể dùng lại cách nạp này nếu cần tính số ở server.
 - **Chưa tách:** `closeDay`/`calc()` (tiền mặt dự kiến khi chốt sổ) vẫn nằm trong giao diện; `canFund` dùng `db` nên ở lại `42-bao-cao.js`.
+
+### Kế hoạch 3: thiết kế bảo mật phía server (chốt 18/12/2026)
+
+Mục tiêu: nhân viên gọi thẳng API cũng không làm được điều giao diện không cho làm. Giao diện giữ nguyên, nhân viên dùng đúng quyền thì không bị chặn nhầm.
+
+- **Quyền ghi theo bảng** (`local/quyen.mjs`, hàm thuần, có unit test): chủ ghi mọi thứ. Nhân viên ghi một bảng khi có **ít nhất một** quyền mà giao diện dùng để ghi bảng đó; bảng `moves` xét theo `type`. Bảng quyền lấy từ kiểm kê mọi chỗ ghi trong `web/js` (kế hoạch 3, Task 2). Quyền của nhân viên: `staff/<uid>.rights`, chưa có thì `invites/<email>.rights`. `settings/shop` cho người có `a_shop` (sửa được lỗi hiện tại: giao diện cho nhân viên có quyền này lưu nhưng server chặn), `settings/costs` cho `e_edit`, `settings` khác, `staff`, `invites` chỉ chủ. `members/<uid>` và `logs`: mọi thành viên.
+- **PIN kiểm ở server:** trình duyệt không còn nhận mã băm PIN (`settings/shop.liqh` bị bỏ khỏi dữ liệu gửi xuống, server giữ nguyên khi bản ghi gửi lên thiếu trường này). `pinOk` hỏi server qua `POST /api/pin`; đúng thì server ghi nhận "vừa nhập PIN" cho người đó trong 2 phút. Các lệnh ghi cần PIN mà server nhận ra được (xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, xóa hay sửa khoản tiền, chi phí, khách; đổi nợ đầu kỳ đã có; hủy giữ hàng; tồn đầu kỳ; xóa ảnh chứng từ) bị từ chối nếu không có PIN trong 2 phút đó. **Chủ cửa hàng không bị server đòi PIN** (giao diện vẫn hỏi như cũ): chủ đã có toàn quyền, đòi PIN ở server không bảo vệ thêm gì mà dễ chặn nhầm các thao tác chỉ chủ làm (khôi phục, xóa toàn bộ, nhập Excel).
+- **Giới hạn thử:** đăng nhập sai 5 lần trong 15 phút với cùng email → khóa email đó 15 phút (429). Nhập PIN sai 5 lần trong 15 phút → khóa PIN của người đó 15 phút. Khóa nằm trong bộ nhớ server (khởi động lại là mở).
+- **Để sau:** ẩn giá vốn (`k_cost`) khỏi dữ liệu gửi cho nhân viên; quyền theo chi nhánh; PIN băm có muối (cần đổi định dạng sao lưu).
 
 ## 9. Để lại cho người làm
 
