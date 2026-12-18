@@ -59,8 +59,8 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | Đường dẫn | Cần | Trả về / mã lỗi |
 |---|---|---|
 | `GET /`, `/index.html` | – | `web/index.html` có chèn shim. `KAMY_NOINDEX=1` gắn header `X-Robots-Tag: noindex, nofollow` cho mọi phản hồi |
-| `GET /app.js` | – | `web/js/*.js` ghép theo tên thành một khối `{ … }`, không `\r`, không BOM |
-| `GET /app.css` và file tĩnh khác trong `web/` (`.css .js .png .svg .ico .webmanifest`) | – | Chỉ file nằm thẳng trong `web/`; đường dẫn lạ (`..`, `%2e%2e`, `\`) trả 404. Mọi file của app gắn `Cache-Control: no-cache` |
+| `GET /app.js` | – | `web/js/*.js` ghép theo tên thành một khối `{ … }`; server bỏ BOM và `\r` khi ghép |
+| `GET /app.css` và file tĩnh khác trong `web/` (`.css .js .png .svg .ico .webmanifest`) | – | Chỉ file nằm thẳng trong `web/`; đường dẫn lạ (`..`, `%2e%2e`, `\`) trả 404. Mọi file của app gắn `Cache-Control: no-cache` và `ETag` theo nội dung: mở lại trang, mã không đổi thì server trả 304, không tải lại |
 | `GET /kamy-shim.js`, `/robots.txt` | – | Shim; `robots.txt` là `Disallow: /` khi `KAMY_NOINDEX=1`, ngược lại `Allow: /` |
 | `POST /api/login` `{email,password}` | – | 200 + cookie. 400 email sai dạng hoặc mật khẩu dưới 6 ký tự; 401 sai mật khẩu; 403 chế độ mời mà email chưa được mời. Email lần đầu = tự đăng ký; chế độ mở thì người đầu tiên là chủ |
 | `/api/logout` | – | Xóa phiên |

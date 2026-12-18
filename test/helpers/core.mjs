@@ -6,6 +6,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
+process.env.TZ = 'Asia/Ho_Chi_Minh'; // ngày giờ như trình duyệt của test, có ngay khi nạp module
+
 const JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/js');
 export const CORE_FILES = ['00-nen.js', '10-cong-thuc.js'];
 // Công thức còn đọc vài biến khai báo ở file giao diện (không nạp ở đây). Thay bằng giá trị
@@ -38,7 +40,6 @@ const EXPORT = `;globalThis.__core = {
 
 /** @returns {{ set(tables: object): void, k: object }} k: các hàm và biến như window.__kamy */
 export function loadCore() {
-  process.env.TZ = 'Asia/Ho_Chi_Minh'; // ngày giờ như trình duyệt của test
   const src = '{\n' + STUBS + CORE_FILES.map(f => fs.readFileSync(path.join(JS, f), 'utf8')).join('\n') + EXPORT + '}\n';
   const ctx = vm.createContext({ console });
   vm.runInContext(src, ctx, { filename: 'core.js' });

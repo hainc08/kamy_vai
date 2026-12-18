@@ -1,6 +1,7 @@
 /*
  * Kamy vải – server chạy trên máy (thay cho claude.ai), không cần cài thêm gói npm.
- * - Phục vụ ../index.html (tự chèn <script src="/kamy-shim.js"> trước script chính, file gốc giữ nguyên).
+ * - Phục vụ ../web/: trang khung web/index.html (tự chèn <script src="/kamy-shim.js"> trước /app.js), /app.css,
+ *   /app.js (web/js/*.js ghép thành một khối) và file tĩnh khác trong web/.
  * - Dữ liệu: data/db/<bảng>.json; ảnh: data/assets/; tài khoản: data/users.json.
  * - Đồng bộ thời gian thực qua Server-Sent Events (/api/events).
  * - Phân quyền theo mau-code/firestore.rules.
@@ -160,7 +161,18 @@ function appHtml() {
 function appJs() {
   const dir = path.join(WEB_DIR, "js");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js")).sort();
-  return "{\n" + files.map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n") + "\n}\n";
+  // Bỏ BOM và \r phòng khi một file lỡ lưu kiểu Windows (.gitattributes đã giữ LF, đây là lớp chặn thứ hai).
+  const read = (f) => fs.readFileSync(path.join(dir, f), "utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  return "{\n" + files.map(read).join("\n") + "\n}\n";
+}
+
+// Mã app: no-cache + ETag theo nội dung. Trình duyệt hỏi lại mỗi lần mở; mã không đổi thì nhận 304, không tải lại.
+function sendApp(req, res, type, body) {
+  const etag = '"' + crypto.createHash("sha1").update(body).digest("base64url") + '"';
+  const headers = { "Content-Type": type, "Cache-Control": "no-cache", ETag: etag };
+  if (req.headers["if-none-match"] === etag) { res.writeHead(304, headers); return res.end(); }
+  res.writeHead(200, headers);
+  return res.end(body);
 }
 
 const isHttps = (req) => String(req.headers["x-forwarded-proto"] || "").includes("https");
@@ -180,16 +192,14 @@ const server = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(SHIM));
     }
     if (req.method === "GET" && p === "/app.js") {
-      res.writeHead(200, { "Content-Type": STATIC_TYPE.js, "Cache-Control": "no-cache" });
-      return res.end(appJs());
+      return sendApp(req, res, STATIC_TYPE.js, appJs());
     }
     if (req.method === "GET") {
       let name = "";
       try { name = decodeURIComponent(p.slice(1)); } catch {}
       const file = path.join(WEB_DIR, name);
       if (STATIC_NAME.test(name) && path.dirname(file) === WEB_DIR && fs.existsSync(file)) {
-        res.writeHead(200, { "Content-Type": STATIC_TYPE[name.split(".").pop().toLowerCase()], "Cache-Control": "no-cache" });
-        return res.end(fs.readFileSync(file));
+        return sendApp(req, res, STATIC_TYPE[name.split(".").pop().toLowerCase()], fs.readFileSync(file));
       }
     }
     if (req.method === "GET" && p === "/robots.txt") {

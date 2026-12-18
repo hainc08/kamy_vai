@@ -49,7 +49,6 @@ function cnyBal(pid){const p=PA[pid];if(!isCny(p))return null;const r=pRate(pid)
  for(const y of PY){if(y.partner!==pid)continue;const c=yCny(y,r);t+=y.dir==='out'?-c:c}
  return r2c(t)}
 
-/* ================= XEM PHIẾU, HÓA ĐƠN ================= */
 function paidOf(id){return PY.filter(y=>y.move===id&&!y.exp).reduce((a,y)=>a+(+y.amount||0),0)}
 function pnl(a,z){const inR=t=>t>=a&&t<z;let sales=0,disc=0,retv=0,cogs=0,loss=0,nOut=0,buy=0,lq={n:0,rev:0,cost:0},sLoss=0,sGain=0;const sd=[];const q={},byF={},byC={};
  for(const m of MV){if(!inR(m.at))continue;
@@ -78,7 +77,6 @@ function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inB
  return{st,n,adj,kc,sc,xc,nk,ns,nx,cash:c0.cash,bank:c0.bank,tot:c0.cash+c0.bank+st+kc-sc-xc}}
 /* Tiền dư kỳ trước: dòng quỹ có open:1 (và dòng "Số dư ban đầu" cũ khi mới bật tồn quỹ) */
 const isOpenFU=x=>!!x.open||(x.kind==='set'&&x.note==='Số dư ban đầu');
-/* ================= SỐ DƯ KỲ TRƯỚC, VỐN BAN ĐẦU ================= */
 function cash0(){const c={cash:0,bank:0};for(const x of FU)if(isOpenFU(x))c[x.acc==='bank'?'bank':'cash']+=+x.amount||0;return{cash:Math.round(c.cash),bank:Math.round(c.bank),on:FU.some(isOpenFU)}}
 const stNet=(x,days)=>{const sal=+x.sal||0,off=+dec(String(x.off??''))||0;return Math.max(0,Math.round(sal-off*(days>0?sal/days:0)))};
 const dkey=t=>{const d=new Date(t);return (BR?BR+'_':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
