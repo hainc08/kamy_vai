@@ -1,13 +1,5 @@
 /* ================= CHỐT SỔ CUỐI NGÀY ================= */
 let CL={};
-const dkey=t=>{const d=new Date(t);return (BR?BR+'_':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
-function daySum(a){const z=a+864e5,inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,q:{},inv:0,nIn:0,inC:0,inT:0,outC:0,outT:0,exC:0,exT:0,debt:0,dep:0,coll:0,rows:[]};
- for(const m of MV){if(!inR(m.at))continue;if(m.type==='out'){S.nOut++;S.out+=+m.total||0;S.debt+=Math.max(0,(+m.total||0)-paidOf(m.id));for(const l of m.lines||[]){const u=un(F[l.fab]);S.q[u]=r2((S.q[u]||0)+(+l.qty||0))}}
-  if(m.type==='ret')S.ret+=+m.total||0;if(m.type==='in'){S.nIn++;S.inv+=+m.total||0}S.rows.push([when(m.at).split(' ').pop()||'',m.liq?'Thanh lý':TYP[m.type],m.no,pName(m.partner,m.type),+m.total||0])}
- for(const y of PY){if(!inR(y.at)||y.method==='none')continue;const a=+y.amount||0,c=y.method!=='transfer';if(y.dir==='in'){c?S.inC+=a:S.inT+=a;if(y.hold)S.dep+=a;else if(!y.move)S.coll+=a}else{c?S.outC+=a:S.outT+=a}
-  S.rows.push([when(y.at).split(' ').pop()||'',y.dir==='in'?'Thu':'Chi',METHOD[y.method]||'',pName(y.partner)+(y.note?' · '+y.note:''),y.dir==='in'?a:-a])}
- for(const e of EX){if(!inR(e.at)||e.partner||e.hold)continue;const a=+e.amount||0;e.method==='transfer'?S.exT+=a:S.exC+=a;S.rows.push([when(e.at).split(' ').pop()||'','Chi phí',ECAT[e.cat]||'',e.note||'',-a])}
- S.rows.sort((x,y)=>String(x[0]).localeCompare(String(y[0])));S.netC=S.inC-S.outC-S.exC;S.netT=S.inT-S.outT-S.exT;return S}
 function closeDay(t0){const d0=new Date(t0||Date.now());const a=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime(),k=dkey(a),S=daySum(a),c=CL[k];
  const prev=Object.entries(CL).filter(([kk])=>kk<k).sort((x,y)=>y[0].localeCompare(x[0]))[0]?.[1];const open0=c?c.opening:(prev?+prev.counted||0:0);
  sheet(`<h2>Chốt sổ cuối ngày</h2><label class="f" for="cd-d">Ngày</label><input id="cd-d" class="in" type="date" value="${new Date(a-new Date(a).getTimezoneOffset()*6e4).toISOString().slice(0,10)}">

@@ -1,7 +1,6 @@
 /* ================= LƯƠNG NHÂN VIÊN (giống KamyHome): ngày công 1 tháng, mỗi người lương tháng, ngày nghỉ, còn lại = lương tháng − ngày nghỉ × lương tháng ÷ ngày công ================= */
 const stKey=()=>BR||'_';
 const stRoster=()=>{const S=(COSTA&&COSTA.staff&&COSTA.staff[stKey()])||{};return{days:+S.days||30,list:Array.isArray(S.list)?S.list.map(x=>({name:x.name||'',sal:+x.sal||0,off:''})):[]}};
-const stNet=(x,days)=>{const sal=+x.sal||0,off=+dec(String(x.off??''))||0;return Math.max(0,Math.round(sal-off*(days>0?sal/days:0)))};
 function stBlock(st,open){const tot=st.list.reduce((a,x)=>a+stNet(x,st.days),0),n=st.list.filter(x=>x.name||x.sal).length;
  return `<div class="stw${open?' on':''}"><button class="sth" data-sttog><span><b>👥 Lương nhân viên</b><small>${n} nhân viên · ${open?'bấm để thu gọn':'bấm để mở'}</small></span><b class="stt">${money(tot)} ${open?'▴':'▾'}</b></button>
  ${open?`<div class="stb"><div class="std"><span>Ngày công 1 tháng</span><input class="in" data-stdays inputmode="numeric" value="${st.days}"><small>ngày · lương 1 ngày = lương tháng ÷ ${st.days||0}</small></div>

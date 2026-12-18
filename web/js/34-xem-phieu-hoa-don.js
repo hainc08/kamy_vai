@@ -1,5 +1,3 @@
-/* ================= XEM PHIẾU, HÓA ĐƠN ================= */
-function paidOf(id){return PY.filter(y=>y.move===id&&!y.exp).reduce((a,y)=>a+(+y.amount||0),0)}
 /* tiêu đề phiếu bán: còn nợ thì 'Phiếu tạm tính' (đổi trong ⚙) */
 /* số mét từng cây để khách kiểm */
 function lineDet(l,sep=' · '){if(l.bulk)return 'tồn kỳ trước, không chia cây';if(l.lens)return l.lens.length+' cây: '+l.lens.map(qf).join(sep);const c0=l.cuts||[],bq=r2(c0.filter(isBulkCut).reduce((a,x)=>a+(+x.qty||0),0)),c=c0.filter(x=>!isBulkCut(x));if(bq>0){const t=lineDet({...l,cuts:c},sep);return (t?t+' + ':'')+qf(bq)+' từ tồn kỳ trước'}if(!c.length)return '';const allW=c.every(x=>x.whole)||l.whole&&c.length>1;

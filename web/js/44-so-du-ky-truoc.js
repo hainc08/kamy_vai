@@ -1,7 +1,3 @@
-/* ================= SỐ DƯ KỲ TRƯỚC, VỐN BAN ĐẦU ================= */
-/* Tiền dư kỳ trước: dòng quỹ có open:1 (và dòng "Số dư ban đầu" cũ khi mới bật tồn quỹ) */
-const isOpenFU=x=>!!x.open||(x.kind==='set'&&x.note==='Số dư ban đầu');
-function cash0(){const c={cash:0,bank:0};for(const x of FU)if(isOpenFU(x))c[x.acc==='bank'?'bank':'cash']+=+x.amount||0;return{cash:Math.round(c.cash),bank:Math.round(c.bank),on:FU.some(isOpenFU)}}
 function cash0Form(back){if(!canFund())return toast('Bạn chưa được cấp quyền thu chi');const C0=cash0(),F0=fundBal(),wh=BRS.length?' · '+esc(brName(BR)):'';const today=ymd(Date.now());
  sheet(`<h2>💵 Tiền dư kỳ trước${wh}</h2><p class="hint" style="margin:4px 0 10px">Số tiền mặt và tiền trong tài khoản còn lại từ kỳ trước, lúc bắt đầu dùng app. Số này được cộng vào <b>Vốn ban đầu</b> và làm số dư đầu của tồn quỹ.</p>
  <label class="f" for="c0-c">💵 Tiền mặt kỳ trước (đ)</label><input id="c0-c" class="in big" inputmode="numeric" value="${C0.cash?C0.cash.toLocaleString('vi-VN'):''}" placeholder="VD: 15tr">

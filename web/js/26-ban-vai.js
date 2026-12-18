@@ -22,9 +22,6 @@ $('#bx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 /* màu còn hàng mà các dòng khác của phiếu bán chưa chọn */
 function freeColors(fab,i){return colorsWithStock(fab).filter(c=>!SL.some((o,j)=>j!==i&&o.fab===fab&&o.color===c))}
 function colorsWithStock(fab){return [...new Set(recsOf(fab).map(r=>r.color||''))]}
-/* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa được lưu lại với thời điểm sửa nên tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
-function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
- return same?{...same,same:true}:any?{...any,same:false}:null}
 /* tự điền giá lần bán gần nhất cho đúng khách (khách mới để trống); người bán sửa tay thì giữ số đã sửa */
 function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color;if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||!BP)return;const ls=lastSale(l.fab,l.color);if(ls){l.price=String(ls.price);l.pauto=key;l.pautoV=l.price}})}
 function lastPrice(fab,color){return lastSale(fab,color)?.price||0}
