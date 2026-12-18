@@ -67,6 +67,7 @@ Quyết định:
 - **Giữ lưu "mỗi bản ghi một dòng JSON"** (`docs`): app ghi nguyên bản ghi và hay thêm trường. Báo cáo SQL làm bằng VIEW khi cần.
 - **Giữ giao diện `window.claude`** trong suốt giai đoạn tách, để mỗi bước tách so được với bản cũ. Bỏ shim chỉ khi mọi màn đã tách.
 - **Không framework, không bước build** ở trình duyệt: dùng ES module gốc của trình duyệt. Lý do: app hiện là JS thuần; thêm framework là viết lại (hướng 3).
+- **Kế hoạch 2 tách bằng cách ghép file cổ điển, chưa dùng ES module:** server ghép `web/js/*.js` theo tên thành một khối `{ … }` ở `/app.js`. Khối script cũ dựa vào việc mọi hàm thấy nhau và chung biến `let`; ghép nguyên văn giữ đúng ngữ nghĩa đó nên golden master và ảnh chụp giao diện khớp 100% mà không sửa logic. ES module làm dần từng màn ở các kế hoạch sau, khi đã có test cho màn đó.
 - **Đồng bộ thời gian thực bằng SSE.** Đã chạy được trên Hostinger (demo). Nếu Hostinger cắt kết nối dài, chuyển sang hỏi định kỳ.
 - **Biến môi trường** (Hostinger thay cả bộ một lần, giá trị bị che): bộ đầy đủ của từng site lưu ở `local/.env.hostinger-<site>` trên máy chủ dự án, không lên git.
 
@@ -97,9 +98,9 @@ Cổng review bắt buộc: `/code-review` sau mỗi task tách code; `/security
 | # | Kế hoạch | Xong khi |
 |---|---|---|
 | 1 ✅ | **Nền tảng TDD + golden master** (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-01-nen-tang.md`) | `npm test` chạy test server, golden master của app cũ, test 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách), xanh; có tài liệu dự án, CLAUDE.md, 2 skill; gộp vào `dev` |
-| 2 | **Tách `index.html`** thành `web/` (CSS, module nghiệp vụ thuần, module màn hình), dời `local/` → `server/` | Golden master của bản tách khớp 100% bản cũ; unit test cho các hàm nghiệp vụ; demo không bị ảnh hưởng |
+| 2 ✅ | **Tách `index.html`** thành `web/` (trang khung, CSS, file JS theo khu, công thức ở `web/js/10-cong-thuc.js`) (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-02-tach-index.md`). Dời `local/` → `server/` chuyển sang kế hoạch 4 | Golden master và ảnh chụp giao diện của bản tách khớp 100% bản cũ; công thức nạp được trong Node, có unit test; demo không bị ảnh hưởng |
 | 3 | **Bảo mật phía server**: quyền chi tiết theo `staff/<uid>.rights`, PIN kiểm tra ở server, giới hạn tần suất đăng nhập | Test API chứng minh nhân viên thiếu quyền bị chặn khi gọi thẳng API; `/security-review` không còn mục nghiêm trọng |
-| 4 | **Bản thật trên Hostinger**: site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu `docs/04-KIEM-THU.md` mục H khớp số; chạy song song vài ngày |
+| 4 | **Bản thật trên Hostinger**: dời `local/` → `server/`, site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu `docs/04-KIEM-THU.md` mục H khớp số; chạy song song vài ngày |
 
 ### Kế hoạch 1 để lại gì cho kế hoạch 2
 
@@ -111,8 +112,14 @@ Cổng review bắt buộc: `/code-review` sau mỗi task tách code; `/security
 - **Lỗi tìm thấy:** LT-001 lệch 8 đ do làm tròn khi trả nhà cung cấp (`docs/PHAN-HOI-KHACH.md`), chờ chủ dự án quyết định. Hai tính năng mới (tạo mã liên tục, nhớ giá theo khách) đúng spec.
 - **Server:** `ownerEmails` trong `local/config.json` luôn được cộng vào, biến môi trường không ghi đè được: khi dời sang `server/` nên cho `OWNER_EMAILS` ghi đè.
 
+### Kế hoạch 2 để lại gì cho kế hoạch 3
+
+- **Mã:** `web/index.html`, `web/app.css`, `web/js/*.js` (36 khu + `10-cong-thuc.js` + `12-nen-giao-dien.js`). Sửa mã ở đây; `index.html` gốc chỉ còn trong lịch sử git.
+- **Hai lưới an toàn khi dời mã:** golden master số liệu (trình duyệt và Node, `test/core/nap.test.mjs`) và ảnh chụp giao diện `test/golden/ui.snapshot.json` (vị trí, màu, cỡ chữ từng phần tử ở 7 màn, điện thoại và máy tính).
+- **Công thức trong Node:** `loadCore()` (`test/helpers/core.mjs`). Kiểm tra quyền và PIN phía server (kế hoạch 3) có thể dùng lại cách nạp này nếu cần tính số ở server.
+- **Chưa tách:** `closeDay`/`calc()` (tiền mặt dự kiến khi chốt sổ) vẫn nằm trong giao diện; `canFund` dùng `db` nên ở lại `42-bao-cao.js`.
+
 ## 9. Để lại cho người làm
 
-- Cách chia module ở kế hoạch 2: quyết định khi đã có golden master và đọc kỹ `index.html`.
 - Tên site, tên miền bản thật (kế hoạch 4): chủ dự án quyết định sau.
 - Bật lại AI: ngoài phạm vi đợt này.

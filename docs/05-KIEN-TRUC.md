@@ -6,7 +6,10 @@ Mô tả hệ thống **đang chạy** (nhánh `dev`, 18/12/2026) và **đích**
 
 ```
 Trình duyệt
-  index.html  (giao diện + toàn bộ nghiệp vụ, một file)
+  web/index.html  trang khung (HTML các màn)
+  /app.css        = web/app.css
+  /app.js         = web/js/*.js ghép theo tên thành một khối { … }
+                    (00-nen, 10-cong-thuc, 12-nen-giao-dien, 20…88 từng khu)
   /kamy-shim.js  tạo window.claude: db (giống Firestore), user, assets, downloads
       │  HTTP (fetch) + SSE (/api/events)
       ▼
@@ -25,12 +28,29 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 
 | Hiện tại | Đích (kế hoạch 2) | Nội dung |
 |---|---|---|
-| `index.html` | `web/` (HTML, CSS, module JS thuần, không bước build) | Giao diện và nghiệp vụ |
-| `local/server.mjs`, `local/store.mjs`, `local/kamy-shim.js` | `server/` | Server, lưu trữ, shim |
+| `web/index.html`, `web/app.css`, `web/js/*.js` | giữ; dần đổi sang ES module khi tách màn (kế hoạch 3 trở đi) | Giao diện và nghiệp vụ (xem mục dưới) |
+| `local/server.mjs`, `local/store.mjs`, `local/kamy-shim.js` | `server/` (kế hoạch 4) | Server, lưu trữ, shim |
 | `local/docker-compose.yml`, `local/mysql-init/` | giữ | MySQL trên máy |
-| `test/` | giữ | `helpers/` (bật server, mở app), `fixtures/` (dữ liệu mẫu), `golden/`, `features/`, test API |
+| `test/` | giữ | `helpers/` (bật server, mở app, nạp công thức), `fixtures/` (dữ liệu mẫu), `golden/` (số liệu, ảnh chụp giao diện), `core/` (unit test công thức), `features/`, test API |
 | `docs/` | giữ | Spec, công thức, dữ liệu, kiểm thử, kiến trúc, sổ góp ý |
 | `mau-code/` | giữ (tham khảo) | Mẫu luật Firestore, shim Firebase, proxy AI: không dùng nguyên văn |
+
+## Mã app trong `web/`
+
+| File | Nội dung |
+|---|---|
+| `web/index.html` | Trang khung. Server chèn `<script src="/kamy-shim.js">` ngay trước `<script src="/app.js">` |
+| `web/app.css` | Toàn bộ CSS |
+| `web/js/00-nen.js` | Nền thuần: định dạng số và ngày, biến trạng thái (`F`, `RL`, `MV`, `PA`…), phân quyền, chi nhánh |
+| `web/js/10-cong-thuc.js` | Công thức: `stockOf`, `balance`, `cnyBal`, `pnl`, `fundBal`, `realCap`, `capInfo`, `cash0`, `stNet`, `daySum`, `dkey`, `lastSale`, `paidOf`. Không đụng DOM |
+| `web/js/12-nen-giao-dien.js` | Hộp thoại, điều hướng, khoảng thời gian |
+| `web/js/20-kho.js` … `88-ket-noi-du-lieu.js` | Từng khu theo dấu `/* ===== … ===== */` của file cũ |
+
+**Vì sao ghép thành một khối mà chưa dùng ES module:** khối script cũ dựa vào việc mọi hàm thấy nhau và thấy chung biến `let`. Ghép nguyên văn giữ đúng ngữ nghĩa đó, nên golden master và ảnh chụp giao diện khớp 100% mà không sửa một dòng logic. Đổi sang module làm dần, từng màn, khi có test.
+
+**Thứ tự ghép là thứ tự tên file.** Hàm khai báo ở đâu cũng gọi được (hoisting trong khối), nhưng mã chạy ngay lúc nạp chỉ thấy biến `let/const` đã khai báo ở file đứng trước.
+
+**Test công thức không cần trình duyệt:** `loadCore()` (`test/helpers/core.mjs`) ghép `00-nen.js` + `10-cong-thuc.js`, chạy trong `node:vm` (giờ Việt Nam), `set(bảng)` dựng trạng thái giống app. `test/core/nap.test.mjs` chứng minh công thức trong Node ra đúng toàn bộ golden master.
 
 ## API server
 
@@ -38,7 +58,9 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 
 | Đường dẫn | Cần | Trả về / mã lỗi |
 |---|---|---|
-| `GET /`, `/index.html` | – | Trang app có chèn shim. `KAMY_NOINDEX=1` gắn header `X-Robots-Tag: noindex, nofollow` cho mọi phản hồi |
+| `GET /`, `/index.html` | – | `web/index.html` có chèn shim. `KAMY_NOINDEX=1` gắn header `X-Robots-Tag: noindex, nofollow` cho mọi phản hồi |
+| `GET /app.js` | – | `web/js/*.js` ghép theo tên thành một khối `{ … }`, không `\r`, không BOM |
+| `GET /app.css` và file tĩnh khác trong `web/` (`.css .js .png .svg .ico .webmanifest`) | – | Chỉ file nằm thẳng trong `web/`; đường dẫn lạ (`..`, `%2e%2e`, `\`) trả 404. Mọi file của app gắn `Cache-Control: no-cache` |
 | `GET /kamy-shim.js`, `/robots.txt` | – | Shim; `robots.txt` là `Disallow: /` khi `KAMY_NOINDEX=1`, ngược lại `Allow: /` |
 | `POST /api/login` `{email,password}` | – | 200 + cookie. 400 email sai dạng hoặc mật khẩu dưới 6 ký tự; 401 sai mật khẩu; 403 chế độ mời mà email chưa được mời. Email lần đầu = tự đăng ký; chế độ mở thì người đầu tiên là chủ |
 | `/api/logout` | – | Xóa phiên |
