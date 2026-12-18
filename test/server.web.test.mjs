@@ -64,3 +64,38 @@ test('/app.js ghép web/js/*.js theo tên thành một khối, không lưu đệ
     assert.ok(!body.includes('\uFEFF'), 'không có BOM');
   } finally { await s.stop(); }
 });
+
+test('/app.js bỏ BOM và \\r dù file lỡ lưu kiểu Windows', async () => {
+  // Bản sao server + web/ trong thư mục tạm, thêm một file JS có BOM và CRLF.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kamy-web-'));
+  fs.mkdirSync(path.join(tmp, 'local'));
+  for (const f of ['server.mjs', 'store.mjs', 'kamy-shim.js', 'config.json']) fs.copyFileSync(path.join(ROOT, 'local', f), path.join(tmp, 'local', f));
+  fs.cpSync(WEB, path.join(tmp, 'web'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'web', 'js', '99-thu.js'), '\uFEFFconst thuA=1;\r\nconst thuB=2;\r\n');
+  const srv = await startServer({ script: path.join(tmp, 'local', 'server.mjs'), cwd: tmp });
+  try {
+    const js = await (await fetch(srv.url + '/app.js')).text();
+    assert.ok(!js.includes('\r'), 'còn \\r');
+    assert.ok(!js.includes('\uFEFF'), 'còn BOM');
+    assert.ok(js.includes('const thuA=1;\nconst thuB=2;'));
+  } finally { await srv.stop(); fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('/app.js và /app.css có ETag: mở lại trang không tải lại khi mã không đổi', async () => {
+  const srv = await startServer();
+  try {
+    for (const p of ['/app.js', '/app.css']) {
+      const r1 = await fetch(srv.url + p);
+      const tag = r1.headers.get('etag');
+      assert.ok(tag, `${p} thiếu ETag`);
+      assert.equal(r1.headers.get('cache-control'), 'no-cache');
+      await r1.arrayBuffer();
+      const r2 = await fetch(srv.url + p, { headers: { 'If-None-Match': tag } });
+      assert.equal(r2.status, 304, p);
+      assert.equal((await r2.text()).length, 0);
+      const r3 = await fetch(srv.url + p, { headers: { 'If-None-Match': '"khac"' } });
+      assert.equal(r3.status, 200);
+      await r3.arrayBuffer();
+    }
+  } finally { await srv.stop(); }
+});

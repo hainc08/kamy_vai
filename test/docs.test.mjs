@@ -56,3 +56,13 @@ test('tài liệu chỉ đúng nơi sửa app', () => {
     assert.ok(!s.includes('sửa `index.html`') && !s.includes('Sửa `index.html`'), `${f} còn bảo sửa index.html (đã tách sang web/)`);
   }
 });
+
+test('tài liệu không còn trỏ về index.html cũ', () => {
+  const read = f => readFileSync(join(ROOT, f), 'utf8');
+  const d02 = read('docs/02-NGHIEP-VU-CONG-THUC.md');
+  assert.ok(d02.includes('web/js/10-cong-thuc.js'), 'docs/02 phải nói hàm nằm ở web/js/10-cong-thuc.js');
+  assert.ok(!d02.includes('hàm tương ứng trong `index.html`'), 'docs/02 còn nói hàm nằm trong index.html');
+  const plan2 = read('docs/00-TONG-QUAN.md').split('\n').find(l => /^\| 2\b/.test(l)) || '';
+  assert.ok(!plan2.includes('server/'), 'docs/00: dời server/ đã chuyển sang kế hoạch 4');
+  assert.ok(!read('local/server.mjs').split('\n').slice(0, 10).join('\n').includes('../index.html'), 'đầu local/server.mjs còn ghi ../index.html');
+});

@@ -1,6 +1,6 @@
 # Kamy vải: quy tắc nghiệp vụ và công thức
 
-Tên hàm trong ngoặc là hàm tương ứng trong `index.html`, để đối chiếu.
+Tên hàm trong ngoặc là hàm tương ứng trong mã app, để đối chiếu: phần lớn ở `web/js/10-cong-thuc.js` (có unit test trong `test/core/`), còn lại ở file khu `web/js/NN-<khu>.js`.
 Ký hiệu: `RL` = các bản ghi `rolls` của nơi đang xem, `MV` = `moves`, `PA` = `partners`, `PY` = `payments`, `EX` = `expenses`, `FU` = `funds`. Mọi số tiền làm tròn đồng; số mét làm tròn 2 chữ số.
 
 ## 1. Loại phiếu (`moves.type`) và số phiếu

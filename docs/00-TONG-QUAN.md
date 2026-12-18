@@ -37,9 +37,9 @@ Mỗi kế hoạch xong là có phần mềm chạy được.
 | # | Kế hoạch | Xong khi |
 |---|---|---|
 | 1 | Nền tảng test (TDD) + golden master ([kế hoạch](superpowers/plans/2026-12-18-kamy-01-nen-tang.md)) | `npm test` chạy test server, golden master của app cũ, test 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách), tất cả xanh; có tài liệu dự án, `CLAUDE.md`, 2 skill; gộp vào nhánh `dev` |
-| 2 | Tách `index.html` thành mã nguồn trong `web/`, dời server sang `server/` | Golden master của bản tách khớp 100% bản cũ; các hàm nghiệp vụ có unit test; demo không bị ảnh hưởng |
+| 2 ✅ | Tách `index.html` thành mã nguồn trong `web/` ([kế hoạch](superpowers/plans/2026-12-18-kamy-02-tach-index.md)) | Golden master và ảnh chụp giao diện của bản tách khớp 100% bản cũ; các hàm nghiệp vụ có unit test; demo không bị ảnh hưởng |
 | 3 | Bảo mật phía server: quyền chi tiết theo nhân viên, PIN kiểm tra ở server, giới hạn số lần đăng nhập | Test chứng minh nhân viên thiếu quyền bị chặn khi gọi thẳng API; `/security-review` không còn mục nghiêm trọng |
-| 4 | Bản thật trên Hostinger: site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu [kiểm thử](04-KIEM-THU.md) mục H khớp số; chạy song song vài ngày |
+| 4 | Bản thật trên Hostinger: dời server sang `server/`, site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu [kiểm thử](04-KIEM-THU.md) mục H khớp số; chạy song song vài ngày |
 
 ## Đọc tiếp
 
