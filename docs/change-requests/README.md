@@ -17,6 +17,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dem
 | Mã | Ngày | Nội dung | Trạng thái |
 |---|---|---|---|
 | [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | 18/12/2026 | Tạo mã tiếp khi nhập vải; nhớ giá theo khách; ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | Ý 1, 2: đã có trên dev. Ý 3: đã có trên demo, chờ làm trên dev |
+| [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | 18/12/2026 | Mục chi nhánh ở trang chủ; chuyển, trả hàng giữa các nơi có duyệt hai bước; chi phí và công nợ đơn vị vận chuyển | Đã cập nhật spec; làm trên demo |
 
 ## Mẫu
 
