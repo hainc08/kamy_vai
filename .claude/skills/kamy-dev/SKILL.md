@@ -35,7 +35,7 @@ Mẫu: `test/core/cong-thuc.test.mjs`. Công thức mới cần dùng trong test
 
 ## Vòng TDD cho một tính năng
 
-1. Đọc mục spec liên quan (`docs/01`, `docs/02`) và ca kiểm thử (`docs/04`).
+1. Yêu cầu thay đổi mới: lập change request trong `docs/change-requests/` (mẫu ở README của thư mục), cập nhật spec tổng, commit và đẩy `dev`. Đọc mục spec liên quan (`docs/01`, `docs/02`), CR liên quan và ca kiểm thử (`docs/04`).
 2. Viết test. Đổi công thức: unit test trong `test/core/` (mục trên). Tính năng có giao diện: `test/features/<tên>.test.mjs`:
    - bật server: `startServer({ env: { KAMY_AUTH: 'none' } })` (`test/helpers/server.mjs`);
    - dữ liệu: ghi qua `api(url, '/api/set', { body: { c, id, data } })` như `test/features/seed.mjs`, hoặc `startServer({ seedDir: FIXTURE_DIR })` với bộ mẫu `test/fixtures/shop-basic`;

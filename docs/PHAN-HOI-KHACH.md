@@ -1,6 +1,6 @@
 # Sổ góp ý của khách
 
-Khách xem bản demo (`https://fabric.manabihub.me`) rồi góp ý. Mỗi góp ý ghi một dòng với mã tăng dần (PH-001, PH-002…).
+Khách xem bản demo (`https://fabric.manabihub.me`) rồi góp ý. Mỗi góp ý ghi một dòng với mã tăng dần (PH-001, PH-002…). Mỗi lần khách hoặc chủ dự án gửi yêu cầu thay đổi thì lập thêm một file change request trong [change-requests/](change-requests/README.md) (nguyên văn, cách hiểu, mục spec, tiến độ từng nhánh) và đưa lên git.
 Quyết định là một trong ba: **sửa**, **giữ** (giữ như cũ, ghi lý do), **để sau**.
 Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHUC-NANG.md) hoặc [công thức](02-NGHIEP-VU-CONG-THUC.md) trước, ghi mục đã sửa vào cột cuối, rồi mới làm theo TDD.
 
@@ -8,7 +8,9 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 
 | Mã | Ngày | Màn hình | Khách nói | Quyết định | Spec đã sửa |
 |---|---|---|---|---|---|
-| | | | (chưa có góp ý) | | |
+| PH-001 | 18/12/2026 | Nhập vải | Hỏi tạo mã mới tiếp sau khi lưu mã mới ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md) ý 1) | sửa | 01 mục 4.2 |
+| PH-002 | 18/12/2026 | Bán vải | Nhớ giá gần nhất theo khách, ở xưởng và chi nhánh ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md) ý 2) | sửa | 01 mục 4.3 |
+| PH-003 | 18/12/2026 | Cài đặt, phiếu bán | Phiếu bán tiếng Anh, tiếng Trung; chỉnh cỡ chữ ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md) ý 3) | sửa | 01 mục 4.9 |
 
 ## Lỗi phát hiện khi viết test
 
