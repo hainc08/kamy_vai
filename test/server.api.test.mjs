@@ -40,9 +40,9 @@ async function withServer(opts, fn) {
 }
 const INVITE = { env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } };
 // Chủ đăng nhập, mời nv@x.vn, nv đăng nhập.
-async function chuVaNhanVien(s) {
+async function chuVaNhanVien(s, rights = {}) {
   const chu = (await login(s, 'chu@x.vn')).cookie;
-  assert.equal((await set(s, chu, 'invites', 'nv@x.vn', { role: 'ban' })).status, 200);
+  assert.equal((await set(s, chu, 'invites', 'nv@x.vn', { role: 'ban', rights })).status, 200);
   const r = await login(s, 'nv@x.vn');
   assert.equal(r.status, 200);
   return { chu, nv: r.cookie, nvUid: (await me(s, r.cookie)).json.uid };
@@ -147,8 +147,9 @@ test('nhân viên không ghi được settings, staff, invites', () => withServe
   }
 }));
 
-test('nhân viên ghi được bảng nghiệp vụ', () => withServer(INVITE, async s => {
-  const { nv } = await chuVaNhanVien(s);
+test('nhân viên có quyền kho ghi được mẫu vải', () => withServer(INVITE, async s => {
+  // Từ kế hoạch 3 nhân viên cần quyền chi tiết (k_edit để sửa mẫu vải); không quyền thì 403 (test/server.quyen.test.mjs).
+  const { nv } = await chuVaNhanVien(s, { k_edit: true });
   assert.equal((await set(s, nv, 'fabrics', 'f1', { code: 'K01' })).status, 200);
 }));
 

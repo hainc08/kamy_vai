@@ -1,0 +1,74 @@
+// Quyền ghi chi tiết của nhân viên, kiểm ở server. Hàm thuần, không đọc gì ngoài tham số.
+// Bảng quyền lấy từ kiểm kê mọi chỗ ghi trong web/js (kế hoạch 3): nhân viên ghi một bảng khi có ÍT NHẤT MỘT
+// quyền mà giao diện dùng để ghi bảng đó. Thêm chỗ ghi mới trong app → cập nhật bảng này và test/server/quyen.test.mjs.
+
+export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'a_shop'];
+
+/** Quyền của người dùng: chủ → mọi quyền; nhân viên → staff/<uid>.rights, chưa có thì invites/<email>.rights. */
+export function rightsOf(db, u) {
+  if (!u) return { uid: '', owner: false, member: false, rights: {} };
+  if (u.owner) return { uid: u.uid, owner: true, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
+  const st = db.staff?.[u.uid], inv = db.invites?.[u.email];
+  const rec = st || inv;
+  const rights = {};
+  for (const k of RIGHT_KEYS) rights[k] = !!rec?.rights?.[k];
+  return { uid: u.uid, owner: false, member: !!rec, rights };
+}
+
+// Ghi (set) theo bảng; moves theo type.
+const SET = {
+  fabrics: ['k_edit', 'n_in', 'n_ret', 'd_cancel'],
+  rolls: ['k_edit', 'n_in', 'n_ret', 'b_out', 'd_cancel'],
+  partners: ['p_edit', 'n_in', 'n_ret', 'b_out', 'p_pay'],
+  payments: ['b_out', 'n_in', 'n_ret', 'p_pay', 'e_edit', 'd_cancel'],
+  expenses: ['b_out', 'e_edit', 'd_cancel'],
+  holds: ['b_out', 'd_cancel'],
+  funds: ['p_pay'],
+  closings: ['p_pay', 'r_view'],
+};
+const DEL = {
+  fabrics: ['k_edit'],
+  rolls: ['k_edit', 'n_in', 'n_ret', 'b_out', 'd_cancel'],
+  partners: ['p_edit'],
+  payments: ['p_pay', 'd_cancel'],
+  expenses: ['e_edit', 'd_cancel'],
+  holds: ['d_cancel'],
+};
+const MOVE = { in: ['n_in'], ret: ['n_ret'], rs: ['n_in'], out: ['b_out'], tr: ['b_out'], adj: ['k_edit', 'n_in'], open: ['k_edit', 'n_in'] };
+const IMGS = ['d_cancel', 'b_out', 'n_in', 'n_ret'];
+
+const any = (w, list) => !!list && list.some((k) => w.rights[k]);
+const num = (v) => +v || 0;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** a và b giống nhau ở mọi trường trừ `skip`. */
+function sameExcept(a, b, skip) {
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  for (const k of keys) if (k !== skip && !same(a?.[k], b?.[k])) return false;
+  return true;
+}
+
+/**
+ * Người `w` (kết quả rightsOf) có được ghi bản ghi c/id không.
+ * @param data bản ghi mới (undefined khi xóa) @param prev bản ghi cũ (undefined khi chưa có) @param del true = xóa
+ */
+export function canWriteDoc(w, c, id, data, prev, del) {
+  if (!w || !w.member) return false;
+  if (w.owner) return true;
+  if (c === 'logs') return !del;
+  if (c === 'members') return id === w.uid;
+  if (c === 'settings') {
+    if (del) return false;
+    if (id === 'shop') return w.rights.a_shop && (data?.liqh === undefined || data.liqh === prev?.liqh);
+    if (id === 'costs') return w.rights.e_edit;
+    return false;
+  }
+  if (c === 'moves') {
+    if (del) return any(w, ['d_cancel']) || (prev?.type === 'open' && any(w, MOVE.open));
+    if (prev && sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
+    return any(w, MOVE[data?.type]);
+  }
+  if (del) return any(w, DEL[c]);
+  if (!any(w, SET[c])) return false;
+  if (c === 'partners' && (num(data?.ob) !== num(prev?.ob) || num(data?.obCny) !== num(prev?.obCny))) return w.rights.p_pay;
+  return true;
+}

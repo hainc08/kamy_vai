@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { fileStore, mysqlStore } from "./store.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
+import { rightsOf, canWriteDoc } from "./quyen.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -102,13 +103,8 @@ function canRead(u, c, id) {
   // Người chưa được mời: chỉ thấy lời mời / quyền của chính mình (để app biết trạng thái).
   return (c === "invites" && id === u.email) || (c === "staff" && id === u.uid);
 }
-function canWrite(u, c, id) {
-  if (!u) return false;
-  if (u.owner) return true;
-  if (c === "invites" || c === "staff" || c === "settings") return false;
-  if (c === "members") return isMember(u) && id === u.uid;
-  return isMember(u);
-}
+// Quyền ghi: chủ mọi thứ; nhân viên theo quyền chi tiết (local/quyen.mjs), đọc lại staff/invites mỗi lần ghi.
+const canWrite = (u, c, id, data, prev, del) => canWriteDoc(rightsOf(db, u), c, id, data, prev, del);
 function snapshotFor(u) {
   const out = {};
   for (const [c, docs] of Object.entries(db)) {
@@ -265,8 +261,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && (p === "/api/set" || p === "/api/delete")) {
       const { c, id, data, origin } = await jsonBody(req);
       if (!okName(c) || !okName(id)) return send(res, 400, { error: "invalid-argument" });
-      if (!canWrite(u, c, id)) return send(res, 403, { error: "permission-denied" });
       const had = !!db[c] && Object.prototype.hasOwnProperty.call(db[c], id), prev = had ? db[c][id] : undefined;
+      const isDel = p === "/api/delete";
+      if (!canWrite(u, c, id, isDel ? undefined : data, prev, isDel)) return send(res, 403, { error: "permission-denied" });
       const revert = () => { if (had) (db[c] ||= {})[id] = prev; else if (db[c]) delete db[c][id]; };
       // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy khác.
       if (p === "/api/set") {
