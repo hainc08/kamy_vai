@@ -1,0 +1,38 @@
+/* ================= KẾT NỐI DỮ LIỆU ================= */
+let rT=0;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{const v=cur();if(['nhap','ban'].includes(v)&&($('#ov').classList.contains('on')||document.activeElement?.closest?.('#v-'+v)))return;render()},80)};
+show(location.hash.slice(1)||'kho');
+(async()=>{
+ if(!window.claude){status('Hãy mở phần mềm này trên claude.ai để lưu và dùng chung dữ liệu.');$('#who').textContent='';return}
+ const tm=setTimeout(()=>status('Chưa kết nối được dữ liệu, kiểm tra mạng…'),10000);
+ [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(db){dbRaw=db;db=scopeDb(db)}
+ if(!db){clearTimeout(tm);status('Cần đăng nhập claude.ai để dùng kho chung.');$('#who').textContent='';return}
+ try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myEmail=(mv?.email||'').toLowerCase();isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());canW=await user.can('data.write')}}catch{}
+ computePerm();brBar();
+ const rs=()=>{const was=JSON.stringify(RT);computePerm();if(cur()==='nhanvien')renderStaff();return was!==JSON.stringify(RT)};
+ if(full){db.collection('staff').onSnapshot(s=>{ST={};s.docs.forEach(d=>ST[d.id]=d.data());rs()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());rs()},()=>{});db.collection('invites').onSnapshot(s=>{INV={};s.docs.forEach(d=>INV[d.id]=d.data());rs()},()=>{})}
+ else{let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
+  if(me)db.doc('staff/'+me).onSnapshot(d=>{ME_ST=d.exists?d.data():null;chg();first=false},()=>{});
+  if(myEmail)db.doc('invites/'+myEmail).onSnapshot(d=>{ME_INV=d.exists?d.data():null;chg()},()=>{});
+  if(me&&canW!==false){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName||o.email!==myEmail)return r.set({...o,name:myName||o.name||'Nhân viên',email:myEmail||o.email||'',seenAt:Date.now(),canW:true})}).catch(()=>{})}}
+ const ok=()=>{clearTimeout(tm);status('')};
+ db.collection('fabrics').onSnapshot(s=>{if(!s.metadata?.fromCache){ok();loaded=true;if(!DRS)setTimeout(dRestore,250)}F={};s.docs.forEach(d=>F[d.id]=d.data());soon()},e=>{clearTimeout(tm);status('Lỗi tải dữ liệu, thử mở lại trang.')});
+ db.collection('rolls').onSnapshot(s=>{RAW.RL={};s.docs.forEach(d=>{const r=d.data();if(r&&r.lot==='Tồn gộp')r.lot='Tồn kỳ trước';RAW.RL[d.id]=r});scope();soon()},()=>{});
+ db.collection('moves').orderBy('at','desc').onSnapshot(s=>{RAW.MV=s.docs.map(d=>{const m={...d.data(),id:d.id};if(Array.isArray(m.lines))m.lines=m.lines.map(l=>l&&l.lot==='Tồn gộp'?{...l,lot:'Tồn kỳ trước'}:l);if(typeof m.note==='string')m.note=m.note.replace(/Tồn gộp/g,'Tồn kỳ trước');return m});scope();soon()},()=>{});
+ db.collection('partners').onSnapshot(s=>{RAW.PA={};s.docs.forEach(d=>RAW.PA[d.id]=d.data());scope();soon()},()=>{});
+ db.collection('payments').onSnapshot(s=>{RAW.PY=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
+ db.doc('settings/shop').onSnapshot(d=>{SHOP=d.exists?d.data():{}},()=>{});
+ db.collection('expenses').onSnapshot(s=>{RAW.EX=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
+ db.collection('funds').onSnapshot(s=>{RAW.FU=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
+ db.doc('settings/branches').onSnapshot(d=>{const o=d.exists?d.data():null;BRS=o&&Array.isArray(o.list)?o.list.filter(b=>b&&b.id):[];if(BR&&!BRS.some(b=>b.id===BR)){BR='';try{localStorage.setItem('kv_br','')}catch{}}scope();brBar();soon()},()=>{});
+ db.collection('holds').onSnapshot(s=>{RAW.H={};s.docs.forEach(d=>RAW.H[d.id]=d.data());scope();soon()},()=>{});
+ db.collection('closings').onSnapshot(s=>{CL={};s.docs.forEach(d=>CL[d.id]=d.data())},()=>{});
+ db.collection('logs').orderBy('at','desc').onSnapshot(s=>{LOGS=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at)},()=>{});
+ db.doc('settings/costs').onSnapshot(d=>{COSTA=d.exists?d.data():{items:[]};if(!Array.isArray(COSTA.items))COSTA.items=[];scope();soon()},()=>{});
+ claude.use('sample').then(x=>{sample=x}).catch(()=>{});
+ claude.use('assets').then(a=>{assets=a}).catch(()=>{});
+ claude.use('downloads').then(x=>{DL=x;document.body.classList.toggle('dl',!!x)}).catch(()=>{});
+ claude.use('dictation').then(d=>{if(!d)return;dict=d;$$('.bar.cmd .mic').forEach(m=>m.hidden=false);
+  d.onPartial(({text})=>{if(vt){vt.ta.value=vt.base+vt.fin+text;fit(vt.ta)}});
+  d.onFinal(({text})=>{if(vt){vt.fin+=text+' ';vt.ta.value=vt.base+vt.fin;fit(vt.ta)}});
+  d.onState(({state})=>{if(state==='idle'&&vt){const v=vt;vt=null;v.btn.classList.remove('rec');v.ta.value=v.ta.value.trim();fit(v.ta);if(v.ta.value){v.ta.dispatchEvent(new Event('input'));v.kind==='kho'?khoGo():runCmd(v.kind)}}})}).catch(()=>{});
+})();

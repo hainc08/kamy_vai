@@ -25,7 +25,8 @@ test('server phục vụ trang app có chèn shim', async () => {
   try {
     const r = await fetch(s.url + '/');
     assert.equal(r.status, 200);
-    assert.match(await r.text(), /<script src="\/kamy-shim\.js"><\/script>\s*<script>/);
+    // shim phải nạp trước mã app (app gọi window.claude ngay khi chạy)
+    assert.match(await r.text(), /<script src="\/kamy-shim\.js"><\/script>\s*<script src="\/app\.js"><\/script>/);
   } finally { await s.stop(); }
 });
 

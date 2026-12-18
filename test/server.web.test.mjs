@@ -47,3 +47,20 @@ test('server chạy từ thư mục khác vẫn tìm thấy web/', async () => {
   try { assert.equal((await fetch(s.url + '/app.css')).status, 200); }
   finally { await s.stop(); fs.rmSync(cwd, { recursive: true, force: true }); }
 });
+
+test('/app.js ghép web/js/*.js theo tên thành một khối, không lưu đệm', async () => {
+  const s = await startServer({});
+  try {
+    const r = await fetch(s.url + '/app.js');
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /^text\/javascript/);
+    assert.equal(r.headers.get('cache-control'), 'no-cache');
+    const body = await r.text();
+    const dir = path.join(WEB, 'js');
+    const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
+    assert.ok(files.length > 5, 'web/js phải có các file đã tách');
+    assert.equal(body, '{\n' + files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\n}\n');
+    assert.ok(!body.includes('\r'), 'không có CR');
+    assert.ok(!body.includes('\uFEFF'), 'không có BOM');
+  } finally { await s.stop(); }
+});
