@@ -31,6 +31,9 @@ const HOST = process.env.HOST || config.host || "127.0.0.1";
 // KAMY_SIGNUP=invite: chỉ chủ (OWNER_EMAILS) và người đã được mời mới tạo được tài khoản. Bắt buộc khi đưa lên mạng.
 const SIGNUP = process.env.KAMY_SIGNUP || config.signup || "open";
 const NOINDEX = (process.env.KAMY_NOINDEX || "") === "1";
+// KAMY_AUTH=none: bản demo không đăng nhập – mọi người vào là chủ shop "Demo". KHÔNG dùng cho bản thật.
+const NO_AUTH = (process.env.KAMY_AUTH || config.auth || "password") === "none";
+const DEMO_EMAIL = "demo@kamy.local";
 
 /* ---------- nơi lưu: MySQL (mặc định) hoặc file JSON ---------- */
 const store = (process.env.KAMY_DB || config.db || "mysql") === "mysql" ? await mysqlStore(process.env) : fileStore(DATA);
@@ -47,11 +50,13 @@ for (let i = 1; ; i++) {
 const ownerEmails = () => {
   const list = [...(config.ownerEmails || []), ...String(process.env.OWNER_EMAILS || "").split(",")]
     .map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  if (NO_AUTH) list.push(DEMO_EMAIL);
   return list.length ? list : state.owners;
 };
 
 /* ---------- tài khoản & phiên ---------- */
 const users = state.users; // email -> { uid, name, salt, hash }
+if (NO_AUTH) users[DEMO_EMAIL] ||= { uid: "demo-owner", name: "Demo", salt: "", hash: "" }; // chỉ trong bộ nhớ
 const sessions = state.sessions; // token -> { email, at }
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
 const newId = (n = 20) => {
@@ -65,6 +70,7 @@ const cookieOf = (req, k) => {
   return m ? decodeURIComponent(m.slice(k.length + 1)) : "";
 };
 function who(req) {
+  if (NO_AUTH) return { uid: "demo-owner", email: DEMO_EMAIL, name: "Demo", owner: true };
   const s = sessions[cookieOf(req, "kamy_sid")];
   if (!s || !users[s.email]) return null;
   const u = users[s.email];
