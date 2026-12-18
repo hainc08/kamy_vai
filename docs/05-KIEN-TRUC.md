@@ -62,16 +62,19 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `GET /app.js` | – | `web/js/*.js` ghép theo tên thành một khối `{ … }`; server bỏ BOM và `\r` khi ghép |
 | `GET /app.css` và file tĩnh khác trong `web/` (`.css .js .png .svg .ico .webmanifest`) | – | Chỉ file nằm thẳng trong `web/`; đường dẫn lạ (`..`, `%2e%2e`, `\`) trả 404. Mọi file của app gắn `Cache-Control: no-cache` và `ETag` theo nội dung: mở lại trang, mã không đổi thì server trả 304, không tải lại |
 | `GET /kamy-shim.js`, `/robots.txt` | – | Shim; `robots.txt` là `Disallow: /` khi `KAMY_NOINDEX=1`, ngược lại `Allow: /` |
-| `POST /api/login` `{email,password}` | – | 200 + cookie. 400 email sai dạng hoặc mật khẩu dưới 6 ký tự; 401 sai mật khẩu; 403 chế độ mời mà email chưa được mời. Email lần đầu = tự đăng ký; chế độ mở thì người đầu tiên là chủ |
+| `POST /api/login` `{email,password}` | – | 200 + cookie. 400 email sai dạng hoặc mật khẩu dưới 6 ký tự; 401 sai mật khẩu; 429 sai 5 lần trong 15 phút với cùng email (khóa email đó 15 phút, có `Retry-After`); 403 chế độ mời mà email chưa được mời. Email lần đầu = tự đăng ký; chế độ mở thì người đầu tiên là chủ |
 | `/api/logout` | – | Xóa phiên |
 | `GET /api/me` | đăng nhập | `{uid,email,name,owner,member}`; 401 khi chưa đăng nhập |
 | `GET /api/events` | đăng nhập | SSE: `snapshot` (chỉ dữ liệu người đó được đọc; người chưa được mời nhận rỗng), sau đó `op` mỗi lần có ghi |
-| `POST /api/set` `{c,id,data}` | quyền ghi bảng `c` | 200; 400 tên bảng/id lạ (`/^[A-Za-z0-9_\-@.+]{1,200}$/`) hoặc `data` không phải object; 403 không có quyền; 503 lỗi DB (đã hoàn tác bộ nhớ) |
+| `POST /api/set` `{c,id,data}` | quyền ghi (xem dưới) | 200; 400 tên bảng/id lạ (`/^[A-Za-z0-9_\-@.+]{1,200}$/`) hoặc `data` không phải object; 403 `permission-denied` không có quyền; 403 `pin-required` lệnh cần PIN mà nhân viên chưa nhập PIN trong 2 phút; 503 lỗi DB (đã hoàn tác bộ nhớ) |
+| `POST /api/pin` `{pin}` | thành viên | `{ok:true}` PIN đúng (mở các lệnh cần PIN 2 phút); `{ok:false}` sai; 429 sai 5 lần trong 15 phút (khóa 15 phút); 403 không phải thành viên |
 | `POST /api/delete` `{c,id}` | như trên | như trên |
 | `POST /api/assets`, `GET /_blob/<id>` | thành viên | Ảnh, lưu ở `KAMY_DATA_DIR`; 403 không phải thành viên; 404 không có ảnh |
 | `/api/*`, `/_blob/*` khi chưa đăng nhập | – | 401 `session_expired` |
 
-Quyền ghi (`canWrite`): chủ ghi mọi bảng. Thành viên (nhân viên được mời) ghi bảng nghiệp vụ, **không** ghi `settings`, `staff`, `invites`; bảng `members` chỉ ghi bản ghi của chính mình. `KAMY_AUTH=none` biến mọi người thành chủ `Demo`.
+Quyền ghi: chủ ghi mọi bảng. Nhân viên ghi theo **quyền chi tiết** (`staff/<uid>.rights`, chưa có thì `invites/<email>.rights`), kiểm ở server bằng `local/quyen.mjs`: ghi một bảng khi có ít nhất một quyền mà giao diện dùng để ghi bảng đó (`moves` xét theo `type`; đổi nợ đầu kỳ cần `p_pay`; `settings/shop` cần `a_shop`, `settings/costs` cần `e_edit`; `settings` khác, `staff`, `invites` chỉ chủ). `members` chỉ bản ghi của chính mình, `logs` mọi thành viên. Quyền đọc lại mỗi lần ghi: thu hồi là có hiệu lực ngay. `KAMY_AUTH=none` biến mọi người thành chủ `Demo`.
+
+**PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của nhân viên (`needsPin` trong `local/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa hay xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chủ không bị server đòi PIN (giao diện vẫn hỏi).
 
 ## MySQL
 
@@ -109,9 +112,11 @@ Không đưa file `.env*` lên git. Bộ biến đầy đủ của từng site H
 
 | Điều đang hở | Vá ở |
 |---|---|
-| Quyền chi tiết của nhân viên (`staff/<uid>.rights`: sửa mẫu vải, thu chi…) chỉ kiểm ở trình duyệt; server chỉ phân chủ / thành viên | Kế hoạch 3 |
-| Mã PIN chỉ kiểm ở trình duyệt | Kế hoạch 3 |
-| Không giới hạn số lần đăng nhập sai | Kế hoạch 3 |
+| Quyền chi tiết, PIN, số lần đăng nhập sai | Đã vá ở kế hoạch 3 (mục API ở trên) |
+| Nhân viên vẫn nhận mọi dữ liệu, kể cả giá vốn, lãi (`k_cost` chỉ ẩn trên giao diện) | Để sau |
+| PIN băm SHA-256 không muối (4 số) trong DB: ai đọc được DB là đoán ra PIN | Để sau (cần đổi định dạng sao lưu) |
+| Khóa đăng nhập / PIN nằm trong bộ nhớ: khởi động lại server là mở | Chấp nhận ở giai đoạn này |
+| Không phân quyền theo chi nhánh | Để sau |
 | Demo chạy `KAMY_AUTH=none`: ai có đường dẫn cũng là chủ | Có chủ ý; demo chỉ chứa dữ liệu giả |
 | Repo GitHub công khai | Không bao giờ commit dữ liệu thật, `*.xlsx`, `.env*` |
 

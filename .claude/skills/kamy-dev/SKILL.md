@@ -55,6 +55,12 @@ Mẹo giao diện đã gặp: ô giá ở màn Nhập chỉ hiện sau khi chọ
 
 `brainstorming` → `writing-plans` → nhánh `feat/<tên>` từ `dev` (`using-git-worktrees`) → `subagent-driven-development` hoặc `executing-plans` → `requesting-code-review` → `verification-before-completion` → `finishing-a-development-branch`.
 
+## Quyền và PIN phía server
+
+- Server kiểm quyền chi tiết của nhân viên và PIN bằng `local/quyen.mjs` (`canWriteDoc`, `needsPin`), unit test ở `test/server/quyen.test.mjs`, test API ở `test/server.quyen.test.mjs`, `test/server.pin.test.mjs`, test giao diện vai nhân viên ở `test/features/nhan-vien.test.mjs`.
+- Thêm chỗ ghi mới trong `web/js`: thêm quyền vào bảng của `local/quyen.mjs` (và `needsPin` nếu giao diện hỏi PIN), viết ca unit test trước. Quên là nhân viên bị 403 dù giao diện cho làm.
+- Test giao diện bằng vai nhân viên: `startServer({ env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } })`, chủ ghi `invites/<email>` kèm `rights`, rồi `openApp(url, { cookie })` với cookie của nhân viên.
+
 ## Cổng review
 
 - `/code-review` sau mỗi task tách code và trước khi gộp vào `dev`.

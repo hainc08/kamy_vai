@@ -66,3 +66,11 @@ test('tài liệu không còn trỏ về index.html cũ', () => {
   assert.ok(!plan2.includes('server/'), 'docs/00: dời server/ đã chuyển sang kế hoạch 4');
   assert.ok(!read('local/server.mjs').split('\n').slice(0, 10).join('\n').includes('../index.html'), 'đầu local/server.mjs còn ghi ../index.html');
 });
+
+test('tài liệu nói quyền ghi nằm ở local/quyen.mjs', () => {
+  for (const f of ['CLAUDE.md', 'docs/05-KIEN-TRUC.md', '.claude/skills/kamy-dev/SKILL.md']) {
+    assert.ok(readFileSync(join(ROOT, f), 'utf8').includes('local/quyen.mjs'), `${f} chưa nhắc local/quyen.mjs`);
+  }
+  const d05 = readFileSync(join(ROOT, 'docs/05-KIEN-TRUC.md'), 'utf8');
+  assert.ok(d05.includes('/api/pin'), 'docs/05 thiếu /api/pin');
+});

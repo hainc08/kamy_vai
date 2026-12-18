@@ -56,6 +56,7 @@ Móc `window.__kamy` do test chèn vào cuối `/app.js` lúc tải trang, mã t
 - Làm trên nhánh `feat/<tên>` tách từ `dev`; xong gộp vào `dev`.
 - **Không commit vào `main`.** Không push `demo` hay `prod` khi chủ dự án chưa đồng ý.
 - Mọi thay đổi công thức (tồn, giá vốn, công nợ, quỹ, vốn, lãi lỗ, lương) phải có test trước.
+- Thêm hay đổi chỗ ghi dữ liệu trong `web/js` (bảng mới, `type` phiếu mới, thao tác mới cần PIN): cập nhật bảng quyền và `needsPin` trong `local/quyen.mjs` cùng `test/server/quyen.test.mjs`, không thì server chặn nhân viên.
 - Golden master phải xanh trước khi commit. Chỉ cập nhật ảnh chụp khi thay đổi số là cố ý và đã ghi vào `docs/02` + `docs/PHAN-HOI-KHACH.md`.
 - Repo GitHub **công khai**: không commit `.env*`, `*.xlsx`, file sao lưu hay bất kỳ tên, số điện thoại, địa chỉ, email, số tài khoản thật. Test và tài liệu chỉ dùng dữ liệu giả.
 - Góp ý của khách trên demo ghi vào [docs/PHAN-HOI-KHACH.md](docs/PHAN-HOI-KHACH.md); được duyệt thì sửa spec trước, rồi mới code.
