@@ -26,10 +26,10 @@ export function baseEnv() {
 }
 
 /**
- * @param {{ env?: Record<string,string>, seedDir?: string }} [opts]
+ * @param {{ env?: Record<string,string>, seedDir?: string, cwd?: string }} [opts]  cwd: thư mục chạy server (mặc định gốc repo)
  * @returns {Promise<{ url: string, dataDir: string, stop: () => Promise<void> }>}
  */
-export async function startServer({ env = {}, seedDir } = {}) {
+export async function startServer({ env = {}, seedDir, cwd = ROOT } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kamy-test-'));
   if (seedDir) {
     fs.mkdirSync(path.join(dataDir, 'db'), { recursive: true });
@@ -37,7 +37,7 @@ export async function startServer({ env = {}, seedDir } = {}) {
   }
   const port = await freePort();
   const child = spawn(process.execPath, [SERVER], {
-    cwd: ROOT,
+    cwd,
     env: { ...baseEnv(), PORT: String(port), KAMY_DB: 'file', KAMY_DATA_DIR: dataDir, KAMY_THEME: 'old', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

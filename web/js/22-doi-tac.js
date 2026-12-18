@@ -1,0 +1,27 @@
+/* ================= ĐỐI TÁC (chọn, thêm nhanh) ================= */
+function partOpts(sel,kind,val,blank){const L=Object.entries(PA).filter(([,p])=>p.kind===kind).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'vi'));
+ sel.innerHTML=`<option value="">${esc(blank)}</option>`+L.map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}${p.phone?' · '+esc(p.phone):''}</option>`).join('');sel.value=PA[val]?val:''}
+function partnerForm(kind,id,after,role0){const p=id?PA[id]:{kind,role:role0||'ship'};let role=p.role||'ship';let cur=(p.kind||kind)==='supplier'&&isCny(p)?'cny':'vnd';const rt0=id?pRate(id):mon(LSG('rate'));
+ sheet(`<h2>${id?'Sửa thông tin':kind==='supplier'?'Thêm nhà cung cấp':kind==='service'?'Thêm người nhận chi phí':'Thêm khách hàng'}</h2>
+ ${kind==='service'?`<label class="f">Loại</label><div class="seg" id="pf-r" style="margin:0">${Object.entries(SROLE).map(([k,l])=>`<button data-r="${k}" class="${k===role?'on':''}">${l}</button>`).join('')}</div>`:''}
+ <label class="f" for="pf-n">Tên</label><input id="pf-n" class="in" value="${esc(p.name||'')}" placeholder="${kind==='supplier'?'VD: Xưởng dệt Minh Phát':kind==='service'?'VD: Xe Phương Trang, anh Tuấn xe ôm, cò chợ Soái Kình Lâm':'VD: Chị Lan chợ Tân Bình'}">
+ <label class="f" for="pf-p">Số điện thoại</label><input id="pf-p" class="in" inputmode="tel" value="${esc(p.phone||'')}">
+ <label class="f" for="pf-a">Địa chỉ</label><input id="pf-a" class="in" value="${esc(p.addr||'')}">
+ <label class="f" for="pf-o">Ghi chú</label><input id="pf-o" class="in" value="${esc(p.note||'')}" placeholder="VD: khách sỉ, giá riêng…">
+ ${kind==='supplier'?`<label class="f">Công nợ với NCC này tính theo</label><div class="seg" id="pf-cur" style="margin:0"><button data-cur="vnd" class="${cur==='vnd'?'on':''}">Tiền Việt (đ)</button><button data-cur="cny" class="${cur==='cny'?'on':''}">Tệ (¥)</button></div><div id="pf-rw"${cur==='cny'?'':' hidden'}><label class="f" for="pf-rt">Tỷ giá (đ/tệ)</label><input id="pf-rt" class="in" inputmode="numeric" value="${rt0?rt0.toLocaleString('vi-VN'):''}" placeholder="VD: 3.650" style="max-width:200px"></div>`:''}
+ ${(full||R('p_pay'))?`<label class="f" for="pf-ob">${kind==='service'?'Chi phí còn nợ đầu kỳ':'Nợ đầu kỳ'} <span id="pf-obu">${cur==='cny'?'(¥ tệ)':'(đ)'}</span> <span class="hint" style="margin:0;font-weight:500">${kind==='supplier'?'shop còn nợ NCC này':kind==='service'?'shop còn nợ người này':'khách còn nợ shop'} từ trước khi dùng app</span></label><div class="row" style="flex-wrap:nowrap"><input id="pf-ob" class="in" inputmode="numeric" value="${cur==='cny'?(obCnyOf(p,rt0)?r2c(obCnyOf(p,rt0)).toLocaleString('vi-VN',{maximumFractionDigits:2}):''):+p.ob?(+p.ob).toLocaleString('vi-VN'):''}" placeholder="VD: 12.500.000 hoặc 12tr5" style="flex:2"><input id="pf-od" class="in" type="date" value="${(()=>{const t=new Date(p.obAt||Date.now());return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())})()}" style="flex:1.3"></div>`:''}
+ <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu</button><button class="btn g" data-x>Hủy</button></div>`);
+ setTimeout(()=>$('#pf-n')?.focus(),50);
+ $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){role=b.dataset.r;$$('#pf-r button').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(b.dataset.cur){const nc=b.dataset.cur;if(nc===cur)return;const r=mon($('#pf-rt')?.value),ob=$('#pf-ob');
+   if(ob&&ob.value.trim()&&r>0)ob.value=nc==='cny'?r2c(mon(ob.value)/r).toLocaleString('vi-VN',{maximumFractionDigits:2}):Math.round(decV(ob.value)*r).toLocaleString('vi-VN');
+   cur=nc;$$('#pf-cur button').forEach(x=>x.classList.toggle('on',x===b));$('#pf-rw').hidden=cur!=='cny';if($('#pf-obu'))$('#pf-obu').textContent=cur==='cny'?'(¥ tệ)':'(đ)';sheetDirty=true;return}if('x' in b.dataset)return id?partnerView(id):close();if(!('sv' in b.dataset)||!need())return;
+  const name=$('#pf-n').value.trim();if(!name)return toast('Cần có tên');
+  const d={...(id?p:{}),kind:p.kind||kind,name,phone:$('#pf-p').value.trim(),addr:$('#pf-a').value.trim(),note:$('#pf-o').value.trim(),at:p.at||Date.now(),...((p.kind||kind)==='service'?{role}:{})};
+  const rt=mon($('#pf-rt')?.value);if(d.kind==='supplier'){if(cur==='cny'){if(!(rt>0))return toast('Gõ tỷ giá (đ/tệ) cho NCC tính theo tệ');d.cur='cny';d.rate=rt}else if(isCny(p)||p.cur==='vnd')d.cur='vnd';else delete d.cur}
+  if($('#pf-ob')){const cyo=cur==='cny'&&d.kind==='supplier',oc=cyo?r2c(decV($('#pf-ob').value)):0,ob=cyo?Math.round(oc*rt):(mon($('#pf-ob').value)||0);
+   const same=cyo?(isCny(p)&&oc===r2c(obCnyOf(p,rt0))):ob===(+p.ob||0)&&!+p.obCny;
+   if(!same&&id&&+p.ob&&!await gate('Đổi nợ đầu kỳ của '+name+' cần mật mã'))return;
+   if(!same){if(ob){d.ob=ob;if(cyo)d.obCny=oc;else delete d.obCny;const v=$('#pf-od').value;d.obAt=v?new Date(v+'T07:00').getTime():Date.now()}else{delete d.ob;delete d.obAt;delete d.obNote;delete d.obCny}
+    logIt('open','Nợ đầu kỳ '+name+': '+money(+p.ob||0)+' → '+money(ob)+(cyo?' ('+cnyF(oc)+')':''),id||'')}}
+  b.disabled=true;try{const ref=id?db.doc('partners/'+id):db.collection('partners').doc();await ref.set(d);PA[ref.id]=d;sheetDirty=false;toast('Đã lưu '+name);if(after){close();after(ref.id)}else partnerView(ref.id);render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}}}

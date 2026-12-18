@@ -14,7 +14,9 @@ Phiên bản app: **1797493711-8ea8** (17/12/2026).
 kamyvai-web/
 ├─ README.md                 (file này)
 ├─ HUONG-DAN-IT.md           hướng dẫn triển khai
-├─ index.html                app (một file, bản mới nhất)
+├─ web/                      app: index.html (trang khung), app.css, js/ (mã theo khu; công thức ở js/10-cong-thuc.js)
+├─ local/                    server Node, shim, MySQL Docker
+├─ test/                     test server, golden master, unit test công thức, tính năng
 ├─ docs/                     spec, công thức, dữ liệu, kiểm thử
 └─ mau-code/                 mẫu để IT sửa lại, KHÔNG dùng nguyên văn
    ├─ kamy-shim.firebase.js  tạo window.claude trên Firebase

@@ -47,3 +47,12 @@ test('skill có frontmatter name, description', () => {
     assert.match(fm, /^description:\s*\S/m, `${f} thiếu description`);
   }
 });
+
+test('tài liệu chỉ đúng nơi sửa app', () => {
+  for (const f of ['CLAUDE.md', 'docs/05-KIEN-TRUC.md', '.claude/skills/kamy-dev/SKILL.md']) {
+    const s = readFileSync(join(ROOT, f), 'utf8');
+    assert.ok(s.includes('web/js/10-cong-thuc.js'), `${f} chưa nói công thức nằm ở web/js/10-cong-thuc.js`);
+    assert.ok(s.includes('web/index.html'), `${f} chưa nói trang khung là web/index.html`);
+    assert.ok(!s.includes('sửa `index.html`') && !s.includes('Sửa `index.html`'), `${f} còn bảo sửa index.html (đã tách sang web/)`);
+  }
+});

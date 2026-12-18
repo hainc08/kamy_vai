@@ -1,0 +1,76 @@
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+const money=n=>Math.round(+n||0).toLocaleString('vi-VN')+' đ';
+const r2=n=>Math.round((+n||0)*100)/100;
+const qf=n=>r2(n).toLocaleString('vi-VN',{maximumFractionDigits:2});
+const UN={m:'m',kg:'kg',yd:'yard'};
+const un=f=>UN[f?.unit]||'m';
+const EPS=1e-6;
+/* số thập phân kiểu Việt: 48,5 hoặc 48.5 */
+function dec(v){let s=String(v??'').trim().replace(/\s/g,'');if(!s)return 0;
+ if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else if(s.includes(','))s=s.replace(',','.');
+ const n=parseFloat(s);return isFinite(n)?n:0}
+/* tiền: 85000, 85.000, 85k, 1,5tr */
+function mon(v){let s=norm(v).replace(/\s/g,'');if(!s)return 0;let m=1;
+ {const q=s.match(/^(\d+)(tr|trieu|m)(\d{1,3})d?$/);if(q)return +q[1]*1e6+ +q[3]*10**(6-q[3].length)}
+ if(/(tr|trieu|m)$/.test(s)){m=1e6;s=s.replace(/(trieu|tr|m)$/,'')}else if(/(k|nghin|ngan)$/.test(s)){m=1e3;s=s.replace(/(nghin|ngan|k)$/,'')}
+ if(m>1)return Math.round(dec(s)*m);return +s.replace(/[^\d-]/g,'')||0}
+/* danh sách cây: "50 48,5 52" hoặc "10x50" */
+function lens(t){const out=[];let s=String(t||'').replace(/,\s+/g,' ').replace(/(\d+)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)/g,(a,n,l)=>Array(Math.min(+n,500)).fill(l).join(' '));
+ for(const x of s.split(/[\s;+/\n]+/)){if(!x)continue;const n=dec(x);if(n>0)out.push(r2(n))}return out}
+const pad=n=>String(n).padStart(2,'0');
+const when=t=>{const d=new Date(t||0);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const day=t=>{const d=new Date(t||0);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const slipNo=(p,t)=>{const d=new Date(t);const no=p+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());let k=no,i=1;while(typeof MV!=='undefined'&&MV.some(m=>m.no===k))k=no+'-'+(++i);return k};
+const TYP={in:'Nhập vải',out:'Bán vải',ret:'Khách trả',adj:'Kiểm kho',rs:'Trả NCC',open:'Tồn đầu kỳ',tr:'Chuyển kho'};
+const METHOD={cash:'Tiền mặt',transfer:'Chuyển khoản'};
+const SROLE={ship:'Vận chuyển',comm:'Hoa hồng, cò',other:'Chi phí khác'};
+const isOwe=k=>k==='supplier'||k==='service';
+const LIQH0='96a03d1c2b876afcc4f1b989a66dfded975555383dd55c2c52be2ee8863fa4fb';
+async function pinHash(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kv:'+String(v).trim()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pinOk(v){if(!String(v||'').trim())return false;try{return (await pinHash(v))===(SHOP.liqh||LIQH0)}catch{return false}}
+const toast=(t,ms=2800)=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)};
+const status=t=>$('#stat').textContent=t;
+const SWC=['#2563eb','#0d9488','#7c3aed','#e11d48','#ea580c','#a16207','#0891b2','#475569','#db2777','#15803d'];
+const swc=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return SWC[h%SWC.length]};
+
+let db=null,user=null,me='',myName='',loaded=false;
+/* ---------- phân quyền ---------- */
+let isOwn=false,editor=false,canW=null,full=true,myEmail='',ST={},MB={},INV={},ME_ST=null,ME_INV=null;
+const RGR=[['Kho vải',[['k_edit','Thêm, sửa mẫu vải, kiểm kho'],['k_cost','Xem giá nhập, vốn, lãi']]],
+ ['Nhập vải',[['n_in','Nhập vải từ NCC'],['n_ret','Nhận khách trả vải']]],
+ ['Bán vải',[['b_out','Bán vải'],['b_price','Sửa giá bán, cho chiết khấu']]],
+ ['Khách, công nợ',[['p_view','Xem khách, công nợ'],['p_edit','Thêm, sửa, xóa khách và NCC'],['p_pay','Thu tiền, trả tiền']]],
+ ['Phiếu',[['d_view','Xem danh sách phiếu'],['d_cancel','Hủy phiếu']]],
+ ['Chi phí, báo cáo, cài đặt',[['e_edit','Ghi chi phí (thuê, lương, vận chuyển…)'],['r_view','Xem báo cáo'],['a_shop','Sửa thông tin cửa hàng']]]];
+const RK=RGR.flatMap(g=>g[1].map(x=>x[0]));
+const ROLES={viewer:['Chỉ xem kho',[]],sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']],cashier:['Thu ngân, kế toán',['b_out','b_price','p_view','p_edit','p_pay','d_view','r_view','k_cost','e_edit']],manager:['Quản lý (như chủ shop, trừ phần Nhân viên)',RK]};
+const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
+const roleOf=rt=>Object.entries(ROLES).find(([,[,l]])=>RK.every(k=>!!rt[k]===l.includes(k)))?.[0]||'';
+const roleLab=rt=>ROLES[roleOf(rt)]?.[0]||'Quyền tùy chỉnh';
+let RT=rOf(RK);const R=k=>!!RT[k];
+const myRec=()=>ME_ST||ME_INV;
+const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),nhanvien:full&&!!db}[v]??true);
+let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
+/* ---------- chi nhánh: mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ riêng; mẫu vải dùng chung.
+   Dữ liệu gốc nằm ở RAW, các biến RL, MV, PA, PY, EX, H, FU, COSTS chỉ chứa phần của nơi đang xem (BR, '' = cửa hàng chính).
+   Bản ghi mới tự gắn br của nơi đang xem; bản ghi cũ giữ nguyên br khi sửa. ---------- */
+let BR='';try{BR=localStorage.getItem('kv_br')||''}catch{}
+let BRS=[],dbRaw=null,FU=[];
+const RAW={RL:{},MV:[],PA:{},PY:[],EX:[],H:{},FU:[]};let COSTA={items:[]};
+const brOf=x=>(x&&x.br)||'';
+const inBr=x=>brOf(x)===BR;
+const brName=id=>!id?'Cửa hàng chính':(BRS.find(b=>b.id===id)?.name||'Chi nhánh đã xóa');
+const LOCS=()=>[{id:'',name:'Cửa hàng chính'},...BRS];
+function scope(){const f=o=>{const r={};for(const k in o)if(inBr(o[k]))r[k]=o[k];return r};RL=f(RAW.RL);PA=f(RAW.PA);H=f(RAW.H);
+ MV=RAW.MV.filter(m=>inBr(m)||(m.type==='tr'&&(m.to||'')===BR));PY=RAW.PY.filter(inBr);EX=RAW.EX.filter(inBr);FU=RAW.FU.filter(inBr);
+ COSTS={...COSTA,items:(COSTA.items||[]).filter(inBr)}}
+const SCOPED=new Set(['rolls','moves','partners','payments','expenses','holds','closings','funds']);
+function rawGet(c,id){if(!id)return null;if(c==='rolls')return RAW.RL[id];if(c==='partners')return RAW.PA[id];if(c==='holds')return RAW.H[id];if(c==='closings')return CL[id];const A={moves:RAW.MV,payments:RAW.PY,expenses:RAW.EX,funds:RAW.FU}[c];return A?A.find(x=>x.id===id):null}
+function stamp(c,id,d){if(!SCOPED.has(c)||!d||typeof d!=='object'||('br' in d))return d;const ex=rawGet(c,id);if(ex)return ex.br?{...d,br:ex.br}:d;return BR?{...d,br:BR}:d}
+function scopeDb(raw){const fw=(t,o)=>new Proxy({},{get(_,k){if(o&&Object.prototype.hasOwnProperty.call(o,k))return o[k];const v=t[k];return typeof v==='function'?v.bind(t):v}});
+ const ref=(r,c,id0)=>fw(r,{set:(d,...a)=>r.set(stamp(c,r.id||id0,d),...a)});
+ return fw(raw,{doc:p=>{const [c,id]=String(p).split('/');return ref(raw.doc(p),c,id)},collection:c=>{const C=raw.collection(c);return fw(C,{doc:(...a)=>ref(C.doc(...a),c,a[0])})}})}
+/* thêm vào danh sách tạm sau khi lưu: nếu bản cập nhật từ máy chủ đã có thì thay, không thêm lần nữa (tránh cộng nợ 2 lần) */
+const upd1=(A,x,front)=>{if(!x)return;const i=x.id?A.findIndex(z=>z.id===x.id):-1;if(i>=0)A[i]=x;else if(front)A.unshift(x);else A.push(x)};

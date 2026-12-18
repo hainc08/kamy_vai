@@ -14,7 +14,12 @@ import { fileURLToPath } from "node:url";
 import { fileStore, mysqlStore } from "./store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const APP_HTML = path.join(HERE, "..", "index.html");
+const APP_HTML = path.join(HERE, "..", "web", "index.html");
+// Mã nguồn giao diện (CSS, JS, ảnh). Tính theo vị trí file server, không theo thư mục đang chạy.
+const WEB_DIR = path.join(HERE, "..", "web");
+// Chỉ phục vụ tên file phẳng trong web/ (không thư mục con, không "..").
+const STATIC_NAME = /^[a-z0-9][a-z0-9_.-]*\.(css|js|png|svg|ico|webmanifest)$/i;
+const STATIC_TYPE = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", png: "image/png", svg: "image/svg+xml", ico: "image/x-icon", webmanifest: "application/manifest+json" };
 const SHIM = path.join(HERE, "kamy-shim.js");
 // KAMY_DATA_DIR: đặt thư mục dữ liệu (ảnh) ngoài thư mục code khi chạy trên hosting
 const DATA = process.env.KAMY_DATA_DIR || path.join(HERE, "data");
@@ -146,8 +151,16 @@ const extOf = (type) => Object.entries(MIME).find(([, m]) => m === type)?.[0] ||
 function appHtml() {
   const html = fs.readFileSync(APP_HTML, "utf8");
   const tag = '<script src="/kamy-shim.js"></script>\n';
-  // Chèn trước thẻ <script> chính (thẻ <script> đầu tiên không có src).
-  return html.replace(/<script>/, tag + "<script>");
+  // Shim phải nạp trước mã app.
+  return html.replace('<script src="/app.js"></script>', tag + '<script src="/app.js"></script>');
+}
+
+// Mã app: các file web/js/*.js ghép theo tên thành MỘT khối { … }, giống hệt khối <script> của index.html cũ
+// (mọi hàm trong khối dùng được ngay từ đầu, biến let/const không lọt ra ngoài). Đọc lại mỗi lần, không cần khởi động lại.
+function appJs() {
+  const dir = path.join(WEB_DIR, "js");
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js")).sort();
+  return "{\n" + files.map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n") + "\n}\n";
 }
 
 const isHttps = (req) => String(req.headers["x-forwarded-proto"] || "").includes("https");
@@ -165,6 +178,19 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && p === "/kamy-shim.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(fs.readFileSync(SHIM));
+    }
+    if (req.method === "GET" && p === "/app.js") {
+      res.writeHead(200, { "Content-Type": STATIC_TYPE.js, "Cache-Control": "no-cache" });
+      return res.end(appJs());
+    }
+    if (req.method === "GET") {
+      let name = "";
+      try { name = decodeURIComponent(p.slice(1)); } catch {}
+      const file = path.join(WEB_DIR, name);
+      if (STATIC_NAME.test(name) && path.dirname(file) === WEB_DIR && fs.existsSync(file)) {
+        res.writeHead(200, { "Content-Type": STATIC_TYPE[name.split(".").pop().toLowerCase()], "Cache-Control": "no-cache" });
+        return res.end(fs.readFileSync(file));
+      }
     }
     if (req.method === "GET" && p === "/robots.txt") {
       res.writeHead(200, { "Content-Type": "text/plain" });
