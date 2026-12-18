@@ -35,7 +35,7 @@ Song song: khách hàng soát nghiệp vụ trên **bản demo** (`https://fabri
 | DB trên máy | `local/docker-compose.yml` (MySQL 8.4), `local/mysql-init/01-schema.sql` | Bảng `docs(coll,id,data JSON)`, `users`, `sessions`, `meta` |
 | Demo | Hostinger `fabric.manabihub.me`, auto-deploy nhánh `demo` | Không đăng nhập, dữ liệu giả |
 | Spec nghiệp vụ | `docs/01`…`docs/04` | Đủ, là nền cho mọi kế hoạch |
-| Test | chưa có | |
+| Test | `test/` (`npm test`, không cần MySQL) | Có từ kế hoạch 1: API server, golden master, 2 tính năng mới, tài liệu |
 | Nhánh git | `main` (để nguyên), `demo` (khách xác nhận bản mẫu, tự deploy), `dev` (phát triển), `prod` (bản thật), `redesign` (giao diện, tạm gác) | Tạo 18/12/2026 |
 
 ## 4. Các hướng đã cân nhắc
@@ -96,10 +96,20 @@ Cổng review bắt buộc: `/code-review` sau mỗi task tách code; `/security
 
 | # | Kế hoạch | Xong khi |
 |---|---|---|
-| 1 | **Nền tảng TDD + golden master** (`docs/superpowers/plans/2026-12-18-kamy-01-nen-tang.md`) | `npm test` chạy test server, golden master của app cũ, test 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách), xanh; có tài liệu dự án, CLAUDE.md, 2 skill; gộp vào `dev` |
+| 1 ✅ | **Nền tảng TDD + golden master** (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-01-nen-tang.md`) | `npm test` chạy test server, golden master của app cũ, test 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách), xanh; có tài liệu dự án, CLAUDE.md, 2 skill; gộp vào `dev` |
 | 2 | **Tách `index.html`** thành `web/` (CSS, module nghiệp vụ thuần, module màn hình), dời `local/` → `server/` | Golden master của bản tách khớp 100% bản cũ; unit test cho các hàm nghiệp vụ; demo không bị ảnh hưởng |
 | 3 | **Bảo mật phía server**: quyền chi tiết theo `staff/<uid>.rights`, PIN kiểm tra ở server, giới hạn tần suất đăng nhập | Test API chứng minh nhân viên thiếu quyền bị chặn khi gọi thẳng API; `/security-review` không còn mục nghiêm trọng |
 | 4 | **Bản thật trên Hostinger**: site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu `docs/04-KIEM-THU.md` mục H khớp số; chạy song song vài ngày |
+
+### Kế hoạch 1 để lại gì cho kế hoạch 2
+
+- **Golden master** (`test/golden/`) chụp: tồn từng mẫu, công nợ (VND và tệ), quỹ, `capInfo`, `realCap`, lãi lỗ cả kỳ và từng ngày, `daySum` từng ngày, lương; trên dữ liệu mẫu `shop-basic` (cửa hàng chính và chi nhánh) và cửa hàng rỗng. Bản tách gọi lại `captureNumbers` (`test/golden/capture.mjs`) và phải ra y hệt.
+- **Móc `window.__kamy`** (`test/helpers/app.mjs`) chèn vào cuối khối script chính lúc tải trang. Khi tách `index.html`, móc phải trỏ được vào các hàm ở module mới (cùng tên trong `HOOK_NAMES`); nếu cuối trang đổi dạng, `injectHook` báo lỗi ngay.
+- **Khó gọi từ ngoài:** `closeDay`, `calc()` của màn chốt sổ (tiền mặt dự kiến = đầu ngày + `netC`) chỉ chạy trong giao diện, golden chưa chụp số này. Nên tách thành hàm thuần ở kế hoạch 2 rồi thêm vào ảnh chụp.
+- **Đầu ngày** tính theo giờ máy (`new Date(y,m,d)`) và khóa ngày `dkey`: test `ranh-gioi-ngay` canh phiếu 23:30 và 00:30. Giữ nguyên cách này khi tách, hoặc đổi có chủ ý kèm test.
+- **Dữ liệu mẫu** tạo bằng chính app theo `test/fixtures/shop-basic/KICH-BAN.md` (số đã đối chiếu tay). Mở rộng thì làm lại kịch bản bằng app, không sửa tay file JSON.
+- **Lỗi tìm thấy:** LT-001 lệch 8 đ do làm tròn khi trả nhà cung cấp (`docs/PHAN-HOI-KHACH.md`), chờ chủ dự án quyết định. Hai tính năng mới (tạo mã liên tục, nhớ giá theo khách) đúng spec.
+- **Server:** `ownerEmails` trong `local/config.json` luôn được cộng vào, biến môi trường không ghi đè được: khi dời sang `server/` nên cho `OWNER_EMAILS` ghi đè.
 
 ## 9. Để lại cho người làm
 
