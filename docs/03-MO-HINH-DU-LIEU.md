@@ -61,6 +61,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 - `cuts[]`: `{roll (id rolls), qty (số thực tế), cost, whole?:1, bulk?:1, book? (số trên sổ nếu khác thực tế), nr? (id cây mới ở nơi nhận, chỉ tr)}`
 - `sub`, `disc`, `total`, `cost`, `liq?:1` (thanh lý)
 - `tr`: thêm `to` (chi nhánh nhận), `ship` (chi phí chuyển), `shipM` (cách trả); `price = amt = total = 0`
+- `tr` duyệt hai bước (CR-002): `st` = `wait` | `recv` | `rej` | `done` | `cx` (không có = `done`), `why` (lý do trả về cửa hàng chính), `shipTo` (đơn vị vận chuyển), `shipPaid`; từng cây trong `cuts`: `rq` (số nơi nhận ghi nhận), `bad` (1 = trả về kho do lỗi/hỏng), `sq` (số gửi, ghi khi chốt; lúc đó `qty` = số nhận), `nr` (cây mới ở nơi nhận, chỉ có khi `done`); `recvAt`, `recvBy`, `recvNote`, `doneAt`, `doneBy`
 
 ### `rs` (trả NCC)
 - `lines[]`: `{fab, color, qty, price (giá trừ nợ), amt, cost, cuts:[{roll, qty, whole?}]}`, `total` (tiền trừ nợ NCC), `cost` (giá vốn phần trả), lý do trong `note`. NCC hoàn tiền ngay thì có thêm `payments` `dir:'in'`.
