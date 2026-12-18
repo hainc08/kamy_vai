@@ -132,6 +132,9 @@ Copy link phần mềm, thêm email + vai trò, sửa quyền từng người, t
 ### 4.9. Cài đặt ⚙
 - Thông tin cửa hàng: tên, SĐT, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày), …
 - Đổi mật mã chung / Quên mật mã.
+- **Phiếu bán vải** (góp ý khách 18/12/2026):
+  - **Ngôn ngữ phiếu bán**: Tiếng Việt (mặc định), English, 中文. Đổi chữ in sẵn trên phiếu bán gửi khách: tên phiếu, nhãn cột, các dòng tổng, chi tiết cây, chữ ký, đơn vị (tiếng Trung: 米, 公斤, 码), tiền ghi "VND". Áp cho xem phiếu, PDF, Excel, Copy gửi Zalo. Không dịch dữ liệu người dùng gõ (tên vải, màu, tên khách, ghi chú, dòng cuối hóa đơn), không đổi phiếu nhập/trả/chuyển/kiểm kho và màn hình thao tác. Lưu trong `settings/shop.saleLang`, dùng chung mọi máy.
+  - **Cỡ chữ màn Bán vải và phiếu bán**: thanh kéo 70–160% (mặc định 100%). Phóng màn Bán vải, khung xem phiếu bán (bảng rộng thì cuộn ngang trong phiếu) và chữ trên PDF phiếu bán (trang hẹp lại rồi in phóng to, vẫn khổ A4). Lưu trong `settings/shop.saleFs` (0,7–1,6), dùng chung mọi máy.
 - **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu).
 - **📥 Số dư đầu kỳ**: ngày chốt; tồn kho đầu kỳ từ Excel mẫu (mã, tên, đơn vị, màu, số mét từng cây hoặc `10x50`, giá vốn, giá bán; cột "Tồn kỳ trước" cho tổng không chia cây) hoặc ảnh sổ (AI đọc); công nợ đầu kỳ từ Excel mẫu (loại Khách/NCC/Chi phí, tên, SĐT, số nợ, ngày, ghi chú; NCC có tệ + tỷ giá).
 - **📥 Số dư kỳ trước** (trung tâm): 💵 tiền mặt kỳ trước, 🏦 tài khoản kỳ trước, 📦 hàng tồn kho kỳ trước, 👥 khách nợ, 🏭 nợ NCC, 🚚 chi phí còn nợ → Vốn ban đầu.
