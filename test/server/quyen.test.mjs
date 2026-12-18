@@ -181,3 +181,34 @@ test('PIN: xóa dòng quỹ', () => {
   assert.equal(pinDel('funds', { kind: 'add' }), true);
   assert.equal(pinSet('funds', { kind: 'add' }), false);
 });
+
+// ---------- review cuối nhánh: ghi đè bản ghi đã có ----------
+test('không ghi đè phiếu đã có thay cho hủy/sửa phiếu (cần d_cancel + quyền loại cũ và mới)', () => {
+  const nhap = { type: 'in', partner: 'n', total: 1000, lines: [{ q: 1 }] };
+  const ban = { type: 'out', partner: 'k', total: 500, lines: [{ q: 1 }] };
+  assert.equal(set(nv(ROLE.sales), 'moves', 'm1', { type: 'out', total: 0, lines: [] }, nhap), false, 'bán hàng biến phiếu nhập thành phiếu rỗng');
+  assert.equal(set(nv(ROLE.sales), 'moves', 'm2', { ...ban, total: 100 }, ban), false, 'bán hàng hạ tiền phiếu bán cũ');
+  assert.equal(set(nv(ROLE.stock), 'moves', 'm2', { ...ban, type: 'in' }, ban), false, 'thủ kho biến phiếu bán thành phiếu nhập');
+  assert.equal(set(nv([...ROLE.sales, 'd_cancel']), 'moves', 'm2', { ...ban, total: 100 }, ban), true, 'có quyền hủy phiếu (kèm PIN)');
+  assert.equal(set(nv([...ROLE.sales, 'd_cancel']), 'moves', 'm1', { ...nhap, type: 'out' }, nhap), false, 'thiếu quyền của loại cũ (in)');
+  assert.equal(needsPin('moves', { ...ban, total: 100 }, ban, false), true, 'sửa phiếu tại chỗ cần PIN');
+});
+
+test('sửa tồn kỳ trước (open → open) không cần d_cancel hay PIN, kể cả phiếu qa', () => {
+  const dk = { type: 'open', qa: 1, total: 900, lines: [{ q: 1 }, { q: 2 }] };
+  assert.equal(set(nv(ROLE.stock), 'moves', 'o1', { ...dk, total: 300, lines: [{ q: 1 }] }, dk), true);
+  assert.equal(needsPin('moves', { ...dk, total: 300, lines: [{ q: 1 }] }, dk, false), false);
+  assert.equal(needsPin('moves', undefined, dk, true), false, 'xóa phiếu tồn kỳ trước khi hết dòng');
+  assert.equal(set(nv(ROLE.stock), 'moves', 'o1', { ...dk, type: 'adj' }, dk), false, 'đổi loại thì không');
+  assert.equal(needsPin('moves', { type: 'open', qa: 1 }, undefined, false), true, 'tạo tồn đầu kỳ mới vẫn cần PIN');
+});
+
+test('sửa khách đã có cần p_edit; bán/nhập chỉ được tạo khách mới', () => {
+  const k = { name: 'A', kind: 'customer', phone: '1' };
+  assert.equal(set(nv(ROLE.sales), 'partners', 'k1', { name: 'B', kind: 'customer' }, k), false);
+  assert.equal(set(nv(['n_in']), 'partners', 'k1', {}, k), false);
+  assert.equal(set(nv(['p_edit']), 'partners', 'k1', { ...k, name: 'B' }, k), true);
+  assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, ob: 5, obAt: 1 }, k), true, 'thu chi nhập nợ đầu kỳ');
+  assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, name: 'B' }, k), false, 'thu chi không đổi tên');
+  assert.equal(set(nv(ROLE.sales), 'partners', 'k2', { name: 'Mới' }), true);
+});
