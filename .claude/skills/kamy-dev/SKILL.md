@@ -18,7 +18,7 @@ description: Dùng khi sửa code, thêm tính năng hoặc sửa lỗi trong d�
 ## Mã nằm đâu
 
 - `web/index.html`: trang khung (HTML các màn). `web/app.css`: CSS.
-- `web/js/10-cong-thuc.js`: công thức (tồn, công nợ, tệ, lãi lỗ, quỹ, vốn, lương, chốt ngày, nhớ giá). Chỉ đọc biến trạng thái; **không** đụng DOM hay `db`, vì test Node nạp nó riêng.
+- `web/js/10-cong-thuc.js`: công thức (tồn, công nợ, tệ, lãi lỗ, quỹ, vốn, lương, chốt ngày, nhớ giá). Chỉ đọc biến trạng thái; **không** đụng DOM hay `db`, vì test Node nạp nó riêng (cùng `00-nen.js`). Biến của file giao diện mà công thức đọc (`BP`, `H`, `CL`, `LSG`) được `test/helpers/core.mjs` thay bằng giá trị trình duyệt mới mở; công thức cần biến mới của file khác thì thêm vào đó.
 - `web/js/00-nen.js`: nền thuần. `web/js/NN-<khu>.js`: giao diện từng khu.
 - Server ghép `web/js/*.js` theo tên thành một khối ở `/app.js`. Mã chạy lúc nạp chỉ thấy `let/const` của file đứng trước.
 

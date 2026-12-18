@@ -1,5 +1,5 @@
 /* ================= CÔNG THỨC NGHIỆP VỤ: tồn kho, công nợ (VND, tệ), lãi lỗ, quỹ, vốn, lương, chốt ngày, nhớ giá ================= */
-/* Chỉ đọc biến trạng thái (F, RL, MV, PA, PY, EX, FU…) và hàm thuần ở 00-nen.js; không đụng giao diện. Test Node nạp file này (test/helpers/core.mjs). */
+/* Chỉ đọc biến trạng thái (F, RL, MV, PA, PY, EX, FU… ở 00-nen.js; BP, H, CL, LSG ở file giao diện) và hàm thuần ở 00-nen.js; không đụng giao diện. Test Node nạp file này cùng 00-nen.js (test/helpers/core.mjs), thay BP/H/CL/LSG bằng giá trị trình duyệt mới mở. */
 const ECAT={rent:'Thuê mặt bằng',salary:'Lương nhân công',ship:'Vận chuyển, giao hàng',util:'Điện, nước, mạng',comm:'Hoa hồng, cò',mkt:'Quảng cáo, khuyến mãi',pack:'Bao bì, dụng cụ',tax:'Thuế, phí',other:'Khác'};
 /* ---------- tồn kho ---------- */
 /* Tồn kỳ trước: bản ghi trong rolls có bulk:1, là tổng số mét tồn không chia cây (nhập tồn cũ), bán dần theo số mét */
