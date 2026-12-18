@@ -13,6 +13,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { fileStore, mysqlStore } from "./store.mjs";
+import { makeLimiter } from "./gioi-han.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -64,6 +65,8 @@ const ownerEmails = () => {
 const users = state.users; // email -> { uid, name, salt, hash }
 if (NO_AUTH) users[DEMO_EMAIL] ||= { uid: "demo-owner", name: "Demo", salt: "", hash: "" }; // chỉ trong bộ nhớ
 const sessions = state.sessions; // token -> { email, at }
+const loginLimit = makeLimiter(); // 5 lần sai mật khẩu / 15 phút → khóa email 15 phút
+const lockedMsg = (ms) => `Đăng nhập sai quá nhiều lần. Thử lại sau ${Math.ceil(ms / 60e3)} phút.`;
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
 const newId = (n = 20) => {
   const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -213,9 +216,12 @@ const server = http.createServer(async (req, res) => {
       const email = String(e0 || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Email không hợp lệ" });
       if (!password || String(password).length < 6) return send(res, 400, { error: "Mật khẩu cần ít nhất 6 ký tự" });
+      const lock = loginLimit.blocked(email);
+      if (lock) return send(res, 429, { error: lockedMsg(lock) }, { "Retry-After": String(Math.ceil(lock / 1000)) });
       let u = users[email];
       if (u) {
-        if (hashPw(password, u.salt) !== u.hash) return send(res, 401, { error: "Sai mật khẩu" });
+        if (hashPw(password, u.salt) !== u.hash) { loginLimit.fail(email); return send(res, 401, { error: "Sai mật khẩu" }); }
+        loginLimit.reset(email);
         if (name && !u.name) { u.name = String(name).slice(0, 80); await store.saveUser(email, u); }
       } else {
         if (SIGNUP === "invite" && !ownerEmails().includes(email) && !db.invites?.[email])
