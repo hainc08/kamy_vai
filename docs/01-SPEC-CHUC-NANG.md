@@ -83,6 +83,10 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - "+ Thêm mẫu vải khác vào phiếu". Chọn NCC (+ Mới), số tiền đã trả ngay (Chưa trả / Trả đủ / số), tiền mặt hay chuyển khoản, ngày nhập, ghi chú.
 - **Cước vận chuyển ghi nợ cho**: đơn vị vận chuyển (tab Chi phí) hoặc NCC khác.
 - Bước kiểm tra → Lưu. Tiền hiện ¥ trước, VND bên cạnh khi có giá tệ.
+- **Tạo mã liên tục**: lưu xong một phiếu nhập từ NCC có tạo ít nhất 1 mã mới thì app hỏi "Đã tạo mã [MÃ]. Bạn có muốn tạo mã mới tiếp không?" (hộp hỏi của app, không dùng hộp thoại trình duyệt). Không áp dụng cho Khách trả lại và phiếu chỉ nhập thêm mã có sẵn (vẫn hiện hóa đơn như mục 4.4).
+  - **Có, tạo mã tiếp**: mở phiếu nhập mới, giữ nguyên thông tin phiếu vừa lưu (tên vải, đơn vị nhập, hệ số quy đổi, các màu, số từng cây, giá, tệ/tỷ giá, cước, giá bán, lô, NCC, tiền đã trả, cách trả, ngày, ghi chú); **để trống ô Mã vải và ảnh vải**, con trỏ đặt sẵn ở ô Mã vải. Chỉ giữ các khối là mã mới. Lưu tiếp thành phiếu riêng (số phiếu mới, không ghi đè phiếu trước).
+  - **Không, về trang chủ**: về Kho vải.
+  - **Xem phiếu vừa lưu**: mở hóa đơn phiếu vừa lưu (PDF, Zalo, sửa, hủy như mục 4.4).
 
 ### 4.3. Bán vải
 - Chọn khách (Khách lẻ phải trả đủ; + Mới) hoặc **🏪 chi nhánh** (chuyển hàng nội bộ, giá 0).
@@ -90,6 +94,8 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - Mặc định **bán nguyên cây** (tích từng cây, "✓ Xong, thu gọn"); **Cắt lẻ**: gõ số mét, app chọn cây ngắn nhất đủ dài. Có thể bán từ **tồn kỳ trước** (ô cam "📦 TỒN KỲ TRƯỚC", ước "≈ N cây", 95 yard/cây).
 - **Số m thực tế từng cây** sửa được: thiếu → hao hụt, dư → lợi nhuận phát sinh.
 - Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước).
+- **Nhớ giá theo khách**: chọn khách và mã vải (màu) thì giá tự điền là giá của **lần bán hoặc lần sửa phiếu gần nhất** của đúng mã đó cho đúng khách đó (theo thời điểm lưu phiếu; sửa phiếu lưu lại thành phiếu mới với thời điểm sửa, nên giá đã sửa thành giá nhớ mới). Giá này dùng cho mọi phiếu sau tới khi có lần bán/sửa mới hơn. Ưu tiên cùng màu, không có thì cùng mã khác màu. Bỏ qua phiếu thanh lý, dòng giá 0 và phiếu chuyển hàng nội bộ. Khách mới để trống. Người bán sửa tay trên phiếu đang làm thì giữ số đã sửa; đổi sang khách khác thì giá tự điền cũ bị xóa và điền lại theo khách mới.
+- Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11).
 - Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, trả ngay hay ghi nợ.
 - Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
 - Bán **dưới giá vốn** bị chặn, nhập PIN để lưu thành phiếu **Thanh lý**.

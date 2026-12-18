@@ -29,12 +29,14 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ ✏ Sửa số lượng tồn kho: lý do "tồn kho đầu kỳ" làm đổi Vốn ban đầu; "bình thường" vào lãi lỗ.
 - ☐ Kiểm kê (K): chênh lệch đúng.
 - ☐ Khách trả hàng (T), trả NCC (TN): tồn và công nợ đổi đúng.
+- ☐ Nhập phiếu có mã mới → hỏi tạo mã tiếp. Chọn Có: phiếu mới còn đủ thông tin, ô mã và ảnh trống, lưu mã thứ 2 thành phiếu riêng. Chọn Không: về Kho vải. Phiếu chỉ nhập mã có sẵn hoặc khách trả: không hỏi.
 
 ## D. Bán hàng
 - ☐ Bán nguyên cây, mặc định chưa thu tiền.
 - ☐ Bán cắt lẻ; sửa số mét thực tế từng cây: thiếu → hao hụt, dư → lợi nhuận phát sinh, báo cáo "Chênh lệch số mét" đúng.
 - ☐ Bán từ "📦 Tồn kỳ trước", ước ≈ N cây (95 yard/cây).
-- ☐ Khách cũ tự điền giá lần trước.
+- ☐ Khách cũ tự điền giá lần trước: bán mã A cho khách X giá 50.000 rồi 55.000 → phiếu mới cho X chọn A tự điền 55.000; sửa phiếu 55.000 thành 53.000 → phiếu mới tự điền 53.000; khách Y mới để trống; phiếu thanh lý không tính.
+- ☐ Lặp lại bước trên khi đang xem một chi nhánh: chỉ dùng phiếu bán của chi nhánh đó.
 - ☐ Chiết khấu, phí ship, hoa hồng: tổng phiếu và chi phí đúng.
 - ☐ Thanh lý (cần PIN).
 - ☐ Hủy phiếu: tồn và công nợ quay lại như trước.
