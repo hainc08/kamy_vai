@@ -1,0 +1,149 @@
+# Kamy vải: mô hình dữ liệu
+
+Đọc từ code bản 1797493711-8ea8. Kho dữ liệu dạng tài liệu (document store, kiểu Firestore): mỗi collection là tập bản ghi `id → object`. Id do kho dữ liệu tự sinh (`collection(c).doc()`), trừ chỗ ghi rõ.
+
+Quy ước chung:
+- `at`: thời điểm (mili giây, `Date.now()`). `by`: tên người làm (`user.me().name`).
+- Tiền: số nguyên VND. Số mét: số thực 2 chữ số.
+- `br`: mã chi nhánh; rỗng hoặc không có = cửa hàng chính. Có ở các collection: `rolls, moves, partners, payments, expenses, holds, closings, funds` và `settings/costs.items[]`. `fabrics` dùng chung, không có `br`.
+- `imgs`: mảng id ảnh (từ `assets.upload`), hiển thị qua `/_blob/<id>`.
+- App luôn **ghi đè cả bản ghi** (`set`), không cập nhật từng trường.
+
+## 1. `fabrics`: mẫu vải (dùng chung mọi chi nhánh)
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| code | string | Mã vải (in hoa), ví dụ `K01` |
+| name | string | Tên vải |
+| comp | string | Chất liệu |
+| width | string | Khổ |
+| unit | `m` \| `yd` \| `kg` | Đơn vị bán |
+| cost | number | Giá nhập gần nhất / 1 đơn vị |
+| price | number | Giá bán gợi ý |
+| colors | string[] | Danh sách màu |
+| min | number | Mức báo sắp hết (0 = không báo) |
+| note | string | Ghi chú |
+| imgs | string[] | Ảnh vải |
+| at | number | Lúc tạo |
+
+## 2. `rolls`: từng cây vải và tồn kỳ trước
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| fab | id fabrics | Mẫu vải |
+| color | string | Màu |
+| lot | string | Lô (mặc định ngày nhập; "Đầu kỳ", "Tồn kỳ trước", "Phát sinh") |
+| n | number | Số thứ tự cây trong lô (0 với tồn kỳ trước) |
+| len | number | Số mét lúc vào kho |
+| left | number | Số mét còn lại (0 = hết) |
+| cost | number | Giá vốn / 1 đơn vị (đã gồm cước) |
+| unit | string | Đơn vị |
+| src | id moves | Phiếu tạo ra cây |
+| yd | number? | Số yard gốc khi nhập theo yard |
+| bulk | 1? | Tồn kỳ trước (tổng mét, không chia cây) |
+| open | 1? | Hàng đầu kỳ |
+| ret | 1? | Cây do khách trả |
+| tr, from | 1?, string? | Cây nhận từ chuyển kho, `from` = chi nhánh gửi |
+| lost | {at, old}? | Đánh dấu mất số mét |
+| br | string? | Chi nhánh |
+| at | number | Lúc tạo |
+
+Dữ liệu cũ có thể có `lot: "Tồn gộp"` (tên cũ); app đọc thành "Tồn kỳ trước".
+
+## 3. `moves`: phiếu
+Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (số phiếu), `partner` (id partners hoặc rỗng), `lines[]`, `total`, `note`, `at`, `by`, `br?`, `imgs?` (ảnh hóa đơn, chứng từ), `edited?` (số phiếu cũ khi sửa).
+
+### `in` (nhập), `ret` (khách trả)
+- `lines[]`: `{fab, color, lot, lens:number[] (số mét từng cây), qty, price, cost, rolls:id[], yd?:number[], k?:hệ số yard}`
+- `buy[]` (chỉ `in`, mỗi khối mẫu vải): `{code, cur:'vnd'|'cny', cny (giá tệ/đv), rate (tỷ giá), vnd (tiền vải VND), kg, kgp (giá 1 kg), ship (cước), k}`
+- `shipTo?`, `ship?`: cước ghi nợ cho người khác (id partners, số tiền)
+
+### `out` (bán), `tr` (chuyển kho)
+- `lines[]`: `{fab, color, qty, price, amt, cost, whole:0|1, cuts[]}`
+- `cuts[]`: `{roll (id rolls), qty (số thực tế), cost, whole?:1, bulk?:1, book? (số trên sổ nếu khác thực tế), nr? (id cây mới ở nơi nhận, chỉ tr)}`
+- `sub`, `disc`, `total`, `cost`, `liq?:1` (thanh lý)
+- `tr`: thêm `to` (chi nhánh nhận), `ship` (chi phí chuyển), `shipM` (cách trả); `price = amt = total = 0`
+
+### `rs` (trả NCC)
+- `lines[]`: `{fab, color, qty, price (giá trừ nợ), amt, cost, cuts:[{roll, qty, whole?}]}`, `total` (tiền trừ nợ NCC), `cost` (giá vốn phần trả), lý do trong `note`. NCC hoàn tiền ngay thì có thêm `payments` `dir:'in'`.
+
+### `adj` (kiểm kho, sửa tồn)
+- `lines[]`: `{fab, color, roll, from, to, cost}`
+- `kk?`: `{reason, diff, amt}`; `ob?:1` = phát sinh tồn đầu kỳ (vào Vốn ban đầu, không vào lãi lỗ)
+
+### `open` (tồn đầu kỳ, DK)
+- `lines[]`: `{fab, color, lot, lens, qty, price, cost, rolls, bulk?:1}`, `total`; `qa?:1` (tạo từ "Sửa số lượng tồn kho")
+
+## 4. `partners`: khách, NCC, đơn vị chi phí
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| kind | `customer` \| `supplier` \| `service` | Loại |
+| name, phone, addr, note | string | Thông tin |
+| role | `ship` \| `comm` \| `other` | Chỉ `service`: vận chuyển, hoa hồng, khác |
+| ob | number? | Nợ đầu kỳ (VND) |
+| obAt | number? | Ngày nợ đầu kỳ |
+| obNote | string? | Ghi chú nợ đầu kỳ |
+| obCny | number? | Nợ đầu kỳ bằng ¥ (NCC tệ) |
+| cur | `cny` \| `vnd`? | NCC: tính nợ theo tệ / ép tiền Việt |
+| rate | number? | Tỷ giá đ/tệ của NCC |
+| at | number | Lúc tạo |
+
+## 5. `payments`: thu, chi công nợ, tiền cọc
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| partner | id \| '' | Người (rỗng = khách lẻ) |
+| dir | `in` \| `out` | Tiền vào shop / ra khỏi shop |
+| amount | number | Số tiền VND |
+| method | `cash` \| `transfer` \| `none` | `none` = không đi qua quỹ (khách bỏ cọc) |
+| cny, rate | number? | Số ¥ và tỷ giá (trả NCC tệ) |
+| move | id moves? | Gắn phiếu |
+| exp | id expenses? | Gắn chi phí |
+| hold | id holds? | Gắn giữ hàng (cọc) |
+| imgs | string[]? | Ảnh chuyển khoản |
+| note, at, by, br | | |
+
+## 6. `expenses`: chi phí
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| cat | rent, salary, ship, util, comm, mkt, pack, tax, other | Loại |
+| amount | number | Số tiền (có thể âm: khách bỏ cọc) |
+| method | `cash` \| `transfer` | |
+| partner | id \| '' | Trả cho ai (có partner thì là nợ của người đó, trả qua payments) |
+| move | id? | Phí của phiếu bán, phiếu chuyển kho |
+| rate, qty | number? | Hoa hồng: giá / mét, số mét |
+| fixed, month | string? | Chi phí cố định: key, `YYYY-MM` |
+| staff | {days, list:[{name, sal, off, net}]}? | Chi tiết lương |
+| hold | id? | Gắn giữ hàng |
+| imgs, note, at, by, br | | |
+
+## 7. `holds`: giữ hàng, đặt cọc
+`{partner, lines:[{fab, color, mode:'roll'|'cut', qty, sel:id[] (cây đã chọn), …}], until (hẹn lấy), note, status:'open'|'done'|'cancel', move? (phiếu bán khi lấy), doneAt?, cancelAt?, cancelBy?, dep? ('refund'|'keep'|'lose'), at, by, br}`
+
+## 8. `funds`: tồn quỹ
+`{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), to? (số đặt lại), note, at, by, br}`
+
+## 9. `closings`: chốt sổ cuối ngày
+Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
+`{date, opening, expected, counted, diff, note, sum:{out, nOut, inC, inT, outC, outT, debt}, at, by, br}`
+
+## 10. `logs`: nhật ký
+`{act, what, ref, at, by}`. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, perm, backup, restore, wipe, pin.
+
+## 11. Nhân viên, quyền
+- `invites/{email}`: `{email, role, rights:{<key quyền>:bool}, name?, at}`: quyền cấp trước theo email.
+- `staff/{uid}`: `{rights, role, name, email, at}`: quyền của người đã đăng nhập (uid = `user.id()`).
+- `members/{uid}`: `{name, email, seenAt, canW}`: mỗi nhân viên tự ghi khi mở app (chủ shop thấy ai đã vào).
+Key quyền: xem tài liệu 01 mục 2.2.
+
+## 12. `settings`
+- `settings/shop`: `{name, phone, addr, foot (dòng cuối hóa đơn), bank (số tài khoản), dueDays (hạn nợ, mặc định 30), stt, liqh (mã băm mật mã chung), …}`
+- `settings/costs`: `{items:[{key, cat, name, amount, br?}] (chi phí cố định), staff:{<mã chi nhánh hoặc "_">:{days, list:[{name, sal}]}}}`
+- `settings/branches`: `{list:[{id, name, addr, phone}]}`
+
+## 13. Lưu trên từng máy (không lên máy chủ)
+- localStorage: `kv_br` (chi nhánh đang xem), `kv_draft_<uid>` (phiếu nháp), `kv:*` (tỷ giá, giá kg, đơn vị, hệ số yard, dung sai kiểm kê, lệnh ghim `kv:pin_*`), `kv_*` (nhạc, cài đặt công cụ).
+- IndexedDB `kamyvai-nhac` (bài hát người dùng tự thêm).
+
+## 14. Sao lưu (file Excel)
+Mỗi collection trong `fabrics, rolls, moves, partners, payments, expenses, holds, closings, funds, logs` là một trang tính, cột `id` và `data` (JSON của bản ghi); trang `settings` (shop, costs, branches); trang `thong-tin`. Không gồm ảnh (chỉ id ảnh), không gồm `staff, members, invites`.
+
+## 15. Gợi ý chỉ mục, truy vấn
+App đọc **toàn bộ** mỗi collection (onSnapshot không lọc), chỉ `moves` và `logs` sắp `at` giảm dần; lọc chi nhánh làm ở trình duyệt. Khi dữ liệu lớn (vài chục nghìn phiếu), cân nhắc: chỉ mục `at` cho `moves`, `logs`; đổi sang tải theo khoảng thời gian (cần sửa app).

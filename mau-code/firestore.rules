@@ -1,0 +1,35 @@
+// MẪU (template) – luật bảo mật Firestore cho Kamy vải (dữ liệu nằm dưới shops/<shopId>/...).
+// Thay <email-chu-cua-hang> bằng email tài khoản chủ. Kiểm tra kỹ bằng Rules Playground trước khi dùng.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function isOwner() { return signedIn() && email() in ['<email-chu-cua-hang>']; }
+    function base(shop) { return /databases/$(database)/documents/shops/$(shop); }
+    function invited(shop) { return signedIn() && exists(/databases/$(database)/documents/shops/$(shop)/invites/$(email())); }
+    function isStaff(shop) { return signedIn() && exists(/databases/$(database)/documents/shops/$(shop)/staff/$(request.auth.uid)); }
+    function member(shop) { return isOwner() || isStaff(shop) || invited(shop); }
+
+    match /shops/{shop} {
+      // Danh sách mời và quyền nhân viên: chỉ chủ được sửa.
+      match /invites/{id} { allow read: if member(shop); allow write: if isOwner(); }
+      match /staff/{uid}  { allow read: if member(shop); allow write: if isOwner(); }
+      // Mỗi người tự ghi dòng "đã vào app" của mình.
+      match /members/{uid} {
+        allow read: if member(shop);
+        allow write: if isOwner() || (member(shop) && request.auth.uid == uid);
+      }
+      // Cài đặt cửa hàng (gồm mã băm PIN): mọi thành viên đọc, chỉ chủ ghi.
+      // Lưu ý: nếu app cần nhân viên ghi settings/costs (lương, chi phí cố định), mở thêm cho đúng quyền.
+      match /settings/{id} { allow read: if member(shop); allow write: if isOwner(); }
+      // Các bảng nghiệp vụ.
+      match /{coll}/{id} {
+        allow read: if member(shop);
+        allow write: if member(shop);
+      }
+    }
+  }
+}
+// Gợi ý nâng cao: kiểm tra từng quyền (k_edit, b_out, p_pay...) trong staff/<uid>.rights theo bảng
+// và loại phiếu; tạm thời app đang tự kiểm tra ở trình duyệt.

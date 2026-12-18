@@ -1,0 +1,17 @@
+{
+  "name": "kamy-vai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kamy vải – phần mềm quản lý cửa hàng vải (web service)",
+  "main": "local/server.mjs",
+  "scripts": {
+    "start": "node local/server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.0"
+  }
+}

@@ -1,0 +1,262 @@
+/*
+ * Kamy vải – server chạy trên máy (thay cho claude.ai), không cần cài thêm gói npm.
+ * - Phục vụ ../index.html (tự chèn <script src="/kamy-shim.js"> trước script chính, file gốc giữ nguyên).
+ * - Dữ liệu: data/db/<bảng>.json; ảnh: data/assets/; tài khoản: data/users.json.
+ * - Đồng bộ thời gian thực qua Server-Sent Events (/api/events).
+ * - Phân quyền theo mau-code/firestore.rules.
+ * Chạy:  node server.mjs   (cổng mặc định 8080, đổi bằng biến PORT hoặc config.json)
+ */
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { fileStore, mysqlStore } from "./store.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP_HTML = path.join(HERE, "..", "index.html");
+const SHIM = path.join(HERE, "kamy-shim.js");
+// KAMY_DATA_DIR: đặt thư mục dữ liệu (ảnh) ngoài thư mục code khi chạy trên hosting
+const DATA = process.env.KAMY_DATA_DIR || path.join(HERE, "data");
+const ASSET_DIR = path.join(DATA, "assets");
+for (const d of [DATA, ASSET_DIR]) fs.mkdirSync(d, { recursive: true });
+
+const readJson = (f, def) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return def; } };
+
+const CONFIG_FILE = path.join(HERE, "config.json");
+const config = readJson(CONFIG_FILE, {});
+if (typeof process.loadEnvFile === "function" && fs.existsSync(path.join(HERE, ".env"))) process.loadEnvFile(path.join(HERE, ".env"));
+const PORT = +(process.env.PORT || config.port || 8080);
+const HOST = process.env.HOST || config.host || "127.0.0.1";
+// KAMY_SIGNUP=invite: chỉ chủ (OWNER_EMAILS) và người đã được mời mới tạo được tài khoản. Bắt buộc khi đưa lên mạng.
+const SIGNUP = process.env.KAMY_SIGNUP || config.signup || "open";
+const NOINDEX = (process.env.KAMY_NOINDEX || "") === "1";
+
+/* ---------- nơi lưu: MySQL (mặc định) hoặc file JSON ---------- */
+const store = (process.env.KAMY_DB || config.db || "mysql") === "mysql" ? await mysqlStore(process.env) : fileStore(DATA);
+let state;
+for (let i = 1; ; i++) {
+  try { state = await store.init(); break; }
+  catch (e) {
+    if (i >= 30) { console.error("Không kết nối được nơi lưu dữ liệu:", e.message); process.exit(1); }
+    console.log(`Đang chờ MySQL... (${e.code || e.message})`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+// Chủ cửa hàng: email trong config.json, nếu trống thì người đăng ký đầu tiên.
+const ownerEmails = () => {
+  const list = [...(config.ownerEmails || []), ...String(process.env.OWNER_EMAILS || "").split(",")]
+    .map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  return list.length ? list : state.owners;
+};
+
+/* ---------- tài khoản & phiên ---------- */
+const users = state.users; // email -> { uid, name, salt, hash }
+const sessions = state.sessions; // token -> { email, at }
+const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
+const newId = (n = 20) => {
+  const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const b = crypto.randomBytes(n);
+  let s = ""; for (let i = 0; i < n; i++) s += a[b[i] % a.length];
+  return s;
+};
+const cookieOf = (req, k) => {
+  const m = (req.headers.cookie || "").split(/;\s*/).find((c) => c.startsWith(k + "="));
+  return m ? decodeURIComponent(m.slice(k.length + 1)) : "";
+};
+function who(req) {
+  const s = sessions[cookieOf(req, "kamy_sid")];
+  if (!s || !users[s.email]) return null;
+  const u = users[s.email];
+  return { uid: u.uid, email: s.email, name: u.name || "", owner: ownerEmails().includes(s.email) };
+}
+
+/* ---------- dữ liệu ---------- */
+const SAFE = /^[A-Za-z0-9_\-@.+]{1,200}$/;
+const okName = (s) => typeof s === "string" && SAFE.test(s) && s !== "." && s !== "..";
+const db = state.docs; // bảng -> { id: data }
+const stop = async () => { try { await store.close(); } finally { process.exit(0); } };
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+
+// Luật quyền giống mau-code/firestore.rules
+const isMember = (u) => !!u && (u.owner || !!db.staff?.[u.uid] || !!db.invites?.[u.email]);
+function canRead(u, c, id) {
+  if (!u) return false;
+  if (isMember(u)) return true;
+  // Người chưa được mời: chỉ thấy lời mời / quyền của chính mình (để app biết trạng thái).
+  return (c === "invites" && id === u.email) || (c === "staff" && id === u.uid);
+}
+function canWrite(u, c, id) {
+  if (!u) return false;
+  if (u.owner) return true;
+  if (c === "invites" || c === "staff" || c === "settings") return false;
+  if (c === "members") return isMember(u) && id === u.uid;
+  return isMember(u);
+}
+function snapshotFor(u) {
+  const out = {};
+  for (const [c, docs] of Object.entries(db)) {
+    const o = {};
+    for (const [id, d] of Object.entries(docs)) if (canRead(u, c, id)) o[id] = d;
+    out[c] = o;
+  }
+  return out;
+}
+
+/* ---------- realtime (SSE) ---------- */
+const clients = new Set(); // { res, email }
+const sse = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
+function broadcast(op) {
+  const permsChanged = op.c === "staff" || op.c === "invites";
+  for (const cl of clients) {
+    const u = userByEmail(cl.email);
+    if (!u) continue;
+    if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
+    else if (canRead(u, op.c, op.id)) sse(cl.res, "op", op);
+  }
+}
+function userByEmail(email) {
+  const x = users[email];
+  return x ? { uid: x.uid, email, name: x.name || "", owner: ownerEmails().includes(email) } : null;
+}
+setInterval(() => { for (const cl of clients) cl.res.write(": ping\n\n"); }, 25000);
+
+/* ---------- http ---------- */
+const send = (res, status, obj, headers = {}) => {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers });
+  res.end(JSON.stringify(obj));
+};
+async function body(req, limit = 30e6) {
+  const chunks = []; let n = 0;
+  for await (const ch of req) { n += ch.length; if (n > limit) throw new Error("too_large"); chunks.push(ch); }
+  return Buffer.concat(chunks);
+}
+const jsonBody = async (req) => JSON.parse((await body(req)).toString("utf8") || "{}");
+
+const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", pdf: "application/pdf" };
+const extOf = (type) => Object.entries(MIME).find(([, m]) => m === type)?.[0] || "bin";
+
+function appHtml() {
+  const html = fs.readFileSync(APP_HTML, "utf8");
+  const tag = '<script src="/kamy-shim.js"></script>\n';
+  // Chèn trước thẻ <script> chính (thẻ <script> đầu tiên không có src).
+  return html.replace(/<script>/, tag + "<script>");
+}
+
+const isHttps = (req) => String(req.headers["x-forwarded-proto"] || "").includes("https");
+
+http.createServer(async (req, res) => {
+  if (NOINDEX) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  try {
+    const url = new URL(req.url, "http://x");
+    const p = url.pathname;
+
+    if (req.method === "GET" && (p === "/" || p === "/index.html")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(appHtml());
+    }
+    if (req.method === "GET" && p === "/kamy-shim.js") {
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(fs.readFileSync(SHIM));
+    }
+    if (req.method === "GET" && p === "/robots.txt") {
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      return res.end(NOINDEX ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n");
+    }
+
+    /* đăng nhập: email lần đầu = đăng ký với mật khẩu đó */
+    if (req.method === "POST" && p === "/api/login") {
+      const { email: e0, password, name } = await jsonBody(req);
+      const email = String(e0 || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Email không hợp lệ" });
+      if (!password || String(password).length < 6) return send(res, 400, { error: "Mật khẩu cần ít nhất 6 ký tự" });
+      let u = users[email];
+      if (u) {
+        if (hashPw(password, u.salt) !== u.hash) return send(res, 401, { error: "Sai mật khẩu" });
+        if (name && !u.name) { u.name = String(name).slice(0, 80); await store.saveUser(email, u); }
+      } else {
+        if (SIGNUP === "invite" && !ownerEmails().includes(email) && !db.invites?.[email])
+          return send(res, 403, { error: "Email này chưa được chủ cửa hàng mời" });
+        const salt = crypto.randomBytes(16).toString("hex");
+        u = { uid: newId(28), name: String(name || email.split("@")[0]).slice(0, 80), salt, hash: hashPw(password, salt) };
+        await store.saveUser(email, u);
+        users[email] = u;
+        if (SIGNUP !== "invite" && !ownerEmails().length) {
+          await store.setOwners([email]);
+          state.owners = [email];
+        }
+      }
+      const token = crypto.randomBytes(32).toString("hex");
+      sessions[token] = { email, at: Date.now() };
+      await store.saveSession(token, sessions[token]);
+      return send(res, 200, { ok: true }, { "Set-Cookie": `kamy_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${3600 * 24 * 180}${isHttps(req) ? "; Secure" : ""}` });
+    }
+    if (p === "/api/logout" || p === "/logout") {
+      const tok = cookieOf(req, "kamy_sid");
+      if (sessions[tok]) { delete sessions[tok]; await store.delSession(tok); }
+      res.writeHead(302, { Location: "/", "Set-Cookie": "kamy_sid=; Path=/; Max-Age=0" });
+      return res.end();
+    }
+
+    const u = who(req);
+    if (p === "/api/me") {
+      if (!u) return send(res, 401, { error: "login" });
+      return send(res, 200, { uid: u.uid, email: u.email, name: u.name, owner: u.owner, member: isMember(u) });
+    }
+    if (!u && (p.startsWith("/api/") || p.startsWith("/_blob/"))) return send(res, 401, { error: "session_expired" });
+
+    if (req.method === "GET" && p === "/api/events") {
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
+      const cl = { res, email: u.email };
+      clients.add(cl);
+      sse(res, "snapshot", snapshotFor(u));
+      req.on("close", () => clients.delete(cl));
+      return;
+    }
+    if (req.method === "POST" && (p === "/api/set" || p === "/api/delete")) {
+      const { c, id, data, origin } = await jsonBody(req);
+      if (!okName(c) || !okName(id)) return send(res, 400, { error: "invalid-argument" });
+      if (!canWrite(u, c, id)) return send(res, 403, { error: "permission-denied" });
+      const had = !!db[c] && Object.prototype.hasOwnProperty.call(db[c], id), prev = had ? db[c][id] : undefined;
+      const revert = () => { if (had) (db[c] ||= {})[id] = prev; else if (db[c]) delete db[c][id]; };
+      // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy khác.
+      if (p === "/api/set") {
+        if (data === null || typeof data !== "object") return send(res, 400, { error: "invalid-argument" });
+        (db[c] ||= {})[id] = data;
+        try { await store.saveDoc(c, id, data); }
+        catch (e) { revert(); console.error("Lỗi ghi DB:", e.message); return send(res, 503, { error: "unavailable" }); }
+      } else {
+        if (db[c]) delete db[c][id];
+        try { await store.delDoc(c, id); }
+        catch (e) { revert(); console.error("Lỗi ghi DB:", e.message); return send(res, 503, { error: "unavailable" }); }
+      }
+      broadcast({ type: p === "/api/set" ? "set" : "del", c, id, data: p === "/api/set" ? data : undefined, origin });
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && p === "/api/assets") {
+      if (!isMember(u)) return send(res, 403, { error: "permission-denied" });
+      const buf = await body(req);
+      const id = "local/" + Date.now() + "-" + newId(8) + "." + extOf(req.headers["content-type"]);
+      fs.writeFileSync(path.join(ASSET_DIR, id.slice(6)), buf);
+      return send(res, 200, { id });
+    }
+    if (req.method === "GET" && p.startsWith("/_blob/")) {
+      if (!isMember(u)) return send(res, 403, { error: "permission-denied" });
+      const id = decodeURIComponent(p.slice(7));
+      const f = id.startsWith("local/") ? id.slice(6) : "";
+      if (!okName(f)) return send(res, 404, { error: "not_found" });
+      const file = path.join(ASSET_DIR, f);
+      if (!fs.existsSync(file)) return send(res, 404, { error: "not_found" });
+      res.writeHead(200, { "Content-Type": MIME[f.split(".").pop()] || "application/octet-stream", "Cache-Control": "private, max-age=86400" });
+      return fs.createReadStream(file).pipe(res);
+    }
+    send(res, 404, { error: "not_found" });
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) send(res, 500, { error: "server_error" });
+  }
+}).listen(PORT, HOST, () => {
+  console.log(`Kamy vải đang chạy: http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
+  console.log(`Dữ liệu lưu ở: ${DATA}`);
+});

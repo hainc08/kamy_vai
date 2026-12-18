@@ -1,0 +1,19 @@
+# MySQL cho Kamy vải. Chạy: docker compose up -d   (trong thư mục local/)
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: kamy-mysql
+    restart: unless-stopped
+    env_file: .env
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "127.0.0.1:3306:3306"   # chỉ máy này truy cập được
+    volumes:
+      - kamy-mysql-data:/var/lib/mysql          # dữ liệu nằm ở volume, xóa container không mất
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  kamy-mysql-data:

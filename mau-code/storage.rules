@@ -1,0 +1,18 @@
+// MẪU (template) – luật Firebase Storage cho ảnh Kamy vải (đường dẫn assets/<shopId>/...).
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /assets/{shop}/{file} {
+      function email() { return request.auth.token.email.lower(); }
+      function member() {
+        return request.auth != null && (
+          email() in ['<email-chu-cua-hang>'] ||
+          firestore.exists(/databases/(default)/documents/shops/$(shop)/staff/$(request.auth.uid)) ||
+          firestore.exists(/databases/(default)/documents/shops/$(shop)/invites/$(email())));
+      }
+      allow read: if member();
+      allow write: if member() && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

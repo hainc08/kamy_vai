@@ -1,0 +1,162 @@
+# Kamy vải: quy tắc nghiệp vụ và công thức
+
+Tên hàm trong ngoặc là hàm tương ứng trong `index.html`, để đối chiếu.
+Ký hiệu: `RL` = các bản ghi `rolls` của nơi đang xem, `MV` = `moves`, `PA` = `partners`, `PY` = `payments`, `EX` = `expenses`, `FU` = `funds`. Mọi số tiền làm tròn đồng; số mét làm tròn 2 chữ số.
+
+## 1. Loại phiếu (`moves.type`) và số phiếu
+
+| type | Tên | Tiền tố số phiếu | Ảnh hưởng |
+|---|---|---|---|
+| `in` | Nhập vải | N | Tạo cây mới; nợ NCC tăng |
+| `out` | Bán vải (có `liq:1` là Thanh lý) | B / TL | Trừ cây; nợ khách tăng; doanh thu, giá vốn |
+| `ret` | Khách trả | T | Tạo cây mới (`ret:1`); nợ khách giảm |
+| `rs` | Trả NCC (vải lỗi) | TN | Trừ cây; nợ NCC giảm |
+| `adj` | Kiểm kho / sửa tồn | K | Đổi `left` các cây; vào lãi lỗ, trừ khi `ob:1` |
+| `open` | Tồn đầu kỳ | DK | Tạo cây `open:1`; vào Vốn ban đầu, không vào lãi lỗ |
+| `tr` | Chuyển kho giữa chi nhánh | CK | Trừ cây nơi gửi, tạo cây nơi nhận, giá 0 |
+
+Số phiếu = tiền tố + `YYMMDD-HHMMSS` (giờ lưu) (`slipNo`).
+Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = số phiếu cũ). Hủy phiếu trả lại kho, xóa các khoản tiền, chi phí gắn với phiếu.
+
+## 2. Tồn kho
+
+- Mỗi **cây** là một bản ghi `rolls`: `len` (số mét lúc vào), `left` (còn lại), `cost` (giá vốn 1 đơn vị), `lot`, `n` (số thứ tự trong lô), `src` (phiếu tạo ra cây).
+- **Tồn kỳ trước**: bản ghi `rolls` có `bulk:1`, `n:0`, là tổng số mét không chia cây; bán dần theo mét, lấy bản ghi cũ trước (`bulksOf` sắp theo `at`).
+- Tồn của mã + màu = Σ `left` các bản ghi `left > 0.0001` (`stockOf`). Giá trị tồn = Σ `left × cost`.
+- Giá vốn trung bình mẫu vải = Σ(left × cost) / Σ left (`costInfo`). Giá vốn từng đợt nhập = Σ(len × cost) / Σ len theo phiếu nguồn.
+- Sắp hết: tổng còn > 0 và ≤ `fabrics.min`.
+- Bán cắt lẻ: app chọn **cây ngắn nhất đủ dài**; bán nguyên cây: tích từng cây; chọn nhanh N cây ưu tiên cây còn nguyên, dài nhất (`pickRolls`).
+- Số m thực tế khi bán (`cuts[].book` = số trên sổ, `qty` = thực tế): cây bị trừ theo số sổ (`book`); khách trả theo thực tế. Chênh lệch × giá vốn: thiếu → **hao hụt khi bán** (`sLoss`), dư → **lợi nhuận phát sinh** (`sGain`).
+- Giữ hàng: số mét đang giữ cho khách (`holds` status `open`) bị trừ khỏi số "có thể bán" khi bán cho người khác (có nhắc).
+- Ước số cây của tồn kỳ trước: 95 yard/cây (đơn vị m: 95 × 0,9144 m); đơn vị kg không ước.
+
+## 3. Nhập hàng, giá vốn
+
+Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
+- `q` = tổng số đã gõ (theo đơn vị gõ); `K` = hệ số đổi (yard → mét: mặc định 0,9144, sửa được; mét, kg: 1); `Q = q × K` (đơn vị kho).
+- Tiền vải VND: giá VND → `q × giá`; giá tệ → `q × giá_tệ × tỷ_giá`.
+- Cước: nếu gõ số thì lấy số đó, không thì `kg × giá_1kg` (`shipAuto`).
+- Tổng khối = tiền vải + cước. **Giá vốn 1 đơn vị kho** `ppu = round(tổng / Q)` → ghi vào `rolls.cost` của mọi cây trong khối.
+- Số tiền tệ của khối: `cy = q × giá_tệ`; tính cả cước theo tệ: `cyT = cy + cước / tỷ_giá`.
+- Phiếu khách trả (`ret`): giá vốn cây trả về = giá nhập hiện tại của mẫu (`fabrics.cost`), tiền trừ nợ = số × giá trả.
+- Lưu phiếu nhập cập nhật `fabrics.cost` = giá vốn mới, thêm màu mới, ảnh mới.
+
+## 4. Bán hàng
+
+- Dòng bán: `amt = qty × price`; `cost` = Σ(qty_cắt × cost_cây).
+- Phiếu: `sub` = Σ amt; `total = sub − disc`; `cost` = Σ cost dòng.
+- Bán dưới giá vốn (bất kỳ dòng nào giá < giá vốn) → cần PIN, phiếu có `liq:1` (Thanh lý).
+- Khách lẻ (không chọn khách) phải trả đủ.
+- Tiền khách đưa ghi thành `payments` (`dir:'in'`, `move` = id phiếu). Đã trả của phiếu = Σ payments gắn phiếu, không tính khoản gắn chi phí (`paidOf`).
+- Phí vận chuyển, hoa hồng của phiếu bán ghi thành `expenses` (cat `ship` / `comm`, `move` = id phiếu, `partner` = người nhận). Trả ngay thì thêm `payments` `dir:'out'` với `exp` = id chi phí.
+
+## 5. Công nợ (`balance`)
+
+Số dương = **người đó nợ shop** (khách) hoặc **shop nợ người đó** (NCC, chi phí).
+
+Khách hàng (`kind:'customer'`):
+```
+nợ = ob + Σ total phiếu out − Σ total phiếu ret − Σ payments dir 'in' + Σ payments dir 'out'
+```
+NCC (`kind:'supplier'`) và đơn vị chi phí (`kind:'service'`):
+```
+nợ = ob
+   + Σ (total − cước ghi cho đơn vị khác) phiếu in của NCC này
+   − Σ total phiếu rs
+   + Σ cước các phiếu in có shipTo = người này
+   + Σ amount chi phí có partner = người này      (chỉ kind service)
+   − Σ payments dir 'out' + Σ payments dir 'in'
+```
+Ghi chú:
+- Cước phiếu nhập có thể ghi nợ cho người khác (`moves.shipTo`, `moves.ship`): NCC chỉ nợ phần tiền vải; người nhận cước nợ phần cước. Giá vốn hàng vẫn gồm cước.
+- **Quá hạn**: khách có nợ > 0, tính ngược từ phiếu bán mới nhất tới khi đủ số nợ; ngày phiếu cũ nhất trong đó (hoặc ngày nợ đầu kỳ) cách hôm nay > `settings/shop.dueDays` (mặc định 30) là quá hạn (`dueInfo`).
+
+### 5.1. NCC tính theo tệ (`cnyBal`)
+- NCC là "tệ" khi `cur === 'cny'`, hoặc chưa chọn (`cur` trống) mà có phiếu nhập giá tệ. `cur === 'vnd'` thì luôn VND.
+- Tỷ giá dùng: `partners.rate` → tỷ giá của phiếu nhập tệ mới nhất → tỷ giá nhớ trên máy.
+- Nợ ¥ = obCny (hoặc ob / tỷ giá) + Σ ¥ phiếu in − Σ ¥ phiếu rs − Σ ¥ trả + Σ ¥ hoàn.
+  - ¥ phiếu in = Σ (vnd / rate) các khối giá tệ + (phần VND còn lại − cước ghi cho người khác) / tỷ giá.
+  - ¥ một khoản tiền = `payments.cny` nếu có, không thì amount / tỷ giá.
+- Sổ VND vẫn giữ để tính giá vốn, báo cáo, vốn. Màn hình hiện ¥ trước, VND bên cạnh.
+
+## 6. Tồn quỹ (`fundBal`)
+
+- `funds`: các lần nhập số dư, bổ sung (`add`), rút (`out`, số âm), đặt lại (`set`, số = chênh lệch), tiền dư kỳ trước (`open:1`). Tài khoản `acc`: `cash` | `bank`.
+- `t0` = thời điểm bản ghi quỹ sớm nhất.
+```
+quỹ[acc] = Σ funds.amount theo acc
+         + Σ payments (at ≥ t0, method ≠ 'none'): dir 'in' cộng, dir 'out' trừ   (transfer → bank, còn lại → cash)
+         − Σ expenses (at ≥ t0, không có partner, không gắn hold, method ≠ 'none')
+```
+Chi phí có `partner` không trừ quỹ ngay; chỉ trừ khi trả (payments).
+
+## 7. Vốn ban đầu (`capInfo`)
+```
+Vốn ban đầu = tiền mặt kỳ trước + tiền tài khoản kỳ trước        (funds open:1)
+            + Σ qty × cost các dòng phiếu open (DK)
+            + Σ (to − from) × cost các phiếu adj có ob:1
+            + Σ ob khách − Σ ob NCC − Σ ob đơn vị chi phí
+```
+Không đổi theo thời gian chọn; chỉ đổi khi sửa số dư kỳ trước hoặc sửa tồn lý do "đầu kỳ". Tính theo nơi đang xem (chi nhánh).
+
+## 8. Vốn thực tế (`realCap`)
+```
+hàng   = Σ left × cost mọi cây còn hàng
+kd     = Σ nợ dương của khách
+quỹ    = tiền mặt + tài khoản (0 nếu chưa bật tồn quỹ)
+Chưa trừ công nợ   = hàng + kd + quỹ
+sd, xd = Σ nợ dương của NCC (sổ VND), của đơn vị chi phí
+Sau khi trừ công nợ = Chưa trừ − sd − xd
+Tăng/giảm = Sau khi trừ − Vốn ban đầu  (và % so với vốn ban đầu)
+```
+
+## 9. Lãi lỗ theo kỳ (`pnl(a,z)`)
+```
+Tiền bán        = Σ sub phiếu out trong kỳ
+Chiết khấu      = Σ disc
+Hàng trả        = Σ total phiếu ret
+Doanh thu thuần = Tiền bán − Chiết khấu − Hàng trả
+Giá vốn         = Σ cost dòng phiếu out − Σ (cost × qty) dòng phiếu ret
+Lãi gộp         = Doanh thu thuần − Giá vốn
+Hao hụt         = Σ (from − to) × cost phiếu adj (trừ ob:1)  + Σ (cost − total) phiếu rs
+Chênh số mét    = hao hụt khi bán (sLoss) và lợi nhuận phát sinh (sGain), mục 2
+Chi phí         = Σ expenses.amount trong kỳ (theo loại)
+Lợi nhuận ròng  = Lãi gộp − Hao hụt − sLoss + sGain − Chi phí
+```
+Phiếu `open`, `tr` và adj `ob:1` không vào lãi lỗ. Thanh lý thống kê riêng (số phiếu, doanh thu, giá vốn).
+Loại chi phí (`expenses.cat`): rent (thuê mặt bằng), salary (lương), ship (vận chuyển), util (điện nước mạng), comm (hoa hồng), mkt (quảng cáo), pack (bao bì), tax (thuế, phí), other.
+
+**Hòa vốn** (theo tháng): `doanh thu cần bán = Σ chi phí cố định tháng (settings/costs.items) / tỷ lệ lãi gộp`, tỷ lệ lãi gộp = lãi gộp / doanh thu thuần của tháng này (tháng này chưa bán thì lấy toàn bộ thời gian). Hiện % đã đạt = doanh thu thuần tháng / doanh thu cần bán.
+
+## 10. Lương nhân viên (`stNet`)
+```
+Còn lại = max(0, lương tháng − ngày nghỉ × lương tháng / ngày công)   (ngày công mặc định 30)
+```
+Tổng còn lại điền vào số tiền chi phí loại `salary`; chi tiết lưu ở `expenses.staff`. Danh sách tên + lương tháng nhớ ở `settings/costs.staff[<mã chi nhánh hoặc "_">]`.
+
+## 11. Chi phí cố định
+`settings/costs.items` (key, cat, name, amount, br). Đầu tháng, mục nào chưa có chi phí `fixed = key` và `month = YYYY-MM` thì nhắc; bấm một lần tạo chi phí.
+
+## 12. Chốt sổ cuối ngày (`daySum`, `closeDay`)
+Theo ngày: số phiếu bán, tiền bán, số lượng theo đơn vị, khách nợ thêm (Σ max(0, total − đã trả)), thu nợ cũ, tiền cọc; thu, chi, chi phí tách tiền mặt / chuyển khoản.
+```
+Tiền mặt phải có = Tiền mặt đầu ngày + thu tiền mặt − chi tiền mặt − chi phí tiền mặt
+Chênh lệch       = Đếm thực tế − Phải có
+```
+Tiền mặt đầu ngày lấy từ số đếm của lần chốt trước. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
+
+## 13. Giữ hàng, đặt cọc
+Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán tự trừ cọc (khoản cọc được gắn `move`). Hủy giữ: trả cọc (payments `dir:'out'`), giữ cọc cho lần sau, hoặc khách bỏ cọc (`holds.dep` ghi cách xử lý).
+
+## 14. Chuyển kho giữa chi nhánh
+Phiếu `tr` (`br` nơi gửi, `to` nơi nhận): mỗi cây cắt ở nơi gửi tạo cây mới ở nơi nhận (`br = to`, `tr:1`, `from`, cùng `cost`, `src` = id phiếu). Không doanh thu, không công nợ. Chi phí chuyển → `expenses` cat `ship` ở nơi gửi. Hủy chỉ khi các cây mới chưa bị bán, cắt.
+
+## 15. Số dư đầu kỳ
+- Tồn đầu kỳ từ Excel/ảnh/AI: tạo phiếu `open` (DK) + cây `open:1`, lô "Đầu kỳ"; dòng chỉ có tổng tạo cây `bulk:1`, lô "Tồn kỳ trước". Mã mới tự tạo mẫu vải.
+- Nợ đầu kỳ: trường `ob` (VND), `obCny` (¥ cho NCC tệ), `obAt`, `obNote` trên `partners`. Không vào chi phí, lãi lỗ, dòng tiền.
+- Tiền kỳ trước: `funds` `open:1` (`kind:'open'`) cho tiền mặt, tài khoản; đồng thời là số dư đầu của tồn quỹ.
+
+## 16. Quy tắc chung
+- Mọi thao tác hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu, khôi phục, đổi PIN ghi `logs`.
+- Ghi dữ liệu luôn ghi cả bản ghi (`set` ghi đè), không ghi từng trường.
+- Bản ghi mới tự gắn `br` của nơi đang xem; sửa bản ghi cũ giữ nguyên `br`.

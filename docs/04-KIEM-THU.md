@@ -1,0 +1,69 @@
+# Danh sách kiểm thử Kamy vải trên web riêng
+
+Làm trên **dữ liệu thử** (project Firebase riêng) trước, rồi mới chuyển dữ liệu thật.
+Mỗi dòng: làm thao tác, rồi so số trên màn hình với cách tính ở `02-NGHIEP-VU-CONG-THUC.md`.
+Ký hiệu: ☐ chưa làm, ☑ đạt.
+
+## A. Hạ tầng
+- ☐ Mở web qua HTTPS, đăng nhập được, app không còn báo "Hãy mở trên claude.ai".
+- ☐ Mở trên 2 máy cùng lúc: ghi ở máy 1, máy 2 thấy ngay (realtime).
+- ☐ Tắt mạng, mở lại: app báo đúng, có mạng lại thì đồng bộ.
+- ☐ Ảnh: chụp/tải ảnh phiếu, ảnh hiện lại sau khi tải lại trang (route `/_blob/`).
+- ☐ Tải Excel, PDF về máy được (`downloads`).
+- ☐ Micro: nói thay gõ chạy, hoặc nút micro bị ẩn nếu không làm.
+- ☐ AI: gửi một câu lệnh, gửi ảnh phiếu → app đọc ra được; khóa API không xuất hiện trong mã trang (xem nguồn trang).
+- ☐ Nút "Copy link" chép địa chỉ web mới, không còn link claude.ai.
+
+## B. Quyền và PIN
+- ☐ Chủ cửa hàng đổi PIN ngay lần đầu; PIN cũ không còn dùng được.
+- ☐ Mời nhân viên theo email, cấp vai trò (xem, bán hàng, kho, thu ngân, quản lý); nhân viên đăng nhập thấy đúng nút được phép.
+- ☐ Thu hồi quyền: nhân viên chỉ còn xem.
+- ☐ Người chưa được mời không đọc/ghi được dữ liệu (thử bằng tài khoản lạ).
+- ☐ Thanh lý, sửa số dư đầu kỳ, xóa: đòi PIN.
+
+## C. Kho và nhập hàng
+- ☐ Tạo mã vải + màu; nhập phiếu theo cây (yard → mét quy đổi 0,9144).
+- ☐ Phiếu nhập giá tệ + tỷ giá + cước (kg × giá/kg): giá vốn mỗi đơn vị = (tiền vải + cước) / tổng số lượng; ¥ hiện trước, VND bên cạnh.
+- ☐ "Cước vận chuyển ghi nợ cho" một đơn vị chi phí khác: nợ cước sang đơn vị đó, giá vốn vẫn gồm cước.
+- ☐ Tồn kỳ trước: nhập tổng mét cho nhiều màu, đặt về 0 thì ô hiện ＋; hết hàng thì cột ẩn.
+- ☐ ✏ Sửa số lượng tồn kho: lý do "tồn kho đầu kỳ" làm đổi Vốn ban đầu; "bình thường" vào lãi lỗ.
+- ☐ Kiểm kê (K): chênh lệch đúng.
+- ☐ Khách trả hàng (T), trả NCC (TN): tồn và công nợ đổi đúng.
+
+## D. Bán hàng
+- ☐ Bán nguyên cây, mặc định chưa thu tiền.
+- ☐ Bán cắt lẻ; sửa số mét thực tế từng cây: thiếu → hao hụt, dư → lợi nhuận phát sinh, báo cáo "Chênh lệch số mét" đúng.
+- ☐ Bán từ "📦 Tồn kỳ trước", ước ≈ N cây (95 yard/cây).
+- ☐ Khách cũ tự điền giá lần trước.
+- ☐ Chiết khấu, phí ship, hoa hồng: tổng phiếu và chi phí đúng.
+- ☐ Thanh lý (cần PIN).
+- ☐ Hủy phiếu: tồn và công nợ quay lại như trước.
+- ☐ Giữ hàng, đặt cọc; hủy cọc mất tiền ghi đúng.
+- ☐ In/tải hóa đơn PDF.
+
+## E. Công nợ, chi phí, quỹ
+- ☐ Khách trả tiền mặt / chuyển khoản: công nợ giảm, tồn quỹ tăng đúng loại.
+- ☐ Trả NCC bằng tệ + tỷ giá: nợ ¥ giảm đúng.
+- ☐ 📥 Nhập nợ đầu kỳ theo từng tab; sửa số cũ đòi PIN.
+- ☐ 📒 Sổ công nợ: chạm ô tổng mở danh sách, tìm kiếm, từng người có Tổng mua / Đã trả / Còn nợ khớp.
+- ☐ Nhắc nợ quá hạn theo số ngày cài đặt.
+- ☐ Tab 🧾 Chi phí cửa hàng: ghi chi phí, lương nhân viên, chi phí cố định theo tháng.
+- ☐ Tồn quỹ: số đầu, bổ sung, rút, đặt lại, lịch sử.
+
+## F. Báo cáo
+- ☐ 3 thẻ: Tồn quỹ, Vốn ban đầu, Vốn thực tế (chưa trừ / sau khi trừ công nợ, tăng/giảm).
+- ☐ Kết quả kinh doanh (doanh thu, giá vốn, lãi gộp, chi phí, lãi ròng) đúng theo kỳ chọn.
+- ☐ Hòa vốn = tổng chi phí cố định / tỷ lệ lãi gộp.
+- ☐ Chốt sổ ngày.
+- ☐ Xuất Excel báo cáo.
+
+## G. Chi nhánh
+- ☐ Tạo chi nhánh, chuyển qua lại: mỗi nơi tồn, phiếu, công nợ, quỹ, báo cáo riêng; mã vải dùng chung.
+- ☐ Chuyển kho giữa chi nhánh (giá 0, chỉ cước, chi phí ở nơi gửi); trang vải hiện "Hàng ở các nơi".
+
+## H. Sao lưu, khôi phục, so khớp sau khi chuyển
+- ☐ 💾 Sao lưu trên app cũ → ♻ Khôi phục trên web mới.
+- ☐ So với app cũ (cùng ngày): số mã vải, số cây, tổng mét tồn, giá trị tồn, tổng khách nợ, tổng nợ NCC (¥ và VND), tồn quỹ tiền mặt/tài khoản, Vốn ban đầu, Vốn thực tế, lãi lỗ tháng này. Tất cả phải bằng nhau.
+- ☐ Mời lại nhân viên (sao lưu không có danh sách nhân viên).
+- ☐ Ảnh cũ: xác nhận cách xử lý (chuyển riêng hoặc bỏ).
+- ☐ "Sao lưu rồi xóa hết" (gõ XOA HET) chỉ thử trên dữ liệu thử: xóa hết dữ liệu và nhật ký, giữ thông tin cửa hàng, PIN, nhân viên.

@@ -1,0 +1,145 @@
+# Kamy vải: đặc tả chức năng (spec)
+
+Bản app: **1797493711-8ea8** (17/12/2026), file `index.html` trong bộ này.
+Đọc cùng: `02-NGHIEP-VU-CONG-THUC.md` (cách tính), `03-MO-HINH-DU-LIEU.md` (dữ liệu), `../HUONG-DAN-IT.md` (triển khai), `04-KIEM-THU.md` (kiểm thử).
+
+## 1. Mục đích
+
+Phần mềm quản lý cửa hàng bán vải (bán buôn, bán lẻ), dùng trên điện thoại và máy tính, nhiều người dùng chung một kho dữ liệu, cập nhật trực tiếp.
+
+Quản lý: kho vải **theo từng cây** (mỗi cây có số mét và giá vốn riêng) và **tồn kỳ trước** (tổng số mét, không chia cây); nhập hàng từ nhà cung cấp (NCC, có giá tệ + tỷ giá, cước); bán hàng; khách trả, trả NCC; kiểm kê; giữ hàng, đặt cọc; công nợ khách, NCC, đơn vị chi phí; chi phí cửa hàng, lương; tồn quỹ tiền mặt, tài khoản; vốn ban đầu, vốn thực tế; lãi lỗ; chốt sổ cuối ngày; chi nhánh; phân quyền nhân viên; AI điền phiếu từ câu gõ, giọng nói, ảnh, PDF, Excel.
+
+Toàn bộ giao diện tiếng Việt, tiền VND (có hiển thị ¥ cho NCC tính theo tệ).
+
+## 2. Người dùng, quyền, mật mã chung
+
+### 2.1. Loại người dùng
+- **Chủ shop** (`user.isOwner()`) và **người được sửa** (`user.canEdit()`): toàn quyền (`full`), thấy mục Nhân viên.
+- **Nhân viên**: quyền theo bản ghi `staff/{uid}` hoặc `invites/{email}` (chủ shop cấp qua email).
+- Người không có quyền ghi (`user.can('data.write') === false`): chỉ còn quyền xem (p_view, d_view, r_view, k_cost).
+
+### 2.2. Danh sách quyền (key trong code)
+| Nhóm | Key | Ý nghĩa |
+|---|---|---|
+| Kho vải | `k_edit` | Thêm, sửa mẫu vải, kiểm kho |
+| | `k_cost` | Xem giá nhập, vốn, lãi |
+| Nhập vải | `n_in` | Nhập vải từ NCC |
+| | `n_ret` | Nhận khách trả vải |
+| Bán vải | `b_out` | Bán vải |
+| | `b_price` | Sửa giá bán, cho chiết khấu |
+| Khách, công nợ | `p_view` | Xem khách, công nợ |
+| | `p_edit` | Thêm, sửa, xóa khách và NCC |
+| | `p_pay` | Thu tiền, trả tiền (và tồn quỹ) |
+| Phiếu | `d_view` | Xem danh sách phiếu |
+| | `d_cancel` | Hủy phiếu |
+| Chi phí, báo cáo, cài đặt | `e_edit` | Ghi chi phí |
+| | `r_view` | Xem báo cáo |
+| | `a_shop` | Sửa thông tin cửa hàng |
+
+### 2.3. Vai trò mẫu
+| Vai trò | Quyền |
+|---|---|
+| Chỉ xem kho (`viewer`) | không quyền nào ngoài xem kho |
+| Bán hàng (`sales`) | b_out, p_view, d_view |
+| Thủ kho (`stock`) | k_edit, n_in, n_ret, d_view |
+| Thu ngân, kế toán (`cashier`) | b_out, b_price, p_view, p_edit, p_pay, d_view, r_view, k_cost, e_edit |
+| Quản lý (`manager`) | tất cả, trừ mục Nhân viên |
+
+Có thể tích từng quyền (vai trò "Quyền tùy chỉnh"). Thay đổi quyền áp dụng ngay trên máy nhân viên (onSnapshot).
+
+### 2.4. Mật mã chung (PIN)
+Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu; xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu; thu hồi quyền nhân viên. Chủ shop có "Quên mật mã?" để đặt lại.
+
+> Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: bắt chủ shop đặt mật mã mới ngay lần đầu. PIN hiện chỉ kiểm tra ở trình duyệt; trên web riêng nên kiểm tra thêm ở máy chủ (xem HUONG-DAN-IT mục Bảo mật).
+
+## 3. Bố cục chung
+
+- **Thanh dưới (7 mục)**: Kho vải (trang chủ) · Nhập vải · Bán vải · Khách, công nợ · Phiếu · Báo cáo · Nhân viên. Mục nào không có quyền thì ẩn.
+- **Trên cùng**: logo "kamyvải" (về trang chủ), ⚙ Cài đặt, ? Hướng dẫn, thanh chọn **chi nhánh** (nếu có chi nhánh; màu vàng khi đang ở chi nhánh).
+- Hộp thoại dạng tấm trượt (sheet) có nút ‹ Quay lại, ⌂ Trang chủ.
+- Gõ tiền nhanh: `85k` = 85.000, `1tr2` = 1.200.000, `2tr` = 2.000.000.
+- Công cụ phụ (mở chồng lên việc đang làm): máy tính, nghe nhạc (lưu nhạc trên máy, IndexedDB `kamyvai-nhac`), mở nhanh ứng dụng ngoài (Zalo, Messenger, ChatGPT, Gemini, Drive…), hướng dẫn có hỏi AI, hướng dẫn từng bước (tour).
+- Phiếu đang làm dở tự lưu nháp trên máy (localStorage `kv_draft_<uid>`), mở lại app thì hỏi khôi phục.
+
+## 4. Màn hình và chức năng
+
+### 4.1. Kho vải (trang chủ)
+- Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
+- Tìm vải (mã, tên, màu); lọc Tất cả / Còn hàng / Sắp hết / Hết hàng.
+- Bảng kho theo mã + màu: **Theo cây** (số cây + số mét), **📦 Tồn kỳ trước** (cột cam; bấm để nhập/sửa tổng mét + giá vốn; cho nhiều màu một lần; gõ 0 để bỏ; cột tự ẩn khi đã bán hết), **Tổng còn**.
+- Ô lệnh AI (gõ, nói, đính kèm) + hàng 📌 lệnh ghim (lưu theo máy).
+- Nút **📥 Số dư kỳ trước** (mở trung tâm số dư kỳ trước, xem 4.9).
+- **Thẻ mẫu vải** (fabView): mã, tên, giá bán, số cây, số mét từng màu, giá vốn trung bình; danh sách từng cây (lô, số thứ tự, số mét còn, giá vốn, mất số); giá vốn **từng đợt nhập**; bảng "🏪 Hàng ở các nơi" khi có chi nhánh; nút Sửa thông tin, Kiểm kê, Kiểm 1 cây, Trả NCC, 📦 Tồn kỳ trước, **✏️ Sửa số lượng tồn kho**.
+- **Thêm, sửa mẫu vải**: mã, tên, chất liệu, khổ, đơn vị (m, yd, kg), giá nhập, giá bán, các màu, mức báo sắp hết, ảnh. Xóa chỉ khi hết hàng, cần PIN.
+- **Kiểm kê**: cả mẫu (bỏ tích cây không còn, gõ số đo thực tế, chọn lý do) hoặc 1 cây (số đo mới / cây đã hết). Sinh phiếu kiểm kho (`adj`).
+- **Cây mất tem / mất số**: đánh dấu mất số (cây hiện đỏ, vẫn bán được), sau ghi số đo, app gợi ý cây mất số có số cũ gần nhất; lệch ghi phiếu kiểm kho.
+- **✏️ Sửa số lượng tồn kho**: chọn Tăng/Giảm, số mét từng màu (tăng thì gõ giá vốn), chọn lý do: "Phát sinh thêm hàng tồn kho đầu kỳ" (vào Vốn ban đầu, không vào lãi lỗ, cần PIN) hoặc "Phát sinh bình thường" (vào lãi lỗ). Có phiếu ghi lại, hủy phiếu là trả về số cũ.
+
+### 4.2. Nhập vải
+Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ trang NCC/thẻ vải).
+- Khung **AI điền nhanh** (gõ, nói, 📎 ảnh tem, phiếu giao hàng, PDF, Excel).
+- Mỗi khối mẫu vải: mã (mã mới tự tạo mẫu), tên, ảnh, đơn vị Yard/Mét/Kg; mỗi màu gõ số từng cây (`50 48 52` = 3 cây).
+- Giá 1 đơn vị bằng VND, hoặc **tệ + tỷ giá**; **cước**: số kg × giá 1 kg (hoặc gõ thẳng). Giá vốn 1 mét tự tính, đã gồm cước. Yard tự đổi ra mét (hệ số mặc định 0,9144, sửa được).
+- "+ Thêm mẫu vải khác vào phiếu". Chọn NCC (+ Mới), số tiền đã trả ngay (Chưa trả / Trả đủ / số), tiền mặt hay chuyển khoản, ngày nhập, ghi chú.
+- **Cước vận chuyển ghi nợ cho**: đơn vị vận chuyển (tab Chi phí) hoặc NCC khác.
+- Bước kiểm tra → Lưu. Tiền hiện ¥ trước, VND bên cạnh khi có giá tệ.
+
+### 4.3. Bán vải
+- Chọn khách (Khách lẻ phải trả đủ; + Mới) hoặc **🏪 chi nhánh** (chuyển hàng nội bộ, giá 0).
+- Thêm vải bằng lệnh (`K01 đen 12,5`, `K01 đen 2 cây`, câu tự nhiên cho AI) hoặc chọn mẫu → màu (chọn nhiều màu một lần).
+- Mặc định **bán nguyên cây** (tích từng cây, "✓ Xong, thu gọn"); **Cắt lẻ**: gõ số mét, app chọn cây ngắn nhất đủ dài. Có thể bán từ **tồn kỳ trước** (ô cam "📦 TỒN KỲ TRƯỚC", ước "≈ N cây", 95 yard/cây).
+- **Số m thực tế từng cây** sửa được: thiếu → hao hụt, dư → lợi nhuận phát sinh.
+- Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước).
+- Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, trả ngay hay ghi nợ.
+- Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
+- Bán **dưới giá vốn** bị chặn, nhập PIN để lưu thành phiếu **Thanh lý**.
+- **📌 Đặt cọc, giữ hàng**: tiền cọc, cách trả, ngày hẹn lấy; kho báo "đang giữ"; khách lấy → làm phiếu bán, cọc tự trừ; hủy giữ (PIN): trả cọc / giữ cọc / khách bỏ cọc.
+
+### 4.4. Sau khi lưu phiếu
+Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu** (PIN: hủy phiếu cũ, mở phiếu mới điền sẵn), **Hủy phiếu** (PIN: vải về kho, tiền, nợ tính lại), ảnh hóa đơn, chứng từ của phiếu (thêm vào phiếu cũ; sửa phiếu vẫn giữ ảnh).
+
+### 4.5. Khách, công nợ
+- 4 tab: **Khách hàng**, **Nhà cung cấp**, **Chi phí** (đơn vị vận chuyển, người nhận hoa hồng, khác), **🧾 Chi phí cửa hàng**.
+- Ô tổng trên cùng; bấm ô nào cũng mở **📒 Sổ công nợ**: danh sách theo người (tìm tên/SĐT, Còn nợ / Tất cả); bấm người → bên trái các đơn mua, bên phải các khoản trả, cuối trang Tổng mua / Đã trả / Còn nợ; nút Thu/Trả tiền, Sao kê PDF/Excel, + Thêm khách/NCC.
+- Trang một người: nợ hiện tại, lịch sử, Thu tiền khách / Trả tiền NCC / Trả tiền, trả lại tiền khách, NCC hoàn tiền, Trả vải lỗi (NCC), Sao kê, **Nhắc nợ** (tin soạn sẵn kèm số tài khoản; Copy, Zalo, SMS), Sửa (tên, SĐT, địa chỉ, ghi chú, nợ đầu kỳ, với NCC: **Tính nợ theo** Tiền Việt / Tệ + tỷ giá).
+- Khách quá hạn nợ (mặc định 30 ngày, đổi ở ⚙) báo đỏ.
+- **📥 Nhập … đầu kỳ** ở mỗi tab: số nợ cạnh từng tên, ngày chốt, thêm người mới; đổi số đã có cần PIN.
+- Tab **🧾 Chi phí cửa hàng**: + Ghi chi phí (loại, số tiền, nội dung, ngày, cách trả, ảnh, trả cho ai, trả ngay hay ghi nợ), **👥 Lương nhân viên** (ngày công/tháng, mỗi người lương tháng, ngày nghỉ; danh sách nhớ theo chi nhánh), **Chi phí cố định** hằng tháng (nhắc đầu tháng, bấm một lần ghi), kỳ xem riêng, tổng, danh sách.
+- Khoản chuyển khoản chưa có ảnh chứng từ báo đỏ.
+- AI gặp tên chưa có: nút **＋ Tạo khách "tên"** / **＋ Tạo NCC**.
+
+### 4.6. Phiếu
+Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); xuất PDF/Excel; **Nhật ký** (ai hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
+
+### 4.7. Báo cáo
+Xếp thành khung:
+1. **💼 Vốn, tiền**: 3 thẻ dọc: 💰 Tồn quỹ (tổng; ô tiền mặt | tài khoản; bổ sung, rút, đặt lại; lịch sử quỹ), 🏁 Vốn ban đầu (tiền + hàng kỳ trước | công nợ kỳ trước; bấm mở trung tâm số dư kỳ trước), 📊 Vốn thực tế (tiền, hàng, khách nợ; shop còn nợ; sau khi trừ công nợ; tăng/giảm so với vốn ban đầu; "Vốn thực tế tính thế nào").
+2. **📈 Kết quả kinh doanh**: chọn thời gian; 4 ô doanh thu thuần, lãi gộp, chi phí, lợi nhuận ròng; bảng lãi lỗ chi tiết; 📏 Chênh lệch số mét khi bán.
+3. Dòng tiền, công nợ hiện tại (bấm mở sổ công nợ), hòa vốn, vải bán chạy, khách mua nhiều.
+4. **🔐 Chốt sổ cuối ngày**: số phiếu, tiền bán, số mét, khách nợ thêm, thu, chi (tiền mặt và CK riêng), tiền mặt đầu ngày, đếm két, khớp/dư/thiếu; Copy Zalo, PDF, Excel.
+5. **📷 Chứng từ CK**: gom ảnh chuyển khoản theo kỳ, hạng mục; PDF (bảng kê + 2 ảnh/trang), Excel.
+Xuất PDF/Excel cho báo cáo.
+
+### 4.8. Nhân viên (chủ shop)
+Copy link phần mềm, thêm email + vai trò, sửa quyền từng người, thu hồi (PIN). Thấy người đã vào app (`members`) kèm lần cuối hoạt động.
+
+### 4.9. Cài đặt ⚙
+- Thông tin cửa hàng: tên, SĐT, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày), …
+- Đổi mật mã chung / Quên mật mã.
+- **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu).
+- **📥 Số dư đầu kỳ**: ngày chốt; tồn kho đầu kỳ từ Excel mẫu (mã, tên, đơn vị, màu, số mét từng cây hoặc `10x50`, giá vốn, giá bán; cột "Tồn kỳ trước" cho tổng không chia cây) hoặc ảnh sổ (AI đọc); công nợ đầu kỳ từ Excel mẫu (loại Khách/NCC/Chi phí, tên, SĐT, số nợ, ngày, ghi chú; NCC có tệ + tỷ giá).
+- **📥 Số dư kỳ trước** (trung tâm): 💵 tiền mặt kỳ trước, 🏦 tài khoản kỳ trước, 📦 hàng tồn kho kỳ trước, 👥 khách nợ, 🏭 nợ NCC, 🚚 chi phí còn nợ → Vốn ban đầu.
+- 💾 Sao lưu toàn bộ dữ liệu (Excel), ♻ Khôi phục (chủ shop), 🗑 Xóa toàn bộ dữ liệu (chủ shop, PIN + gõ `XOA HET`; giữ thông tin cửa hàng, mật mã, nhân viên).
+
+### 4.10. AI
+- Lệnh theo mẫu chạy không cần AI (parser trong app): `K01 đen 50 48 52` (nhập 3 cây), `K01 đen 12,5` (bán 12,5 m), `K01 đen 2 cây`.
+- Câu tự nhiên, giọng nói, ảnh, PDF, Excel → AI trả JSON → app **điền sẵn** phiếu, người dùng kiểm rồi mới lưu.
+- Hỏi kho ("vải đen còn bao nhiêu mét?"), xuất file ("xuất excel tồn kho", "gửi pdf công nợ chị Lan").
+- Đọc ảnh sổ cũ cho số dư đầu kỳ; hỏi đáp trong Hướng dẫn.
+- Khi AI bận: bảng dự phòng, chép lệnh sang ChatGPT/Gemini…, dán câu trả lời về, xem trước, làm theo.
+
+### 4.11. Chi nhánh
+Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chuyển hàng qua Bán vải (chọn 🏪 nơi nhận): hàng trừ nơi gửi, vào nơi nhận đúng từng cây, giữ giá vốn, chi phí chuyển là chi phí vận chuyển của nơi gửi. Hủy chuyển chỉ khi nơi nhận chưa bán cây nào. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`).
+
+## 5. Xuất file
+PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo, chốt sổ, chứng từ, sao lưu.
