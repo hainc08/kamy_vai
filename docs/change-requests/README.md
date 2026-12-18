@@ -7,7 +7,7 @@ Mỗi yêu cầu thay đổi của khách hoặc chủ dự án ghi thành **m�
 1. **Ghi CR**: tạo `CR-NNN-<ten-ngan>.md` theo mẫu dưới đây, số tăng dần. Chép nguyên văn lời yêu cầu, không sửa chữ. Không ghi tên, số điện thoại, địa chỉ thật (repo công khai).
 2. **Hiểu và quyết định**: tách từng ý, ghi cách hiểu, chỗ còn mơ hồ và quyết định đã chọn.
 3. **Cập nhật spec tổng** trước khi code: ghi mục spec đã sửa vào CR.
-4. **Làm**: bản mẫu cho khách xem làm trên `demo` (khi chủ dự án cho phép), bản thật làm trên `dev` theo TDD (skill `kamy-dev`).
+4. **Làm theo thứ tự demo trước, dev sau** (chủ dự án chốt 18/12/2026): làm và đẩy lên `demo` trước để chủ dự án, khách xem; chủ dự án báo **ok** thì mới làm trên `dev` theo TDD (skill `kamy-dev`). Chưa có ok thì không đưa code của CR vào `dev`.
 5. **Cập nhật trạng thái** trong CR và bảng dưới đây sau mỗi bước, kèm commit.
 
 Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên demo** → **đã có trên dev** → **đã lên prod**. Hoặc **giữ** / **để sau** (ghi lý do).
