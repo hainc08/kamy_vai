@@ -69,7 +69,7 @@ test('/app.js bỏ BOM và \\r dù file lỡ lưu kiểu Windows', async () => {
   // Bản sao server + web/ trong thư mục tạm, thêm một file JS có BOM và CRLF.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kamy-web-'));
   fs.mkdirSync(path.join(tmp, 'local'));
-  for (const f of ['server.mjs', 'store.mjs', 'kamy-shim.js', 'config.json']) fs.copyFileSync(path.join(ROOT, 'local', f), path.join(tmp, 'local', f));
+  for (const f of fs.readdirSync(path.join(ROOT, 'local')).filter(f => /\.(mjs|js|json)$/.test(f))) fs.copyFileSync(path.join(ROOT, 'local', f), path.join(tmp, 'local', f));
   fs.cpSync(WEB, path.join(tmp, 'web'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'web', 'js', '99-thu.js'), '\uFEFFconst thuA=1;\r\nconst thuB=2;\r\n');
   const srv = await startServer({ script: path.join(tmp, 'local', 'server.mjs'), cwd: tmp });
