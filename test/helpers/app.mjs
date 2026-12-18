@@ -5,13 +5,13 @@ import { chromium } from 'playwright';
 
 export const HOOK_NAMES = [
   'loaded', 'F', 'MV', 'PA', 'RL', 'EX', 'BR', 'BP', 'SL',
-  'scope', 'balance', 'cnyBal', 'stockOf', 'pnl', 'fundBal', 'realCap', 'capInfo', 'daySum', 'stNet', 'lastSale', 'autoPrice',
+  'scope', 'balance', 'cnyBal', 'stockOf', 'pnl', 'fundBal', 'realCap', 'capInfo', 'daySum', 'dkey', 'stNet', 'lastSale', 'autoPrice',
 ];
 
 // Biến bị gán lại (MV=…, F=… khi đổi chi nhánh) nên phải là getter.
 const HOOK = ';window.__kamy={get loaded(){return loaded},get F(){return F},get MV(){return MV},get PA(){return PA},get RL(){return RL},get EX(){return EX},'
   + 'get BR(){return BR},get BP(){return BP},set BP(v){BP=v},get SL(){return SL},'
-  + 'scope,balance,cnyBal,stockOf,pnl,fundBal,realCap,capInfo,daySum,stNet,lastSale,autoPrice};\n';
+  + 'scope,balance,cnyBal,stockOf,pnl,fundBal,realCap,capInfo,daySum,dkey,stNet,lastSale,autoPrice};\n';
 
 // Khối script chính kết thúc bằng "}" ngay trước </script></body> cuối trang.
 const END = /\}(\s*<\/script>\s*<\/body>\s*<\/html>\s*)$/;

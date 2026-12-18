@@ -12,25 +12,36 @@ let s, app, p;
 const sheetText = () => p.evaluate(() => document.querySelector('#ov')?.classList.contains('on') ? document.querySelector('#sh').innerText : '');
 const hasAsk = async () => (await sheetText()).includes('Bạn có muốn tạo mã mới tiếp không?');
 
+const sheetClosed = () => p.waitForFunction(() => !document.querySelector('#ov')?.classList.contains('on'));
+
 async function closeSheet() {
-  if (await p.evaluate(() => document.querySelector('#ov')?.classList.contains('on'))) { await p.click('#shbk'); await p.waitForTimeout(300); }
+  if (await p.evaluate(() => document.querySelector('#ov')?.classList.contains('on'))) { await p.click('#shbk'); await sheetClosed(); }
+}
+
+/** Mở màn Nhập (chế độ mode) và chờ màn hiện. */
+async function goNhap(mode = 'in') {
+  await p.click('#nav [data-v="nhap"]'); await p.waitForSelector('#v-nhap.on');
+  if (mode === 'ret') { await p.click('#nmode [data-m="ret"]'); await p.waitForFunction(() => document.querySelector('#ntitle').textContent === 'Khách trả lại vải'); }
 }
 
 /** Điền khối 0 của form Nhập: mã, tên (nếu có), 1 màu 1 cây, giá. */
 async function fillBlock({ code, name, color = 'Đen', len = '50', price = '45000' }) {
-  await p.fill('#bc-0', code); await p.locator('#bc-0').press('Tab'); await p.waitForTimeout(200);
+  await p.fill('#bc-0', code); await p.locator('#bc-0').press('Tab'); await p.waitForSelector('#bn-0');
   if (name) await p.fill('#bn-0', name);
   await p.click('[data-bu="0|m"]');
   if (await p.locator('[data-bcur="0|vnd"]').count()) await p.click('[data-bcur="0|vnd"]');
-  await p.waitForTimeout(150);
   await p.fill('[data-fc="0|0"]', color); await p.fill('[data-fp="0|0"]', len); await p.locator('[data-fp="0|0"]').press('Tab');
-  await p.fill('#bp-0', price); await p.waitForTimeout(150);
+  await p.waitForFunction(len => document.querySelector('#nblocks').innerText.includes('tổng ' + len + ' m'), len);
+  await p.fill('#bp-0', price);
+  await p.waitForFunction(v => document.querySelector('#bp-0').value === v, price);
 }
 
 /** Bấm Lưu rồi xác nhận ở hộp xem lại. */
 async function save() {
   await p.click('#nsave'); await p.waitForSelector('#sh [data-sv]');
-  await p.click('#sh [data-sv]'); await p.waitForTimeout(1200);
+  await p.click('#sh [data-sv]');
+  // chờ hộp kết quả: hỏi tạo mã tiếp, hoặc phiếu đã lưu
+  await p.waitForFunction(() => /Đã tạo mã|Đã nhập \d+ cây|Đã lưu phiếu khách trả/.test(document.querySelector('#sh').innerText));
 }
 
 // Số cây vải giữ dạng danh sách (ô nhập số m luôn trống sau Tab), nên đọc dòng tổng của khối.
@@ -54,7 +65,7 @@ describe('tạo mã tiếp khi nhập vải', () => {
   after(async () => { await app?.close(); await s?.stop(); });
 
   test('mã mới thì hỏi tạo mã tiếp', async () => {
-    await p.click('#nav [data-v="nhap"]'); await p.waitForTimeout(300);
+    await goNhap();
     await p.selectOption('#npart', NCC);
     await fillBlock({ code: 'T01', name: 'Vải test' });
     await save();
@@ -64,7 +75,8 @@ describe('tạo mã tiếp khi nhập vải', () => {
   });
 
   test('chọn Có: giữ thông tin, trống mã và ảnh', async () => {
-    await p.getByRole('button', { name: /^Có/ }).click(); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: /^Có/ }).click(); await sheetClosed();
+    await p.waitForFunction(() => document.activeElement?.id === 'bc-0').catch(() => {}); // app focus sau 60 ms
     const b = await block();
     assert.equal(b.nhapOn, true);
     assert.equal(b.code, '');
@@ -74,10 +86,10 @@ describe('tạo mã tiếp khi nhập vải', () => {
   });
 
   test('lưu mã thứ hai thành phiếu riêng', async () => {
-    await p.fill('#bc-0', 'T02'); await p.locator('#bc-0').press('Tab'); await p.waitForTimeout(200);
+    await p.fill('#bc-0', 'T02'); await p.locator('#bc-0').press('Tab'); await p.waitForFunction(() => document.querySelector('#nblocks').innerText.includes('Mã mới'));
     await save();
     assert.match(await sheetText(), /Đã tạo mã T02/);
-    await p.getByRole('button', { name: /^Không/ }).click(); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: /^Không/ }).click(); await sheetClosed();
     const ins = await p.evaluate(() => window.__kamy.MV.filter(m => m.type === 'in').map(m => [...new Set(m.lines.map(l => window.__kamy.F[l.fab]?.code))]));
     assert.equal(ins.length, 2);
     assert.deepEqual(ins.map(c => c.length), [1, 1]);
@@ -85,16 +97,16 @@ describe('tạo mã tiếp khi nhập vải', () => {
   });
 
   test('chọn Không: về Kho vải', async () => {
-    await p.click('#nav [data-v="nhap"]'); await p.waitForTimeout(300);
+    await goNhap();
     await fillBlock({ code: 'T03', name: 'Vải test 3' });
     await save();
     assert.equal(await hasAsk(), true);
-    await p.getByRole('button', { name: /^Không/ }).click(); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: /^Không/ }).click(); await sheetClosed();
     assert.equal(await p.evaluate(() => document.querySelector('#v-kho').classList.contains('on')), true);
   });
 
   test('chỉ nhập mã có sẵn: không hỏi', async () => {
-    await p.click('#nav [data-v="nhap"]'); await p.waitForTimeout(300);
+    await goNhap();
     await fillBlock({ code: 'T01', len: '40' });
     await save();
     assert.equal(await hasAsk(), false);
@@ -103,7 +115,7 @@ describe('tạo mã tiếp khi nhập vải', () => {
   });
 
   test('khách trả lại: không hỏi', async () => {
-    await p.click('#nav [data-v="nhap"]'); await p.click('#nmode [data-m="ret"]'); await p.waitForTimeout(400);
+    await goNhap('ret');
     await p.selectOption('#npart', KH);
     await fillBlock({ code: 'T01', len: '5', price: '65000' });
     await save();

@@ -5,6 +5,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { startServer, api } from './helpers/server.mjs';
 
+// Ảnh chụp mọi file trong thư mục dữ liệu (đường dẫn → nội dung) để khẳng định "không ghi gì".
+// Tên bảng "../x" sẽ thành <dữ liệu>/db/../x.json, vẫn nằm trong thư mục này nên ảnh chụp bắt được.
+function dirSnap(dir) {
+  const out = {};
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else out[path.relative(dir, p)] = fs.readFileSync(p, 'utf8'); } };
+  walk(dir); return out;
+}
+async function noWrite(s, fn) {
+  const before = dirSnap(s.dataDir);
+  await fn();
+  await new Promise(r => setTimeout(r, 100));
+  assert.deepEqual(dirSnap(s.dataDir), before, 'bị từ chối nhưng thư mục dữ liệu đã đổi');
+}
+
 test('server phục vụ trang app có chèn shim', async () => {
   const s = await startServer();
   try {
@@ -91,13 +106,13 @@ test('sai mật khẩu', () => withServer({}, async s => {
 }));
 
 test('mật khẩu dưới 6 ký tự', () => withServer({}, async s => {
-  const r = await login(s, 'a@x.vn', '12345');
+  let r; await noWrite(s, async () => { r = await login(s, 'a@x.vn', '12345'); });
   assert.equal(r.status, 400);
   assert.equal(r.json.error, 'Mật khẩu cần ít nhất 6 ký tự');
 }));
 
 test('email sai dạng', () => withServer({}, async s => {
-  const r = await login(s, 'abc');
+  let r; await noWrite(s, async () => { r = await login(s, 'abc'); });
   assert.equal(r.status, 400);
   assert.equal(r.json.error, 'Email không hợp lệ');
 }));
@@ -125,7 +140,7 @@ test('KAMY_AUTH=none: không cần đăng nhập, là chủ Demo', () => withSer
 test('nhân viên không ghi được settings, staff, invites', () => withServer(INVITE, async s => {
   const { nv } = await chuVaNhanVien(s);
   for (const c of ['settings', 'staff', 'invites']) {
-    const r = await set(s, nv, c, 'x', { a: 1 });
+    let r; await noWrite(s, async () => { r = await set(s, nv, c, 'x', { a: 1 }); });
     assert.equal(r.status, 403, c);
     assert.equal(r.json.error, 'permission-denied', c);
   }
@@ -143,14 +158,21 @@ test('nhân viên chỉ ghi members của chính mình', () => withServer(INVITE
 }));
 
 test('tên bảng hoặc id lạ bị từ chối', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
-  const a = await set(s, null, '../x', 'a', { a: 1 });
-  assert.equal(a.status, 400);
-  assert.equal(a.json.error, 'invalid-argument');
-  assert.equal((await set(s, null, 'fabrics', 'a/b', { a: 1 })).status, 400);
+  await noWrite(s, async () => {
+    const a = await set(s, null, '../x', 'a', { a: 1 });
+    assert.equal(a.status, 400);
+    assert.equal(a.json.error, 'invalid-argument');
+    for (const [c, id] of [['fabrics', 'a/b'], ['..', 'a'], ['fabrics', '..'], ['.', 'a']])
+      assert.equal((await set(s, null, c, id, { a: 1 })).status, 400, c + '/' + id);
+  });
+}));
+
+test('đối chứng: ghi hợp lệ thì thư mục dữ liệu đổi', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
+  await assert.rejects(noWrite(s, () => set(s, null, 'fabrics', 'f1', { code: 'K01' })), /thư mục dữ liệu đã đổi/);
 }));
 
 test('data không phải object bị từ chối', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
-  assert.equal((await set(s, null, 'fabrics', 'f1', 5)).status, 400);
+  await noWrite(s, async () => assert.equal((await set(s, null, 'fabrics', 'f1', 5)).status, 400));
 }));
 
 test('xóa bản ghi', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {

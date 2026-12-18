@@ -17,11 +17,12 @@ function freePort() {
   });
 }
 
-// Môi trường sạch: bỏ mọi biến KAMY_*, OWNER_EMAILS, MYSQL_*, DB_* của máy đang chạy test.
-function baseEnv() {
+// Môi trường sạch: bỏ mọi biến KAMY_*, OWNER_EMAILS, MYSQL_*, DB_* của máy đang chạy test, rồi đặt rõ
+// cấu hình mặc định. Phải đặt rõ vì server còn đọc local/.env (chỉ điền biến chưa có) và local/config.json.
+export function baseEnv() {
   const env = { ...process.env };
   for (const k of Object.keys(env)) if (/^(KAMY_|OWNER_EMAILS$|MYSQL_|DB_|PORT$|HOST$)/.test(k)) delete env[k];
-  return env;
+  return { ...env, KAMY_AUTH: 'password', KAMY_SIGNUP: 'open', OWNER_EMAILS: '', KAMY_NOINDEX: '', HOST: '127.0.0.1' };
 }
 
 /**
