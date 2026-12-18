@@ -3,7 +3,7 @@
 - **Ngày nhận**: 18/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
 - **Phạm vi làm**: chỉ trên `demo` (chủ dự án yêu cầu); `dev` làm sau theo spec
-- **Trạng thái**: đã cập nhật spec
+- **Trạng thái**: đã có trên demo, chờ làm trên dev
 
 ## Nguyên văn yêu cầu
 
@@ -43,11 +43,11 @@ Trạng thái phiếu chuyển (`moves.st`): `wait` chờ nơi nhận duyệt �
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | spec (dev) | commit thêm CR này | 18/12/2026 | |
-| demo | | | |
+| demo | `c39f91b` | 18/12/2026 | Đã deploy fabric.manabihub.me |
 | dev | | | Chưa làm |
 | prod | | | |
 
 ## Kiểm thử
 
-- Demo: kiểm bằng Playwright, dữ liệu giả: chuyển từ cửa hàng chính sang chi nhánh, chi nhánh sửa số nhận và trả 1 cây lỗi, cửa hàng chính chốt; kiểm tồn hai nơi trước và sau; hủy đơn ở bước nơi nhận; chi phí vận chuyển ghi nợ đơn vị vận chuyển; chi nhánh trả hàng về cửa hàng chính.
+- Demo (18/12/2026, Playwright, khung 430px, dữ liệu giả), **đạt hết**: danh sách chi nhánh có tồn từng nơi; cửa hàng chính chuyển 2 cây (80 m) sang chi nhánh, chi phí 150k ghi nợ đơn vị vận chuyển (không có khoản trả); kho chính trừ ngay, chi nhánh chưa cộng; chi nhánh thấy khung đỏ ở màn Nhập, nhận cây 1 = 45 m, cây 2 trả về kho (lỗi), chi phí phát sinh 50k ghi nợ đơn vị vận chuyển của chi nhánh, phiếu vẫn thuộc cửa hàng chính; cửa hàng chính thấy khung cam ở trang chủ và Bán vải, xác nhận: chi nhánh 45 m, kho chính về lại 35 m; đơn thứ hai chi nhánh hủy, xác nhận thì hàng về lại kho chính, phiếu Đã hủy; chi nhánh trả hàng về cửa hàng chính lý do Hàng lỗi, đủ hai bước; danh sách phiếu có nhãn trạng thái; không lỗi trên trang. Kiểm lại CR-001 (ngôn ngữ, cỡ chữ phiếu bán) vẫn đạt.
 - Dev: cần `test/features/chuyen-hang-duyet.test.mjs` khi làm.
