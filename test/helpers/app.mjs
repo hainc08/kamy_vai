@@ -26,13 +26,16 @@ const EXTERNAL = /cdnjs|fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg/;
 
 /**
  * @param {string} url  địa chỉ server (không có / ở cuối)
- * @param {{ branch?: string, viewport?: {width:number,height:number} }} [opts]
+ * @param {{ branch?: string, viewport?: {width:number,height:number}, clock?: number, blockFonts?: boolean }} [opts]
+ *   clock: giữ đồng hồ trình duyệt cố định ở mốc này (ms); blockFonts: chặn font Google để chữ dự phòng luôn như nhau
  * @returns {Promise<{ page: import('playwright').Page, errors: string[], close: () => Promise<void> }>}
  */
-export async function openApp(url, { branch = '', viewport = { width: 1280, height: 860 } } = {}) {
+export async function openApp(url, { branch = '', viewport = { width: 1280, height: 860 }, clock, blockFonts = false } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({ timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN', viewport });
   const page = await context.newPage();
+  if (clock != null) await page.clock.setFixedTime(clock);
+  if (blockFonts) await page.route(/fonts\.googleapis|fonts\.gstatic/, r => r.abort());
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !EXTERNAL.test(m.text() + ' ' + (m.location()?.url || ''))) errors.push(m.text()); });
