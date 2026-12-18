@@ -23,3 +23,6 @@ desktop.ini
 
 # Dữ liệu thật của khách (file sao lưu) – không bao giờ đưa lên git
 docs/data/
+
+# file sao lưu, xuất dữ liệu (có thể chứa dữ liệu thật)
+*.xlsx
