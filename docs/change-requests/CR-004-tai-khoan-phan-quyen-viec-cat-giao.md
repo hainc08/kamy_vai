@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); đang viết thiết kế, chưa sửa spec, chưa code
+- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) chờ duyệt; chưa sửa spec, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -150,7 +150,7 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| spec (dev) | | | Đang viết thiết kế |
+| spec (dev) | `4a27de8` | 19/12/2026 | CR đã chốt; thiết kế chờ duyệt |
 | demo | | | |
 | dev | | | |
 | prod | | | |
