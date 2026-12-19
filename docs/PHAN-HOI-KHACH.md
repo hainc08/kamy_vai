@@ -15,6 +15,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-005 | 19/12/2026 | Mọi màn | Bố cục bị xô lệch ([CR-003](change-requests/CR-003-sua-bo-cuc-bi-lech.md)) | sửa (demo trước) | không đổi |
 | PH-006 | 19/12/2026 | Nhân viên, đăng nhập, Bán vải | Tài khoản và phân quyền nhân viên, việc cắt, đơn giao ([CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md)) | sửa | chưa |
 | PH-007 | 19/12/2026 | Tài khoản | Màn Tài khoản trình bày giống app kamy-home ([CR-005](change-requests/CR-005-man-tai-khoan-giong-kamy-home.md)) | sửa | chưa |
+| PH-008 | 19/12/2026 | Mọi màn | App dùng tốt trên điện thoại, tablet, máy tính, giữ nguyên bố cục ([CR-006](change-requests/CR-006-bo-cuc-moi-co-man-hinh.md)) | sửa | không đổi |
 
 ## Lỗi phát hiện khi viết test
 
