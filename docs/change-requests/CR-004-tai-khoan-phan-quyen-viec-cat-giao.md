@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) chờ duyệt; chưa sửa spec, chưa code
+- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) đã duyệt; đang làm đợt 1 trên dev
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -37,6 +37,14 @@ Repo công khai nên tên tài khoản của chủ phần mềm và các mật k
 > 1- cho phép admin và chủ shop đặt lại pass cho member
 > 2- tất cả tài khoản chủ shop admin member login bằng account là được nhưng khi tạo vẫn có khai báo mail ( sau này sẽ có chức năng gửi báo cáo tự động vào mail hàng ngày
 
+Bổ sung (19/12/2026):
+
+> ở phần màn hình phân quyền của admin tôi muốn sửa lại theo hướng
+> vào thì sẽ có danh sách các member đã được tạo , click vào member thì qua màn hình chi tiết về member đó thì có thể thấy các quyền được gán tương tự khi bấm vào nút phân quyền
+> ở đó cho phép cập nhật lại thông tin member như thay đổi quyền, pass, hoặc khóa tài khoản đều được
+> trình bày cho dễ nhìn
+> và màn hình này thì chỉ có admin và chủ shop thấy được
+
 ## Hiện trạng (19/12/2026)
 
 - Đăng nhập bằng email. Chủ mời theo email, nhân viên tự đặt mật khẩu ở lần vào đầu tiên. Không có chỗ đặt lại mật khẩu.
@@ -69,6 +77,8 @@ Repo công khai nên tên tài khoản của chủ phần mềm và các mật k
 | 15 | Theo dõi việc | Admin, chủ shop, Bán hàng, Thủ kho thấy trạng thái cắt, giao trên phiếu. Chỉ chủ shop và admin đổi được người nhận, khi việc chưa xong | Không |
 | 16 | Sửa, hủy phiếu bán | Hủy phiếu thì hủy việc chưa xong. Sửa phiếu (hủy phiếu cũ, lập phiếu mới) sinh việc mới, giữ người được giao cũ. Nếu đang cắt hoặc đã cắt thì báo trước khi hủy | Không |
 | 17 | Số liệu | Việc cắt, giao chỉ là trạng thái. Kho vẫn trừ lúc lưu phiếu bán; không đổi công thức nào | Không |
+| 18 | Màn danh sách và màn chi tiết member | Vào mục **Tài khoản** là danh sách mọi tài khoản đã tạo. Bấm vào một người thì sang **màn chi tiết**, gom hết vào một chỗ: thông tin (tên hiển thị, email, vai), các quyền đang có (tích được ngay), mật khẩu, khóa tài khoản. Không còn hộp "Phân quyền" riêng | Không |
+| 19 | Ai thấy màn này | Chỉ admin và chủ shop. Nhân viên không thấy mục này, server cũng từ chối nếu gọi thẳng | Không |
 
 ## Bảng quyền đề xuất
 
@@ -91,7 +101,7 @@ Repo công khai nên tên tài khoản của chủ phần mềm và các mật k
 
 | Cách | Được | Mất |
 |---|---|---|
-| **A. Bảng tài khoản riêng trên server, thêm tên tài khoản, vai, trạng thái khóa (đề xuất)** | Dùng lại chỗ băm mật khẩu, khóa khi đoán sai và phiên đăng nhập đang có; trình duyệt không bao giờ nhận dữ liệu mật khẩu | Phải nâng cấp cấu trúc bảng `users`, `sessions` |
+| **A. Bảng tài khoản riêng trên server, thêm tên tài khoản, vai, trạng thái khóa (đề xuất)** | Dùng lại chỗ băm mật khẩu, khóa khi đoán sai và phiên đăng nhập đang có; trình duyệt không bao giờ nhận dữ liệu mật khẩu | Thêm bảng `accounts`, `account_sessions` |
 | B. Giữ email làm khóa, thêm tên tài khoản như bí danh | Sửa ít hơn | Hai người không dùng chung email được; đổi email là đổi tài khoản |
 | C. Lưu tài khoản chung với dữ liệu cửa hàng | Không đổi cấu trúc DB | Mật khẩu băm nằm chung chỗ được gửi xuống trình duyệt và sao lưu Excel: không an toàn |
 
@@ -102,7 +112,7 @@ Việc cắt, giao lưu ở bảng riêng `jobs`, không ghi vào phiếu bán, 
 1. **Đợt 1, tài khoản và quyền**: ý 1–9, dùng được ngay cho Bán hàng, Thủ kho.
 2. **Đợt 2, việc cắt và việc giao**: ý 10–17. Vai cắt, giao chỉ mở ở đợt này.
 
-Mỗi đợt lên demo, chủ dự án báo ok rồi mới làm trên `dev`.
+Làm thẳng trên `dev` (chủ dự án bỏ bước demo, 19/12/2026).
 
 ## Trả lời của chủ dự án (19/12/2026)
 
@@ -110,9 +120,15 @@ Mỗi đợt lên demo, chủ dự án báo ok rồi mới làm trên `dev`.
 > việc giao cắt sẽ cho chủ shop khi lập phiếu
 > mật khẩu tối thiểu 6 ký tự
 
-1. Demo **bật đăng nhập**, dùng tài khoản mẫu và dữ liệu giả, mật khẩu gửi riêng. Khách cần tài khoản mới xem được demo.
+1. Bật đăng nhập (trên site dev, xem quyết định bỏ demo ở dưới), dùng tài khoản mẫu và dữ liệu giả, mật khẩu gửi riêng. Khách cần tài khoản mới xem được demo.
 2. **Chủ shop** chọn người cắt, người giao khi lập phiếu. Người viết CR hiểu thêm: Bán hàng, Thủ kho không chọn được; phiếu do Bán hàng lập thì việc chờ ở "Chưa giao cho ai" để chủ shop giao sau; admin làm được như chủ shop.
 3. Mật khẩu tối thiểu **6 ký tự**. Mật khẩu trong yêu cầu chỉ là ví dụ, bản thật dùng mật khẩu khác.
+
+Sau khi xem thiết kế (19/12/2026):
+
+> bỏ qua demo đi từ giờ thực hiện trên dev luôn vì tôi đã chốt được với khách hàng rồi nên ko cần demo nưa
+
+Hiểu là thiết kế được duyệt và CR này cùng các CR sau làm thẳng trên `dev`. Đăng nhập bật trên site dev thay cho demo. LT-002 làm theo đề xuất trong thiết kế: Bán hàng gặp khách chưa từng mua thì tự điền giá niêm yết.
 
 ## Không làm trong CR này
 
@@ -129,18 +145,18 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 - Spec tổng: `docs/01` mục 2, 4.3, 4.8 và mục mới cho việc cắt, giao; `docs/03` mục 11 và bảng `jobs`; `docs/04` mục B; `docs/05` API và quyền; `docs/06` nâng cấp cấu trúc
 - Công thức, golden master số liệu: không. Ảnh chụp giao diện: có (ô giao việc ở Bán vải)
 - Mã cần sửa (dev): `server/server.mjs`, `server/store.mjs`, `server/quyen.mjs`, `server/cau-hinh.mjs`, `server/kamy-shim.js`, `server/sao-luu.mjs`, `server/db/003-*.sql`, `web/js/00-nen.js`, `26-ban-vai.js`, `34-xem-phieu-hoa-don.js`, `50-cai-dat-cua-hang.js`, `52-mat-ma-nhat-ky.js`, `62-sao-luu-khoi-phuc.js`, `86-nhan-vien-phan-quyen.js`, file mới cho việc cắt, giao
-- Mã cần sửa (demo): `local/server.mjs`, `local/store.mjs`, `local/kamy-shim.js`, `index.html`
-- Dữ liệu lưu: `users` thêm tên tài khoản, email, vai, trạng thái khóa; bảng mới `jobs` (loại việc, phiếu, người nhận, trạng thái, thời điểm). Admin đầu tiên khai báo bằng biến môi trường, không ghi trong repo
+- Dữ liệu lưu: bảng mới `accounts` (tên tài khoản, email, vai, trạng thái khóa), `account_sessions`; `users`, `sessions` cũ bỏ không; bảng mới `jobs` (loại việc, phiếu, người nhận, trạng thái, thời điểm). Admin đầu tiên khai báo bằng biến môi trường, không ghi trong repo
 
 ## Nghiệm thu
 
 - [ ] Admin tạo được đủ 5 vai còn lại; chủ shop chỉ tạo được 4 vai member, gọi thẳng API để tạo hay sửa Chủ shop, Admin bị từ chối
-- [ ] Đăng nhập được bằng tên tài khoản; bằng email thì không; tên trùng bị từ chối
-- [ ] Không có nút đổi, quên mật khẩu với chủ shop và member
-- [ ] Đặt lại mật khẩu: mật khẩu cũ hết dùng, máy đang mở bị đăng xuất. Khóa tài khoản: cũng vậy
-- [ ] Chủ shop không đổi được PIN, kể cả qua API hoặc khôi phục sao lưu; sửa, xóa không có PIN bị server từ chối
+- [x] Đăng nhập được bằng tên tài khoản; bằng email thì không; tên trùng bị từ chối
+- [x] Bấm vào một người trong danh sách thì thấy đúng quyền đang gán; đổi được thông tin, quyền, mật khẩu, khóa ngay tại đó; nhân viên không thấy mục Tài khoản
+- [x] Không có nút đổi, quên mật khẩu với chủ shop và member
+- [x] Đặt lại mật khẩu: mật khẩu cũ hết dùng, máy đang mở bị đăng xuất. Khóa tài khoản: cũng vậy
+- [x] Chủ shop không đổi được PIN, kể cả qua API hoặc khôi phục sao lưu; sửa, xóa không có PIN bị server từ chối
 - [ ] Chỉ chủ shop, admin chọn và đổi được người cắt, người giao; Bán hàng, Thủ kho gọi thẳng API bị từ chối
-- [ ] Mật khẩu 5 ký tự bị từ chối, 6 ký tự được
+- [x] Mật khẩu 5 ký tự bị từ chối, 6 ký tự được
 - [ ] Hai nhân viên cắt: mỗi người chỉ thấy việc của mình; ba con số khớp sau mỗi lần đổi trạng thái
 - [ ] Dữ liệu server gửi cho nhân viên cắt, giao không có giá, công nợ, quỹ hay việc của người khác
 - [ ] Đơn chờ cắt chưa giao được; cắt xong thì giao được; hủy phiếu thì việc biến mất khỏi danh sách
@@ -150,12 +166,13 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| spec (dev) | `4a27de8` | 19/12/2026 | CR đã chốt; thiết kế chờ duyệt |
-| demo | | | |
-| dev | | | |
+| spec (dev) | `4a27de8`, `1dfd172` | 19/12/2026 | CR, thiết kế |
+| demo | – | | Không làm, theo quyết định 19/12/2026 |
+| dev, đợt 1 | `f1da656`, `248e17d` và bản sửa sau review | 19/12/2026 | Tài khoản, quyền, PIN, giá niêm yết. Test 200/200; DB MySQL 8.4, MariaDB 10.11. Các dòng nghiệm thu còn trống thuộc đợt 2 (vai cắt, giao, việc cắt, đơn giao) |
+| dev, đợt 2 | | | Việc cắt, đơn giao: chưa làm |
 | prod | | | |
 
 ## Kiểm thử
 
 - Test tự động (dev): `test/server/` cho đăng nhập, vai, PIN, dữ liệu gửi xuống; `test/features/` cho màn tài khoản, việc cắt, đơn giao
-- Kiểm tay trên demo: theo mục Nghiệm thu
+- Kiểm tay trên site dev: theo mục Nghiệm thu

@@ -13,7 +13,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-003 | 18/12/2026 | Cài đặt, phiếu bán | Phiếu bán tiếng Anh, tiếng Trung; chỉnh cỡ chữ ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md) ý 3) | sửa | 01 mục 4.9 |
 | PH-004 | 18/12/2026 | Trang chủ, Bán vải, Nhập vải, Chi nhánh | Mục chi nhánh; chuyển hàng đi chi nhánh, trả hàng về kho; nơi nhận duyệt, nơi gửi chốt; chi phí, công nợ vận chuyển ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)) | sửa (demo trước) | 01 mục 4.1, 4.3, 4.11; 03 |
 | PH-005 | 19/12/2026 | Mọi màn | Bố cục bị xô lệch ([CR-003](change-requests/CR-003-sua-bo-cuc-bi-lech.md)) | sửa (demo trước) | không đổi |
-| PH-006 | 19/12/2026 | Nhân viên, đăng nhập, Bán vải | Tài khoản và phân quyền nhân viên, việc cắt, đơn giao ([CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md)) | sửa (demo trước) | chưa |
+| PH-006 | 19/12/2026 | Nhân viên, đăng nhập, Bán vải | Tài khoản và phân quyền nhân viên, việc cắt, đơn giao ([CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md)) | sửa | chưa |
 
 ## Lỗi phát hiện khi viết test
 
@@ -22,6 +22,6 @@ Test mô tả hành vi **hiện có** của app. Test nào lộ ra hành vi sai 
 | Mã | Ngày | Ở đâu | Hiện tượng | Test | Quyết định |
 |---|---|---|---|---|---|
 | LT-001 | 18/12/2026 | Trả hàng cho nhà cung cấp | Trả lại 1 cây 55 m: tiền trừ nợ NCC tính theo giá vốn 1 m đã làm tròn (55 × 46.143 = 2.537.865 đ), còn phiếu nhập phân bổ cho đúng cây đó 2.537.857 đ. Lệch 8 đ do làm tròn. Ghi nhận khi dựng dữ liệu mẫu, xem [kịch bản](../test/fixtures/shop-basic/KICH-BAN.md) bước 10. | Không có `test.todo`: golden master khóa số hiện tại | Chờ chủ dự án: chấp nhận lệch làm tròn hay sửa công thức |
-| LT-002 | 18/12/2026 | Bán vải, nhân viên không có quyền "Sửa giá bán" | Ô giá bị khóa và chỉ tự điền giá **lần trước bán cho đúng khách đó**; giá niêm yết của mẫu chỉ hiện làm gợi ý. Khách mới hoặc mẫu chưa bán cho khách đó thì nhân viên vai "Bán hàng" không lưu được phiếu ("Chưa điền giá bán"). Ghi nhận khi viết `test/features/nhan-vien.test.mjs`. | Test bán dùng khách đã có lần mua trước | Chờ chủ dự án: tự điền giá niêm yết khi không có giá lần trước? |
+| LT-002 | 18/12/2026 | Bán vải, nhân viên không có quyền "Sửa giá bán" | Ô giá bị khóa và chỉ tự điền giá **lần trước bán cho đúng khách đó**; giá niêm yết của mẫu chỉ hiện làm gợi ý. Khách mới hoặc mẫu chưa bán cho khách đó thì nhân viên vai "Bán hàng" không lưu được phiếu ("Chưa điền giá bán"). Ghi nhận khi viết `test/features/nhan-vien.test.mjs`. | Test bán dùng khách đã có lần mua trước | Đã sửa trong CR-004: không có quyền sửa giá thì tự điền giá niêm yết cho khách mới, khách lẻ |
 
 Kế hoạch 1 (18/12/2026): mọi test của 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách) đều đạt, không có lỗi.

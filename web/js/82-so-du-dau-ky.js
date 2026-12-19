@@ -67,6 +67,8 @@ async function obSaveStock(btn){if(!need())return;const L=(OBS||[]).filter(x=>x.
   for(let i=0;i<W.length;i+=40)await Promise.all(W.slice(i,i+40));upd1(MV,{...mv,id:mref.id},1);OBS=null;logIt('open','Tồn đầu kỳ '+mv.no+' · '+nR+' cây'+(nB?' · '+nB+' tồn kỳ trước':'')+' · '+money(total),mref.id);
   busy(btn,false);obSPrev();toast(`Đã nhập ${nR} cây${nB?' và '+nB+' dòng tồn kỳ trước':''} vào kho${nF?', tạo '+nF+' mã mới':''}`,4500);later(render);obList()}catch(er){busy(btn,false);toast('Chưa lưu được: '+wErr(er),5000)}}
 async function obSaveDebt(btn){if(!need())return;const L=(OBD||[]).filter(x=>x.name&&x.amount);if(!L.length)return;const def=obDate($('#ob-d').value?$('#ob-d').value.split('-').reverse().join('/'):'',Date.now());
+ const doi=L.filter(x=>{const p=PA[obPartOf(x.name,x.kind)];return p&&(+p.ob||+p.obCny)&&((+p.ob||0)!==x.amount||(+p.obCny||0)!==(x.kind==='supplier'&&+x.cny||0))});
+ if(doi.length&&!await gate(`Đổi nợ đầu kỳ đã có của ${doi.length===1?'<b>'+esc(doi[0].name)+'</b>':doi.length+' người'} cần mật mã`))return;
  busy(btn,true);try{const W=[];let nN=0,nU=0;
   for(const x of L){const at=obDate(x.date,def);const id=obPartOf(x.name,x.kind);
    const cx=x.cny&&x.kind==='supplier'?{cur:'cny',rate:x.rate,obCny:x.cny}:{};

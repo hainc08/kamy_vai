@@ -17,7 +17,7 @@ try {
   if (had && !args.includes("--ghi-de")) throw new Error(`Nơi lưu đang có ${had} bản ghi. Thêm --ghi-de để thay toàn bộ bằng bản sao lưu.`);
   if (had) console.log("Đã lưu bản hiện tại:", writeBackup(path.join(dataDirOf(cfg), "backup"), cur, Date.now(), `truoc-khoi-phuc-${Date.now()}.json.gz`));
   await store.replaceAll(b);
-  console.log(`Đã khôi phục ${count(b.docs)} bản ghi, ${Object.keys(b.users || {}).length} tài khoản. Bật lại app.`);
+  console.log(`Đã khôi phục ${count(b.docs)} bản ghi, ${b.accounts ? Object.keys(b.accounts).length + " tài khoản" : "giữ tài khoản đang có"}. Bật lại app.`);
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;

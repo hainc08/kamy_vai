@@ -15,17 +15,17 @@ async function bkSave(btn,tag){if(!DL)return toast('Máy này chưa cho lưu fil
   const r=await DL.save({filename:fn,data});if(r?.status!=='saved'){toast('Chưa lưu được file sao lưu');return false}
   toast('Đã lưu file sao lưu '+fn+' ('+n+' dòng)',4500);logIt('backup',fn+' · '+n+' dòng');return true}
  catch(e){toast(e?.code==='declined'?'Bạn đã hủy lưu file':'Chưa sao lưu được: '+(e?.message||e?.code||'lỗi'),5000);return false}finally{busy(btn,false)}}
-async function bkRestore(file){if(!isOwn)return toast('Chỉ chủ shop khôi phục được');
+async function bkRestore(file){if(!isOwn)return toast('Chỉ admin khôi phục được');
  try{await xlsLoad();const X=window.XLSX;const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});const D={};let n=0;
   for(const c of [...BKC,'settings']){const ws=wb.Sheets[c];if(!ws)continue;const rows=X.utils.sheet_to_json(ws,{header:1}).slice(1).filter(r=>r[0]&&r[1]);D[c]=rows.map(r=>[String(r[0]),JSON.parse(r[1])]);n+=rows.length}
   if(!n)return toast('File này không phải file sao lưu của app');
   if(!await gate(`Khôi phục <b>${n}</b> dòng dữ liệu từ file <b>${esc(file.name)}</b>? Dữ liệu cùng mã sẽ bị ghi đè bằng bản trong file.`,'Khôi phục'))return;
   toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
   logIt('restore',file.name+' · '+n+' dòng');toast('Đã khôi phục '+n+' dòng dữ liệu',4500);close();later(render)}catch(e){toast('Không đọc được file sao lưu: '+(e?.message||'lỗi'),5000)}}
-async function wipeAll(btn){if(!isOwn)return toast('Chỉ chủ shop mới xóa được toàn bộ dữ liệu');
+async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa được toàn bộ dữ liệu');
  if(!await gate('Xóa <b>toàn bộ dữ liệu</b>: mẫu vải, cây vải, phiếu, khách, NCC, thu chi, chi phí, tồn quỹ, giữ hàng, chốt sổ, nhật ký thao tác'+(BRS.length?', ở cửa hàng chính và mọi chi nhánh':'')+'.','Tiếp tục'))return;
  sheet(`<h2 style="color:#dc2626">Xóa toàn bộ dữ liệu</h2><p>Gõ đúng chữ <b>XOA HET</b> rồi bấm <b>Xóa hết</b>.</p>
- <input id="wp-t" class="in" placeholder="Gõ XOA HET" autocomplete="off" style="text-transform:uppercase"><p class="hint">Giữ lại: thông tin cửa hàng, mật mã, nhân viên, danh sách chi nhánh. Muốn giữ bản sao dữ liệu thì bấm <b>Lưu file sao lưu</b> trước (không bắt buộc), sau này khôi phục được từ file đó.</p>
+ <input id="wp-t" class="in" placeholder="Gõ XOA HET" autocomplete="off" style="text-transform:uppercase"><p class="hint">Giữ lại: thông tin cửa hàng, mật mã, tài khoản, danh sách chi nhánh. Muốn giữ bản sao dữ liệu thì bấm <b>Lưu file sao lưu</b> trước (không bắt buộc), sau này khôi phục được từ file đó.</p>
  <div class="row" style="margin-top:12px"><button class="btn r" data-go>🗑 Xóa hết</button><button class="btn g" data-bk>💾 Lưu file sao lưu</button><button class="btn back" data-x>Quay lại</button></div>`);
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return close();if('bk' in b.dataset)return bkSave(b,'truoc-khi-xoa');if(!('go' in b.dataset))return;
   if(norm($('#wp-t').value).replace(/\s+/g,' ').trim()!=='xoa het')return toast('Gõ đúng chữ XOA HET để xác nhận');
@@ -44,10 +44,10 @@ async function wipeRun(prog){let n=0;
 /* xóa các phiếu đang soạn dở (nháp) trên máy này */
 function wipeLocal(){try{NB=[newNB()];SL=[newSL()];BX=newBX();NP='';BP='';NPAY='';NMETH='cash';NDATE='';NNOTE='';EDITNO='';BEDIT=null;BHOLD='';OBS=null;OBD=null;PIMG=[]}catch{}
  try{for(const k of Object.keys(localStorage))if(k.startsWith('kv_draft_'))localStorage.removeItem(k)}catch{}DLAST=''}
-function pinReset(){if(!isOwn)return toast('Chỉ tài khoản chủ shop mới đặt lại được mật mã');
- sheet(`<h2>Quên mật mã</h2><p>Bạn đang đăng nhập bằng <b>tài khoản chủ shop</b>${myEmail?' ('+esc(myEmail)+')':''}, nên được đặt lại mật mã chung mà không cần mật mã cũ.<br>Mật mã này dùng cho thanh lý, sửa, hủy phiếu, xóa và xóa toàn bộ dữ liệu.</p>
+function pinReset(){if(!isOwn)return toast('Chỉ admin mới đặt lại được mật mã');
+ sheet(`<h2>Quên mật mã</h2><p>Bạn đang đăng nhập bằng <b>tài khoản admin</b>, nên được đặt lại mật mã chung mà không cần mật mã cũ.<br>Mật mã này dùng cho thanh lý, sửa, hủy phiếu, xóa và xóa toàn bộ dữ liệu.</p>
  <div class="fbg2"><div><label class="f" for="pr-1">Mật mã mới</label><input id="pr-1" class="in" type="password" inputmode="numeric" autocomplete="new-password"></div><div><label class="f" for="pr-2">Nhập lại</label><input id="pr-2" class="in" type="password" inputmode="numeric" autocomplete="new-password"></div></div>
  <div class="row" style="margin-top:12px"><button class="btn" data-sv>Đặt mật mã mới</button><button class="btn back" data-x>Quay lại</button></div>`);
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return close();if(!('sv' in b.dataset)||!need())return;
   const a=$('#pr-1').value.trim(),c=$('#pr-2').value.trim();if(a.length<4)return toast('Mật mã cần ít nhất 4 ký tự');if(a!==c)return toast('Hai lần nhập không giống nhau');
-  busy(b,true);try{const d={...SHOP,liqh:await pinHash(a)};await db.doc('settings/shop').set(d);SHOP=d;logIt('pin','Chủ shop đặt lại mật mã (quên mật mã)');close();toast('Đã đặt mật mã mới')}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
+  busy(b,true);try{const d={...SHOP,liqh:await pinHash(a)};await db.doc('settings/shop').set(d);SHOP=d;logIt('pin','Admin đặt lại mật mã (quên mật mã)');close();toast('Đã đặt mật mã mới')}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}

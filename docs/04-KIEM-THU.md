@@ -15,10 +15,10 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Nút "Copy link" chép địa chỉ web mới, không còn link claude.ai.
 
 ## B. Quyền và PIN
-- ☐ Chủ cửa hàng đổi PIN ngay lần đầu; PIN cũ không còn dùng được.
-- ☐ Mời nhân viên theo email, cấp vai trò (xem, bán hàng, kho, thu ngân, quản lý); nhân viên đăng nhập thấy đúng nút được phép.
-- ☐ Thu hồi quyền: nhân viên chỉ còn xem.
-- ☐ Người chưa được mời không đọc/ghi được dữ liệu (thử bằng tài khoản lạ).
+- ☐ Admin đổi PIN ngay lần đầu; PIN cũ không còn dùng được. Chủ shop không thấy ô đổi PIN, khôi phục, xóa toàn bộ.
+- ☐ Chủ shop tạo tài khoản Bán hàng, Thủ kho; mỗi người đăng nhập bằng tên tài khoản và thấy đúng nút được phép, không thấy mục Tài khoản.
+- ☐ Tài khoản: bấm vào một người thấy đúng quyền đang gán; đổi quyền thì máy người đó đổi theo ngay; đặt lại mật khẩu hoặc khóa thì máy người đó về màn đăng nhập.
+- ☐ Sai tên, sai mật khẩu, tài khoản bị khóa: cùng một câu báo; sai 5 lần thì khóa 15 phút.
 - ☐ Thanh lý, sửa số dư đầu kỳ, xóa: đòi PIN.
 
 ## C. Kho và nhập hàng
@@ -66,6 +66,6 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 ## H. Sao lưu, khôi phục, so khớp sau khi chuyển
 - ☐ 💾 Sao lưu trên app cũ → ♻ Khôi phục trên web mới.
 - ☐ So với app cũ (cùng ngày): số mã vải, số cây, tổng mét tồn, giá trị tồn, tổng khách nợ, tổng nợ NCC (¥ và VND), tồn quỹ tiền mặt/tài khoản, Vốn ban đầu, Vốn thực tế, lãi lỗ tháng này. Tất cả phải bằng nhau.
-- ☐ Mời lại nhân viên (sao lưu không có danh sách nhân viên).
+- ☐ Tạo lại tài khoản nhân viên khi chuyển sang DB khác bằng file Excel (file Excel không có tài khoản; file sao lưu hằng ngày của server thì có).
 - ☐ Ảnh cũ: xác nhận cách xử lý (chuyển riêng hoặc bỏ).
-- ☐ "Sao lưu rồi xóa hết" (gõ XOA HET) chỉ thử trên dữ liệu thử: xóa hết dữ liệu và nhật ký, giữ thông tin cửa hàng, PIN, nhân viên.
+- ☐ "Sao lưu rồi xóa hết" (gõ XOA HET) chỉ thử trên dữ liệu thử: xóa hết dữ liệu và nhật ký, giữ thông tin cửa hàng, PIN, tài khoản.

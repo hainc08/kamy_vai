@@ -3,26 +3,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { startServer, api } from '../helpers/server.mjs';
+import { startServer, api, admin, taoTk } from '../helpers/server.mjs';
 import { openApp } from '../helpers/app.mjs';
 import { seedShop, seedSale, X, A } from './seed.mjs';
 
-const INVITE = { env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } };
 const PIN = '2468';
-const login = (s, email) => api(s.url, '/api/login', { body: { email, password: '123456' } });
 const ROLE = { sales: ['b_out', 'p_view', 'd_view'], viewer: [] };
 
 /** Server chế độ mật khẩu, dữ liệu mẫu, PIN của shop, nhân viên với các quyền `rights`; mở app bằng phiên nhân viên. */
 async function staffApp(rights) {
-  const s = await startServer(INVITE);
-  const chu = (await login(s, 'chu@x.vn')).cookie;
+  const s = await startServer();
+  const chu = await admin(s);
   await seedShop(s, chu);
   // Nhân viên không có b_price thì ô giá khóa, chỉ tự điền giá lần trước bán cho khách (LT-002): cho X một lần mua trước.
   await seedSale(s, { partner: X, price: 60000, at: Date.now() - 864e5 }, chu);
   const set = (c, id, data) => api(s.url, '/api/set', { cookie: chu, body: { c, id, data } });
   assert.equal((await set('settings', 'shop', { name: 'Shop thử', liqh: crypto.createHash('sha256').update('kv:' + PIN).digest('hex') })).status, 200);
-  assert.equal((await set('invites', 'nv@x.vn', { email: 'nv@x.vn', role: 'x', rights: Object.fromEntries(rights.map(k => [k, true])) })).status, 200);
-  const nv = (await login(s, 'nv@x.vn')).cookie;
+  const { cookie: nv } = await taoTk(s, chu, { username: 'nhanvien', rights });
   const app = await openApp(s.url, { cookie: nv });
   const denied = [];
   app.page.on('response', r => { if (/\/api\/(set|delete|batch)$/.test(r.url()) && r.status() >= 400) denied.push(r.status() + ' ' + r.request().postData()); });

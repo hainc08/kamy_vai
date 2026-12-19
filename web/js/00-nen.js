@@ -37,7 +37,7 @@ const swc=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;retu
 
 let db=null,user=null,me='',myName='',loaded=false;
 /* ---------- phân quyền ---------- */
-let isOwn=false,editor=false,canW=null,full=true,myEmail='',ST={},MB={},INV={},ME_ST=null,ME_INV=null;
+let isOwn=false,editor=false,full=true,myRole='',myUser='',MB={},ME_ST=null;
 const RGR=[['Kho vải',[['k_edit','Thêm, sửa mẫu vải, kiểm kho'],['k_cost','Xem giá nhập, vốn, lãi']]],
  ['Nhập vải',[['n_in','Nhập vải từ NCC'],['n_ret','Nhận khách trả vải']]],
  ['Bán vải',[['b_out','Bán vải'],['b_price','Sửa giá bán, cho chiết khấu']]],
@@ -45,12 +45,11 @@ const RGR=[['Kho vải',[['k_edit','Thêm, sửa mẫu vải, kiểm kho'],['k_c
  ['Phiếu',[['d_view','Xem danh sách phiếu'],['d_cancel','Hủy phiếu']]],
  ['Chi phí, báo cáo, cài đặt',[['e_edit','Ghi chi phí (thuê, lương, vận chuyển…)'],['r_view','Xem báo cáo'],['a_shop','Sửa thông tin cửa hàng']]]];
 const RK=RGR.flatMap(g=>g[1].map(x=>x[0]));
-const ROLES={viewer:['Chỉ xem kho',[]],sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']],cashier:['Thu ngân, kế toán',['b_out','b_price','p_view','p_edit','p_pay','d_view','r_view','k_cost','e_edit']],manager:['Quản lý (như chủ shop, trừ phần Nhân viên)',RK]};
+/* quyền mẫu của từng vai nhân viên, giống MEMBER trong server/tai-khoan.mjs */
+const ROLES={sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']]};
+const TKR={admin:'Admin',owner:'Chủ shop',sales:ROLES.sales[0],stock:ROLES.stock[0]};
 const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
-const roleOf=rt=>Object.entries(ROLES).find(([,[,l]])=>RK.every(k=>!!rt[k]===l.includes(k)))?.[0]||'';
-const roleLab=rt=>ROLES[roleOf(rt)]?.[0]||'Quyền tùy chỉnh';
 let RT=rOf(RK);const R=k=>!!RT[k];
-const myRec=()=>ME_ST||ME_INV;
 const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),nhanvien:full&&!!db}[v]??true);
 let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
 /* ---------- chi nhánh: mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ riêng; mẫu vải dùng chung.

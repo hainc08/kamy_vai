@@ -1,7 +1,7 @@
 # Thiết kế CR-004: tài khoản, phân quyền, việc cắt và đơn giao
 
 - **Yêu cầu gốc**: [CR-004](../../change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) (các ý 1–17, bảng quyền, nghiệm thu)
-- **Trạng thái**: chờ chủ dự án duyệt. Chưa code.
+- **Trạng thái**: đã duyệt 19/12/2026, làm thẳng trên `dev`.
 
 ## 1. Mục đích
 
@@ -13,16 +13,9 @@ Chủ shop cần mỗi người làm vào bằng tài khoản riêng, chỉ th�
 
 ## 2. Các cách làm
 
-### 2.1. Làm trên demo bằng cách nào
+### 2.1. Nơi làm
 
-Demo đang chạy mã cũ (`local/server.mjs`, một file `index.html`): không kiểm PIN, không kiểm quyền chi tiết ở server, không khóa khi đoán sai mật khẩu. Chức năng hai bên đã ngang nhau (CR-001 đến CR-003 có ở cả hai).
-
-| Cách | Được | Mất |
-|---|---|---|
-| **A. Đưa mã `dev` sang `demo`, rồi làm CR trên đó (đề xuất)** | Viết một lần; bản khách duyệt chính là bản sẽ chạy thật; demo có ngay các lớp bảo vệ ở server | Demo đổi file chạy một lần trên Hostinger; DB demo tự nâng cấp (có sao lưu trước) |
-| B. Viết riêng trên mã cũ của demo, sau đó viết lại trên `dev` | Không đổi cấu hình demo | Viết hai lần, phải vá thêm PIN, quyền, khóa đăng nhập vào mã sắp bỏ; hai bản dễ lệch nhau |
-
-Với cách A, thứ tự "demo ok rồi mới sang dev" giữ nguyên: nhánh `feat/cr-004-…` tách từ `dev`, đẩy lên `demo`, chủ dự án báo ok thì mới gộp vào `dev`.
+Làm thẳng trên `dev`, không qua `demo` (chủ dự án quyết định 19/12/2026). Demo giữ nguyên bản cũ, không đăng nhập.
 
 ### 2.2. Lưu tài khoản
 
@@ -64,28 +57,60 @@ Chọn cách A của CR: tài khoản ở bảng riêng trên server. Tạo bả
 | `GET /api/accounts` | admin, chủ shop | Danh sách, không có `salt`, `hash`. Chủ shop chỉ nhận member |
 | `POST /api/accounts` | admin, chủ shop | Tạo |
 | `POST /api/accounts/<uid>` | như trên | Đổi tên hiển thị, email, vai, quyền, khóa, mở khóa |
-| `POST /api/accounts/<uid>/password` | như trên | Đặt lại mật khẩu; admin đổi được của chính mình, phải gõ mật khẩu cũ |
+| `POST /api/accounts/<uid>/password` | như trên | Đặt lại mật khẩu; admin đổi được của chính mình, phải gõ mật khẩu cũ. Máy đang dùng để đổi vẫn đăng nhập, các máy khác của admin bị đăng xuất |
 
 Chủ shop gọi vào tài khoản admin hay chủ shop: 403. Mỗi thao tác do server ghi vào nhật ký, không kèm mật khẩu. Đổi vai sang cắt, giao khi còn việc dở thì báo lỗi, yêu cầu giao lại việc trước.
 
 ### 3.5. Màn Tài khoản (thay màn Nhân viên)
 
+Chỉ admin và chủ shop thấy. Hai màn: danh sách và chi tiết.
+
 ```
-Tài khoản                              [+ Tạo tài khoản]
-┌──────────────────────────────────────────────────────┐
-│ Nhân viên cắt 1   nv_cat      [Nhân viên cắt]        │
-│ mở lần cuối 10:20   [Sửa] [Đặt lại mật khẩu] [Khóa]  │
-│ Bán hàng 1        banhang1    [Bán hàng]  Đã khóa    │
-└──────────────────────────────────────────────────────┘
+Tài khoản                       [+ Tạo tài khoản]
+[Tìm theo tên…]
+Đang dùng (3)
+┌───────────────────────────────────────────────┐
+│ Bán hàng 1   banhang1    [Bán hàng]         › │
+│ Thủ kho 1    thukho1     [Thủ kho]          › │
+└───────────────────────────────────────────────┘
+Đã khóa (1)
+│ Bán hàng 2   banhang2    [Bán hàng] Đã khóa › │
 ```
 
-Tạo: tên tài khoản, tên hiển thị, email, vai, mật khẩu (có nút hiện). Vai Bán hàng, Thủ kho có thêm các ô quyền đang có. Màn đăng nhập chỉ còn hai ô và dòng "Quên mật khẩu thì báo chủ shop".
+Bấm cả dòng để sang màn chi tiết:
+
+```
+‹ Danh sách
+Bán hàng 1            banhang1 · Đang dùng · mở lần cuối 10:20
+┌ Thông tin ────────────────────────────────────┐
+│ Tên hiển thị [……]   Email [……]                │
+└───────────────────────────────────────────────┘
+┌ Vai và quyền ─────────────────────────────────┐
+│ (Bán hàng) (Thủ kho)                          │
+│ Kho vải    ☐ Thêm, sửa mẫu  ☐ Xem giá vốn     │
+│ Bán vải    ☑ Bán vải        ☐ Sửa giá         │
+└───────────────────────────────────────────────┘
+[Lưu thay đổi]
+┌ Mật khẩu ─────────────────────────────────────┐
+│ Mật khẩu mới [……] [Hiện]   [Đặt lại mật khẩu] │
+└───────────────────────────────────────────────┘
+┌ Khóa tài khoản ───────────────────────────────┐
+│ Nghỉ việc thì khóa, phiếu cũ giữ nguyên [Khóa]│
+└───────────────────────────────────────────────┘
+```
+
+- Lưu thay đổi gửi thông tin, vai và quyền trong một lần. Mật khẩu và khóa là thao tác riêng, có hiệu lực ngay, vì làm người kia bị đăng xuất.
+- Chọn vai khác thì các ô quyền về quyền mẫu của vai đó, rồi tích thêm bớt.
+- Đang sửa dở mà bấm Danh sách thì hỏi lại trước khi bỏ.
+- Admin mở tài khoản của mình: chỉ đổi được tên, email, mật khẩu (phải gõ mật khẩu cũ). Tài khoản chủ shop không có ô quyền vì có mọi quyền.
+- Tạo tài khoản dùng cùng bố cục, thêm ô tên tài khoản và mật khẩu ban đầu.
+- Màn đăng nhập chỉ còn hai ô và dòng "Quên mật khẩu thì báo chủ shop".
 
 ### 3.6. PIN
 
 - Chỉ admin đổi, đặt lại PIN. Server từ chối mọi lệnh ghi `settings/shop` làm đổi PIN nếu không phải admin.
 - Server đòi PIN với chủ shop giống nhân viên (`needsPin`), chỉ admin được miễn.
-- Khôi phục từ file và xóa toàn bộ dữ liệu: chỉ admin, server kiểm bằng API riêng cho hai việc này. Nút chỉ hiện với admin.
+- Khôi phục từ file và xóa toàn bộ dữ liệu: nút chỉ hiện với admin. Server không phân biệt được một lần khôi phục với nhiều lần ghi thường, mà chủ shop vốn có quyền ghi mọi bảng; nên phần server chặn chắc là: chủ shop không xóa, không sửa được **nhật ký**, và mọi lệnh xóa của chủ shop đều đòi PIN (trừ dòng tồn kỳ trước chưa bán, giao diện vốn cho đưa về 0 không hỏi).
 
 ## 4. Việc cắt và đơn giao (đợt 2)
 
@@ -148,14 +173,13 @@ K01 Kaki · Đen · 12,5 m             Khách A · 📞 gọi · địa chỉ
 - "Hôm nay" theo giờ Việt Nam, tính từ `doneAt`.
 - Bấm nhầm: người làm không lùi được; chủ shop mở lại việc từ phiếu.
 
-## 5. Đưa lên demo
+## 5. Đưa lên site dev
 
-1. Sao lưu DB demo.
-2. Đặt biến môi trường: bỏ `KAMY_AUTH=none`, thêm ba biến admin, `KAMY_ENV=demo`. Giữ `KAMY_NOINDEX=1`.
-3. Đổi file chạy sang `server/server.mjs`, đẩy nhánh `demo` **khi chủ dự án đồng ý**.
-4. Admin tạo tài khoản mẫu ngay trên demo. Mật khẩu gửi riêng.
+1. Thêm ba biến admin, bỏ `KAMY_AUTH=none`, trong `local/.env.hostinger-dev`, rồi gửi đủ bộ biến lên Hostinger.
+2. Gộp vào `dev` và đẩy: site tự nâng cấp bảng, tự tạo admin.
+3. Admin tạo tài khoản mẫu ngay trên site. Mật khẩu gửi riêng, không qua git.
 
-Quay lại: trả nhánh `demo` về commit trước và file chạy cũ. Bảng mới không ảnh hưởng mã cũ.
+Quay lại: đẩy lại commit trước và đặt lại `KAMY_AUTH=none`. Bảng mới không ảnh hưởng mã cũ.
 
 ## 6. Kiểm thử
 
@@ -166,12 +190,11 @@ Quay lại: trả nhánh `demo` về commit trước và file chạy cũ. Bảng
 - Test cũ đăng nhập bằng email chuyển sang tên tài khoản.
 - `/security-review` trước khi gộp vào `dev`.
 
-## 7. Cần chủ dự án quyết định
+## 7. Đã quyết định
 
-1. **Cách làm trên demo** (mục 2.1): đề xuất A.
-2. **LT-002**: vai Bán hàng hiện không lưu được phiếu cho khách mới, vì ô giá bị khóa mà chưa có giá lần trước. Đề xuất: tự điền giá niêm yết của mẫu vải; mẫu chưa có giá niêm yết thì báo nhờ chủ shop. Không xử lý thì tài khoản Bán hàng gần như không bán được cho khách mới.
+**LT-002**: Bán hàng (không có quyền sửa giá) gặp khách chưa từng mua, hoặc khách lẻ, thì tự điền giá niêm yết của mẫu vải; mẫu chưa có giá niêm yết thì báo nhờ chủ shop.
 
 ## 8. Giới hạn đã biết
 
-- Hostinger chịu khoảng 12 kết nối cùng lúc. Demo ít người thì đủ; phải sửa trước bản thật ([05](../../05-KIEN-TRUC.md)).
+- Hostinger chịu khoảng 12 kết nối cùng lúc. Site dev ít người thì đủ; phải sửa trước bản thật ([05](../../05-KIEN-TRUC.md)).
 - Bán hàng, Thủ kho vẫn tải về giá vốn, giao diện chỉ ẩn đi.

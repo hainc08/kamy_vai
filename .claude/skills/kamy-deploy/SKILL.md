@@ -19,7 +19,7 @@ Từ kế hoạch 4, `dev` chạy `server/server.mjs`; nhánh `demo` vẫn là b
 
 ## Luồng
 
-`dev` (phát triển, tự lên site dev) → `demo` (khách xem) → `prod` (bản thật).
+`dev` (phát triển, tự lên site dev) → `prod` (bản thật). `demo` đứng yên từ 19/12/2026: chủ dự án đã chốt với khách, không làm trên demo nữa.
 
 **Mỗi bước sang `demo` hay `prod` cần chủ dự án đồng ý rõ ràng trong cuộc trò chuyện**, kể cả khi đã đồng ý lần trước. Không bao giờ commit hay push `main`.
 
@@ -35,7 +35,7 @@ Trước khi đẩy: `npm test` xanh trên đúng commit sẽ đẩy. Nhánh `de
 ## Bản thật: trước khi mở cho người dùng
 
 - Server không chạy nếu cấu hình hở, log build ghi rõ biến nào thiếu ([05](../../../docs/05-KIEN-TRUC.md) mục biến môi trường).
-- Chủ đăng nhập ngay bằng `KAMY_OWNER_PASSWORD`, rồi đổi mật mã (PIN) mặc định trong Cài đặt.
+- Admin đăng nhập bằng `KAMY_ADMIN_USER`, `KAMY_ADMIN_PASSWORD`, tạo tài khoản chủ shop, rồi đổi mật mã (PIN) mặc định trong Cài đặt.
 - Thử khôi phục một file sao lưu vào DB khác trước khi tin vào sao lưu ([06](../../../docs/06-THIET-KE-DB.md)).
 - Chỉ chạy một tiến trình cho mỗi DB.
 
@@ -43,7 +43,7 @@ Trước khi đẩy: `npm test` xanh trên đúng commit sẽ đẩy. Nhánh `de
 
 1. Trạng thái build: `hosting_get-deployment` với tên miền, chờ tới `completed` (hoặc đọc log nếu `failed`).
 2. `curl -s -o /dev/null -w "%{http_code}" https://<site>/` → `200`, và trang có chữ của app (ví dụ `Kamy`).
-3. `curl -s https://<site>/api/me` → demo, dev trả JSON có `"owner":true` (chế độ không đăng nhập); bản thật trả `401` khi chưa đăng nhập.
+3. `curl -s https://<site>/api/me` → demo trả JSON có `"owner":true` (không đăng nhập); dev và bản thật trả `401` khi chưa đăng nhập.
 4. Demo, dev: `curl -s -D - -o /dev/null https://<site>/` có header `X-Robots-Tag: noindex, nofollow`.
 5. Mở trang bằng trình duyệt, không có lỗi console.
 

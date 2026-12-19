@@ -7,18 +7,16 @@ Mỗi yêu cầu thay đổi của khách hoặc chủ dự án ghi thành **m�
 1. **Ghi CR**: tạo `CR-NNN-<ten-ngan>.md` theo mẫu dưới đây, số tăng dần. Chép nguyên văn lời yêu cầu, không sửa chữ. Không ghi tên, số điện thoại, địa chỉ thật (repo công khai).
 2. **Hiểu và quyết định**: tách từng ý, ghi cách hiểu, chỗ còn mơ hồ và quyết định đã chọn.
 3. **Cập nhật spec tổng** trước khi code: ghi mục spec đã sửa vào CR.
-4. **Làm theo thứ tự demo trước, dev sau** (chủ dự án chốt 18/12/2026): làm và đẩy lên `demo` trước để chủ dự án, khách xem; chủ dự án báo **ok** thì mới làm trên `dev` theo TDD (skill `kamy-dev`). Chưa có ok thì không đưa code của CR vào `dev`.
+4. **Làm thẳng trên `dev`** theo TDD (skill `kamy-dev`). Từ 19/12/2026 không qua `demo` nữa: chủ dự án đã chốt với khách. CR-001 đến CR-003 làm theo thứ tự cũ (demo trước, dev sau).
 5. **Cập nhật trạng thái** trong CR và bảng dưới đây sau mỗi bước, kèm commit.
 
-Mỗi CR có dòng **Gộp qua dev**: **chưa** (mới có trên demo, chờ chủ dự án ok) / **một phần** (ghi ý nào đã, ý nào chưa) / **đã** (kèm commit trên `dev`). Gộp xong thì sửa dòng này, cột cùng tên trong bảng dưới và bảng **Chưa gộp qua dev**.
+Mỗi CR có dòng **Gộp qua dev**: **chưa** / **một phần** (ghi ý nào đã, ý nào chưa) / **đã** (kèm commit trên `dev`). Gộp xong thì sửa dòng này, cột cùng tên trong bảng dưới và bảng **Chưa gộp qua dev**.
 
-Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên demo** → **đã có trên dev** → **đã lên prod**. Hoặc **giữ** / **để sau** (ghi lý do).
+Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev** → **đã lên prod**. Hoặc **giữ** / **để sau** (ghi lý do).
 
 ## Chưa gộp qua dev
 
-Các CR đã có trên `demo` nhưng chưa (hoặc chưa hết) vào `dev`. Chờ chủ dự án báo ok bản demo rồi mới làm trên `dev`.
-
-Hiện không có CR nào (19/12/2026).
+- CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đợt 2 (việc cắt, đơn giao) chưa làm.
 
 ## Danh sách
 
@@ -27,7 +25,7 @@ Hiện không có CR nào (19/12/2026).
 | [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | 18/12/2026 | Tạo mã tiếp khi nhập vải; nhớ giá theo khách; ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | Đã có trên dev | đã (`c5d5528`) |
 | [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | 18/12/2026 | Mục chi nhánh ở trang chủ; chuyển, trả hàng giữa các nơi có duyệt hai bước; chi phí và công nợ đơn vị vận chuyển | Đã có trên dev | đã (`c5d5528`) |
 | [CR-003](CR-003-sua-bo-cuc-bi-lech.md) | 19/12/2026 | Sửa bố cục trang bị xô lệch trên máy tính và điện thoại | Đã có trên dev | đã (`7e96f42`) |
-| [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | 19/12/2026 | Tài khoản đăng nhập bằng tên, phân quyền Admin, Chủ shop, 4 vai member; việc cắt, đơn giao | Mới, đang thiết kế | chưa |
+| [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | 19/12/2026 | Tài khoản đăng nhập bằng tên, phân quyền Admin, Chủ shop, 4 vai member; việc cắt, đơn giao | Đợt 1 đã lên dev; đợt 2 chưa làm | đợt 1 |
 
 ## Mẫu
 
@@ -61,12 +59,11 @@ Hiện không có CR nào (19/12/2026).
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | spec (dev) | | | |
-| demo | | | |
 | dev | | | |
 | prod | | | |
 
 ## Kiểm thử
 
 - Test tự động: `test/…`
-- Kiểm tay trên demo: …
+- Kiểm tay trên site dev: …
 ```

@@ -1,7 +1,7 @@
 // CR-002: chuyển hàng giữa cửa hàng chính và chi nhánh, nơi nhận duyệt, nơi gửi chốt (spec 4.1, 4.3, 4.11).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, api } from '../helpers/server.mjs';
+import { startServer, api, admin, taoTk } from '../helpers/server.mjs';
 import { openApp } from '../helpers/app.mjs';
 
 const T0 = Date.UTC(2026, 11, 1, 3);
@@ -145,16 +145,15 @@ test('chi nhánh trả hàng lỗi về cửa hàng chính', () => shop(async (p
 }));
 
 test('nhân viên bán hàng và thủ kho làm được cả luồng, người chỉ xem không thấy nút duyệt', async () => {
-  const s = await startServer({ env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } });
-  const login = async (email) => (await api(s.url, '/api/login', { body: { email, password: '123456' } })).cookie;
+  const s = await startServer();
   const apps = [];
   const open = async (cookie, branch) => { const a = await openApp(s.url, { cookie, branch }); apps.push(a); return a.page; };
   try {
-    const chu = await login('chu@x.vn');
-    const put = await seed(s, chu);
+    const chu = await admin(s);
+    await seed(s, chu);
     const moi = { ban: ['b_out', 'p_view', 'd_view'], kho: ['n_in', 'd_view'], xem: ['d_view'] };
-    for (const [k, r] of Object.entries(moi)) await put('invites', k + '@x.vn', { email: k + '@x.vn', rights: Object.fromEntries(r.map(x => [x, true])) });
-    const ban = await open(await login('ban@x.vn'), ''), kho = await open(await login('kho@x.vn'), CN), xem = await open(await login('xem@x.vn'), '');
+    const login = async (k) => (await taoTk(s, chu, { username: k, rights: moi[k] })).cookie;
+    const ban = await open(await login('ban'), ''), kho = await open(await login('kho'), CN), xem = await open(await login('xem'), '');
     const ub = ui(ban), uk = ui(kho);
     await ban.click('#nav [data-v="ban"]');
     await ub.send(['r1']);

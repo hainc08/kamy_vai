@@ -7,12 +7,12 @@ import { baseEnv } from './helpers/server.mjs';
 
 test('server thử đặt rõ cấu hình mặc định, không lấy từ local/.env hay config.json', () => {
   const saved = { ...process.env };
-  Object.assign(process.env, { KAMY_AUTH: 'none', KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'a@example.com', KAMY_NOINDEX: '1', HOST: '0.0.0.0', MYSQL_PASSWORD: 'x' });
+  Object.assign(process.env, { KAMY_AUTH: 'none', KAMY_ADMIN_USER: 'nguoi-khac', KAMY_ADMIN_RESET: '1', KAMY_NOINDEX: '1', HOST: '0.0.0.0', MYSQL_PASSWORD: 'x' });
   try {
     const env = baseEnv();
     assert.equal(env.KAMY_AUTH, 'password');
-    assert.equal(env.KAMY_SIGNUP, 'open');
-    assert.equal(env.OWNER_EMAILS, '');
+    assert.equal(env.KAMY_ADMIN_USER, 'admin');
+    assert.equal(env.KAMY_ADMIN_RESET, '');
     assert.equal(env.KAMY_NOINDEX, '');
     assert.equal(env.HOST, '127.0.0.1');
     assert.equal(env.MYSQL_PASSWORD, undefined);

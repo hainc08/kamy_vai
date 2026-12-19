@@ -12,7 +12,7 @@ export const dayKey = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 1
 export function writeBackup(dir, state, now, name = `kamy-${dayKey(now)}.json.gz`) {
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, name);
-  const gz = zlib.gzipSync(JSON.stringify({ kamy: 1, at: now, docs: state.docs, users: state.users, owners: state.owners }));
+  const gz = zlib.gzipSync(JSON.stringify({ kamy: 1, at: now, docs: state.docs, accounts: state.accounts }));
   fs.writeFileSync(f + ".tmp", gz, { mode: 0o600 });
   fs.renameSync(f + ".tmp", f);
   return f;

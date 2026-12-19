@@ -4,15 +4,16 @@
 
 export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'a_shop'];
 
-/** Quyền của người dùng: chủ → mọi quyền; nhân viên → staff/<uid>.rights, chưa có thì invites/<email>.rights. */
+const STAFF_ROLES = ['sales', 'stock'];
+/** Quyền theo vai của tài khoản: admin, chủ shop → mọi quyền; nhân viên → staff/<uid>.rights. */
 export function rightsOf(db, u) {
-  if (!u) return { uid: '', owner: false, member: false, rights: {} };
-  if (u.owner) return { uid: u.uid, owner: true, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
-  const st = db.staff?.[u.uid], inv = db.invites?.[u.email];
-  const rec = st || inv;
+  if (!u) return { uid: '', owner: false, admin: false, member: false, rights: {} };
+  const admin = u.role === 'admin';
+  if (admin || u.role === 'owner') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
+  const rec = db.staff?.[u.uid];
   const rights = {};
   for (const k of RIGHT_KEYS) rights[k] = !!rec?.rights?.[k];
-  return { uid: u.uid, owner: false, member: !!rec, rights };
+  return { uid: u.uid, owner: false, admin: false, member: STAFF_ROLES.includes(u.role), rights };
 }
 
 // Ghi (set) theo bảng; moves theo type.
@@ -96,12 +97,16 @@ function trStep(data, prev) {
  */
 export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
-  if (w.owner) return true;
+  if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
+  if (w.admin) return true;
   if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa
+  // PIN chỉ admin đặt. Từ chối cả khi gửi đúng mã băm đang dùng, để không ai dò được PIN qua đây.
+  if (c === 'settings' && id === 'shop' && (del || data?.liqh !== undefined)) return false;
+  if (w.owner) return true;
   if (c === 'members') return id === w.uid;
   if (c === 'settings') {
     if (del) return false;
-    if (id === 'shop') return w.rights.a_shop && (data?.liqh === undefined || data.liqh === prev?.liqh);
+    if (id === 'shop') return w.rights.a_shop;
     if (id === 'costs') return w.rights.e_edit;
     return false;
   }
@@ -127,7 +132,7 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
 }
 
 /**
- * Lệnh ghi của nhân viên cần vừa nhập PIN (giao diện hỏi PIN trước các thao tác này). Chủ không bị server đòi PIN.
+ * Lệnh ghi cần vừa nhập PIN (giao diện hỏi PIN trước các thao tác này). Chỉ admin không bị server đòi PIN.
  * Chỉ gồm những lệnh server nhận ra được từ bản ghi; xem bảng ở kế hoạch 3, Task 3.
  */
 export function needsPin(c, data, prev, del, rolls) {
@@ -135,7 +140,8 @@ export function needsPin(c, data, prev, del, rolls) {
   switch (c) {
     case 'fabrics': return !!del;
     case 'funds': return !!del;
-    case 'rolls': return !!del && !prev?.open;
+    // Dòng tồn kỳ trước chưa bán: giao diện đưa về 0 không hỏi mật mã (web/js/20-kho.js).
+    case 'rolls': return !!del && !(prev?.open && prev.bulk && near(prev.left, prev.len));
     case 'moves':
       if (del) return !openDel(prev, rolls);
       if (prev && (openEdit(data, prev, rolls) || trStep(data, prev))) return false;
@@ -156,7 +162,7 @@ export function needsPin(c, data, prev, del, rolls) {
       if (del) return true;
       if (!prev) return false;
       return !sameExcept(data, prev, 'imgs', 'note') || imgsCut();
-    case 'holds': return !del && data?.status === 'cancel' && prev?.status !== 'cancel';
-    default: return false;
+    case 'holds': return !!del || data?.status === 'cancel' && prev?.status !== 'cancel';
+    default: return !!del;
   }
 }

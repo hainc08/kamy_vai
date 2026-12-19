@@ -126,12 +126,12 @@ Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
 `{date, opening, expected, counted, diff, note, sum:{out, nOut, inC, inT, outC, outT, debt}, at, by, br}`
 
 ## 10. `logs`: nhật ký
-`{act, what, ref, at, by}`. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, perm, backup, restore, wipe, pin.
+`{act, what, ref, at, by}`. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
 
 ## 11. Nhân viên, quyền
-- `invites/{email}`: `{email, role, rights:{<key quyền>:bool}, name?, at}`: quyền cấp trước theo email.
-- `staff/{uid}`: `{rights, role, name, email, at}`: quyền của người đã đăng nhập (uid = `user.id()`).
-- `members/{uid}`: `{name, email, seenAt, canW}`: mỗi nhân viên tự ghi khi mở app (chủ shop thấy ai đã vào).
+- Tài khoản (tên, email, vai, khóa, mật khẩu đã băm) nằm ở bảng riêng `accounts` ([06](06-THIET-KE-DB.md)), không gửi xuống trình duyệt cùng dữ liệu cửa hàng.
+- `staff/{uid}`: `{rights:{<key quyền>:bool}, role, name, at}`: quyền của từng người, chỉ server ghi (qua `/api/accounts`). `uid` là `accounts.uid`.
+- `members/{uid}`: `{name, seenAt}`: mỗi nhân viên tự ghi khi mở app (lần cuối mở app). `invites` của bản cũ không còn dùng.
 Key quyền: xem tài liệu 01 mục 2.2.
 
 ## 12. `settings`
