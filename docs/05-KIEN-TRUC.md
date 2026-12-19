@@ -141,4 +141,6 @@ Quy tắc:
 - Không chạy lại công cụ tạo database tự động của Hostinger cho site đã có: nó sinh mật khẩu mới không đọc lại được.
 - Sau deploy: xem trạng thái build, gọi `/api/me`, kiểm header `noindex` của demo.
 
+Giới hạn kết nối (đo ngày 2026-12-19 trên site dev): ứng dụng chỉ phục vụ được khoảng **12 kết nối cùng lúc, tính chung mọi máy**. Mỗi tab mở app giữ một kết nối `/api/events`; đủ 12 tab thì cả site đứng, kể cả `/api/me` gọi từ mạng khác, tới khi có tab đóng. Cùng mã chạy trên máy giữ được 30 kết nối, nên giới hạn nằm ở Hostinger. Phải xử lý trước khi mở bản thật. Chưa đo site demo.
+
 Chi tiết từng bước: skill [kamy-deploy](../.claude/skills/kamy-deploy/SKILL.md).

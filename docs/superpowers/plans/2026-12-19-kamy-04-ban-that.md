@@ -20,6 +20,10 @@
 | 4 | `KAMY_ENV=prod` từ chối cấu hình hở; `OWNER_EMAILS` thay danh sách trong `config.json`; mật khẩu đầu tiên của chủ phải đúng `KAMY_OWNER_PASSWORD`; phiên hết hạn; header bảo mật | `test/server.prod.test.mjs` |
 | 5 | Sau review: ghi trọn gói có kiểm phiên bản (`/api/batch`), chặn hai máy làm tăng khống tồn kho, siết PIN và quyền, khóa đăng nhập theo địa chỉ | `test/server/ghi-lo.test.mjs`, `test/features/hai-may.test.mjs`, `test/server/quyen.test.mjs` |
 
+## Còn phải làm trước khi mở bản thật
+
+- [ ] Giới hạn khoảng 12 kết nối cùng lúc của Hostinger ([05](../../05-KIEN-TRUC.md), mục Triển khai Hostinger): thay kết nối giữ mãi bằng hỏi định kỳ, hoặc dùng chỗ chạy không có giới hạn này.
+
 ## Phần cần chủ dự án
 
 1. Tên miền, gói Hostinger; email chủ và mật khẩu đầu tiên (gửi riêng, không qua git).
