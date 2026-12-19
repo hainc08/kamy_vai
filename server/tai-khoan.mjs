@@ -14,6 +14,9 @@ const KNOWN = ["admin", "owner", ...Object.keys(MEMBER)];
 /** Admin quản mọi vai trừ admin (admin chỉ tạo từ biến môi trường); chủ shop chỉ quản nhân viên. */
 export const canManage = (u, role) => !!u && role !== "admin" && (!!u.admin || (!!u.owner && isMemberRole(role)));
 
+/** Chủ shop và admin phải có email; nhân viên để trống được (CR-005). */
+export const needsEmail = (role) => !isMemberRole(role);
+
 export const cleanUsername = (s) => (typeof s === "string" ? s.trim().toLowerCase() : "");
 /** Chỉ giữ các quyền app biết; không gửi quyền thì lấy quyền mẫu của vai. */
 export const cleanRights = (role, rights) => Object.fromEntries(RIGHT_KEYS.map((k) => [k, rights ? rights[k] === true : !!MEMBER[role]?.includes(k)]));
@@ -33,8 +36,9 @@ export function checkInput(b, need = []) {
   }
   if (has("name") && !(data.name = text(b.name, 80))) return { error: "Chưa có tên hiển thị" };
   if (has("email")) {
+    if (b.email !== undefined && typeof b.email !== "string") return { error: "Email chưa đúng" };
     data.email = text(b.email, 190).toLowerCase();
-    if (!EMAIL.test(data.email)) return { error: "Email chưa đúng" };
+    if (data.email && !EMAIL.test(data.email)) return { error: "Email chưa đúng" };
   }
   if (has("role")) {
     if (!KNOWN.includes(b.role)) return { error: "Vai không hợp lệ" };

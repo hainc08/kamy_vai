@@ -216,8 +216,8 @@
   async function accApi(path, data) {
     const r = await fetch("/api/accounts" + path, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : { cache: "no-store" }).catch(() => null);
     const b = r ? await r.json().catch(() => ({})) : {};
-    if (!r || r.status >= 500) throw err("unavailable", "Không lưu được, kiểm tra mạng rồi thử lại");
-    if (!r.ok) throw err("failed", b.error === "permission-denied" ? "Bạn không có quyền làm việc này" : b.error === "session_expired" ? "Phiên đăng nhập đã hết, tải lại trang" : b.error);
+    if (!r || r.status >= 500) throw err("unavailable", b.error && b.error !== "unavailable" ? b.error : "Không lưu được, kiểm tra mạng rồi thử lại");
+    if (!r.ok) throw err("failed", b.error === "permission-denied" ? "Bạn không có quyền làm việc này" : b.error === "session_expired" ? "Phiên đăng nhập đã hết, tải lại trang" : b.error === "pin-required" ? "Cần nhập lại mật mã chung" : b.error);
     return b;
   }
   const accounts = {
@@ -225,6 +225,7 @@
     create: (data) => accApi("", data),
     update: (uid, data) => accApi("/" + uid, data),
     password: (uid, data) => accApi("/" + uid + "/password", data),
+    remove: (uid) => accApi("/" + uid + "/delete", {}),
   };
 
   /* ---------- ảnh ---------- */

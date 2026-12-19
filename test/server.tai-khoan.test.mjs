@@ -67,7 +67,7 @@ test('chủ shop không sửa, khóa, đặt lại mật khẩu admin, chủ sho
 }));
 
 test('kiểm dữ liệu khi tạo', () => shop(async (s, ad) => {
-  for (const [sai, gi] of [[{ username: 'ab' }, 'tên ngắn'], [{ username: 'a'.repeat(31) }, 'tên dài'], [{ username: 'có dấu' }, 'tên có dấu'], [{ username: '_abc' }, 'tên bắt đầu bằng gạch'], [{ username: 5 }, 'tên là số'], [{ password: '12345' }, 'mật khẩu 5 ký tự'], [{ password: 123456 }, 'mật khẩu là số'], [{ email: '' }, 'thiếu email'], [{ email: 'abc' }, 'email sai'], [{ name: ' ' }, 'thiếu tên hiển thị']]) {
+  for (const [sai, gi] of [[{ username: 'ab' }, 'tên ngắn'], [{ username: 'a'.repeat(31) }, 'tên dài'], [{ username: 'có dấu' }, 'tên có dấu'], [{ username: '_abc' }, 'tên bắt đầu bằng gạch'], [{ username: 5 }, 'tên là số'], [{ password: '12345' }, 'mật khẩu 5 ký tự'], [{ password: 123456 }, 'mật khẩu là số'], [{ role: 'owner', email: '' }, 'chủ shop thiếu email'], [{ email: 'abc' }, 'email sai'], [{ name: ' ' }, 'thiếu tên hiển thị']]) {
     const r = await tk(s, ad, '', { ...MOI, ...sai });
     assert.equal(r.status, 400, gi); assert.ok(r.json.error, gi);
   }
@@ -187,4 +187,77 @@ test('đăng xuất thì kết nối dữ liệu của chính phiên đó đóng
   await fetch(s.url + '/logout', { headers: { cookie: chu }, redirect: 'manual' });
   assert.equal(await a.het(), true);
   assert.equal(await b.het(), false);
+}));
+
+test('email chỉ bắt buộc với chủ shop, kể cả khi đổi vai hay xóa trắng email sau đó', () => shop(async (s, ad, chu, chuUid) => {
+  const { email, ...khong } = MOI;
+  assert.equal((await tk(s, chu, '', khong)).status, 200, 'không gửi email');
+  const r = await tk(s, chu, '', { ...MOI, username: 'moi2', email: '' });
+  assert.equal(r.status, 200, 'email trống');
+  assert.equal((await tk(s, ad, '/' + r.json.uid, { role: 'owner' })).status, 400);
+  assert.equal((await tk(s, ad, '/' + chuUid, { email: '' })).status, 400);
+  assert.equal((await tk(s, ad, '/' + r.json.uid, { email: 'sai' })).status, 400);
+  assert.equal((await tk(s, ad, '/' + r.json.uid, { email: null })).status, 400, 'email không phải chữ');
+  assert.equal((await tk(s, ad, '/' + r.json.uid, { role: 'owner', email: 'moi2@x.vn' })).status, 200);
+  const nv = await taoTk(s, chu, { username: 'banhang' });
+  assert.equal((await tk(s, chu, '/' + nv.uid, { email: '' })).status, 200, 'nhân viên xóa trắng được');
+}));
+
+test('đổi tên đăng nhập: tên cũ hết dùng, phiên và mật khẩu giữ nguyên; trùng thì báo', () => shop(async (s, ad, chu, chuUid) => {
+  const nv = await taoTk(s, chu, { username: 'banhang' });
+  await taoTk(s, chu, { username: 'nguoi-khac' });
+  assert.equal((await tk(s, chu, '/' + nv.uid, { username: 'Nguoi-Khac' })).status, 409);
+  assert.equal((await tk(s, chu, '/' + nv.uid, { username: 'có dấu' })).status, 400);
+  assert.equal((await tk(s, chu, '/' + nv.uid, { username: ' BanHang2 ' })).status, 200);
+  assert.equal((await tk(s, chu, '/' + nv.uid, { username: 'banhang2' })).status, 200, 'gửi lại tên của chính mình');
+  assert.equal((await me(s, nv.cookie)).json.username, 'banhang2');
+  assert.equal((await dangNhap(s, 'banhang')).status, 401);
+  assert.equal((await dangNhap(s, 'banhang2')).status, 200);
+  assert.equal((await tk(s, chu, '/' + chuUid, { username: 'ten-moi' })).status, 403, 'chủ shop không tự đổi được');
+  const adUid = (await me(s, ad)).json.uid;
+  assert.equal((await tk(s, ad, '/' + adUid, { username: 'admin2' })).status, 200);
+  assert.equal((await dangNhap(s, 'admin2', ADMIN_PW)).status, 200);
+}));
+
+test('xóa tài khoản: đòi PIN với chủ shop, mất phiên, tên dùng lại được mà không có quyền cũ, nhật ký còn', () => shop(async (s, ad, chu, chuUid) => {
+  const xoa = (by, uid) => tk(s, by, '/' + uid + '/delete', {});
+  const nv = await taoTk(s, chu, { username: 'banhang', rights: ['b_out', 'p_pay'] });
+  const khac = await taoTk(s, ad, { username: 'chukhac', role: 'owner' });
+  const adUid = (await me(s, ad)).json.uid;
+  assert.equal((await xoa(nv.cookie, khac.uid)).status, 403);
+  const r = await xoa(chu, nv.uid);
+  assert.deepEqual([r.status, r.json.error], [403, 'pin-required']);
+  const crypto = await import('node:crypto');
+  assert.equal((await api(s.url, '/api/set', { cookie: ad, body: { c: 'settings', id: 'shop', data: { name: 'S', liqh: crypto.createHash('sha256').update('kv:2468').digest('hex') } } })).status, 200);
+  assert.equal((await api(s.url, '/api/pin', { cookie: chu, body: { pin: '2468' } })).json.ok, true);
+  for (const uid of [khac.uid, adUid, chuUid]) assert.equal((await xoa(chu, uid)).status, 403, 'chủ shop chỉ xóa được nhân viên');
+  assert.equal((await xoa(ad, adUid)).status, 403, 'không xóa được admin');
+  await api(s.url, '/api/set', { cookie: nv.cookie, body: { c: 'members', id: nv.uid, data: { name: 'x', seenAt: 1 } } });
+  const sse = await moSse(s, nv.cookie);
+  const dangGui = await guiDo(s, nv.cookie, '/api/set', { c: 'partners', id: 'k9', data: { kind: 'customer', name: 'k9' } });
+  assert.equal((await xoa(chu, nv.uid)).status, 200);
+  assert.equal(await sse.het(), true);
+  assert.equal(await dangGui(), 401, 'lệnh gửi dở không ghi được');
+  assert.equal((await me(s, nv.cookie)).status, 401);
+  assert.equal((await dangNhap(s, 'banhang')).status, 401);
+  assert.equal((await xoa(chu, nv.uid)).status, 404);
+  const doc = (c) => { const f = path.join(s.dataDir, 'db', c + '.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; };
+  for (const c of ['staff', 'members']) assert.equal(doc(c)[nv.uid], undefined, c);
+  assert.ok(Object.values(doc('logs')).some(l => /Xóa tài khoản banhang/.test(l.what)));
+  const moi = await taoTk(s, chu, { username: 'banhang' });
+  const a = (await tk(s, chu, '')).json.list.find(x => x.uid === moi.uid);
+  assert.equal(a.rights.p_pay, false);
+  assert.equal((await xoa(ad, khac.uid)).status, 200, 'admin xóa được chủ shop');
+}));
+
+test('tên vừa xóa hoặc vừa đổi: người mới nhận tên đó không bị khóa vì lần sai cũ', () => shop(async (s, ad) => {
+  const sai5 = async (u) => { for (let i = 0; i < 5; i++) await dangNhap(s, u, 'sai-mat-khau'); assert.equal((await dangNhap(s, u)).status, 429); };
+  const a = await taoTk(s, ad, { username: 'banhang' });
+  await sai5('banhang');
+  assert.equal((await tk(s, ad, '/' + a.uid + '/delete', {})).status, 200);
+  await sai5('banhang');
+  const b = await taoTk(s, ad, { username: 'banhang' });
+  await sai5('kho-moi');
+  assert.equal((await tk(s, ad, '/' + b.uid, { username: 'kho-moi' })).status, 200);
+  assert.equal((await dangNhap(s, 'kho-moi')).status, 200);
 }));

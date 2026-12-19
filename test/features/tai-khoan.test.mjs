@@ -294,3 +294,60 @@ test('chi tiết: máy tính hai cột, quyền bên trái; điện thoại mộ
     assert.ok(await p.locator('#tkb .tkq label').evaluateAll(L => L.every(l => l.getBoundingClientRect().height >= 44)), 'ô tích đủ to để chạm');
   }
 }));
+
+test('màn chi tiết: sửa tên đăng nhập, để trống email nhân viên, xóa tài khoản bằng mật mã', () => shop(async (s, { mo, ad, chu }) => {
+  const LIQH = crypto.createHash('sha256').update('kv:2468').digest('hex');
+  await api(s.url, '/api/set', { cookie: ad, body: { c: 'settings', id: 'shop', data: { name: 'Shop thử', liqh: LIQH } } });
+  await taoTk(s, chu, { username: 'banhang' });
+  await taoTk(s, chu, { username: 'thukho', role: 'stock' });
+  const { page: p, errors } = await mo(chu);
+  await vaoTk(p, 'banhang');
+  await p.fill('#tk-user', 'thukho');
+  await p.click('#tkb [data-blk="info"] [data-ok]');
+  await p.waitForFunction(() => /đã có người dùng/.test(document.querySelector('#tkb [data-blk="info"] [role="alert"]').textContent));
+  await p.fill('#tk-user', 'BanHang2');
+  await p.fill('#tk-email', '');
+  await luu(p, 'info', /Đã lưu thông tin/);
+  assert.match(await p.locator('#tkb .tkt').innerText(), /banhang2/);
+  assert.equal((await ds(s, ad)).banhang2.email, '');
+  await p.click('#tkb [data-del]');
+  assert.match(await p.locator('#sh2').innerText(), /banhang2[\s\S]*không khôi phục được/);
+  await p.click('#sh2 [data-n]');
+  assert.ok((await ds(s, ad)).banhang2, 'bấm Không thì không xóa');
+  await p.click('#tkb [data-del]');
+  await p.fill('#gt-p', '2468');
+  await p.click('#sh2 [data-y]');
+  await toast(p, /Đã xóa tài khoản banhang2/);
+  await p.waitForSelector('#tkb [data-tk]:has-text("thukho")');
+  assert.equal(await p.locator('#tkb [data-tk]').count(), 1);
+  assert.equal((await ds(s, ad)).banhang2, undefined);
+  assert.deepEqual(errors.filter(e => !/409/.test(e)), []);
+}));
+
+test('tạo tài khoản: email bắt buộc hay không đổi theo vai trò', () => shop(async (s, { mo, ad }) => {
+  const { page: p } = await mo(ad);
+  await vaoTk(p);
+  await p.click('#tkb [data-new]');
+  const nhan = () => p.locator('#sh label[for="tk-email"]').innerText();
+  assert.match(await nhan(), /không bắt buộc/);
+  await p.selectOption('#tk-role', 'owner');
+  assert.match(await nhan(), /\(bắt buộc/);
+  await p.fill('#tk-user', 'chumoi'); await p.fill('#tk-name', 'Chủ Mới'); await p.fill('#tk-pw', '123456');
+  await p.click('#sh [data-create]');
+  await p.waitForFunction(() => /[Ee]mail/.test(document.querySelector('#sh [role="alert"]').textContent));
+  await p.selectOption('#tk-role', 'sales');
+  await p.click('#sh [data-create]');
+  await toast(p, /Đã tạo chumoi/);
+}));
+
+test('lưu email không trả lại tên đăng nhập cũ khi người khác vừa đổi tên', () => shop(async (s, { mo, ad, chu }) => {
+  const nv = await taoTk(s, chu, { username: 'banhang' });
+  const { page: p } = await mo(chu);
+  await vaoTk(p, 'banhang');
+  await p.fill('#tk-email', 'moi@x.vn');
+  await api(s.url, '/api/accounts/' + nv.uid, { cookie: ad, body: { username: 'banhang2' } });
+  await luu(p, 'info', /Đã lưu thông tin/);
+  const m = await ds(s, ad);
+  assert.equal(m.banhang, undefined);
+  assert.equal(m.banhang2.email, 'moi@x.vn');
+}));
