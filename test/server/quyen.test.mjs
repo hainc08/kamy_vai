@@ -77,7 +77,8 @@ test('đổi nợ đầu kỳ cần quyền thu chi (p_pay)', () => {
   assert.equal(set(nv(ROLE.sales), 'partners', 'k1', { name: 'A', ob: 500000 }, { name: 'A', ob: 0 }), false);
   assert.equal(set(nv(ROLE.cashier), 'partners', 'k1', { name: 'A', ob: 500000 }, { name: 'A', ob: 0 }), true);
   assert.equal(set(nv(ROLE.sales), 'partners', 'k2', { name: 'Khách mới' }), true);
-  assert.equal(set(nv(ROLE.sales), 'partners', 'k3', { name: 'B', ob: 0 }, { name: 'C' }), true, 'thiếu ob coi là 0');
+  assert.equal(set(nv(['p_edit']), 'partners', 'k3', { name: 'B', ob: 0 }, { name: 'C' }), true, 'thiếu ob coi là 0');
+  assert.equal(set(nv(ROLE.sales), 'partners', 'k3', { name: 'C', ob: 0 }, { name: 'C' }), true, 'không đổi gì: thiếu ob coi là 0');
 });
 
 test('chỉ đổi ảnh chứng từ của phiếu', () => {
@@ -130,7 +131,7 @@ test('PIN: tồn đầu kỳ qua sửa số lượng (qa), kiểm kho thường 
 
 test('PIN: hủy phiếu (xóa moves), trừ dòng tồn kỳ trước', () => {
   assert.equal(pinDel('moves', { type: 'out' }), true);
-  assert.equal(pinDel('moves', { type: 'open', qa: 1 }), true);
+  assert.equal(pinDel('moves', { type: 'open', qa: 1 }), false, 'sửa tồn kỳ trước hàng loạt xóa phiếu khi hết dòng');
   assert.equal(pinDel('moves', { type: 'open' }), false);
 });
 
@@ -210,5 +211,9 @@ test('sửa khách đã có cần p_edit; bán/nhập chỉ được tạo khác
   assert.equal(set(nv(['p_edit']), 'partners', 'k1', { ...k, name: 'B' }, k), true);
   assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, ob: 5, obAt: 1 }, k), true, 'thu chi nhập nợ đầu kỳ');
   assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, name: 'B' }, k), false, 'thu chi không đổi tên');
+  assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, ob: 5, obNote: 'sổ cũ' }, k), true, 'kèm ghi chú nợ đầu kỳ');
+  const khongSo = { name: 'A', kind: 'customer' };
+  assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...khongSo, ob: 5, phone: '9' }, khongSo), true, 'điền số điện thoại đang trống');
+  assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, ob: 5, phone: '9' }, k), false, 'không đổi số đã có');
   assert.equal(set(nv(ROLE.sales), 'partners', 'k2', { name: 'Mới' }), true);
 });

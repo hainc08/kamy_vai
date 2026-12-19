@@ -40,12 +40,15 @@ const IMGS = ['d_cancel', 'b_out', 'n_in', 'n_ret'];
 const any = (w, list) => !!list && list.some((k) => w.rights[k]);
 const num = (v) => +v || 0;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-/** a và b giống nhau ở mọi trường trừ `skip`. */
-function sameExcept(a, b, skip) {
+/** a và b giống nhau ở mọi trường trừ các trường `skip`. */
+function sameExcept(a, b, ...skip) {
   const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
-  for (const k of keys) if (k !== skip && !same(a?.[k], b?.[k])) return false;
+  for (const k of keys) if (!skip.includes(k) && !same(a?.[k], b?.[k])) return false;
   return true;
 }
+
+/** Sửa phiếu tồn kỳ trước tại chỗ (bớt dòng khi sửa tồn hàng loạt): không phải hủy phiếu. */
+const openEdit = (data, prev) => prev?.type === 'open' && data?.type === 'open';
 
 /**
  * Người `w` (kết quả rightsOf) có được ghi bản ghi c/id không.
@@ -64,11 +67,19 @@ export function canWriteDoc(w, c, id, data, prev, del) {
   }
   if (c === 'moves') {
     if (del) return any(w, ['d_cancel']) || (prev?.type === 'open' && any(w, MOVE.open));
-    if (prev && sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
-    return any(w, MOVE[data?.type]);
+    if (!prev) return any(w, MOVE[data?.type]);
+    if (sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
+    if (openEdit(data, prev)) return any(w, MOVE.open);
+    // Ghi đè phiếu đã có = hủy phiếu cũ rồi lập phiếu mới: cần quyền hủy và quyền của cả hai loại.
+    return any(w, ['d_cancel']) && any(w, MOVE[prev.type]) && any(w, MOVE[data?.type]);
   }
   if (del) return any(w, DEL[c]);
   if (!any(w, SET[c])) return false;
+  if (c === 'partners' && prev) {
+    // Bán, nhập chỉ được tạo khách mới; sửa khách đã có cần p_edit, riêng nợ đầu kỳ cần p_pay.
+    const skip = ['ob', 'obCny', 'obAt', 'obNote', ...(prev.phone ? [] : ['phone'])];
+    if (!sameExcept(data, prev, ...skip) && !w.rights.p_edit) return false;
+  }
   if (c === 'partners' && (num(data?.ob) !== num(prev?.ob) || num(data?.obCny) !== num(prev?.obCny))) return w.rights.p_pay;
   return true;
 }
@@ -84,7 +95,9 @@ export function needsPin(c, data, prev, del) {
     case 'funds': return !!del;
     case 'rolls': return !!del && !prev?.open;
     case 'moves':
-      if (del) return !(prev?.type === 'open' && !prev?.qa);
+      if (del) return prev?.type !== 'open';
+      if (prev && openEdit(data, prev)) return false;
+      if (prev && !sameExcept(data, prev, 'imgs')) return true;
       if (data?.liq && !prev?.liq) return true;
       if (data?.qa && (data.type === 'open' || data.ob)) return !prev || !sameExcept(data, prev, 'imgs');
       return imgsCut();

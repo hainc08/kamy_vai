@@ -89,7 +89,7 @@ function who(req) {
 
 /* ---------- dữ liệu ---------- */
 const SAFE = /^[A-Za-z0-9_\-@.+]{1,200}$/;
-const okName = (s) => typeof s === "string" && SAFE.test(s) && s !== "." && s !== "..";
+const okName = (s) => typeof s === "string" && SAFE.test(s) && s !== "." && s !== ".." && s !== "prototype" && !(s in Object.prototype);
 const db = state.docs; // bảng -> { id: data }
 const stop = async () => { try { await store.close(); } finally { process.exit(0); } };
 process.on("SIGINT", stop);

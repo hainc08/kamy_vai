@@ -232,3 +232,13 @@ test('chặn index khi KAMY_NOINDEX=1', () => withServer({ env: { KAMY_NOINDEX: 
 test('trang app không chèn CSS giao diện', () => withServer({}, async s => {
   assert.doesNotMatch(await (await fetch(s.url + '/')).text(), /theme-[a-z0-9-]+\.css/);
 }));
+
+test('tên bảng, id trùng thuộc tính gốc của object bị từ chối', async (t) => {
+  const srv = await startServer({ env: { KAMY_AUTH: 'none' } });
+  t.after(() => srv.stop());
+  for (const bad of ['__proto__', 'constructor', 'prototype', 'toString']) {
+    assert.equal((await api(srv.url, '/api/set', { body: { c: bad, id: 'x', data: { a: 1 } } })).status, 400, 'bảng ' + bad);
+    assert.equal((await api(srv.url, '/api/set', { body: { c: 'fabrics', id: bad, data: { a: 1 } } })).status, 400, 'id ' + bad);
+    assert.equal((await api(srv.url, '/api/delete', { body: { c: 'fabrics', id: bad } })).status, 400, 'xóa ' + bad);
+  }
+});
