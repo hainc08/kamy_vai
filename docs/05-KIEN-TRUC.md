@@ -98,7 +98,7 @@ Mẫu ở `local/.env.example`. Server tự đọc `local/.env` khi chạy trên
 | `MYSQL_ROOT_PASSWORD` | Chỉ cho Docker trên máy |
 | `KAMY_DB` | `mysql` hoặc `file` (file JSON; test luôn dùng `file`) |
 | `KAMY_DATA_DIR` | Thư mục ảnh (`assets/`), sao lưu hằng ngày (`backup/`) và dữ liệu khi `KAMY_DB=file`; trên hosting đặt ngoài thư mục code |
-| `KAMY_ADMIN_USER`, `KAMY_ADMIN_PASSWORD`, `KAMY_ADMIN_EMAIL` | Tài khoản admin, tạo lúc khởi động khi DB chưa có admin. Đã có thì không đè |
+| `KAMY_ADMIN_USER`, `KAMY_ADMIN_PASSWORD`, `KAMY_ADMIN_EMAIL` | Tài khoản admin, tạo lúc khởi động khi DB chưa có admin. Đã có thì không đè. Admin đổi tên đăng nhập trong app thì sửa `KAMY_ADMIN_USER` theo, để sau này `KAMY_ADMIN_RESET=1` đúng tên |
 | `KAMY_ADMIN_RESET` | `1`: quên mật khẩu admin. Khởi động là đặt lại tên, mật khẩu, email admin theo ba biến trên và đăng xuất các máy của admin. Xong phải bỏ biến này |
 | `KAMY_ENV` | Để trống, `dev`, `demo` hoặc `prod`; giá trị khác thì server không chạy. `prod`: bản thật. Server không chạy nếu cho vào không đăng nhập, thiếu tài khoản admin (mật khẩu ≥ 12 ký tự), không dùng MySQL, hoặc `KAMY_DATA_DIR` nằm trong thư mục code |
 | `KAMY_AUTH` | `none`: chỉ cho máy phát triển và test, không đăng nhập, ai vào cũng là admin |

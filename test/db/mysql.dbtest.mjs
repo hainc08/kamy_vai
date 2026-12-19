@@ -94,6 +94,11 @@ for (const image of ['mysql:8.4', 'mariadb:10.11']) {
     await s.saveAccount({ ...TK, name: 'Người Đổi', locked: true }, 'moi'); // đổi mật khẩu, khóa: lưu và xóa phiên trong một giao dịch
     assert.deepEqual((await sql('SELECT token FROM account_sessions ORDER BY token')).map(r => r.token), ['khac', 'moi']);
 
+    await s.saveAccount({ ...TK, uid: 'u5', username: 'ban5', email: '' });
+    await s.saveSession('p5', { uid: 'u5' });
+    await s.delAccount('u5');
+    assert.equal((await sql("SELECT 1 FROM accounts WHERE uid = 'u5'")).length + (await sql("SELECT 1 FROM account_sessions WHERE uid = 'u5'")).length, 0, 'xóa tài khoản kèm phiên');
+
     // Khôi phục: trọn gói, hỏng giữa chừng thì giữ dữ liệu cũ
     await assert.rejects(s.replaceAll({ docs: { fabrics: { f9: { code: 'K09' } }, ['x'.repeat(65)]: { a: {} } } }));
     assert.ok((await sql("SELECT 1 FROM docs WHERE id = 'r1'")).length, 'còn dữ liệu cũ');

@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: giao diện đã lên dev; ba điểm chức năng (ý 7–9) đang làm
+- **Trạng thái**: đã lên dev, gồm ba điểm chức năng ý 7–9
 - **Gộp qua dev**: đã (19/12/2026)
 
 ## Nguyên văn yêu cầu
@@ -42,7 +42,7 @@ Trả lời câu hỏi ở ý 6 (19/12/2026):
 |---|---|---|---|
 | spec (dev) | (commit tạo file này) | 19/12/2026 | |
 | dev | nhánh `feat/cr-005-man-tai-khoan` | 19/12/2026 | Test 202/202; ảnh chụp giao diện chỉ đổi ở màn Tài khoản |
-| dev (ý 7–9) | | | |
+| dev (ý 7–9) | nhánh `feat/cr-005-xoa-sua-tai-khoan` | 19/12/2026 | Test 209/209; kho MySQL 8.4 và MariaDB đều qua |
 | prod | | | |
 
 ## Kiểm thử

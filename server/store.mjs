@@ -38,6 +38,10 @@ export function fileStore(DATA) {
       if (keep !== undefined) writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t, s]) => s.uid !== a.uid || t === keep)));
       writeJson(F.accounts, { ...st.accounts, [a.uid]: a });
     },
+    async delAccount(uid) {
+      writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([, s]) => s.uid !== uid)));
+      writeJson(F.accounts, Object.fromEntries(Object.entries(st.accounts).filter(([id]) => id !== uid)));
+    },
     async saveSession(token, s) { writeJson(F.sessions, { ...st.sessions, [token]: s }); },
     async delSession(token) { writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t]) => t !== token))); },
     async replaceAll({ docs, accounts }) {
@@ -147,6 +151,10 @@ export async function mysqlStore(env) {
       const [old] = await cn.execute("SELECT uid FROM accounts WHERE uid = ?", [a.uid]);
       await cn.execute(old.length ? `UPDATE accounts SET ${ACC_COLS.map((c) => c + " = ?").join(", ")} WHERE uid = ?` : NEW_ACCOUNT, accArgs(a));
       if (keep !== undefined) await cn.execute("DELETE FROM account_sessions WHERE uid = ? AND token <> ?", [a.uid, keep]);
+    }),
+    delAccount: (uid) => tx(async (cn) => {
+      await cn.execute("DELETE FROM account_sessions WHERE uid = ?", [uid]);
+      await cn.execute("DELETE FROM accounts WHERE uid = ?", [uid]);
     }),
     saveSession: (token, s) => q("INSERT INTO account_sessions (token, uid) VALUES (?, ?)", [token, s.uid]),
     delSession: (token) => q("DELETE FROM account_sessions WHERE token = ?", [token]),

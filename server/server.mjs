@@ -16,7 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { rightsOf, canWriteDoc, needsPin } from "./quyen.mjs";
-import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
+import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -59,6 +59,12 @@ const sessions = state.sessions; // token -> { uid, at }
 const loginLimit = makeLimiter(); // 5 lần sai / 15 phút với cùng tên tài khoản từ cùng địa chỉ → khóa cặp đó 15 phút
 const nameLimit = makeLimiter({ max: 50 }); // 50 lần sai từ mọi địa chỉ → khóa tài khoản với địa chỉ chưa từng vào đúng
 const knownFrom = new Set(); // "tên|địa chỉ" đã đăng nhập đúng: người lạ đoán mò không khóa được chủ
+/** Tên đăng nhập đổi chủ (tạo, đổi tên, xóa): bỏ số lần sai và địa chỉ quen của người giữ tên trước. */
+function forgetName(name) {
+  loginLimit.resetPrefix(name + "|");
+  nameLimit.reset(name);
+  for (const k of knownFrom) if (k.startsWith(name + "|")) knownFrom.delete(k);
+}
 // Sau proxy của hosting, địa chỉ thật là mục CUỐI của X-Forwarded-For (các mục trước do người gọi tự khai được).
 function ipOf(req) {
   const peer = (req.socket.remoteAddress || "").replace(/^::ffff:/, "");
@@ -229,29 +235,36 @@ const DENIED = { status: 403, error: "Không có quyền với tài khoản này
  */
 async function saveAccount(u, a, ops, keep) {
   try { await store.saveAccount(a, keep); } catch (e) { console.error("Lỗi ghi tài khoản:", e.message); return { status: 503, error: "unavailable" }; }
+  const before = accounts[a.uid]?.username;
   accounts[a.uid] = a;
+  if (before !== a.username) for (const name of [before, a.username]) if (name) forgetName(name);
   if (keep !== undefined) kick(a.uid, keep);
   const r = await commit(u, ops);
   return r.status === 200 ? { status: 200, ok: true, uid: a.uid } : { ...r, error: "Đã lưu tài khoản nhưng chưa lưu được quyền và nhật ký. Mở lại tài khoản này trong danh sách, kiểm tra quyền rồi lưu lại." };
 }
 async function createAccount(u, b) {
-  const { error, data } = checkInput(b, ["username", "name", "email", "role", "password"]);
+  const { error, data } = checkInput(b, ["username", "name", "role", "password"]);
   if (error) return { status: 400, error };
   if (!canManage(u, data.role)) return DENIED;
+  if (needsEmail(data.role) && !data.email) return { status: 400, error: "Chủ shop cần có email" };
   if (byUsername(data.username)) return { status: 409, error: "Tên tài khoản này đã có người dùng" };
-  const a = { uid: newId(28), ...data, locked: false, at: Date.now(), by: u.username, ...newPassword(b.password) };
+  const a = { uid: newId(28), email: "", ...data, locked: false, at: Date.now(), by: u.username, ...newPassword(b.password) };
   return saveAccount(u, a, [staffOp(a, b.rights), logOp(u, `Tạo tài khoản ${a.username}`, a.uid)]);
 }
 async function updateAccount(u, uid, b) {
   const a = accountOf(uid);
   if (!a) return { status: 404, error: "Không có tài khoản này" };
-  const self = u.admin && uid === u.uid; // admin chỉ tự đổi được tên và email
+  const self = u.admin && uid === u.uid; // admin chỉ tự đổi được tên đăng nhập, tên hiển thị và email
   if (self ? b.role !== undefined || b.locked !== undefined || b.rights !== undefined : !canManage(u, a.role)) return DENIED;
-  const { error, data } = checkInput({ name: b.name, email: b.email, role: b.role, rights: b.rights, locked: b.locked });
+  const { error, data } = checkInput({ username: b.username, name: b.name, email: b.email, role: b.role, rights: b.rights, locked: b.locked });
   if (error) return { status: 400, error };
   if (data.role && !canManage(u, data.role)) return DENIED;
   const next = { ...a, ...data, locked: b.locked ?? !!a.locked };
+  if ((data.role || data.email !== undefined) && needsEmail(next.role) && !next.email)
+    return { status: 400, error: b.email === undefined ? "Chủ shop cần có email. Điền và lưu email ở khối Thông tin trước" : "Tài khoản này cần có email" };
+  if (next.username !== a.username && byUsername(next.username)) return { status: 409, error: "Tên tài khoản này đã có người dùng" };
   const what = [];
+  if (next.username !== a.username) what.push(`đổi tên đăng nhập thành ${next.username}`);
   if (next.name !== a.name || next.email !== a.email) what.push("sửa thông tin");
   if (next.role !== a.role) what.push("đổi vai");
   if (b.rights && isMemberRole(next.role)) what.push("đổi quyền");
@@ -259,6 +272,19 @@ async function updateAccount(u, uid, b) {
   if (!what.length) return { status: 200, ok: true, uid };
   const rights = b.rights || (next.role === a.role ? db.staff?.[uid]?.rights : undefined); // đổi vai: về quyền mẫu
   return saveAccount(u, next, [...(self ? [] : [staffOp(next, rights)]), logOp(u, `Tài khoản ${a.username}: ${what.join(", ")}`, uid)], next.locked ? "" : undefined);
+}
+/** Xóa hẳn tài khoản cùng mọi phiên và quyền. Phiếu, nhật ký cũ lưu sẵn tên người làm nên không đổi. */
+async function deleteAccount(u, uid) {
+  const a = accountOf(uid);
+  if (!a) return { status: 404, error: "Không có tài khoản này" };
+  if (!canManage(u, a.role)) return DENIED;
+  if (!u.admin && !(pinUntil.get(u.uid) > Date.now())) return { status: 403, error: "pin-required" };
+  try { await store.delAccount(uid); } catch (e) { console.error("Lỗi xóa tài khoản:", e.message); return { status: 503, error: "unavailable" }; }
+  delete accounts[uid];
+  kick(uid);
+  forgetName(a.username);
+  const r = await commit(u, [...["staff", "members"].filter((c) => db[c]?.[uid]).map((c) => ({ type: "del", c, id: uid })), logOp(u, `Xóa tài khoản ${a.username} (${a.name})`, uid)]);
+  return r.status === 200 ? { status: 200, ok: true, uid } : { ...r, error: "Đã xóa tài khoản nhưng chưa ghi được nhật ký" };
 }
 async function setPassword(u, uid, b, token) {
   const a = accountOf(uid);
@@ -404,13 +430,14 @@ const server = http.createServer(async (req, res) => {
       if (!u.owner) return send(res, 403, { error: "permission-denied" });
       const [uid, what, more] = p.slice("/api/accounts/".length).split("/");
       if (req.method === "GET" && !uid) return send(res, 200, { list: Object.values(accounts).filter((a) => u.admin || canManage(u, a.role)).map(publicAccount) });
-      if (req.method !== "POST" || more !== undefined || (what !== undefined && what !== "password")) return send(res, 404, { error: "not_found" });
+      if (req.method !== "POST" || more !== undefined || (what !== undefined && what !== "password" && what !== "delete")) return send(res, 404, { error: "not_found" });
       const b = await jsonBody(req);
       if (!isObj(b)) return send(res, 400, { error: "invalid-argument" });
       const { status, ...out } = await inTurn(async () => {
         const now = who(req); // đọc lại khi tới lượt: người gọi có thể vừa bị khóa hoặc đổi vai
         if (!now?.owner) return DENIED;
         if (!uid) return createAccount(now, b);
+        if (what === "delete") return deleteAccount(now, uid);
         return what ? setPassword(now, uid, b, cookieOf(req, "kamy_sid")) : updateAccount(now, uid, b);
       });
       return send(res, status, out);

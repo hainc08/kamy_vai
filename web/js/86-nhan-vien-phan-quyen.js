@@ -41,16 +41,18 @@ function tkDrawList(){const many=(TKL||[]).length>8;if(!many)TKQ='';
 const tkErr='<p class="tke" role="alert"></p>';
 const tkOk=(t,o='')=>`${tkErr}<button class="btn" data-ok${o}>${t}</button>`;
 const tkPw='<div class="tkp"><input id="tk-pw" class="in" type="password" autocomplete="new-password" maxlength="200"><button class="btn g" type="button" data-eye aria-pressed="false">Hiện</button></div>';
+const tkUserH='<div class="hint">Chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.</div>';
+const tkMailL=r=>ROLES[r]?'Email (không bắt buộc)':'Email (bắt buộc)';
 const tkOpts=r=>tkRoles().map(x=>`<option value="${x}"${x===r?' selected':''}>${esc(TKR[x])}</option>`).join('');
 const tkRights=(role,rights)=>ROLES[role]?RGR.map(([g,L])=>`<div class="tkq"><div><span>${esc(g)}</span><span data-n>${L.filter(([k])=>rights[k]).length}/${L.length}</span></div><div>${L.map(([k,l])=>`<label><input type="checkbox" data-rk="${k}"${rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join(''):'';
 function tkBlocks(a){const self=a.uid===me,B={};
- B.info=`<h3>Thông tin</h3><label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" value="${esc(a.username)}" readonly><div class="hint">Không đổi được sau khi tạo.</div>
+ B.info=`<h3>Thông tin</h3><label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" value="${esc(a.username)}" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30">${tkUserH}
   <label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" class="in" value="${esc(a.name)}" maxlength="80" autocomplete="off">
-  <label class="f" for="tk-email">Email</label><input id="tk-email" class="in" type="email" value="${esc(a.email)}" autocomplete="off">${tkOk('Lưu thông tin')}`;
+  <label class="f" for="tk-email">${tkMailL(a.role)}</label><input id="tk-email" class="in" type="email" value="${esc(a.email)}" autocomplete="off">${tkOk('Lưu thông tin')}`;
  B.quyen='<h3>Vai trò và quyền</h3>'+(self?'<p><b>Admin</b>. Có mọi quyền trong app.</p>':`<label class="f" for="tk-role">Vai trò</label><select id="tk-role" class="in">${tkOpts(a.role)}</select><div class="hint" data-rh>${esc(TKH[a.role]||'')}</div><div data-rts>${tkRights(a.role,a.rights||{})}</div>${tkOk('Lưu quyền')}`);
  B.mk=`<h3>Mật khẩu</h3>${self?'<label class="f" for="tk-old">Mật khẩu đang dùng</label><input id="tk-old" class="in" type="password" autocomplete="off">':''}<label class="f" for="tk-pw">Mật khẩu mới (ít nhất 6 ký tự)</label>${tkPw}
   <div class="hint">${self?'Các máy khác đang mở tài khoản này sẽ bị đăng xuất.':'Mật khẩu cũ hết dùng, mọi máy đang đăng nhập bị đăng xuất. Ghi lại để đưa cho nhân viên: lưu xong không xem lại được.'}</div>${tkOk(self?'Đổi mật khẩu':'Đặt lại mật khẩu')}`;
- if(!self)B.khoa=`<h3>${a.locked?'Tài khoản đang khóa':'Khóa tài khoản'}</h3><div class="hint">${a.locked?'Người này không đăng nhập được. Mở khóa thì dùng lại mật khẩu cũ.':'Khóa thì người này bị đăng xuất khỏi mọi máy. Phiếu cũ của họ vẫn giữ, mở khóa lại lúc nào cũng được.'}</div>${tkErr}<button class="btn ${a.locked?'g" type="button" data-unlock>Mở khóa':'r" type="button" data-lock>Khóa tài khoản'}</button>`;
+ if(!self)B.khoa=`<h3>Khóa và xóa</h3><div class="hint">${a.locked?'Tài khoản đang khóa, người này không đăng nhập được. Mở khóa thì dùng lại mật khẩu cũ.':'Khóa thì người này bị đăng xuất khỏi mọi máy, mở khóa lại lúc nào cũng được.'} Xóa thì không khôi phục được. Phiếu cũ của họ vẫn giữ.</div>${tkErr}<div class="row"><button class="btn g" type="button" ${a.locked?'data-unlock>Mở khóa':'data-lock>Khóa'}</button><button class="btn r" type="button" data-del>Xóa tài khoản</button></div>`;
  return B}
 function tkDetail(){const a=tkGet();if(!a)return;
  if(!$('#tkb .tkg'))$('#tkb').innerHTML='<button class="btn back s" data-back>Danh sách</button><div class="tkt"></div><div class="tkg"></div>';
@@ -65,7 +67,7 @@ const tkEye=b=>{const i=$('#tk-pw'),on=i.type==='password';i.type=on?'text':'pas
 /* chạy một thao tác của khối: lỗi hiện ngay trong khối, xong thì tải lại danh sách */
 async function tkRun(box,b,fn,msg){const er=box.querySelector('.tke');er.textContent='';busy(b,true);try{await fn();toast(msg,4000);return true}catch(e){er.textContent=e.message;er.scrollIntoView({block:'nearest'});return false}finally{busy(b,false)}}
 async function tkSave(f){const a=tkGet(),k=f.dataset.blk,b=f.querySelector('[data-ok]');if(!a||!b||b.disabled)return;const self=a.uid===me,sent=tkVals(f);let fn,msg;
- if(k==='info'){const o={name:$('#tk-name').value,email:$('#tk-email').value};fn=()=>tkApi().update(a.uid,o);msg='Đã lưu thông tin '+a.username}
+ if(k==='info'){const u=$('#tk-user'),ten=u.value.trim().toLowerCase(),o={...(u.value!==u.defaultValue?{username:ten}:{}),name:$('#tk-name').value,email:$('#tk-email').value};fn=async()=>{await tkApi().update(a.uid,o);if(self)myUser=ten};msg='Đã lưu thông tin '+$('#tk-name').value.trim()}
  else if(k==='quyen'){const role=$('#tk-role').value,rights=Object.fromEntries([...f.querySelectorAll('[data-rk]')].map(i=>[i.dataset.rk,i.checked]));fn=()=>tkApi().update(a.uid,{role,...(ROLES[role]?{rights}:{})});msg='Đã lưu quyền cho '+a.name}
  else{const password=$('#tk-pw').value,old=$('#tk-old')?.value;if(password.length<6){f.querySelector('.tke').textContent='Mật khẩu cần ít nhất 6 ký tự';return}
   if(!await ask(self?'Đổi mật khẩu của bạn? Các máy khác đang mở tài khoản này sẽ bị đăng xuất.':`Đặt lại mật khẩu của <b>${esc(a.name)}</b>? Các máy người này đang mở sẽ bị đăng xuất.`,self?'Đổi mật khẩu':'Đặt lại'))return;
@@ -84,16 +86,18 @@ $('#tkb').addEventListener('click',async e=>{const b=e.target.closest('button');
  if('eye' in d)return tkEye(b);
  if('back' in d)return tkBack();
  if(a&&('lock' in d||'unlock' in d)){const lk='lock' in d;if(lk&&!await ask(`Khóa tài khoản <b>${esc(a.name)}</b>? Các máy người này đang mở sẽ bị đăng xuất ngay.`,'Khóa'))return;
-  if(await tkRun(b.closest('form'),b,()=>tkApi().update(a.uid,{locked:lk}),(lk?'Đã khóa ':'Đã mở khóa ')+a.name))await tkLoad()}});
+  if(await tkRun(b.closest('form'),b,()=>tkApi().update(a.uid,{locked:lk}),(lk?'Đã khóa ':'Đã mở khóa ')+a.name))await tkLoad();return}
+ if(a&&'del' in d){if(!await gate(`Xóa hẳn tài khoản <b>${esc(a.name)}</b> (${esc(a.username)})? Người này bị đăng xuất khỏi mọi máy và không vào lại được. Phiếu và nhật ký cũ vẫn giữ. Xóa rồi không khôi phục được, nghỉ tạm thì nên khóa.`,'Xóa tài khoản'))return;
+  if(await tkRun(b.closest('form'),b,async()=>{await tkApi().remove(a.uid);TKV=''},'Đã xóa tài khoản '+a.username)){TKL=TKL.filter(x=>x.uid!==a.uid);tkDraw();scrollTo(0,0)}await tkLoad()}});
 /* Hộp tạo tài khoản: lỗi hiện trong hộp, không mất chữ đã gõ. Quyền theo mẫu của vai trò, chỉnh ở màn chi tiết. */
 function tkNew(){tPush();sheet(`<form id="tk-new" autocomplete="off" novalidate><h2 style="margin:0">Tạo tài khoản</h2>
- <label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" placeholder="VD: banhang1" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30"><div class="hint">Chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.</div>
+ <label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" placeholder="VD: banhang1" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30">${tkUserH}
  <label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" class="in" maxlength="80" autocomplete="off">
  <label class="f" for="tk-role">Vai trò</label><select id="tk-role" class="in">${tkOpts('sales')}</select><div class="hint" data-rh>${esc(TKH.sales)}</div>
- <label class="f" for="tk-email">Email</label><input id="tk-email" class="in" type="email" autocomplete="off"><div class="hint">Chỉ để liên hệ và nhận báo cáo, không dùng để đăng nhập.</div>
+ <label class="f" for="tk-email">${tkMailL('sales')}</label><input id="tk-email" class="in" type="email" autocomplete="off"><div class="hint">Chỉ để liên hệ và nhận báo cáo, không dùng để đăng nhập.</div>
  <label class="f" for="tk-pw">Mật khẩu ban đầu (ít nhất 6 ký tự)</label>${tkPw}${tkErr}
  <div class="row"><button class="btn" data-create>Tạo tài khoản</button><button class="btn g" type="button" data-x>Đóng</button></div></form>`);
- const f=$('#tk-new');f.oninput=()=>{sheetDirty=true};$('#tk-role').onchange=e=>{f.querySelector('[data-rh]').textContent=TKH[e.target.value]||''};
+ const f=$('#tk-new');f.oninput=()=>{sheetDirty=true};$('#tk-role').onchange=e=>{f.querySelector('[data-rh]').textContent=TKH[e.target.value]||'';f.querySelector('[for=tk-email]').textContent=tkMailL(e.target.value)};
  $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('eye' in b.dataset)tkEye(b);else if('x' in b.dataset){sheetDirty=false;close()}};
  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[data-create]'),username=$('#tk-user').value.trim().toLowerCase();if(b.disabled)return;
   if(await tkRun(f,b,()=>tkApi().create({username,name:$('#tk-name').value,role:$('#tk-role').value,email:$('#tk-email').value,password:$('#tk-pw').value}),'Đã tạo '+username+'. Đưa tài khoản và mật khẩu cho nhân viên.')){if(f.isConnected){sheetDirty=false;close()}await tkLoad()}}}
