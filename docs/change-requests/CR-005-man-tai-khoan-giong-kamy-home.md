@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã lên dev
+- **Gộp qua dev**: đã (19/12/2026)
 
 ## Nguyên văn yêu cầu
 
@@ -34,7 +34,7 @@
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | spec (dev) | (commit tạo file này) | 19/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-005-man-tai-khoan` | 19/12/2026 | Test 202/202; ảnh chụp giao diện chỉ đổi ở màn Tài khoản |
 | prod | | | |
 
 ## Kiểm thử
