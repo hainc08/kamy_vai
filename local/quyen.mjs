@@ -50,6 +50,31 @@ function sameExcept(a, b, ...skip) {
 /** Sửa phiếu tồn kỳ trước tại chỗ (bớt dòng khi sửa tồn hàng loạt): không phải hủy phiếu. */
 const openEdit = (data, prev) => prev?.type === 'open' && data?.type === 'open';
 
+// Duyệt đơn chuyển hàng (CR-002): phiếu tr đổi trạng thái tại chỗ, chỉ các trường của bước đó được đổi.
+const TR_NEXT = { wait: ['recv', 'rej'], recv: ['done'], rej: ['cx'] };
+const TR_RIGHT = ['b_out', 'n_in'];
+const EPS = 0.005;
+const near = (a, b) => Math.abs(num(a) - num(b)) <= EPS;
+/** Mỗi cây của phiếu cũ khớp một cây của phiếu mới, và `ok(cũ, mới)` đúng với mọi cây. */
+function cutsOk(prev, data, skipLine, ok) {
+  const A = prev.lines || [], B = data.lines || [];
+  return Array.isArray(B) && A.length === B.length && A.every((l, i) => {
+    const ca = l.cuts || [], cb = B[i]?.cuts || [];
+    return sameExcept(l, B[i], 'cuts', ...skipLine) && ca.length === cb.length && ca.every((x, j) => ok(x, cb[j] || {}));
+  });
+}
+function trStep(data, prev) {
+  if (prev?.type !== 'tr' || data?.type !== 'tr' || !TR_NEXT[prev.st]?.includes(data.st)) return false;
+  if (prev.st === 'wait') {
+    if (!sameExcept(data, prev, 'st', 'lines', 'recvAt', 'recvBy', 'recvNote')) return false;
+    return cutsOk(prev, data, [], (x, y) => sameExcept(x, y, 'rq', 'bad')
+      && (data.st === 'rej' || (Number.isFinite(y.rq) && y.rq >= 0 && y.rq <= num(x.qty) + EPS)));
+  }
+  if (!sameExcept(data, prev, 'st', 'lines', 'cost', 'doneAt', 'doneBy')) return false;
+  return cutsOk(prev, data, ['qty', 'cost'], (x, y) => sameExcept(x, y, 'qty', 'sq', 'nr')
+    && near(y.sq, x.qty) && near(y.qty, data.st === 'done' && !x.bad ? Math.min(num(x.qty), num(x.rq)) : 0));
+}
+
 /**
  * Người `w` (kết quả rightsOf) có được ghi bản ghi c/id không.
  * @param data bản ghi mới (undefined khi xóa) @param prev bản ghi cũ (undefined khi chưa có) @param del true = xóa
@@ -70,6 +95,7 @@ export function canWriteDoc(w, c, id, data, prev, del) {
     if (!prev) return any(w, MOVE[data?.type]);
     if (sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
     if (openEdit(data, prev)) return any(w, MOVE.open);
+    if (trStep(data, prev)) return any(w, TR_RIGHT);
     // Ghi đè phiếu đã có = hủy phiếu cũ rồi lập phiếu mới: cần quyền hủy và quyền của cả hai loại.
     return any(w, ['d_cancel']) && any(w, MOVE[prev.type]) && any(w, MOVE[data?.type]);
   }
@@ -96,7 +122,7 @@ export function needsPin(c, data, prev, del) {
     case 'rolls': return !!del && !prev?.open;
     case 'moves':
       if (del) return prev?.type !== 'open';
-      if (prev && openEdit(data, prev)) return false;
+      if (prev && (openEdit(data, prev) || trStep(data, prev))) return false;
       if (prev && !sameExcept(data, prev, 'imgs')) return true;
       if (data?.liq && !prev?.liq) return true;
       if (data?.qa && (data.type === 'open' || data.ob)) return !prev || !sameExcept(data, prev, 'imgs');

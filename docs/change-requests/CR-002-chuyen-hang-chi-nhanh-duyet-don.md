@@ -3,8 +3,8 @@
 - **Ngày nhận**: 18/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
 - **Phạm vi làm**: chỉ trên `demo` (chủ dự án yêu cầu); `dev` làm sau theo spec
-- **Trạng thái**: đã có trên demo, chờ làm trên dev
-- **Gộp qua dev**: chưa (chờ chủ dự án ok bản demo)
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã (`c5d5528`; chủ dự án ok bản demo 19/12/2026)
 
 ## Nguyên văn yêu cầu
 
@@ -52,7 +52,7 @@ Chi phí vận chuyển chỉ phát sinh ở cửa hàng lập phiếu chuyển 
 | spec (dev) | commit thêm CR này | 18/12/2026 | |
 | demo | `c39f91b` | 18/12/2026 | Đã deploy fabric.manabihub.me |
 | demo (sửa) | `215d338` | 18/12/2026 | Bỏ chi phí vận chuyển ở bước nhận |
-| dev | | | Chưa làm |
+| dev | `c5d5528` | 19/12/2026 | `web/js/27-chuyen-hang.js`; luật quyền ở `quyen.mjs`: duyệt và chốt cần quyền bán hàng hoặc nhập hàng, không cần PIN. Test: `test/features/chuyen-hang-chi-nhanh.test.mjs`, `test/server/quyen.test.mjs` |
 | prod | | | |
 
 ## Kiểm thử

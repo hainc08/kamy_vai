@@ -20,7 +20,7 @@ show(location.hash.slice(1)||'kho');
  db.collection('moves').orderBy('at','desc').onSnapshot(s=>{RAW.MV=s.docs.map(d=>{const m={...d.data(),id:d.id};if(Array.isArray(m.lines))m.lines=m.lines.map(l=>l&&l.lot==='Tồn gộp'?{...l,lot:'Tồn kỳ trước'}:l);if(typeof m.note==='string')m.note=m.note.replace(/Tồn gộp/g,'Tồn kỳ trước');return m});scope();soon()},()=>{});
  db.collection('partners').onSnapshot(s=>{RAW.PA={};s.docs.forEach(d=>RAW.PA[d.id]=d.data());scope();soon()},()=>{});
  db.collection('payments').onSnapshot(s=>{RAW.PY=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
- db.doc('settings/shop').onSnapshot(d=>{SHOP=d.exists?d.data():{}},()=>{});
+ db.doc('settings/shop').onSnapshot(d=>{SHOP=d.exists?d.data():{};saleFsApply()},()=>{});
  db.collection('expenses').onSnapshot(s=>{RAW.EX=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
  db.collection('funds').onSnapshot(s=>{RAW.FU=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
  db.doc('settings/branches').onSnapshot(d=>{const o=d.exists?d.data():null;BRS=o&&Array.isArray(o.list)?o.list.filter(b=>b&&b.id):[];if(BR&&!BRS.some(b=>b.id===BR)){BR='';try{localStorage.setItem('kv_br','')}catch{}}scope();brBar();soon()},()=>{});

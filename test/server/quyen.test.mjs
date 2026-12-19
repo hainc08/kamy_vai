@@ -217,3 +217,35 @@ test('sửa khách đã có cần p_edit; bán/nhập chỉ được tạo khác
   assert.equal(set(nv(['p_pay']), 'partners', 'k1', { ...k, ob: 5, phone: '9' }, k), false, 'không đổi số đã có');
   assert.equal(set(nv(ROLE.sales), 'partners', 'k2', { name: 'Mới' }), true);
 });
+
+// ---------- CR-002: chuyển hàng duyệt hai bước là sửa phiếu đã có, không phải hủy phiếu ----------
+const CK = { type: 'tr', no: 'CK1', br: '', to: 'b1', st: 'wait', ship: 150, cost: 500, lines: [{ fab: 'f', color: 'Đen', qty: 50, price: 0, cost: 500, cuts: [{ roll: 'r1', qty: 50, cost: 10 }] }], at: 1, by: 'A' };
+const nhan = (rq, them = {}) => ({ ...CK, st: 'recv', recvAt: 2, recvBy: 'B', recvNote: '', lines: [{ ...CK.lines[0], cuts: [{ ...CK.lines[0].cuts[0], rq, ...them }] }] });
+const chot = (cu, got, st = 'done') => ({ ...cu, st, doneAt: 3, doneBy: 'A', cost: got * 10, lines: [{ ...cu.lines[0], qty: got, cost: got * 10, cuts: [{ ...cu.lines[0].cuts[0], sq: 50, qty: got, ...(got ? { nr: 'r9' } : {}) }] }] });
+const ghiDe = (w, moi, cu) => set(w, 'moves', 'ck', moi, cu) && !needsPin('moves', moi, cu, false);
+
+test('CR-002: duyệt nhận, hủy đơn, chốt đơn không cần quyền hủy hay PIN', () => {
+  for (const r of [ROLE.sales, ['n_in']]) {
+    assert.equal(ghiDe(nv(r), nhan(45), CK), true, 'nhận ' + r);
+    assert.equal(ghiDe(nv(r), { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: 'sai hàng' }, CK), true, 'hủy đơn ' + r);
+    assert.equal(ghiDe(nv(r), chot(nhan(45), 45), nhan(45)), true, 'chốt ' + r);
+    const tuChoi = { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: '' };
+    assert.equal(ghiDe(nv(r), chot(tuChoi, 0, 'cx'), tuChoi), true, 'chốt đơn bị hủy ' + r);
+  }
+  assert.equal(ghiDe(nv(ROLE.viewer), nhan(45), CK), false, 'chỉ xem');
+});
+
+test('CR-002: không lợi dụng bước duyệt để sửa phiếu', () => {
+  const w = nv(ROLE.sales);
+  assert.equal(ghiDe(w, nhan(51), CK), false, 'nhận nhiều hơn gửi');
+  assert.equal(ghiDe(w, nhan(-1), CK), false, 'nhận số âm');
+  assert.equal(ghiDe(w, nhan(45, { qty: 45 }), CK), false, 'đổi số gửi khi nhận');
+  assert.equal(ghiDe(w, { ...nhan(45), ship: 0 }, CK), false, 'đổi chi phí vận chuyển');
+  assert.equal(ghiDe(w, { ...nhan(45), to: 'b2' }, CK), false, 'đổi nơi nhận');
+  assert.equal(ghiDe(w, { ...nhan(45), lines: [] }, CK), false, 'bỏ dòng');
+  assert.equal(ghiDe(w, chot(CK, 50), CK), false, 'chốt khi nơi nhận chưa duyệt');
+  assert.equal(ghiDe(w, chot(nhan(45), 50), nhan(45)), false, 'chốt khác số đã nhận');
+  assert.equal(ghiDe(w, chot(nhan(45, { bad: 1 }), 45), nhan(45, { bad: 1 })), false, 'cây lỗi không vào kho nơi nhận');
+  const xong = chot(nhan(45), 45);
+  assert.equal(ghiDe(w, { ...xong, st: 'wait' }, xong), false, 'mở lại đơn đã xong');
+});
