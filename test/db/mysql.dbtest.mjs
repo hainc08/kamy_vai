@@ -34,11 +34,11 @@ for (const image of ['mysql:8.4', 'mariadb:10.11']) {
     let s = await mysqlStore(env);
     assert.equal((await s.init()).docs.fabrics.f1.name, 'Lụa');
     const files = (await sql('SELECT name FROM schema_migrations ORDER BY name')).map(r => r.name);
-    assert.deepEqual(files, ['001-bang-goc.sql', '002-lich-su.sql']);
+    assert.deepEqual(files, ['001-bang-goc.sql', '002-lich-su.sql', '003-tai-khoan.sql']);
     await s.close();
     s = await mysqlStore(env);
     await s.init(); // chạy lần hai không lỗi, không chạy lại
-    assert.equal((await sql('SELECT COUNT(*) AS n FROM schema_migrations'))[0].n, 2);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM schema_migrations'))[0].n, 3);
 
     // Lịch sử: bản trước khi đổi, ai đổi; tạo mới không sinh dòng; logs, members không ghi
     const at = Date.UTC(2026, 11, 18, 17, 30); // 00:30 ngày 19 giờ VN
@@ -78,23 +78,30 @@ for (const image of ['mysql:8.4', 'mariadb:10.11']) {
     assert.equal(+(await sql('SELECT no_dau_ky FROM v_doi_tac'))[0].no_dau_ky, 9);
 
     // Dọn bản quá hạn
-    await s.saveUser('a@x.vn', { uid: 'u1', name: 'A', salt: 's', hash: 'h' });
-    await s.saveSession('cu', { email: 'a@x.vn' }); await s.saveSession('moi', { email: 'a@x.vn' });
-    await sql("UPDATE sessions SET created_at = NOW() - INTERVAL 181 DAY WHERE token = 'cu'");
+    const TK = { uid: 'u1', username: 'ban1', name: 'A', email: 'a@x.vn', role: 'sales', locked: false, salt: 's', hash: 'h', at: 1766000000000, by: 'admin' };
+    await s.saveAccount(TK);
+    await s.saveAccount({ ...TK, name: 'Người Đổi', locked: true });
+    await assert.rejects(s.saveAccount({ ...TK, uid: 'u2' }), undefined, 'trùng tên tài khoản');
+    assert.deepEqual((await sql('SELECT uid, name, locked FROM accounts')).map(r => [r.uid, r.name, +r.locked]), [['u1', 'Người Đổi', 1]], 'tên trùng không đè tài khoản cũ');
+    for (const t of ['cu', 'moi', 'khac']) await s.saveSession(t, { uid: t === 'khac' ? 'u9' : 'u1' });
+    await sql("UPDATE account_sessions SET created_at = NOW() - INTERVAL 181 DAY WHERE token = 'cu'");
     await sql('UPDATE doc_history SET at = NOW() - INTERVAL 181 DAY ORDER BY seq LIMIT 2');
     const before = (await sql('SELECT COUNT(*) AS n FROM doc_history'))[0].n;
     await s.purge(180);
-    assert.deepEqual((await sql('SELECT token FROM sessions')).map(r => r.token), ['moi']);
+    assert.deepEqual((await sql('SELECT token FROM account_sessions ORDER BY token')).map(r => r.token), ['khac', 'moi']);
     assert.equal((await sql('SELECT COUNT(*) AS n FROM doc_history'))[0].n, before - 2);
+    await s.saveSession('may2', { uid: 'u1' });
+    await s.delSessionsOf('u1', 'moi');
+    assert.deepEqual((await sql('SELECT token FROM account_sessions ORDER BY token')).map(r => r.token), ['khac', 'moi']);
 
     // Khôi phục: trọn gói, hỏng giữa chừng thì giữ dữ liệu cũ
     await assert.rejects(s.replaceAll({ docs: { fabrics: { f9: { code: 'K09' } }, ['x'.repeat(65)]: { a: {} } } }));
     assert.ok((await sql("SELECT 1 FROM docs WHERE id = 'r1'")).length, 'còn dữ liệu cũ');
-    await s.replaceAll({ docs: { fabrics: { f9: { code: 'K09' } } }, users: { 'a@x.vn': { uid: 'u1', name: 'B', salt: 's', hash: 'h' } }, owners: ['a@x.vn'] });
+    await s.replaceAll({ docs: { fabrics: { f9: { code: 'K09' } } }, accounts: { u7: { ...TK, uid: 'u7', name: 'B' } } });
     await s.close();
     s = await mysqlStore(env);
     const st = await s.init();
-    assert.deepEqual([st.docs, st.users['a@x.vn'].name, st.owners], [{ fabrics: { f9: { code: 'K09' } } }, 'B', ['a@x.vn']]);
+    assert.deepEqual([st.docs, st.accounts], [{ fabrics: { f9: { code: 'K09' } } }, { u7: { ...TK, uid: 'u7', name: 'B' } }]);
     await s.close();
 
     // Server thật trên DB này: người ghi vào lịch sử là người đăng nhập

@@ -26,5 +26,7 @@ export function makeLimiter({ max = 5, windowMs = 15 * 60e3, lockMs = 15 * 60e3,
       if (e.fails.length >= max) { e.until = t + lockMs; e.fails = []; }
     },
     reset(k) { m.delete(k); },
+    /** Mở mọi khóa có tên bắt đầu bằng `p`. */
+    resetPrefix(p) { for (const k of m.keys()) if (k.startsWith(p)) m.delete(k); },
   };
 }

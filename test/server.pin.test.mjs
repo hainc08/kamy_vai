@@ -2,22 +2,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { startServer, api } from './helpers/server.mjs';
+import { startServer, api, admin, taoTk } from './helpers/server.mjs';
 
-const login = (s, email, password = '123456') => api(s.url, '/api/login', { body: { email, password } });
 const set = (s, cookie, c, id, data) => api(s.url, '/api/set', { cookie, body: { c, id, data } });
 const del = (s, cookie, c, id) => api(s.url, '/api/delete', { cookie, body: { c, id } });
 const pin = (s, cookie, v) => api(s.url, '/api/pin', { cookie, body: { pin: v } });
 const hash = v => crypto.createHash('sha256').update('kv:' + v).digest('hex');
-const INVITE = { env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } };
 
 async function withShop(fn, { liqh = hash('2468') } = {}) {
-  const s = await startServer(INVITE);
+  const s = await startServer();
   try {
-    const chu = (await login(s, 'chu@x.vn')).cookie;
+    const chu = await admin(s);
     if (liqh) assert.equal((await set(s, chu, 'settings', 'shop', { name: 'Shop thử', liqh })).status, 200);
-    await set(s, chu, 'invites', 'nv@x.vn', { email: 'nv@x.vn', rights: { b_out: true, d_cancel: true, d_view: true } });
-    const nv = (await login(s, 'nv@x.vn')).cookie;
+    const nv = (await taoTk(s, chu, { username: 'nhanvien', rights: ['b_out', 'd_cancel', 'd_view'] })).cookie;
     for (const id of ['m1', 'm2']) assert.equal((await set(s, chu, 'moves', id, { type: 'out', total: 100 })).status, 200);
     return await fn(s, chu, nv);
   } finally { await s.stop(); }
@@ -76,7 +73,7 @@ test('nhân viên hủy phiếu phải nhập PIN trước', () => withShop(asyn
   assert.equal((await del(s, nv, 'moves', 'm1')).status, 200);
 }));
 
-test('chủ không bị server đòi PIN', () => withShop(async (s, chu) => {
+test('admin không bị server đòi PIN', () => withShop(async (s, chu) => {
   assert.equal((await del(s, chu, 'moves', 'm2')).status, 200);
 }));
 
@@ -88,15 +85,29 @@ test('sai PIN 5 lần thì khóa, đúng PIN cũng bị chặn', () => withShop(
   assert.match(r.json.error, /Thử lại sau/);
 }));
 
-test('chưa đăng nhập hoặc không phải thành viên thì không thử PIN được', async () => {
-  const s = await startServer(); // chế độ mở: người đầu là chủ, người sau chưa được mời
-  try {
-    assert.equal((await api(s.url, '/api/pin', { body: { pin: '2468' } })).status, 401);
-    await login(s, 'chu@x.vn');
-    const la = (await login(s, 'la@x.vn')).cookie;
-    assert.equal((await pin(s, la, '2468')).status, 403);
-  } finally { await s.stop(); }
-});
+test('chưa đăng nhập thì không thử PIN được', () => withShop(async s => {
+  assert.equal((await api(s.url, '/api/pin', { body: { pin: '2468' } })).status, 401);
+}));
+
+test('chủ shop phải nhập PIN khi hủy phiếu, và không đổi được PIN', () => withShop(async (s, ad, nv) => {
+  const chu = (await taoTk(s, ad, { username: 'chushop', role: 'owner' })).cookie;
+  const r = await del(s, chu, 'moves', 'm1');
+  assert.deepEqual([r.status, r.json.error], [403, 'pin-required']);
+  assert.equal((await set(s, chu, 'settings', 'shop', { name: 'Shop', liqh: hash('9999') })).status, 403);
+  assert.equal((await set(s, chu, 'settings', 'shop', { name: 'Shop đổi tên' })).status, 200);
+  assert.equal((await del(s, chu, 'settings', 'shop')).status, 403, 'xóa thông tin cửa hàng là mất PIN');
+  assert.equal((await pin(s, nv, '9999')).json.ok, false);
+  assert.equal((await pin(s, chu, '2468')).json.ok, true, 'PIN cũ còn nguyên');
+  assert.equal((await del(s, chu, 'moves', 'm1')).status, 200);
+  assert.equal((await set(s, ad, 'settings', 'shop', { name: 'Shop', liqh: hash('9999') })).status, 200, 'admin đổi được');
+  assert.equal((await pin(s, nv, '9999')).json.ok, true);
+}));
+
+test('không ai ngoài admin dò được PIN bằng cách gửi mã băm: đúng hay sai đều bị từ chối như nhau', () => withShop(async (s, ad) => {
+  const chu = (await taoTk(s, ad, { username: 'chushop', role: 'owner' })).cookie;
+  const nv = (await taoTk(s, ad, { username: 'suashop', rights: ['a_shop'] })).cookie;
+  for (const ck of [chu, nv]) for (const p of ['2468', '1111']) assert.equal((await set(s, ck, 'settings', 'shop', { name: 'Shop', liqh: hash(p) })).status, 403);
+}));
 
 test('shop chưa đặt PIN thì so với mã mặc định', () => withShop(async (s, chu, nv) => {
   assert.equal((await pin(s, nv, '2468')).json.ok, false);

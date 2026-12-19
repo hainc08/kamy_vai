@@ -16,6 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { rightsOf, canWriteDoc, needsPin } from "./quyen.mjs";
+import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -28,7 +29,6 @@ const SHIM = path.join(HERE, "kamy-shim.js");
 
 const CFG = loadConfig();
 const NO_AUTH = CFG.auth === "none";
-const DEMO_EMAIL = "demo@kamy.local";
 if (!ENVS.includes(CFG.env)) { console.error(`KAMY_ENV=${CFG.env} không hợp lệ (bản thật: prod), server không chạy.`); process.exit(1); }
 if (CFG.prod) {
   const bad = prodProblems(CFG);
@@ -49,20 +49,16 @@ for (let i = 1; ; i++) {
     await new Promise((r) => setTimeout(r, 2000));
   }
 }
-// Chủ cửa hàng: OWNER_EMAILS hoặc config.json, nếu trống thì người đăng ký đầu tiên.
-const ownerEmails = () => {
-  const list = NO_AUTH ? [...CFG.owners, DEMO_EMAIL] : CFG.owners;
-  return list.length ? list : state.owners;
-};
 
 /* ---------- tài khoản & phiên ---------- */
-const users = state.users; // email -> { uid, name, salt, hash }
-if (NO_AUTH) users[DEMO_EMAIL] ||= { uid: "demo-owner", name: "Demo", salt: "", hash: "" }; // chỉ trong bộ nhớ
+const accounts = state.accounts; // uid -> { uid, username, name, email, role, locked, salt, hash, at, by }
+const accountOf = (uid) => (Object.hasOwn(accounts, uid) ? accounts[uid] : null);
+const byUsername = (name) => Object.values(accounts).find((a) => a.username === name);
 const SESSION_DAYS = 180;
-const sessions = state.sessions; // token -> { email, at }
-const loginLimit = makeLimiter(); // 5 lần sai / 15 phút với cùng email từ cùng địa chỉ → khóa cặp đó 15 phút
-const emailLimit = makeLimiter({ max: 50 }); // 50 lần sai từ mọi địa chỉ → khóa email với địa chỉ chưa từng vào đúng
-const knownFrom = new Set(); // "email|địa chỉ" đã đăng nhập đúng: người lạ đoán mò không khóa được chủ
+const sessions = state.sessions; // token -> { uid, at }
+const loginLimit = makeLimiter(); // 5 lần sai / 15 phút với cùng tên tài khoản từ cùng địa chỉ → khóa cặp đó 15 phút
+const nameLimit = makeLimiter({ max: 50 }); // 50 lần sai từ mọi địa chỉ → khóa tài khoản với địa chỉ chưa từng vào đúng
+const knownFrom = new Set(); // "tên|địa chỉ" đã đăng nhập đúng: người lạ đoán mò không khóa được chủ
 // Sau proxy của hosting, địa chỉ thật là mục CUỐI của X-Forwarded-For (các mục trước do người gọi tự khai được).
 function ipOf(req) {
   const peer = (req.socket.remoteAddress || "").replace(/^::ffff:/, "");
@@ -70,9 +66,7 @@ function ipOf(req) {
   return (local && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim()) || peer;
 }
 const lockedMsg = (ms) => `Đăng nhập sai quá nhiều lần. Thử lại sau ${Math.ceil(ms / 60e3)} phút.`;
-const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
-const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
-const sameText = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
+const NOBODY = newPassword("khong-ai-dung"); // tên lạ vẫn băm một lần: thời gian trả lời như tên có thật
 const newId = (n = 20) => {
   const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const b = crypto.randomBytes(n);
@@ -83,12 +77,31 @@ const cookieOf = (req, k) => {
   const m = (req.headers.cookie || "").split(/;\s*/).find((c) => c.startsWith(k + "="));
   return m ? decodeURIComponent(m.slice(k.length + 1)) : "";
 };
+const userOf = (a) => ({ uid: a.uid, username: a.username, name: a.name || a.username, role: a.role, admin: a.role === "admin", owner: a.role === "admin" || a.role === "owner" });
+const DEMO = userOf({ uid: "demo-owner", username: "demo", name: "Demo", role: "admin" });
+function userByUid(uid) {
+  if (NO_AUTH) return DEMO;
+  const a = accountOf(uid);
+  return a && !a.locked ? userOf(a) : null;
+}
 function who(req) {
-  if (NO_AUTH) return { uid: "demo-owner", email: DEMO_EMAIL, name: "Demo", owner: true };
-  const s = sessions[cookieOf(req, "kamy_sid")];
-  if (!s || !users[s.email] || Date.now() - s.at > SESSION_DAYS * 864e5) return null;
-  const u = users[s.email];
-  return { uid: u.uid, email: s.email, name: u.name || "", owner: ownerEmails().includes(s.email) };
+  if (NO_AUTH) return DEMO;
+  const tok = cookieOf(req, "kamy_sid"), s = Object.hasOwn(sessions, tok) ? sessions[tok] : null;
+  return s && Date.now() - s.at <= SESSION_DAYS * 864e5 ? userByUid(s.uid) : null;
+}
+if (!NO_AUTH) {
+  const { account, reset, error, warn } = adminFromEnv(accounts, CFG.admin, () => newId(28));
+  if (error) { console.error(error + ". Server không chạy."); await store.close(); process.exit(1); }
+  if (warn) console.warn(warn);
+  if (account) {
+    await store.saveAccount(account);
+    accounts[account.uid] = account;
+    if (reset) {
+      await store.delSessionsOf(account.uid);
+      for (const [t, x] of Object.entries(sessions)) if (x.uid === account.uid) delete sessions[t];
+      console.log("Đã đặt lại mật khẩu admin. Bỏ KAMY_ADMIN_RESET rồi chạy lại.");
+    }
+  }
 }
 
 /* ---------- dữ liệu ---------- */
@@ -102,15 +115,10 @@ const stop = async () => { try { await store.close(); } finally { process.exit(0
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
 
-// Luật quyền giống mau-code/firestore.rules
-const isMember = (u) => !!u && (u.owner || !!db.staff?.[u.uid] || !!db.invites?.[u.email]);
-function canRead(u, c, id) {
-  if (!u) return false;
-  if (isMember(u)) return true;
-  // Người chưa được mời: chỉ thấy lời mời / quyền của chính mình (để app biết trạng thái).
-  return (c === "invites" && id === u.email) || (c === "staff" && id === u.uid);
-}
-// Quyền ghi: chủ mọi thứ; nhân viên theo quyền chi tiết (server/quyen.mjs), đọc lại staff/invites mỗi lần ghi (applyOps).
+const isMember = (u) => rightsOf(db, u).member;
+// Thành viên đọc được mọi bảng. Tài khoản (email, mật khẩu đã băm) không nằm trong db nên không gửi kèm.
+const canRead = isMember;
+// Quyền ghi theo vai và quyền chi tiết (server/quyen.mjs), đọc lại mỗi lần ghi (applyOps).
 
 /* ---------- ghi: từng gói một, kiểm phiên bản, trọn gói ---------- */
 // Mỗi lần ghi một bản ghi tăng phiên bản (tăng dần qua các lần khởi động). Trình duyệt gửi kèm phiên bản nó đang thấy (base);
@@ -119,17 +127,19 @@ const START = Date.now() * 1000;
 let seq = START;
 const versions = new Map(); // "bảng/id" -> phiên bản; giữ cả bản ghi đã xóa
 const verOf = (key) => versions.get(key) ?? START;
-const versionsFor = (u) => ({ start: START, docs: Object.fromEntries([...versions].filter(([k]) => { const i = k.indexOf("/"); return canRead(u, k.slice(0, i), k.slice(i + 1)); })) });
+const versionsFor = (u) => ({ start: START, docs: canRead(u) ? Object.fromEntries(versions) : {} });
 const isObj = (d) => !!d && typeof d === "object" && !Array.isArray(d);
 let turn = Promise.resolve();
 /** Ghi một gói lệnh { type: "set"|"del", c, id, data?, base? }: tất cả hoặc không lệnh nào. Trả { status, ...nội dung trả lời }. */
-function writeOps(u, ops, origin) {
-  const p = turn.then(() => applyOps(u, ops, origin));
+const writeOps = (u, ops, origin) => inTurn(() => applyOps(u, ops, origin));
+/** Mọi thay đổi (dữ liệu, tài khoản) chạy lần lượt. */
+function inTurn(fn) {
+  const p = turn.then(fn);
   turn = p.catch(() => {});
   return p;
 }
 async function applyOps(u, ops, origin) {
-  const w = rightsOf(db, u), pin = u.owner || pinUntil.get(u.uid) > Date.now();
+  const w = rightsOf(db, u), pin = w.admin || pinUntil.get(u.uid) > Date.now();
   const now = new Map(), list = []; // now: bản ghi sau các lệnh đứng trước trong gói
   for (const o of ops) {
     const { c, id } = o, key = c + "/" + id, del = o.type === "del";
@@ -143,6 +153,10 @@ async function applyOps(u, ops, origin) {
     now.set(key, data);
     list.push({ type: o.type, c, id, data });
   }
+  return commit(u, list, origin);
+}
+/** Ghi một gói đã kiểm quyền. */
+async function commit(u, list, origin) {
   // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy.
   try { await store.apply(list, u); }
   catch (e) { console.error("Lỗi ghi DB:", e.message); return { status: 503, error: "unavailable" }; }
@@ -168,10 +182,10 @@ function pinMatches(v) {
 // Mã băm PIN không bao giờ gửi xuống trình duyệt.
 const hidePin = (c, id, d) => (c === "settings" && id === "shop" && d && "liqh" in d ? (({ liqh, ...rest }) => rest)(d) : d);
 function snapshotFor(u) {
-  const out = {};
+  const out = {}, read = canRead(u);
   for (const [c, docs] of Object.entries(db)) {
     const o = {};
-    for (const [id, d] of Object.entries(docs)) if (canRead(u, c, id)) o[id] = hidePin(c, id, d);
+    if (read) for (const [id, d] of Object.entries(docs)) o[id] = hidePin(c, id, d);
     out[c] = o;
   }
   out.$v = versionsFor(u); // "$" không hợp lệ trong tên bảng nên không trùng bảng nào
@@ -179,23 +193,84 @@ function snapshotFor(u) {
 }
 
 /* ---------- realtime (SSE) ---------- */
-const clients = new Set(); // { res, email }
+const clients = new Set(); // { res, uid, token }
 const sse = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
 function broadcast(list, origin) {
   const permsChanged = list.some((o) => o.c === "staff" || o.c === "invites");
   for (const cl of clients) {
-    const u = userByEmail(cl.email);
-    if (!u) continue;
+    const u = userByUid(cl.uid);
+    if (!u || !canRead(u)) continue;
     if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
     else {
-      const ops = list.filter((o) => canRead(u, o.c, o.id)).map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
-      if (ops.length) sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
+      const ops = list.map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
+      sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
     }
   }
 }
-function userByEmail(email) {
-  const x = users[email];
-  return x ? { uid: x.uid, email, name: x.name || "", owner: ownerEmails().includes(email) } : null;
+/** Đăng xuất mọi máy của một tài khoản, trừ phiên `except`. */
+async function kick(uid, except = "") {
+  for (const [t, s] of Object.entries(sessions)) if (s.uid === uid && t !== except) delete sessions[t];
+  for (const cl of clients) if (cl.uid === uid && !(except && cl.token === except)) { clients.delete(cl); cl.res.end(); }
+  pinUntil.delete(uid);
+  await store.delSessionsOf(uid, except);
+}
+
+/* ---------- quản lý tài khoản (admin, chủ shop) ---------- */
+const publicAccount = (a) => ({ uid: a.uid, username: a.username, name: a.name, email: a.email, role: a.role, locked: !!a.locked, at: a.at, by: a.by, rights: isMemberRole(a.role) ? rightsOf(db, a).rights : {} });
+const logOp = (u, what, ref) => ({ type: "set", c: "logs", id: newId(), data: { act: "account", what, ref, at: Date.now(), by: u.name } });
+// staff/<uid> có cả với chủ shop (không quyền nào được tích): máy của người đó thấy vai đổi thì tải lại app.
+const staffOp = (a, rights) => ({ type: "set", c: "staff", id: a.uid, data: { rights: cleanRights(a.role, rights), role: a.role, name: a.name, at: Date.now() } });
+const DENIED = { status: 403, error: "Không có quyền với tài khoản này" };
+/** Lưu tài khoản trước rồi mới lưu quyền: hỏng giữa chừng thì người mới chưa có quyền nào. */
+async function saveAccount(u, a, ops) {
+  try { await store.saveAccount(a); } catch (e) { console.error("Lỗi ghi tài khoản:", e.message); return { status: 503, error: "unavailable" }; }
+  accounts[a.uid] = a;
+  const r = await commit(u, ops);
+  return r.status === 200 ? { status: 200, ok: true, uid: a.uid } : r;
+}
+async function createAccount(u, b) {
+  const { error, data } = checkInput(b, ["username", "name", "email", "role", "password"]);
+  if (error) return { status: 400, error };
+  if (!canManage(u, data.role)) return DENIED;
+  if (byUsername(data.username)) return { status: 409, error: "Tên tài khoản này đã có người dùng" };
+  const a = { uid: newId(28), ...data, locked: false, at: Date.now(), by: u.username, ...newPassword(b.password) };
+  return saveAccount(u, a, [staffOp(a, b.rights), logOp(u, `Tạo tài khoản ${a.username}`, a.uid)]);
+}
+async function updateAccount(u, uid, b) {
+  const a = accountOf(uid);
+  if (!a) return { status: 404, error: "Không có tài khoản này" };
+  const self = u.admin && uid === u.uid; // admin chỉ tự đổi được tên và email
+  if (self ? b.role !== undefined || b.locked !== undefined || b.rights !== undefined : !canManage(u, a.role)) return DENIED;
+  const { error, data } = checkInput({ name: b.name, email: b.email, role: b.role, rights: b.rights, locked: b.locked });
+  if (error) return { status: 400, error };
+  if (data.role && !canManage(u, data.role)) return DENIED;
+  const next = { ...a, ...data, locked: b.locked ?? !!a.locked };
+  const what = [];
+  if (next.name !== a.name || next.email !== a.email) what.push("sửa thông tin");
+  if (next.role !== a.role) what.push("đổi vai");
+  if (b.rights && isMemberRole(next.role)) what.push("đổi quyền");
+  if (next.locked !== !!a.locked) what.push(next.locked ? "khóa" : "mở khóa");
+  if (!what.length) return { status: 200, ok: true, uid };
+  const rights = b.rights || (next.role === a.role ? db.staff?.[uid]?.rights : undefined); // đổi vai: về quyền mẫu
+  const r = await saveAccount(u, next, [...(self ? [] : [staffOp(next, rights)]), logOp(u, `Tài khoản ${a.username}: ${what.join(", ")}`, uid)]);
+  if (next.locked && accounts[uid] === next) await kick(uid);
+  return r;
+}
+async function setPassword(u, uid, b, token) {
+  const a = accountOf(uid);
+  if (!a) return { status: 404, error: "Không có tài khoản này" };
+  const self = u.admin && uid === u.uid;
+  if (!self && !canManage(u, a.role)) return DENIED;
+  const error = checkPassword(b.password);
+  if (error) return { status: 400, error };
+  if (self && !(typeof b.old === "string" && samePassword(b.old, a))) return { status: 400, error: "Mật khẩu cũ chưa đúng" };
+  const next = { ...a, ...newPassword(b.password) };
+  const r = await saveAccount(u, next, [logOp(u, `Tài khoản ${a.username}: ${self ? "đổi" : "đặt lại"} mật khẩu`, uid)]);
+  if (accounts[uid] !== next) return r;
+  await kick(uid, self ? token : "");
+  loginLimit.resetPrefix(a.username + "|");
+  nameLimit.reset(a.username);
+  return r;
 }
 setInterval(() => { for (const cl of clients) cl.res.write(": ping\n\n"); }, 25000);
 
@@ -275,44 +350,30 @@ const server = http.createServer(async (req, res) => {
       return res.end(CFG.noindex ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n");
     }
 
-    /* đăng nhập: email lần đầu = đăng ký với mật khẩu đó */
     if (req.method === "POST" && p === "/api/login") {
-      const { email: e0, password, name } = await jsonBody(req);
-      const email = String(e0 || "").trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Email không hợp lệ" });
-      if (!password || String(password).length < 6) return send(res, 400, { error: "Mật khẩu cần ít nhất 6 ký tự" });
-      const from = email + "|" + ipOf(req);
-      const lock = loginLimit.blocked(from) || (knownFrom.has(from) ? 0 : emailLimit.blocked(email));
-      const wrong = () => { loginLimit.fail(from); if (!knownFrom.has(from)) emailLimit.fail(email); return send(res, 401, { error: "Sai mật khẩu" }); };
+      const b = await jsonBody(req);
+      const username = cleanUsername(b?.username), password = typeof b?.password === "string" ? b.password : "";
+      const wrong = () => send(res, 401, { error: "Sai tài khoản hoặc mật khẩu" });
+      if (!USERNAME.test(username) || !password || password.length > 200) return wrong();
+      const from = username + "|" + ipOf(req);
+      const lock = loginLimit.blocked(from) || (knownFrom.has(from) ? 0 : nameLimit.blocked(username));
       if (lock) return send(res, 429, { error: lockedMsg(lock) }, { "Retry-After": String(Math.ceil(lock / 1000)) });
-      let u = users[email];
-      if (u) {
-        if (hashPw(password, u.salt) !== u.hash) return wrong();
-        loginLimit.reset(from);
-        if (name && !u.name) { u.name = String(name).slice(0, 80); await store.saveUser(email, u); }
-      } else {
-        // Email chủ chưa có tài khoản: không để người lạ vào trước rồi tự đặt mật khẩu chiếm quyền chủ.
-        if (CFG.ownerPassword && ownerEmails().includes(email) && !sameText(password, CFG.ownerPassword)) return wrong();
-        if (CFG.signup === "invite" && !ownerEmails().includes(email) && !db.invites?.[email])
-          return send(res, 403, { error: "Email này chưa được chủ cửa hàng mời" });
-        const salt = crypto.randomBytes(16).toString("hex");
-        u = { uid: newId(28), name: String(name || email.split("@")[0]).slice(0, 80), salt, hash: hashPw(password, salt) };
-        await store.saveUser(email, u);
-        users[email] = u;
-        if (CFG.signup !== "invite" && !ownerEmails().length) {
-          await store.setOwners([email]);
-          state.owners = [email];
-        }
+      const a = byUsername(username), right = samePassword(password, a || NOBODY);
+      if (!a || !right || a.locked) {
+        loginLimit.fail(from);
+        if (!knownFrom.has(from)) nameLimit.fail(username);
+        return wrong();
       }
+      loginLimit.reset(from);
       knownFrom.add(from);
       const token = crypto.randomBytes(32).toString("hex");
-      sessions[token] = { email, at: Date.now() };
+      sessions[token] = { uid: a.uid, at: Date.now() };
       await store.saveSession(token, sessions[token]);
       return send(res, 200, { ok: true }, { "Set-Cookie": `kamy_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${3600 * 24 * SESSION_DAYS}${isHttps(req) ? "; Secure" : ""}` });
     }
     if (p === "/api/logout" || p === "/logout") {
       const tok = cookieOf(req, "kamy_sid");
-      if (sessions[tok]) { delete sessions[tok]; await store.delSession(tok); }
+      if (Object.hasOwn(sessions, tok)) { delete sessions[tok]; await store.delSession(tok); }
       res.writeHead(302, { Location: "/", "Set-Cookie": "kamy_sid=; Path=/; Max-Age=0" });
       return res.end();
     }
@@ -320,17 +381,32 @@ const server = http.createServer(async (req, res) => {
     const u = who(req);
     if (p === "/api/me") {
       if (!u) return send(res, 401, { error: "login" });
-      return send(res, 200, { uid: u.uid, email: u.email, name: u.name, owner: u.owner, member: isMember(u) });
+      return send(res, 200, { ...u, member: isMember(u) });
     }
     if (!u && (p.startsWith("/api/") || p.startsWith("/_blob/"))) return send(res, 401, { error: "session_expired" });
 
     if (req.method === "GET" && p === "/api/events") {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
-      const cl = { res, email: u.email };
+      const cl = { res, uid: u.uid, token: cookieOf(req, "kamy_sid") };
       clients.add(cl);
       sse(res, "snapshot", snapshotFor(u));
       req.on("close", () => clients.delete(cl));
       return;
+    }
+    if (p === "/api/accounts" || p.startsWith("/api/accounts/")) {
+      if (!u.owner) return send(res, 403, { error: "permission-denied" });
+      const [uid, what, more] = p.slice("/api/accounts/".length).split("/");
+      if (req.method === "GET" && !uid) return send(res, 200, { list: Object.values(accounts).filter((a) => u.admin || canManage(u, a.role)).map(publicAccount) });
+      if (req.method !== "POST" || more !== undefined || (what !== undefined && what !== "password")) return send(res, 404, { error: "not_found" });
+      const b = await jsonBody(req);
+      if (!isObj(b)) return send(res, 400, { error: "invalid-argument" });
+      const { status, ...out } = await inTurn(async () => {
+        const now = who(req); // đọc lại khi tới lượt: người gọi có thể vừa bị khóa hoặc đổi vai
+        if (!now?.owner) return DENIED;
+        if (!uid) return createAccount(now, b);
+        return what ? setPassword(now, uid, b, cookieOf(req, "kamy_sid")) : updateAccount(now, uid, b);
+      });
+      return send(res, status, out);
     }
     if (req.method === "POST" && p === "/api/pin") {
       if (!isMember(u)) return send(res, 403, { ok: false, error: "permission-denied" });

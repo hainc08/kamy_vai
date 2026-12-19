@@ -10,13 +10,14 @@ const ROLE = {
   cashier: ['b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'r_view', 'k_cost', 'e_edit'],
 };
 const nv = (list, uid = 'u1') => ({ uid, owner: false, member: true, rights: Object.fromEntries(RIGHT_KEYS.map(k => [k, list.includes(k)])) });
-const CHU = { uid: 'chu', owner: true, member: true, rights: Object.fromEntries(RIGHT_KEYS.map(k => [k, true])) };
+const AD = { uid: 'ad', owner: true, admin: true, member: true, rights: {} };
+const CHU = { uid: 'chu', owner: true, admin: false, member: true, rights: Object.fromEntries(RIGHT_KEYS.map(k => [k, true])) };
 const LA = { uid: 'la', owner: false, member: false, rights: {} };
 const set = (w, c, id, data, prev) => canWriteDoc(w, c, id, data, prev, false);
 const del = (w, c, id, prev) => canWriteDoc(w, c, id, undefined, prev, true);
 
 test('chủ ghi mọi bảng, người lạ không ghi gì', () => {
-  for (const c of ['fabrics', 'moves', 'settings', 'staff', 'invites', 'bang-la']) {
+  for (const c of ['fabrics', 'moves', 'settings', 'bang-la']) {
     assert.equal(set(CHU, c, 'x', { type: 'in' }), true, c);
     assert.equal(set(LA, c, 'x', { type: 'in' }), false, c);
   }
@@ -24,15 +25,33 @@ test('chủ ghi mọi bảng, người lạ không ghi gì', () => {
   assert.equal(set(LA, 'logs', 'l1', {}), false);
 });
 
-test('rightsOf: staff thắng invite, chỉ có invite thì dùng invite', () => {
-  const db = { staff: { u1: { rights: { b_out: true } } }, invites: { 'a@x.vn': { rights: { n_in: true } }, 'b@x.vn': { rights: { n_in: true } } } };
-  const a = rightsOf(db, { uid: 'u1', email: 'a@x.vn', owner: false });
-  assert.equal(a.member, true); assert.equal(a.rights.b_out, true); assert.equal(!!a.rights.n_in, false);
-  const b = rightsOf(db, { uid: 'u2', email: 'b@x.vn', owner: false });
-  assert.equal(b.rights.n_in, true);
-  assert.equal(rightsOf(db, { uid: 'u3', email: 'c@x.vn', owner: false }).member, false);
-  const o = rightsOf(db, { uid: 'u9', email: 'o@x.vn', owner: true });
-  assert.equal(o.owner, true); assert.ok(RIGHT_KEYS.every(k => o.rights[k]));
+test('tài khoản và quyền chỉ server ghi: không ai ghi thẳng staff, invites', () => {
+  for (const w of [AD, CHU, nv(RIGHT_KEYS)]) for (const c of ['staff', 'invites']) {
+    assert.equal(set(w, c, 'u1', { rights: {} }), false, c);
+    assert.equal(del(w, c, 'u1', {}), false, c);
+  }
+});
+
+test('chủ shop: không đụng PIN, không sửa hay xóa nhật ký; admin thì được', () => {
+  assert.equal(set(CHU, 'settings', 'shop', { name: 'A' }, { name: 'B', liqh: 'x' }), true);
+  for (const liqh of ['x', 'y']) assert.equal(set(CHU, 'settings', 'shop', { name: 'A', liqh }, { name: 'B', liqh: 'x' }), false);
+  assert.equal(del(CHU, 'settings', 'shop', { liqh: 'x' }), false);
+  assert.equal(set(AD, 'settings', 'shop', { liqh: 'y' }, { liqh: 'x' }), true);
+  assert.equal(set(CHU, 'logs', 'l1', {}), true);
+  assert.equal(set(CHU, 'logs', 'l1', {}, { act: 'del' }), false);
+  assert.equal(del(CHU, 'logs', 'l1', {}), false);
+  assert.equal(del(AD, 'logs', 'l1', {}), true);
+});
+
+test('rightsOf: theo vai; nhân viên lấy quyền từ staff, chưa có thì không có quyền', () => {
+  const db = { staff: { u1: { rights: { b_out: true } } }, invites: { 'a@x.vn': { rights: { n_in: true } } } };
+  const a = rightsOf(db, { uid: 'u1', role: 'sales', email: 'a@x.vn' });
+  assert.deepEqual([a.member, a.owner, a.admin, a.rights.b_out, a.rights.n_in], [true, false, false, true, false]);
+  assert.equal(rightsOf(db, { uid: 'u2', role: 'sales', email: 'a@x.vn' }).rights.n_in, false, 'lời mời cũ không còn tác dụng');
+  const c = role => (({ owner, admin }) => [owner, admin])(rightsOf(db, { uid: 'c', role }));
+  assert.deepEqual([c('owner'), c('admin')], [[true, false], [true, true]]);
+  assert.equal(rightsOf(db, null).member, false);
+  assert.equal(rightsOf(db, { uid: 'u1', role: 'vai-la' }).member, false);
 });
 
 test('bán hàng ghi được một phiếu bán', () => {
@@ -91,7 +110,7 @@ test('chỉ đổi ảnh chứng từ của phiếu', () => {
 test('thông tin cửa hàng, chi phí cố định, chi nhánh', () => {
   assert.equal(set(nv(['a_shop']), 'settings', 'shop', { name: 'Shop' }, { name: 'Cũ', liqh: 'h1' }), true);
   assert.equal(set(nv(['a_shop']), 'settings', 'shop', { name: 'Shop', liqh: 'h2' }, { name: 'Cũ', liqh: 'h1' }), false);
-  assert.equal(set(nv(['a_shop']), 'settings', 'shop', { name: 'Shop', liqh: 'h1' }, { name: 'Cũ', liqh: 'h1' }), true);
+  assert.equal(set(nv(['a_shop']), 'settings', 'shop', { name: 'Shop', liqh: 'h1' }, { name: 'Cũ', liqh: 'h1' }), false, 'gửi đúng mã băm cũng từ chối: không dò được PIN');
   assert.equal(set(nv(['e_edit']), 'settings', 'costs', { items: [] }), true);
   assert.equal(set(nv(ROLE.cashier.concat('a_shop')), 'settings', 'branches', { list: [] }), false);
 });

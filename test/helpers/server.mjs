@@ -17,12 +17,15 @@ function freePort() {
   });
 }
 
-// Môi trường sạch: bỏ mọi biến KAMY_*, OWNER_EMAILS, MYSQL_*, DB_* của máy đang chạy test, rồi đặt rõ
+export const ADMIN_PW = 'mat-khau-admin';
+
+// Môi trường sạch: bỏ mọi biến KAMY_*, MYSQL_*, DB_* của máy đang chạy test, rồi đặt rõ
 // cấu hình mặc định. Phải đặt rõ vì server còn đọc local/.env (chỉ điền biến chưa có) và server/config.json.
 export function baseEnv() {
   const env = { ...process.env };
-  for (const k of Object.keys(env)) if (/^(KAMY_|OWNER_EMAILS$|MYSQL_|DB_|PORT$|HOST$)/.test(k)) delete env[k];
-  return { ...env, KAMY_AUTH: 'password', KAMY_SIGNUP: 'open', OWNER_EMAILS: '', KAMY_NOINDEX: '', HOST: '127.0.0.1' };
+  for (const k of Object.keys(env)) if (/^(KAMY_|MYSQL_|DB_|PORT$|HOST$)/.test(k)) delete env[k];
+  return { ...env, KAMY_AUTH: 'password', KAMY_ENV: '', KAMY_NOINDEX: '', HOST: '127.0.0.1',
+    KAMY_ADMIN_USER: 'admin', KAMY_ADMIN_PASSWORD: ADMIN_PW, KAMY_ADMIN_EMAIL: 'admin@x.vn', KAMY_ADMIN_RESET: '' };
 }
 
 /**
@@ -77,4 +80,20 @@ export async function api(url, p, { body, cookie } = {}) {
   const sc = r.headers.get('set-cookie') || '';
   const m = sc.match(/kamy_sid=[^;]*/);
   return { status: r.status, json, cookie: m ? m[0] : null };
+}
+
+/** Đăng nhập bằng tên tài khoản. Trả { status, json, cookie }. */
+export const dangNhap = (s, username, password = '123456') => api(s.url, '/api/login', { body: { username, password } });
+/** Cookie của admin do server tạo từ biến môi trường. */
+export const admin = async (s) => (await dangNhap(s, 'admin', ADMIN_PW)).cookie;
+const ok = (r, what) => { if (r.status !== 200) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.json)}`); return r; };
+/**
+ * Tạo tài khoản bằng phiên `by` rồi đăng nhập bằng tài khoản đó.
+ * @param {{ username: string, role?: string, rights?: string[] }} t rights: danh sách quyền (bỏ trống = quyền mẫu của vai)
+ * @returns {Promise<{ uid: string, cookie: string }>}
+ */
+export async function taoTk(s, by, { username, role = 'sales', rights, ...more }) {
+  const body = { username, role, name: username, email: username + '@x.vn', password: '123456', ...more, ...(rights ? { rights: Object.fromEntries(rights.map((k) => [k, true])) } : {}) };
+  const { json } = ok(await api(s.url, '/api/accounts', { cookie: by, body }), 'tạo ' + username);
+  return { uid: json.uid, cookie: ok(await dangNhap(s, username, body.password), 'đăng nhập ' + username).cookie };
 }

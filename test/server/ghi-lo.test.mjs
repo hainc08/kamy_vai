@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startServer, api } from '../helpers/server.mjs';
+import { startServer, api, admin, taoTk } from '../helpers/server.mjs';
 
 const batch = (s, ops, cookie) => api(s.url, '/api/batch', { body: { ops, origin: 't' }, cookie });
 const setOp = (c, id, data, base) => ({ type: 'set', c, id, data, ...(base === undefined ? {} : { base }) });
@@ -69,12 +69,9 @@ test('hai lệnh đến cùng lúc với cùng phiên bản: chỉ một lệnh 
 }));
 
 test('một lệnh không có quyền thì cả gói bị từ chối; nhật ký không sửa được', async () => {
-  const s = await startServer({ env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } });
+  const s = await startServer();
   try {
-    const login = async e => (await api(s.url, '/api/login', { body: { email: e, password: '123456' } })).cookie;
-    const chu = await login('chu@x.vn');
-    await batch(s, [setOp('invites', 'nv@x.vn', { rights: { b_out: true } })], chu);
-    const nv = await login('nv@x.vn');
+    const { cookie: nv } = await taoTk(s, await admin(s), { username: 'nhanvien', rights: ['b_out'] });
     assert.equal((await batch(s, [setOp('rolls', 'r1', { left: 1 }), setOp('funds', 'f1', { amount: 1 })], nv)).status, 403);
     assert.deepEqual(onDisk(s, 'rolls'), {});
     assert.equal((await batch(s, [setOp('logs', 'l1', { what: 'hủy phiếu' })], nv)).status, 200);

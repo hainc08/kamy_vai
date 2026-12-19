@@ -9,7 +9,7 @@ import { writeBackup, readBackup, pruneBackups, dayKey } from '../../server/sao-
 import { startServer, api, baseEnv } from '../helpers/server.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kamy-sl-'));
-const STATE = { docs: { fabrics: { f1: { code: 'K01', name: 'Vải thử' } } }, users: { 'a@x.vn': { uid: 'u1', name: 'A', salt: 's', hash: 'h' } }, owners: ['a@x.vn'], sessions: { bimat: { email: 'a@x.vn' } } };
+const STATE = { docs: { fabrics: { f1: { code: 'K01', name: 'Vải thử' } } }, accounts: { u1: { uid: 'u1', username: 'a', name: 'A', role: 'admin', salt: 's', hash: 'h' } }, sessions: { bimat: { uid: 'u1' } } };
 
 test('ngày sao lưu theo giờ Việt Nam', () => {
   assert.equal(dayKey(Date.UTC(2026, 11, 18, 16, 59)), '20261218');
@@ -21,7 +21,7 @@ test('ghi rồi đọc lại đủ dữ liệu, không lưu phiên đăng nhập
   const f = writeBackup(d, STATE, Date.UTC(2026, 11, 18, 3));
   assert.equal(path.basename(f), 'kamy-20261218.json.gz');
   const b = readBackup(f);
-  assert.deepEqual([b.docs, b.users, b.owners], [STATE.docs, STATE.users, STATE.owners]);
+  assert.deepEqual([b.docs, b.accounts], [STATE.docs, STATE.accounts]);
   assert.equal(JSON.stringify(b).includes('bimat'), false);
   assert.deepEqual(fs.readdirSync(d), ['kamy-20261218.json.gz'], 'không để lại file tạm');
   fs.rmSync(d, { recursive: true });
@@ -65,6 +65,7 @@ test('lệnh khôi phục: không đè dữ liệu đang có trừ khi --ghi-de,
   let r = run(file);
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(code(), STATE.docs.fabrics);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(d, 'accounts.json'), 'utf8')), STATE.accounts);
 
   fs.writeFileSync(path.join(d, 'db', 'fabrics.json'), JSON.stringify({ f9: { code: 'MOI' } }));
   fs.writeFileSync(path.join(d, 'db', 'holds.json'), JSON.stringify({ h1: { note: 'chỉ có ở bản mới' } }));

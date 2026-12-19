@@ -1,6 +1,6 @@
 /*
  * Lớp lưu trữ cho server.mjs. Hai loại:
- *  - "mysql": MySQL 8 (docker-compose.yml) hoặc MariaDB (Hostinger), bảng docs/users/sessions/meta (db/001-bang-goc.sql).
+ *  - "mysql": MySQL 8 (docker-compose.yml) hoặc MariaDB (Hostinger), bảng docs, accounts, account_sessions (db/NNN-*.sql).
  *    SQL chỉ dùng cú pháp chung của hai bên: không CAST(? AS JSON), không "VALUES (...) AS n" (MariaDB không có).
  *  - "file":  file JSON trong data/ (dự phòng, không cần MySQL)
  * Cả hai có chung giao diện: init() nạp toàn bộ lên bộ nhớ; apply(ops, by) ghi một gói bản ghi (MySQL: một giao dịch),
@@ -15,14 +15,14 @@ const writeJson = (f, v) => { const t = f + ".tmp"; fs.writeFileSync(t, JSON.str
 export function fileStore(DATA) {
   const DB_DIR = path.join(DATA, "db");
   fs.mkdirSync(DB_DIR, { recursive: true });
-  const F = { users: path.join(DATA, "users.json"), sessions: path.join(DATA, "sessions.json"), owner: path.join(DATA, "owner.json") };
+  const F = { accounts: path.join(DATA, "accounts.json"), sessions: path.join(DATA, "sessions.json") };
   let st;
   return {
     kind: "file",
     async init() {
       const docs = {};
       for (const f of fs.readdirSync(DB_DIR)) if (f.endsWith(".json")) docs[f.slice(0, -5)] = readJson(path.join(DB_DIR, f), {});
-      st = { docs, users: readJson(F.users, {}), sessions: readJson(F.sessions, {}), owners: readJson(F.owner, []) };
+      st = { docs, accounts: readJson(F.accounts, {}), sessions: readJson(F.sessions, {}) };
       return st;
     },
     async apply(ops) {
@@ -33,14 +33,16 @@ export function fileStore(DATA) {
       }
       for (const [c, t] of Object.entries(next)) writeJson(path.join(DB_DIR, c + ".json"), t);
     },
-    async saveUser() { writeJson(F.users, st.users); },
-    async saveSession() { writeJson(F.sessions, st.sessions); },
-    async delSession() { writeJson(F.sessions, st.sessions); },
-    async setOwners(list) { writeJson(F.owner, list); },
-    async replaceAll({ docs, users = {}, owners = [] }) {
+    async saveAccount(a) {
+      if (Object.values(st.accounts).some((x) => x.username === a.username && x.uid !== a.uid)) throw new Error("Trùng tên tài khoản");
+      writeJson(F.accounts, { ...st.accounts, [a.uid]: a });
+    },
+    async saveSession(token, s) { writeJson(F.sessions, { ...st.sessions, [token]: s }); },
+    async delSession(token) { writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t]) => t !== token))); },
+    async delSessionsOf(uid, except = "") { writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t, s]) => s.uid !== uid || t === except))); },
+    async replaceAll({ docs, accounts }) {
       for (const c of new Set([...Object.keys(st.docs), ...Object.keys(docs)])) writeJson(path.join(DB_DIR, c + ".json"), docs[c] || {});
-      writeJson(F.users, { ...st.users, ...users });
-      writeJson(F.owner, owners);
+      if (accounts) { writeJson(F.accounts, accounts); writeJson(F.sessions, {}); }
     },
     async purge() {}, // kho file không có lịch sử
     async close() {},
@@ -49,9 +51,9 @@ export function fileStore(DATA) {
 
 const DB_SQL = new URL("./db/", import.meta.url);
 const NO_HISTORY = new Set(["logs", "members"]); // nhật ký không bị sửa; members ghi lại mỗi lần mở app
-const SAVE_USER = "INSERT INTO users (email, uid, name, salt, hash) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE uid = VALUES(uid), name = VALUES(name), salt = VALUES(salt), hash = VALUES(hash)";
-const userArgs = (email, u) => [email, u.uid, u.name || "", u.salt, u.hash];
-const SAVE_OWNERS = "INSERT INTO meta (k, v) VALUES ('owners', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)";
+const ACC_COLS = ["username", "name", "email", "role", "locked", "salt", "hash", "created_at", "created_by"];
+const NEW_ACCOUNT = `INSERT INTO accounts (${ACC_COLS.join(", ")}, uid) VALUES (${ACC_COLS.map(() => "?").join(", ")}, ?)`;
+const accArgs = (a) => [a.username, a.name || "", a.email || "", a.role, a.locked ? 1 : 0, a.salt, a.hash, a.at || 0, a.by || "", a.uid];
 
 /** Các câu lệnh trong một file SQL của server/db (bỏ dòng ghi chú; không có dấu ; trong chuỗi). */
 const statements = (name) => fs.readFileSync(new URL(name, DB_SQL), "utf8")
@@ -130,32 +132,37 @@ export async function mysqlStore(env) {
       const [d] = await pool.query("SELECT coll, id, data FROM docs");
       const docs = {};
       for (const r of d) (docs[r.coll] ||= {})[r.id] = parse(r.data);
-      const [u] = await pool.query("SELECT email, uid, name, salt, hash FROM users");
-      const users = {};
-      for (const r of u) users[r.email] = { uid: r.uid, name: r.name, salt: r.salt, hash: r.hash };
-      const [s] = await pool.query("SELECT token, email, UNIX_TIMESTAMP(created_at)*1000 AS at FROM sessions");
+      const [u] = await pool.query("SELECT * FROM accounts");
+      const accounts = {};
+      for (const r of u) accounts[r.uid] = { uid: r.uid, username: r.username, name: r.name, email: r.email, role: r.role, locked: !!r.locked, salt: r.salt, hash: r.hash, at: +r.created_at, by: r.created_by };
+      const [s] = await pool.query("SELECT token, uid, UNIX_TIMESTAMP(created_at)*1000 AS at FROM account_sessions");
       const sessions = {};
-      for (const r of s) sessions[r.token] = { email: r.email, at: +r.at };
-      const [m] = await pool.query("SELECT v FROM meta WHERE k='owners'");
-      return { docs, users, sessions, owners: m.length ? parse(m[0].v) : [] };
+      for (const r of s) sessions[r.token] = { uid: r.uid, at: +r.at };
+      return { docs, accounts, sessions };
     },
     apply: (ops, by) => tx(async (cn) => { for (const o of ops) await change(cn, o, by); }),
-    saveUser: (email, u) => q(SAVE_USER, userArgs(email, u)),
-    saveSession: (token, s) => q("INSERT INTO sessions (token, email) VALUES (?, ?)", [token, s.email]),
-    delSession: (token) => q("DELETE FROM sessions WHERE token = ?", [token]),
-    setOwners: (list) => q(SAVE_OWNERS, [JSON.stringify(list)]),
-    /** Thay toàn bộ dữ liệu bằng bản sao lưu, trọn gói. Tài khoản: thêm hoặc cập nhật, không xóa. */
-    replaceAll: ({ docs, users = {}, owners = [] }) => tx(async (cn) => {
+    /** Thêm hoặc sửa tài khoản theo uid. Trùng tên với người khác thì báo lỗi, không đè (nên không dùng ON DUPLICATE KEY). */
+    saveAccount: (a) => tx(async (cn) => {
+      const [old] = await cn.execute("SELECT uid FROM accounts WHERE uid = ?", [a.uid]);
+      await cn.execute(old.length ? `UPDATE accounts SET ${ACC_COLS.map((c) => c + " = ?").join(", ")} WHERE uid = ?` : NEW_ACCOUNT, accArgs(a));
+    }),
+    saveSession: (token, s) => q("INSERT INTO account_sessions (token, uid) VALUES (?, ?)", [token, s.uid]),
+    delSession: (token) => q("DELETE FROM account_sessions WHERE token = ?", [token]),
+    delSessionsOf: (uid, except = "") => q("DELETE FROM account_sessions WHERE uid = ? AND token <> ?", [uid, except]),
+    /** Thay toàn bộ dữ liệu bằng bản sao lưu, trọn gói. Bản sao lưu cũ không có accounts thì giữ tài khoản đang có. */
+    replaceAll: ({ docs, accounts }) => tx(async (cn) => {
       await cn.query("DELETE FROM docs");
       for (const [c, t] of Object.entries(docs)) for (const [id, data] of Object.entries(t))
         await cn.execute("INSERT INTO docs (coll, id, data) VALUES (?, ?, ?)", [c, id, JSON.stringify(data)]);
-      for (const [email, u] of Object.entries(users)) await cn.execute(SAVE_USER, userArgs(email, u));
-      await cn.execute(SAVE_OWNERS, [JSON.stringify(owners)]);
+      if (!accounts) return;
+      await cn.query("DELETE FROM account_sessions");
+      await cn.query("DELETE FROM accounts");
+      for (const a of Object.values(accounts)) await cn.execute(NEW_ACCOUNT, accArgs(a));
     }),
     /** Dọn lịch sử và phiên đăng nhập quá `days` ngày. */
     async purge(days) {
       await q("DELETE FROM doc_history WHERE at < NOW() - INTERVAL ? DAY", [String(days)]);
-      await q("DELETE FROM sessions WHERE created_at < NOW() - INTERVAL ? DAY", [String(days)]);
+      await q("DELETE FROM account_sessions WHERE created_at < NOW() - INTERVAL ? DAY", [String(days)]);
     },
     close: () => pool.end(),
   };
