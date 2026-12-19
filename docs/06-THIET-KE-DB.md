@@ -18,14 +18,14 @@ MySQL 8.4 trên máy (Docker), MariaDB trên Hostinger. Mọi câu SQL phải ch
 |---|---|---|---|
 | `docs` | `(coll, id)` | `data` JSON, `updated_at` | Dữ liệu của app, từng `coll` ở [03](03-MO-HINH-DU-LIEU.md) |
 | `doc_history` | `seq` tự tăng; chỉ mục `(coll, id, seq)`, `(at)` | `op` (`set`, `del`), `data` = bản **trước** khi đổi, `by_uid`, `by_name`, `at` | Ghi cùng giao dịch với `docs`. Không ghi cho `logs`, `members`. Giữ 180 ngày. Tạo mới không sinh dòng (chưa có bản cũ) |
-| `users` | `email` | `uid`, `name`, `salt`, `hash` (scrypt) | |
-| `sessions` | `token` | `email`, `created_at` | Hết hạn sau 180 ngày, server dọn hằng ngày |
-| `meta` | `k` | `v` JSON | `owners` |
+| `accounts` | `uid`; `username` duy nhất | `name`, `email`, `role` (`admin`, `owner`, `sales`, `stock`), `locked`, `salt`, `hash` (scrypt), `created_at`, `created_by` | Từ CR-004 |
+| `account_sessions` | `token` | `uid`, `created_at` | Hết hạn sau 180 ngày, server dọn hằng ngày |
+| `users`, `sessions`, `meta` | – | – | Đăng nhập bằng email của bản trước CR-004. Giữ nguyên, không dùng nữa |
 | `schema_migrations` | `name` | `applied_at` | File đã chạy trong `server/db/` |
 
 ```
-users.email ─< sessions.email
-docs(coll='staff'|'members').id = users.uid      docs(coll='invites').id = users.email
+accounts.uid ─< account_sessions.uid
+docs(coll='staff'|'members').id = accounts.uid
 docs.rolls.data.fab → fabrics.id                 docs.moves.data.partner → partners.id
 docs.payments.data.move / expenses.data.move → moves.id
 docs(coll,id) ─< doc_history(coll,id)
@@ -54,8 +54,8 @@ Thêm file `server/db/NNN-<ten>.sql`, số tăng dần. Khi khởi động, serv
 
 ## Sao lưu, khôi phục
 
-- Mỗi ngày một file `KAMY_DATA_DIR/backup/kamy-YYYYMMDD.json.gz` (dữ liệu, tài khoản, chủ). Giữ 30 ngày gần nhất và bản đầu tiên của mỗi tháng trong 12 tháng.
-- Khôi phục: dừng app, chạy `node server/khoi-phuc.mjs <file>`, bật lại. DB đang có dữ liệu thì phải thêm `--ghi-de`; lệnh tự lưu bản hiện tại trước khi ghi đè.
+- Mỗi ngày một file `KAMY_DATA_DIR/backup/kamy-YYYYMMDD.json.gz` (dữ liệu, tài khoản; không có phiên đăng nhập). Giữ 30 ngày gần nhất và bản đầu tiên của mỗi tháng trong 12 tháng.
+- Khôi phục: dừng app, chạy `node server/khoi-phuc.mjs <file>`, bật lại. DB đang có dữ liệu thì phải thêm `--ghi-de`; lệnh tự lưu bản hiện tại trước khi ghi đè. Tài khoản thay bằng bản trong file, mọi người phải đăng nhập lại; file cũ không có tài khoản thì giữ tài khoản đang có.
 - Ảnh nằm ở `KAMY_DATA_DIR/assets`, **không** nằm trong file này. File sao lưu ở cùng máy chủ với app: cần tải định kỳ cả `backup/` và `assets/` về nơi khác.
 
 ## Giới hạn đã biết

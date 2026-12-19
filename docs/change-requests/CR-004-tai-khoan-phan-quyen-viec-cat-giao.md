@@ -101,7 +101,7 @@ Bổ sung (19/12/2026):
 
 | Cách | Được | Mất |
 |---|---|---|
-| **A. Bảng tài khoản riêng trên server, thêm tên tài khoản, vai, trạng thái khóa (đề xuất)** | Dùng lại chỗ băm mật khẩu, khóa khi đoán sai và phiên đăng nhập đang có; trình duyệt không bao giờ nhận dữ liệu mật khẩu | Phải nâng cấp cấu trúc bảng `users`, `sessions` |
+| **A. Bảng tài khoản riêng trên server, thêm tên tài khoản, vai, trạng thái khóa (đề xuất)** | Dùng lại chỗ băm mật khẩu, khóa khi đoán sai và phiên đăng nhập đang có; trình duyệt không bao giờ nhận dữ liệu mật khẩu | Thêm bảng `accounts`, `account_sessions` |
 | B. Giữ email làm khóa, thêm tên tài khoản như bí danh | Sửa ít hơn | Hai người không dùng chung email được; đổi email là đổi tài khoản |
 | C. Lưu tài khoản chung với dữ liệu cửa hàng | Không đổi cấu trúc DB | Mật khẩu băm nằm chung chỗ được gửi xuống trình duyệt và sao lưu Excel: không an toàn |
 
@@ -120,7 +120,7 @@ Làm thẳng trên `dev` (chủ dự án bỏ bước demo, 19/12/2026).
 > việc giao cắt sẽ cho chủ shop khi lập phiếu
 > mật khẩu tối thiểu 6 ký tự
 
-1. Demo **bật đăng nhập**, dùng tài khoản mẫu và dữ liệu giả, mật khẩu gửi riêng. Khách cần tài khoản mới xem được demo.
+1. Bật đăng nhập (trên site dev, xem quyết định bỏ demo ở dưới), dùng tài khoản mẫu và dữ liệu giả, mật khẩu gửi riêng. Khách cần tài khoản mới xem được demo.
 2. **Chủ shop** chọn người cắt, người giao khi lập phiếu. Người viết CR hiểu thêm: Bán hàng, Thủ kho không chọn được; phiếu do Bán hàng lập thì việc chờ ở "Chưa giao cho ai" để chủ shop giao sau; admin làm được như chủ shop.
 3. Mật khẩu tối thiểu **6 ký tự**. Mật khẩu trong yêu cầu chỉ là ví dụ, bản thật dùng mật khẩu khác.
 
@@ -145,7 +145,7 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 - Spec tổng: `docs/01` mục 2, 4.3, 4.8 và mục mới cho việc cắt, giao; `docs/03` mục 11 và bảng `jobs`; `docs/04` mục B; `docs/05` API và quyền; `docs/06` nâng cấp cấu trúc
 - Công thức, golden master số liệu: không. Ảnh chụp giao diện: có (ô giao việc ở Bán vải)
 - Mã cần sửa (dev): `server/server.mjs`, `server/store.mjs`, `server/quyen.mjs`, `server/cau-hinh.mjs`, `server/kamy-shim.js`, `server/sao-luu.mjs`, `server/db/003-*.sql`, `web/js/00-nen.js`, `26-ban-vai.js`, `34-xem-phieu-hoa-don.js`, `50-cai-dat-cua-hang.js`, `52-mat-ma-nhat-ky.js`, `62-sao-luu-khoi-phuc.js`, `86-nhan-vien-phan-quyen.js`, file mới cho việc cắt, giao
-- Dữ liệu lưu: `users` thêm tên tài khoản, email, vai, trạng thái khóa; bảng mới `jobs` (loại việc, phiếu, người nhận, trạng thái, thời điểm). Admin đầu tiên khai báo bằng biến môi trường, không ghi trong repo
+- Dữ liệu lưu: bảng mới `accounts` (tên tài khoản, email, vai, trạng thái khóa), `account_sessions`; `users`, `sessions` cũ bỏ không; bảng mới `jobs` (loại việc, phiếu, người nhận, trạng thái, thời điểm). Admin đầu tiên khai báo bằng biến môi trường, không ghi trong repo
 
 ## Nghiệm thu
 

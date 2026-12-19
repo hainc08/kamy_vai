@@ -14,9 +14,10 @@ Toàn bộ giao diện tiếng Việt, tiền VND (có hiển thị ¥ cho NCC t
 ## 2. Người dùng, quyền, mật mã chung
 
 ### 2.1. Loại người dùng
-- **Chủ shop** (`user.isOwner()`) và **người được sửa** (`user.canEdit()`): toàn quyền (`full`), thấy mục Nhân viên.
-- **Nhân viên**: quyền theo bản ghi `staff/{uid}` hoặc `invites/{email}` (chủ shop cấp qua email).
-- Người không có quyền ghi (`user.can('data.write') === false`): chỉ còn quyền xem (p_view, d_view, r_view, k_cost).
+Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không tự đăng ký ([CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md)).
+- **Admin** (chủ phần mềm; trong mã: `isOwn`): mọi quyền. Một mình admin đổi mật mã chung, khôi phục, xóa toàn bộ dữ liệu, tạo tài khoản Chủ shop. Tài khoản admin đầu tiên tạo từ biến môi trường của server.
+- **Chủ shop** (`full` mà không phải `isOwn`): mọi việc của cửa hàng; tạo, phân quyền, khóa, đặt lại mật khẩu cho nhân viên. Không thấy và không đụng được tài khoản admin, chủ shop khác.
+- **Nhân viên** (Bán hàng, Thủ kho): theo quyền chi tiết ở mục 2.2, lưu tại `staff/{uid}`.
 
 ### 2.2. Danh sách quyền (key trong code)
 | Nhóm | Key | Ý nghĩa |
@@ -39,23 +40,20 @@ Toàn bộ giao diện tiếng Việt, tiền VND (có hiển thị ¥ cho NCC t
 ### 2.3. Vai trò mẫu
 | Vai trò | Quyền |
 |---|---|
-| Chỉ xem kho (`viewer`) | không quyền nào ngoài xem kho |
 | Bán hàng (`sales`) | b_out, p_view, d_view |
 | Thủ kho (`stock`) | k_edit, n_in, n_ret, d_view |
-| Thu ngân, kế toán (`cashier`) | b_out, b_price, p_view, p_edit, p_pay, d_view, r_view, k_cost, e_edit |
-| Quản lý (`manager`) | tất cả, trừ mục Nhân viên |
 
-Có thể tích từng quyền (vai trò "Quyền tùy chỉnh"). Thay đổi quyền áp dụng ngay trên máy nhân viên (onSnapshot).
+Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền. Ai cũng xem được tồn kho. Đổi quyền áp dụng ngay trên máy nhân viên; đổi vai thì máy đó tự tải lại app.
 
 ### 2.4. Mật mã chung (PIN)
-Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu; xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu; thu hồi quyền nhân viên. Chủ shop có "Quên mật mã?" để đặt lại.
+Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu; xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
 
-> Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: bắt chủ shop đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chủ shop không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
+> Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: admin đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Chủ shop, nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chỉ admin không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
 
 ## 3. Bố cục chung
 
-- **Thanh dưới (7 mục)**: Kho vải (trang chủ) · Nhập vải · Bán vải · Khách, công nợ · Phiếu · Báo cáo · Nhân viên. Mục nào không có quyền thì ẩn.
-- **Trên cùng**: logo "kamyvải" (về trang chủ), ⚙ Cài đặt, ? Hướng dẫn, thanh chọn **chi nhánh** (nếu có chi nhánh; màu vàng khi đang ở chi nhánh).
+- **Thanh dưới (7 mục)**: Kho vải (trang chủ) · Nhập vải · Bán vải · Khách, công nợ · Phiếu · Báo cáo · Tài khoản. Mục nào không có quyền thì ẩn.
+- **Trên cùng**: logo "kamyvải" (về trang chủ), tên người đang dùng (bấm để **Đăng xuất**), ⚙ Cài đặt, ? Hướng dẫn, thanh chọn **chi nhánh** (nếu có chi nhánh; màu vàng khi đang ở chi nhánh).
 - Hộp thoại dạng tấm trượt (sheet) có nút ‹ Quay lại, ⌂ Trang chủ.
 - Gõ tiền nhanh: `85k` = 85.000, `1tr2` = 1.200.000, `2tr` = 2.000.000.
 - Công cụ phụ (mở chồng lên việc đang làm): máy tính, nghe nhạc (lưu nhạc trên máy, IndexedDB `kamyvai-nhac`), mở nhanh ứng dụng ngoài (Zalo, Messenger, ChatGPT, Gemini, Drive…), hướng dẫn có hỏi AI, hướng dẫn từng bước (tour).
@@ -95,7 +93,7 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - Thêm vải bằng lệnh (`K01 đen 12,5`, `K01 đen 2 cây`, câu tự nhiên cho AI) hoặc chọn mẫu → màu (chọn nhiều màu một lần).
 - Mặc định **bán nguyên cây** (tích từng cây, "✓ Xong, thu gọn"); **Cắt lẻ**: gõ số mét, app chọn cây ngắn nhất đủ dài. Có thể bán từ **tồn kỳ trước** (ô cam "📦 TỒN KỲ TRƯỚC", ước "≈ N cây", 95 yard/cây).
 - **Số m thực tế từng cây** sửa được: thiếu → hao hụt, dư → lợi nhuận phát sinh.
-- Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước).
+- Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước). Người không có quyền **Sửa giá bán**: ô giá khóa, tự điền giá lần trước của khách, khách mới hoặc khách lẻ thì giá niêm yết của mẫu. Mẫu chưa có giá thì app nhắc báo chủ shop.
 - **Nhớ giá theo khách**: chọn khách và mã vải (màu) thì giá tự điền là giá của **lần bán hoặc lần sửa phiếu gần nhất** của đúng mã đó cho đúng khách đó (theo thời điểm lưu phiếu; sửa phiếu lưu lại thành phiếu mới với thời điểm sửa, nên giá đã sửa thành giá nhớ mới). Giá này dùng cho mọi phiếu sau tới khi có lần bán/sửa mới hơn. Ưu tiên cùng màu, không có thì cùng mã khác màu. Bỏ qua phiếu thanh lý, dòng giá 0 và phiếu chuyển hàng nội bộ. Khách mới để trống. Người bán sửa tay trên phiếu đang làm thì giữ số đã sửa; đổi sang khách khác thì giá tự điền cũ bị xóa và điền lại theo khách mới.
 - Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11). Giá bán theo khách của từng đơn vị là riêng, không dùng chung giữa xưởng và chi nhánh, chỉ lưu giá lần bán gần nhất (chốt 18/12/2026, [CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)).
 - Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, trả ngay hay ghi nợ.
@@ -128,19 +126,23 @@ Xếp thành khung:
 5. **📷 Chứng từ CK**: gom ảnh chuyển khoản theo kỳ, hạng mục; PDF (bảng kê + 2 ảnh/trang), Excel.
 Xuất PDF/Excel cho báo cáo.
 
-### 4.8. Nhân viên (chủ shop)
-Copy link phần mềm, thêm email + vai trò, sửa quyền từng người, thu hồi (PIN). Thấy người đã vào app (`members`) kèm lần cuối hoạt động.
+### 4.8. Tài khoản (admin, chủ shop)
+- **Danh sách**: mọi tài khoản mình quản được, chia Đang dùng và Đã khóa; tên, tên tài khoản, vai, lần cuối mở app; ô tìm; **+ Tạo tài khoản**.
+- **Chi tiết** (bấm vào một người): sửa tên hiển thị, email, vai, quyền rồi **Lưu thay đổi**; **Đặt lại mật khẩu**; **Khóa tài khoản**, mở khóa. Đặt lại mật khẩu hoặc khóa thì mọi máy của người đó bị đăng xuất ngay. Đang sửa dở mà rời màn bằng nút Danh sách thì hỏi lại.
+- **Tạo tài khoản**: tên tài khoản (3–30 ký tự: chữ không dấu, số, `.`, `-`, `_`; không trùng), tên hiển thị, email (bắt buộc, được trùng), vai, quyền, mật khẩu ban đầu (ít nhất 6 ký tự).
+- Nhân viên và chủ shop không có nút đổi hay quên mật khẩu; báo người quản lý đặt lại. Admin tự đổi mật khẩu của mình, phải gõ mật khẩu đang dùng.
+- Không xóa tài khoản, chỉ khóa, để phiếu cũ vẫn rõ ai làm. Mọi thao tác ghi vào nhật ký.
 
 ### 4.9. Cài đặt ⚙
 - Thông tin cửa hàng: tên, SĐT, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày), …
-- Đổi mật mã chung / Quên mật mã.
+- Đổi mật mã chung / Quên mật mã (chỉ admin thấy).
 - **Phiếu bán vải** ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)):
   - **Ngôn ngữ phiếu bán**: Tiếng Việt (mặc định), English, 中文. Đổi chữ in sẵn trên phiếu bán gửi khách: tên phiếu, nhãn cột, các dòng tổng, chi tiết cây, chữ ký, đơn vị (tiếng Trung: 米, 公斤, 码), tiền ghi "VND". Áp cho xem phiếu, PDF, Excel, Copy gửi Zalo. Không dịch dữ liệu người dùng gõ (tên vải, màu, tên khách, ghi chú, dòng cuối hóa đơn), không đổi phiếu nhập/trả/chuyển/kiểm kho và màn hình thao tác. Lưu trong `settings/shop.saleLang`, dùng chung mọi máy.
   - **Cỡ chữ màn Bán vải và phiếu bán**: thanh kéo 70–160% (mặc định 100%). Phóng màn Bán vải, khung xem phiếu bán (bảng rộng thì cuộn ngang trong phiếu) và chữ trên PDF phiếu bán (trang hẹp lại rồi in phóng to, vẫn khổ A4). Lưu trong `settings/shop.saleFs` (0,7–1,6), dùng chung mọi máy.
 - **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu).
 - **📥 Số dư đầu kỳ**: ngày chốt; tồn kho đầu kỳ từ Excel mẫu (mã, tên, đơn vị, màu, số mét từng cây hoặc `10x50`, giá vốn, giá bán; cột "Tồn kỳ trước" cho tổng không chia cây) hoặc ảnh sổ (AI đọc); công nợ đầu kỳ từ Excel mẫu (loại Khách/NCC/Chi phí, tên, SĐT, số nợ, ngày, ghi chú; NCC có tệ + tỷ giá).
 - **📥 Số dư kỳ trước** (trung tâm): 💵 tiền mặt kỳ trước, 🏦 tài khoản kỳ trước, 📦 hàng tồn kho kỳ trước, 👥 khách nợ, 🏭 nợ NCC, 🚚 chi phí còn nợ → Vốn ban đầu.
-- 💾 Sao lưu toàn bộ dữ liệu (Excel), ♻ Khôi phục (chủ shop), 🗑 Xóa toàn bộ dữ liệu (chủ shop, PIN + gõ `XOA HET`; giữ thông tin cửa hàng, mật mã, nhân viên).
+- 💾 Sao lưu toàn bộ dữ liệu (Excel), ♻ Khôi phục (admin), 🗑 Xóa toàn bộ dữ liệu (admin, PIN + gõ `XOA HET`; giữ thông tin cửa hàng, mật mã, tài khoản).
 
 ### 4.10. AI
 - Lệnh theo mẫu chạy không cần AI (parser trong app): `K01 đen 50 48 52` (nhập 3 cây), `K01 đen 12,5` (bán 12,5 m), `K01 đen 2 cây`.
