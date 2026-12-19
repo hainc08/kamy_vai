@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: mới
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã (`7e96f42`)
 
 ## Nguyên văn yêu cầu
 
@@ -29,8 +29,8 @@ Nguyên nhân: trùng tên class. `88-ket-noi-du-lieu.js` gắn class `dl` lên 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | spec (dev) | | 19/12/2026 | Không đổi spec |
-| demo | `ee80fdf` | 19/12/2026 | Làm xong trên máy, chờ chủ dự án đồng ý đẩy |
-| dev | `757267f` | 19/12/2026 | Làm xong trên nhánh feat/cr-003-bo-cuc, chờ demo ok rồi gộp |
+| demo | `ee80fdf` | 19/12/2026 | Đã đẩy, chủ dự án đồng ý |
+| dev | `757267f` | 19/12/2026 | Gộp ở `7e96f42`, chủ dự án đồng ý đưa lên cùng lúc với demo |
 | prod | | | |
 
 ## Kiểm thử

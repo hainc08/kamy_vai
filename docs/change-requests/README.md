@@ -26,7 +26,7 @@ Hiện không có CR nào (19/12/2026).
 |---|---|---|---|---|
 | [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | 18/12/2026 | Tạo mã tiếp khi nhập vải; nhớ giá theo khách; ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | Đã có trên dev | đã (`c5d5528`) |
 | [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | 18/12/2026 | Mục chi nhánh ở trang chủ; chuyển, trả hàng giữa các nơi có duyệt hai bước; chi phí và công nợ đơn vị vận chuyển | Đã có trên dev | đã (`c5d5528`) |
-| [CR-003](CR-003-sua-bo-cuc-bi-lech.md) | 19/12/2026 | Sửa bố cục trang bị xô lệch trên máy tính và điện thoại | Mới | chưa |
+| [CR-003](CR-003-sua-bo-cuc-bi-lech.md) | 19/12/2026 | Sửa bố cục trang bị xô lệch trên máy tính và điện thoại | Đã có trên dev | đã (`7e96f42`) |
 
 ## Mẫu
 
