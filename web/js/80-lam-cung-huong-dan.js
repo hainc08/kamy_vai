@@ -130,8 +130,8 @@ const TOURS=[
   ['#tk-name','Gõ tên hiển thị.'],
   ['#tk-email','Gõ email của nhân viên.'],
   ['#tk-pw','Đặt mật khẩu ban đầu, ít nhất 6 ký tự.'],
-  ['#tkb [data-role="sales"]','Chọn vai, rồi tích thêm bớt quyền ở dưới.',1],
-  ['#tkb [data-create]','Bấm "Tạo tài khoản", rồi báo tên và mật khẩu cho nhân viên.']]}];
+  ['#sh #tk-role','Chọn vai trò. Muốn thêm bớt từng quyền thì tạo xong bấm vào tên người đó.',1],
+  ['#sh [data-create]','Bấm "Tạo tài khoản", rồi báo tên và mật khẩu cho nhân viên.']]}];
 const tourOf=id=>TOURS.find(t=>t.id===id&&(()=>{try{return t.ok()}catch{return false}})());
 function tourCat(){return TOURS.filter(t=>{try{return t.ok()}catch{return false}}).map(t=>`- ${t.id}: ${t.t}. Các bước app sẽ đánh số: ${t.s.map((x,i)=>(i+1)+'. '+x[1]+(x[2]?' (nếu cần)':'')).join(' ')}`).join('\n')}
 const tourBtn=id=>{const t=tourOf(id);return t?`<button class="tourgo" data-tour="${t.id}">▶ Đi tới làm: ${esc(t.t)}<small>App mở đúng màn hình và đánh số đỏ 1, 2, 3 từng chỗ cần làm</small></button>`:''};

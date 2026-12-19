@@ -29,7 +29,7 @@ export function checkInput(b, need = []) {
   const has = (k) => need.includes(k) || b[k] !== undefined, data = {};
   if (has("username")) {
     data.username = cleanUsername(b.username);
-    if (!USERNAME.test(data.username)) return { error: "Tên tài khoản gồm 3 đến 30 ký tự: chữ không dấu, số, dấu chấm, gạch" };
+    if (!USERNAME.test(data.username)) return { error: "Tên tài khoản gồm 3 đến 30 ký tự: chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới" };
   }
   if (has("name") && !(data.name = text(b.name, 80))) return { error: "Chưa có tên hiển thị" };
   if (has("email")) {

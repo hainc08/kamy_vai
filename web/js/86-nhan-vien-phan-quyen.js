@@ -15,60 +15,85 @@ $('#who').onclick=()=>{if(!db)return;tPush();sheet(`<h2>${esc(myName)}</h2><p cl
  ${isOwn?'':'<p>Muốn đổi mật khẩu thì báo '+(full?'admin':'chủ shop')+' đặt lại giúp.</p>'}<div class="row" style="margin-top:14px"><button class="btn r" data-out>Đăng xuất</button><button class="btn back" data-x>Quay lại</button></div>`);
  $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('out' in b.dataset){dSave();location.href='/logout'}else if('x' in b.dataset)close()}};
 
-/* Màn Tài khoản: danh sách → bấm một người → màn chi tiết (thông tin, vai, quyền, mật khẩu, khóa). Chỉ admin và chủ shop.
-   TKV: '' danh sách, 'new' tạo mới, còn lại là uid đang xem. TKE: phần đang điền; TKD: đã sửa mà chưa lưu. */
-let TKL=null,TKV='',TKE=null,TKD=false,TKQ='';
+/* Màn Tài khoản (trình bày như app kamy-home): danh sách nhóm theo vai trò → bấm một người → chi tiết. Chỉ admin và chủ shop.
+   Chi tiết là 4 khối, mỗi khối một <form> lưu riêng; khối đang sửa dở thì không vẽ lại. TKV: uid đang xem, '' là danh sách. */
+let TKL=null,TKV='',TKQ='';
+const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.'};
+const tkAll=['admin','owner','stock','sales'];
 const tkApi=()=>window.claude.accounts;
 const tkRoles=()=>isOwn?['owner','sales','stock']:['sales','stock'];
 const tkGet=()=>(TKL||[]).find(a=>a.uid===TKV);
-async function tkLoad(){try{TKL=await tkApi().list();if(cur()==='nhanvien'&&!TKV)tkDraw()}catch(e){if(!TKL)$('#tkb').innerHTML='<div class="empty">Chưa tải được danh sách tài khoản: '+esc(e.message)+'</div>'}}
-/* app gọi lại mỗi khi dữ liệu đổi: đang ở màn chi tiết thì giữ nguyên phần đang điền */
-function renderStaff(){if(TKV&&$('#tk-name'))return;TKV='';tkDraw();tkLoad()}
-$('#nav [data-v=nhanvien]').addEventListener('click',()=>{if(!TKD)TKV=''});
-function tkOpen(v){TKV=v;TKD=false;const a=tkGet();TKE=a?{name:a.name,email:a.email,role:a.role,rights:{...rOf([]),...a.rights}}:{username:'',name:'',email:'',role:'sales',rights:rOf(ROLES.sales[1])};tkDraw();scrollTo(0,0)}
-function tkRow(a){return `<button class="tkr" data-tk="${esc(a.uid)}"><span class="tkm"><b>${esc(a.name)}</b><small>${esc(a.username)}${MB[a.uid]?.seenAt?' · mở lần cuối '+when(MB[a.uid].seenAt):''}</small></span><span class="badge">${esc(TKR[a.role]||a.role)}</span>${a.locked?'<span class="badge w">Đã khóa</span>':''}<span class="tkc" aria-hidden="true">›</span></button>`}
-function tkList(){const L=[...(TKL||[])].sort((a,b)=>tkAll.indexOf(a.role)-tkAll.indexOf(b.role)||a.name.localeCompare(b.name,'vi'));
- const q=norm(TKQ),hit=L.filter(a=>!q||norm(a.name+' '+a.username).includes(q)),on=hit.filter(a=>!a.locked),off=hit.filter(a=>a.locked);
- const grp=(t,A)=>A.length?`<h3 class="tkh">${t} (${A.length})</h3><div class="tkl">${A.map(tkRow).join('')}</div>`:'';
- return TKL?grp('Đang dùng',on)+grp('Đã khóa',off)||`<div class="empty">${L.length?'Không có ai khớp.':'Chưa có tài khoản nào. Bấm <b>+ Tạo tài khoản</b> để thêm nhân viên.'}</div>`:'<div class="empty">Đang tải…</div>'}
-const tkAll=['admin','owner','sales','stock'];
-function tkForm(a){const self=!!a&&a.uid===me,neu=!a,E=TKE,mem=!!ROLES[E.role];
- return `<button class="btn back s" data-back>Danh sách</button>
- <div class="tkt"><h2>${neu?'Tạo tài khoản':esc(a.name)}</h2>${neu?'':`<span class="hint">${esc(a.username)} · ${a.locked?'Đã khóa':'Đang dùng'}${self?' · tài khoản của bạn':''}${MB[a.uid]?.seenAt?' · mở lần cuối '+when(MB[a.uid].seenAt):''}</span>`}</div>
- <div class="card"><h3>Thông tin</h3><div class="fbg2 tkf">
-  ${neu?`<div><label class="f" for="tk-user">Tên tài khoản (để đăng nhập)</label><input id="tk-user" data-e="username" class="in" value="${esc(E.username)}" placeholder="VD: banhang1" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30"></div>`:''}
-  <div><label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" data-e="name" class="in" value="${esc(E.name)}" maxlength="80" autocomplete="off"></div>
-  <div><label class="f" for="tk-email">Email</label><input id="tk-email" data-e="email" class="in" type="email" value="${esc(E.email)}" autocomplete="off"></div>
-  ${neu?'<div><label class="f" for="tk-pw">Mật khẩu ban đầu (ít nhất 6 ký tự)</label>'+tkPw()+'</div>':''}</div></div>
- ${self?'':`<div class="card"><h3>Vai và quyền</h3><div class="row" style="gap:6px">${tkRoles().map(r=>`<button class="chip${E.role===r?' on':''}" data-role="${r}" aria-pressed="${E.role===r}">${esc(TKR[r])}</button>`).join('')}</div>
- ${mem?`<p class="hint" style="margin:8px 0">Chọn vai là có sẵn quyền mẫu, rồi tích thêm hoặc bớt. Ai cũng xem được tồn kho vải.</p>${RGR.map(([g,items])=>`<div class="rg"><div class="rgl">${esc(g)}</div><div class="rgi">${items.map(([k,l])=>`<label class="rck${E.rights[k]?' on':''}"><input type="checkbox" data-rk="${k}"${E.rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join('')}`:'<p class="hint" style="margin:8px 0 0">Chủ shop có mọi quyền, trừ đổi mật mã chung, khôi phục và xóa toàn bộ dữ liệu.</p>'}</div>`}
- <div class="row tks">${neu?'<button class="btn" data-create>Tạo tài khoản</button>':'<button class="btn" data-save>Lưu thay đổi</button>'}</div>
- ${neu?'':`<div class="card"><h3>Mật khẩu</h3><p class="hint">${self?'Các máy khác đang mở tài khoản này sẽ bị đăng xuất.':'Đặt mật khẩu mới rồi báo cho người dùng. Các máy đang mở tài khoản này sẽ bị đăng xuất.'}</p>
-  ${self?'<label class="f" for="tk-old">Mật khẩu đang dùng</label><input id="tk-old" class="in" type="password" autocomplete="off">':''}<label class="f" for="tk-pw">Mật khẩu mới (ít nhất 6 ký tự)</label>${tkPw()}
-  <div class="row" style="margin-top:10px"><button class="btn g" data-pw>${self?'Đổi mật khẩu':'Đặt lại mật khẩu'}</button></div></div>`}
- ${neu||self?'':`<div class="card"><h3>${a.locked?'Tài khoản đang khóa':'Khóa tài khoản'}</h3><p class="hint">${a.locked?'Người này không đăng nhập được. Mở khóa thì dùng lại mật khẩu cũ.':'Nhân viên nghỉ việc thì khóa lại. Phiếu cũ của họ vẫn giữ nguyên.'}</p><div class="row"><button class="btn ${a.locked?'g" data-unlock>Mở khóa':'r" data-lock>Khóa tài khoản'}</button></div></div>`}`}
-const tkPw=()=>'<div class="tkp"><input id="tk-pw" class="in" type="password" autocomplete="new-password" maxlength="200"><button class="btn g" type="button" data-eye aria-pressed="false">Hiện</button></div>';
-function tkDraw(){const a=tkGet();if(TKV&&TKV!=='new'&&!a)TKV='';
- if(TKV){$('#tkb').innerHTML=tkForm(a);return}
- const old=$('#tk-q');if(old){$('#tk-l').innerHTML=tkList();return} // giữ ô tìm đang gõ
- $('#tkb').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">Tài khoản</h2><button class="btn" data-new>+ Tạo tài khoản</button></div>
- <input id="tk-q" class="in" type="search" placeholder="Tìm theo tên…" aria-label="Tìm tài khoản" value="${esc(TKQ)}"><div id="tk-l">${tkList()}</div>`}
-$('#tkb').addEventListener('input',e=>{const t=e.target;if(t.id==='tk-q'){TKQ=t.value;$('#tk-l').innerHTML=tkList();return}
- if(t.dataset.e){TKE[t.dataset.e]=t.value;TKD=true}});
-$('#tkb').addEventListener('change',e=>{const k=e.target.dataset.rk;if(!k)return;TKE.rights[k]=e.target.checked;TKD=true;e.target.closest('.rck').classList.toggle('on',e.target.checked)});
+const tkVals=f=>JSON.stringify([...f.querySelectorAll('input,select')].map(i=>i.type==='checkbox'?i.checked:i.value));
+const tkDirty=()=>!!TKV&&[...$$('#tkb form')].some(f=>tkVals(f)!==f.tkBase);
+async function tkLoad(){try{TKL=await tkApi().list();if(cur()==='nhanvien')tkDraw()}catch(e){if(!TKL)$('#tkb').innerHTML='<div class="empty">Chưa tải được danh sách tài khoản: '+esc(e.message)+'</div>'}}
+/* app gọi lại mỗi khi dữ liệu đổi */
+function renderStaff(){tkDraw();tkLoad()}
+$('#nav [data-v=nhanvien]').addEventListener('click',()=>{if(!tkDirty())TKV=''});
+function tkDraw(){if(TKV&&TKL&&!tkGet()){TKV='';toast('Tài khoản này không còn trong danh sách của bạn',4000)}
+ TKV?tkDetail():tkDrawList()}
+function tkRow(a){return `<button class="tkr" data-tk="${esc(a.uid)}"><span class="tkm"><b>${esc(a.name)}${a.uid===me?' <i>(bạn)</i>':''}</b><small>${esc(a.username)} · ${esc(TKR[a.role]||a.role)}${MB[a.uid]?.seenAt?' · mở app '+when(MB[a.uid].seenAt):''}</small></span>${a.locked?'<span class="tktag bad">🔒 Đã khóa</span>':''}<span class="tkc" aria-hidden="true">›</span></button>`}
+function tkList(){if(!TKL)return '<div class="empty">Đang tải…</div>';const q=norm(TKQ),hit=TKL.filter(a=>!q||norm(a.name+' '+a.username).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+ return tkAll.map(r=>{const A=hit.filter(a=>a.role===r);return A.length?`<h3 class="tkh">${esc(TKR[r])} (${A.length})</h3><div class="tkl">${A.map(tkRow).join('')}</div>`:''}).join('')||`<div class="empty">${TKL.length?'Không có ai khớp.':'Chưa có tài khoản nào. Bấm <b>+ Tạo tài khoản</b> để thêm nhân viên.'}</div>`}
+function tkDrawList(){const many=(TKL||[]).length>8;if(!many)TKQ='';
+ if(many&&$('#tk-q')){$('#tk-n').textContent=TKL.length+' tài khoản';$('#tk-l').innerHTML=tkList();return} // giữ ô tìm đang gõ
+ $('#tkb').innerHTML=`<h2 style="margin:6px 0">Tài khoản và phân quyền</h2><div class="tkhd"><div><b id="tk-n">${TKL?TKL.length+' tài khoản':''}</b><div class="hint">Bấm vào một người để xem và sửa quyền, mật khẩu, khóa tài khoản.</div></div><button class="btn" data-new>+ Tạo tài khoản</button></div>
+ ${many?`<input id="tk-q" class="in" type="search" placeholder="Tìm theo tên…" aria-label="Tìm tài khoản" value="${esc(TKQ)}" style="margin-top:10px">`:''}<div id="tk-l">${tkList()}</div>`}
+const tkErr='<p class="tke" role="alert"></p>';
+const tkOk=(t,o='')=>`${tkErr}<button class="btn" data-ok${o}>${t}</button>`;
+const tkPw='<div class="tkp"><input id="tk-pw" class="in" type="password" autocomplete="new-password" maxlength="200"><button class="btn g" type="button" data-eye aria-pressed="false">Hiện</button></div>';
+const tkOpts=r=>tkRoles().map(x=>`<option value="${x}"${x===r?' selected':''}>${esc(TKR[x])}</option>`).join('');
+const tkRights=(role,rights)=>ROLES[role]?RGR.map(([g,L])=>`<div class="tkq"><div><span>${esc(g)}</span><span data-n>${L.filter(([k])=>rights[k]).length}/${L.length}</span></div><div>${L.map(([k,l])=>`<label><input type="checkbox" data-rk="${k}"${rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join(''):'';
+function tkBlocks(a){const self=a.uid===me,B={};
+ B.info=`<h3>Thông tin</h3><label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" value="${esc(a.username)}" readonly><div class="hint">Không đổi được sau khi tạo.</div>
+  <label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" class="in" value="${esc(a.name)}" maxlength="80" autocomplete="off">
+  <label class="f" for="tk-email">Email</label><input id="tk-email" class="in" type="email" value="${esc(a.email)}" autocomplete="off">${tkOk('Lưu thông tin')}`;
+ B.quyen='<h3>Vai trò và quyền</h3>'+(self?'<p><b>Admin</b>. Có mọi quyền trong app.</p>':`<label class="f" for="tk-role">Vai trò</label><select id="tk-role" class="in">${tkOpts(a.role)}</select><div class="hint" data-rh>${esc(TKH[a.role]||'')}</div><div data-rts>${tkRights(a.role,a.rights||{})}</div>${tkOk('Lưu quyền')}`);
+ B.mk=`<h3>Mật khẩu</h3>${self?'<label class="f" for="tk-old">Mật khẩu đang dùng</label><input id="tk-old" class="in" type="password" autocomplete="off">':''}<label class="f" for="tk-pw">Mật khẩu mới (ít nhất 6 ký tự)</label>${tkPw}
+  <div class="hint">${self?'Các máy khác đang mở tài khoản này sẽ bị đăng xuất.':'Mật khẩu cũ hết dùng, mọi máy đang đăng nhập bị đăng xuất. Ghi lại để đưa cho nhân viên: lưu xong không xem lại được.'}</div>${tkOk(self?'Đổi mật khẩu':'Đặt lại mật khẩu')}`;
+ if(!self)B.khoa=`<h3>${a.locked?'Tài khoản đang khóa':'Khóa tài khoản'}</h3><div class="hint">${a.locked?'Người này không đăng nhập được. Mở khóa thì dùng lại mật khẩu cũ.':'Khóa thì người này bị đăng xuất khỏi mọi máy. Phiếu cũ của họ vẫn giữ, mở khóa lại lúc nào cũng được.'}</div>${tkErr}<button class="btn ${a.locked?'g" type="button" data-unlock>Mở khóa':'r" type="button" data-lock>Khóa tài khoản'}</button>`;
+ return B}
+function tkDetail(){const a=tkGet();if(!a)return;
+ if(!$('#tkb .tkg'))$('#tkb').innerHTML='<button class="btn back s" data-back>Danh sách</button><div class="tkt"></div><div class="tkg"></div>';
+ $('#tkb .tkt').innerHTML=`<h2>${esc(a.name)}</h2><div class="row"><span class="tku">${esc(a.username)}</span><span class="tktag">${esc(TKR[a.role]||a.role)}</span><span class="tktag${a.locked?' bad':''}">${a.locked?'🔒 Đã khóa':'Đang hoạt động'}</span></div><div class="hint">Mở app gần nhất: ${MB[a.uid]?.seenAt?when(MB[a.uid].seenAt):'chưa lần nào'}</div>`;
+ const g=$('#tkb .tkg'),B=tkBlocks(a);
+ for(const k of ['info','quyen','mk','khoa']){let f=g.querySelector(`[data-blk=${k}]`);if(!B[k]){f?.remove();continue}
+  if(!f){f=document.createElement('form');f.className='card';f.dataset.blk=k;f.noValidate=true;f.autocomplete='off';g.append(f)}
+  else if(f.tkHtml===B[k]||tkVals(f)!==f.tkBase)continue;
+  f.innerHTML=f.tkHtml=B[k];f.tkBase=tkVals(f)}}
+async function tkBack(){if(tkDirty()&&!await ask('Bỏ phần vừa sửa mà chưa lưu?','Bỏ, về danh sách'))return;TKV='';tkDraw();scrollTo(0,0);tkLoad()}
+const tkEye=b=>{const i=$('#tk-pw'),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Ẩn':'Hiện';b.setAttribute('aria-pressed',on)};
+/* chạy một thao tác của khối: lỗi hiện ngay trong khối, xong thì tải lại danh sách */
+async function tkRun(box,b,fn,msg){const er=box.querySelector('.tke');er.textContent='';busy(b,true);try{await fn();toast(msg,4000);return true}catch(e){er.textContent=e.message;er.scrollIntoView({block:'nearest'});return false}finally{busy(b,false)}}
+async function tkSave(f){const a=tkGet(),k=f.dataset.blk,b=f.querySelector('[data-ok]');if(!a||!b||b.disabled)return;const self=a.uid===me,sent=tkVals(f);let fn,msg;
+ if(k==='info'){const o={name:$('#tk-name').value,email:$('#tk-email').value};fn=()=>tkApi().update(a.uid,o);msg='Đã lưu thông tin '+a.username}
+ else if(k==='quyen'){const role=$('#tk-role').value,rights=Object.fromEntries([...f.querySelectorAll('[data-rk]')].map(i=>[i.dataset.rk,i.checked]));fn=()=>tkApi().update(a.uid,{role,...(ROLES[role]?{rights}:{})});msg='Đã lưu quyền cho '+a.name}
+ else{const password=$('#tk-pw').value,old=$('#tk-old')?.value;if(password.length<6){f.querySelector('.tke').textContent='Mật khẩu cần ít nhất 6 ký tự';return}
+  if(!await ask(self?'Đổi mật khẩu của bạn? Các máy khác đang mở tài khoản này sẽ bị đăng xuất.':`Đặt lại mật khẩu của <b>${esc(a.name)}</b>? Các máy người này đang mở sẽ bị đăng xuất.`,self?'Đổi mật khẩu':'Đặt lại'))return;
+  fn=()=>tkApi().password(a.uid,{password,...(self?{old}:{})});msg=self?'Đã đổi mật khẩu':'Đã đặt lại mật khẩu cho '+a.name}
+ if(!await tkRun(f,b,fn,msg))return;
+ if(tkVals(f)===sent||k==='mk'){f.tkBase=tkVals(f);f.tkHtml=''} // đã lưu: lần vẽ tới lấy số mới, trừ khi vừa sửa thêm
+ await tkLoad()}
+$('#tkb').addEventListener('submit',e=>{e.preventDefault();tkSave(e.target)});
+$('#tkb').addEventListener('input',e=>{if(e.target.id==='tk-q'){TKQ=e.target.value;$('#tk-l').innerHTML=tkList()}});
+$('#tkb').addEventListener('change',e=>{const t=e.target,f=t.closest('form'),a=tkGet();if(!f||!a)return;
+ if(t.id==='tk-role'){const r=t.value,doi=r!==a.role;f.querySelector('[data-rts]').innerHTML=tkRights(r,doi?rOf(ROLES[r]?.[1]||[]):a.rights||{});f.querySelector('[data-rh]').textContent=(TKH[r]||'')+(doi&&ROLES[r]?' Quyền dưới đây là quyền mẫu của vai trò mới, tích thêm hoặc bớt rồi lưu.':'');return}
+ const q=t.closest('.tkq');if(q)q.querySelector('[data-n]').textContent=q.querySelectorAll('input:checked').length+'/'+q.querySelectorAll('input').length});
 $('#tkb').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=tkGet();
- if(d.tk)return tkOpen(d.tk);
- if('new' in d)return tkOpen('new');
- if('eye' in d){const i=$('#tk-pw'),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Ẩn':'Hiện';b.setAttribute('aria-pressed',on);return}
- if(d.role){if(d.role===TKE.role)return;TKE.role=d.role;TKE.rights=rOf(ROLES[d.role]?.[1]||[]);TKD=true;const pw=$('#tk-pw')?.value;tkDraw();if(pw)$('#tk-pw').value=pw;return}
- if('back' in d){if(TKD&&!await ask('Bỏ phần vừa sửa mà chưa lưu?','Bỏ, về danh sách'))return;TKV='';TKD=false;tkDraw();scrollTo(0,0);return tkLoad()}
- const run=async(fn,msg)=>{busy(b,true);try{await fn();await tkLoad();toast(msg,4000);return true}catch(er){toast(er.message,4500);return false}finally{busy(b,false)}};
- const name=esc(a?.name||'');
- if('create' in d){const u=TKE.username.trim().toLowerCase();if(await run(()=>tkApi().create({username:u,name:TKE.name,email:TKE.email,role:TKE.role,rights:TKE.rights,password:$('#tk-pw').value}),'Đã tạo tài khoản '+u)){TKV='';TKD=false;tkDraw();scrollTo(0,0)}return}
- if('save' in d){const E=TKE,v=TKV,o={name:E.name,email:E.email,...(a.uid===me?{}:{role:E.role,...(ROLES[E.role]?{rights:E.rights}:{})})};
-  if(await run(()=>tkApi().update(v,o),'Đã lưu')&&TKV===v){TKD=false;const t=$('#tkb .tkt h2');if(t)t.textContent=tkGet()?.name||E.name}return}
- if('pw' in d){const self=a.uid===me,pw=$('#tk-pw').value;if(pw.length<6)return toast('Mật khẩu cần ít nhất 6 ký tự');
-  if(!await ask(self?'Đổi mật khẩu của bạn? Các máy khác đang mở tài khoản này sẽ bị đăng xuất.':`Đặt lại mật khẩu của <b>${name}</b>? Các máy người này đang mở sẽ bị đăng xuất.`,self?'Đổi mật khẩu':'Đặt lại'))return;
-  if(await run(()=>tkApi().password(a.uid,{password:pw,...(self?{old:$('#tk-old').value}:{})}),self?'Đã đổi mật khẩu':'Đã đặt lại mật khẩu cho '+a.name)){if($('#tk-pw'))$('#tk-pw').value='';if($('#tk-old'))$('#tk-old').value=''}return}
- if('lock' in d||'unlock' in d){const lk='lock' in d;if(lk&&!await ask(`Khóa tài khoản <b>${name}</b>? Các máy người này đang mở sẽ bị đăng xuất ngay.`,'Khóa'))return;
-  if(await run(()=>tkApi().update(a.uid,{locked:lk}),lk?'Đã khóa '+a.name:'Đã mở khóa '+a.name)&&TKV===a.uid)tkDraw()}});
+ if(d.tk){TKV=d.tk;tkDraw();scrollTo(0,0);return}
+ if('new' in d)return tkNew();
+ if('eye' in d)return tkEye(b);
+ if('back' in d)return tkBack();
+ if(a&&('lock' in d||'unlock' in d)){const lk='lock' in d;if(lk&&!await ask(`Khóa tài khoản <b>${esc(a.name)}</b>? Các máy người này đang mở sẽ bị đăng xuất ngay.`,'Khóa'))return;
+  if(await tkRun(b.closest('form'),b,()=>tkApi().update(a.uid,{locked:lk}),(lk?'Đã khóa ':'Đã mở khóa ')+a.name))await tkLoad()}});
+/* Hộp tạo tài khoản: lỗi hiện trong hộp, không mất chữ đã gõ. Quyền theo mẫu của vai trò, chỉnh ở màn chi tiết. */
+function tkNew(){tPush();sheet(`<form id="tk-new" autocomplete="off" novalidate><h2 style="margin:0">Tạo tài khoản</h2>
+ <label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" placeholder="VD: banhang1" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30"><div class="hint">Chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.</div>
+ <label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" class="in" maxlength="80" autocomplete="off">
+ <label class="f" for="tk-role">Vai trò</label><select id="tk-role" class="in">${tkOpts('sales')}</select><div class="hint" data-rh>${esc(TKH.sales)}</div>
+ <label class="f" for="tk-email">Email</label><input id="tk-email" class="in" type="email" autocomplete="off"><div class="hint">Chỉ để liên hệ và nhận báo cáo, không dùng để đăng nhập.</div>
+ <label class="f" for="tk-pw">Mật khẩu ban đầu (ít nhất 6 ký tự)</label>${tkPw}${tkErr}
+ <div class="row"><button class="btn" data-create>Tạo tài khoản</button><button class="btn g" type="button" data-x>Đóng</button></div></form>`);
+ const f=$('#tk-new');f.oninput=()=>{sheetDirty=true};$('#tk-role').onchange=e=>{f.querySelector('[data-rh]').textContent=TKH[e.target.value]||''};
+ $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('eye' in b.dataset)tkEye(b);else if('x' in b.dataset){sheetDirty=false;close()}};
+ f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[data-create]'),username=$('#tk-user').value.trim().toLowerCase();if(b.disabled)return;
+  if(await tkRun(f,b,()=>tkApi().create({username,name:$('#tk-name').value,role:$('#tk-role').value,email:$('#tk-email').value,password:$('#tk-pw').value}),'Đã tạo '+username+'. Đưa tài khoản và mật khẩu cho nhân viên.')){if(f.isConnected){sheetDirty=false;close()}await tkLoad()}}}
