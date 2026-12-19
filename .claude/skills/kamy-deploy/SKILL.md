@@ -19,7 +19,7 @@ Từ kế hoạch 4, `dev` chạy `server/server.mjs`; nhánh `demo` vẫn là b
 
 ## Luồng
 
-`dev` (phát triển, tự lên site dev) → `demo` (khách xem) → `prod` (bản thật).
+`dev` (phát triển, tự lên site dev) → `prod` (bản thật). `demo` đứng yên từ 19/12/2026: chủ dự án đã chốt với khách, không làm trên demo nữa.
 
 **Mỗi bước sang `demo` hay `prod` cần chủ dự án đồng ý rõ ràng trong cuộc trò chuyện**, kể cả khi đã đồng ý lần trước. Không bao giờ commit hay push `main`.
 

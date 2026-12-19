@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) chờ duyệt; chưa sửa spec, chưa code
+- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) đã duyệt; đang làm đợt 1 trên dev
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -102,7 +102,7 @@ Việc cắt, giao lưu ở bảng riêng `jobs`, không ghi vào phiếu bán, 
 1. **Đợt 1, tài khoản và quyền**: ý 1–9, dùng được ngay cho Bán hàng, Thủ kho.
 2. **Đợt 2, việc cắt và việc giao**: ý 10–17. Vai cắt, giao chỉ mở ở đợt này.
 
-Mỗi đợt lên demo, chủ dự án báo ok rồi mới làm trên `dev`.
+Làm thẳng trên `dev` (chủ dự án bỏ bước demo, 19/12/2026).
 
 ## Trả lời của chủ dự án (19/12/2026)
 
@@ -113,6 +113,12 @@ Mỗi đợt lên demo, chủ dự án báo ok rồi mới làm trên `dev`.
 1. Demo **bật đăng nhập**, dùng tài khoản mẫu và dữ liệu giả, mật khẩu gửi riêng. Khách cần tài khoản mới xem được demo.
 2. **Chủ shop** chọn người cắt, người giao khi lập phiếu. Người viết CR hiểu thêm: Bán hàng, Thủ kho không chọn được; phiếu do Bán hàng lập thì việc chờ ở "Chưa giao cho ai" để chủ shop giao sau; admin làm được như chủ shop.
 3. Mật khẩu tối thiểu **6 ký tự**. Mật khẩu trong yêu cầu chỉ là ví dụ, bản thật dùng mật khẩu khác.
+
+Sau khi xem thiết kế (19/12/2026):
+
+> bỏ qua demo đi từ giờ thực hiện trên dev luôn vì tôi đã chốt được với khách hàng rồi nên ko cần demo nưa
+
+Hiểu là thiết kế được duyệt và CR này cùng các CR sau làm thẳng trên `dev`. Đăng nhập bật trên site dev thay cho demo. LT-002 làm theo đề xuất trong thiết kế: Bán hàng gặp khách chưa từng mua thì tự điền giá niêm yết.
 
 ## Không làm trong CR này
 
@@ -129,7 +135,6 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 - Spec tổng: `docs/01` mục 2, 4.3, 4.8 và mục mới cho việc cắt, giao; `docs/03` mục 11 và bảng `jobs`; `docs/04` mục B; `docs/05` API và quyền; `docs/06` nâng cấp cấu trúc
 - Công thức, golden master số liệu: không. Ảnh chụp giao diện: có (ô giao việc ở Bán vải)
 - Mã cần sửa (dev): `server/server.mjs`, `server/store.mjs`, `server/quyen.mjs`, `server/cau-hinh.mjs`, `server/kamy-shim.js`, `server/sao-luu.mjs`, `server/db/003-*.sql`, `web/js/00-nen.js`, `26-ban-vai.js`, `34-xem-phieu-hoa-don.js`, `50-cai-dat-cua-hang.js`, `52-mat-ma-nhat-ky.js`, `62-sao-luu-khoi-phuc.js`, `86-nhan-vien-phan-quyen.js`, file mới cho việc cắt, giao
-- Mã cần sửa (demo): `local/server.mjs`, `local/store.mjs`, `local/kamy-shim.js`, `index.html`
 - Dữ liệu lưu: `users` thêm tên tài khoản, email, vai, trạng thái khóa; bảng mới `jobs` (loại việc, phiếu, người nhận, trạng thái, thời điểm). Admin đầu tiên khai báo bằng biến môi trường, không ghi trong repo
 
 ## Nghiệm thu
@@ -150,12 +155,12 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| spec (dev) | `4a27de8` | 19/12/2026 | CR đã chốt; thiết kế chờ duyệt |
-| demo | | | |
+| spec (dev) | `4a27de8`, `1dfd172` | 19/12/2026 | CR, thiết kế |
+| demo | – | | Không làm, theo quyết định 19/12/2026 |
 | dev | | | |
 | prod | | | |
 
 ## Kiểm thử
 
 - Test tự động (dev): `test/server/` cho đăng nhập, vai, PIN, dữ liệu gửi xuống; `test/features/` cho màn tài khoản, việc cắt, đơn giao
-- Kiểm tay trên demo: theo mục Nghiệm thu
+- Kiểm tay trên site dev: theo mục Nghiệm thu
