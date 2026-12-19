@@ -24,9 +24,9 @@
         w.innerHTML =
           '<form style="background:#fff;padding:28px;border-radius:14px;box-shadow:0 6px 30px #0002;width:min(360px,92vw);display:grid;gap:12px">' +
           '<h2 style="margin:0 0 4px">Kamy vải – đăng nhập</h2>' +
-          '<input name="username" placeholder="Tên tài khoản" aria-label="Tên tài khoản" required autocomplete="username" autocapitalize="none" spellcheck="false" style="padding:10px;font-size:16px">' +
-          '<input name="password" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required autocomplete="current-password" style="padding:10px;font-size:16px">' +
-          '<button style="padding:11px;font-size:16px;background:#2d6a4f;color:#fff;border:0;border-radius:8px">Đăng nhập</button>' +
+          '<input name="username" placeholder="Tên tài khoản" aria-label="Tên tài khoản" required autocomplete="username" autocapitalize="none" spellcheck="false" style="padding:10px;font-size:16px;min-height:46px;box-sizing:border-box">' +
+          '<input name="password" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required autocomplete="current-password" style="padding:10px;font-size:16px;min-height:46px;box-sizing:border-box">' +
+          '<button style="padding:11px;font-size:16px;min-height:46px;background:#2d6a4f;color:#fff;border:0;border-radius:8px">Đăng nhập</button>' +
           '<small style="color:#666">Quên mật khẩu thì báo chủ shop hoặc admin.</small>' +
           '<div class="e" style="color:#b00020"></div></form>';
         const f = w.querySelector("form");
