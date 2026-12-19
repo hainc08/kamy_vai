@@ -63,6 +63,13 @@ h2{font-size:24px;margin:6px 0 12px;line-height:1.15}h3{font-size:18px;margin:16
 .btn.g{background:var(--soft);color:var(--ink);border:1px solid var(--line)}.btn.r{background:var(--bad);color:#fff}.btn.s{min-height:38px;padding:0 12px;font-size:14px}.btn:disabled{opacity:.45;cursor:not-allowed}
 .hgb{border:2px solid var(--hc)!important;color:var(--hc)!important;background:var(--hb,#fff)!important;font-weight:800;min-height:54px;font-size:17px}
 .go2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.trbox button{display:block;width:100%;text-align:left;border-radius:14px;padding:12px 14px;margin:0 0 12px;font:inherit;font-size:15px;font-weight:600;line-height:1.4;cursor:pointer;border:2px solid}
+.trbox .red{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.trbox .hot{background:linear-gradient(90deg,#ea580c,#f59e0b);border-color:#c2410c;color:#fff;animation:trpulse 1.4s ease-in-out infinite}
+@keyframes trpulse{0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,.55)}50%{box-shadow:0 0 0 9px rgba(234,88,12,0)}}
+@media (prefers-reduced-motion:reduce){.trbox .hot{animation:none}}
+.trc{border-top:1px solid var(--line);padding:8px 0;align-items:center}
+.trc .in{width:110px;flex:none}
 .hint{font-size:13px;color:var(--mut);margin:8px 2px 14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}

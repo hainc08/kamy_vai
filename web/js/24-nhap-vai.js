@@ -32,7 +32,7 @@ function bCalc(b){let n=0,q=0;for(const c of b.cols){const a=rlQ(c);n+=a.length;
  const rt=b.cur==='cny'?mon(b.rate):0,cy=b.cur==='cny'?r2c(q*dec(b.cny)):0,cyT=rt>0?r2c(cy+ship/rt):0;
  return{n,q,Q,K,vnd,ship,tot,ppu:Q>0?Math.round(tot/Q):0,amt:tot,cy,cyT,rt}}
 function blkEmpty(b){return !b.fab&&!b.code.trim()&&!b.cols.some(c=>c.color.trim()||rlQ(c).length)}
-function renderNhap(){const ret=NMODE==='ret';later(()=>{try{qkNhap()}catch(e){console.warn(e)}});
+function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==='ret';later(()=>{try{qkNhap()}catch(e){console.warn(e)}});
  $('#ntitle').textContent=ret?'Khách trả lại vải':'Nhập vải · tạo mã vải';$('#npartl').textContent=ret?'Khách trả hàng, hoàn tiền':'Nhà cung cấp, thanh toán';
  partOpts($('#npart'),ret?'customer':'supplier',NP,ret?'— Chọn khách —':'Không ghi nhà cung cấp');
  $('#nai').hidden=!sample&&!NAT.length&&false;

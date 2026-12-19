@@ -3,7 +3,7 @@ let KF='',KCODES=null;const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}}
 $('#kf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;KF=b.dataset.f;$$('#kf button').forEach(x=>x.classList.toggle('on',x===b));renderKho()};
 $('#kq').addEventListener('input',()=>{KCODES=null;$('#kmsg').hidden=true;renderKho()});
 $('#kkp').addEventListener('click',e=>{if(e.target.closest('[data-od]')){PK='customer';$$('#kkind button').forEach(x=>x.classList.toggle('on',x.dataset.k==='customer'));$('#pdebt').checked=true;show('khach')}if(e.target.closest('[data-hd]'))show('ban')});
-function renderKho(){const HB=new Set();for(const r of Object.values(RL))if(r.bulk)HB.add(r.fab);$('#fob').hidden=!(full||canFund()||canBulk());
+function renderKho(){try{trBanners()}catch(e){console.warn(e)}const HB=new Set();for(const r of Object.values(RL))if(r.bulk)HB.add(r.fab);$('#fob').hidden=!(full||canFund()||canBulk());
  const ids=Object.keys(F).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
  let tn=0,tv=0,low=0,out=0;const tq={};
  const S={};let lsn=0;for(const id of ids){const s=S[id]=stockOf(id);tn+=s.n;tv+=s.v;lsn+=s.ln;tq[un(F[id])]=(tq[un(F[id])]||0)+s.q;if(s.q<=EPS)out++;else if(isLow(F[id],s))low++}
