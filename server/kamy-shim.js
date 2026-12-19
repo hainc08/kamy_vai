@@ -27,7 +27,7 @@
           '<input name="username" placeholder="Tên tài khoản" aria-label="Tên tài khoản" required autocomplete="username" autocapitalize="none" spellcheck="false" style="padding:10px;font-size:16px">' +
           '<input name="password" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required autocomplete="current-password" style="padding:10px;font-size:16px">' +
           '<button style="padding:11px;font-size:16px;background:#2d6a4f;color:#fff;border:0;border-radius:8px">Đăng nhập</button>' +
-          '<small style="color:#666">Quên mật khẩu thì báo chủ shop.</small>' +
+          '<small style="color:#666">Quên mật khẩu thì báo chủ shop hoặc admin.</small>' +
           '<div class="e" style="color:#b00020"></div></form>';
         const f = w.querySelector("form");
         f.onsubmit = async (ev) => {

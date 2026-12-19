@@ -154,9 +154,15 @@ test('PIN: hủy phiếu (xóa moves), trừ dòng tồn kỳ trước', () => {
   assert.equal(pinDel('moves', { type: 'open', lines: [{ qty: 1, rolls: ['r1'] }] }), true, 'phiếu tồn đầu kỳ theo cây');
 });
 
-test('PIN: xóa cây vải, trừ cây tồn kỳ trước', () => {
+test('PIN: xóa cây vải, trừ dòng tồn kỳ trước chưa bán (giao diện đưa về 0 không hỏi mật mã)', () => {
   assert.equal(pinDel('rolls', { fab: 'f' }), true);
-  assert.equal(pinDel('rolls', { fab: 'f', open: 1 }), false);
+  assert.equal(pinDel('rolls', { fab: 'f', open: 1, bulk: 1, len: 9, left: 9 }), false);
+  assert.equal(pinDel('rolls', { fab: 'f', open: 1, bulk: 1, len: 9, left: 5 }), true, 'đã bán một phần');
+  assert.equal(pinDel('rolls', { fab: 'f', open: 1, len: 9, left: 9 }), true, 'cây tồn đầu kỳ: xóa theo phiếu, có hỏi mật mã');
+});
+
+test('PIN: xóa ở mọi bảng khác đều cần', () => {
+  for (const c of ['holds', 'closings', 'settings', 'members', 'bang-la']) assert.equal(pinDel(c, { at: 1 }), true, c);
 });
 
 test('PIN: khách, nợ đầu kỳ', () => {

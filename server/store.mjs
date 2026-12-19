@@ -33,13 +33,13 @@ export function fileStore(DATA) {
       }
       for (const [c, t] of Object.entries(next)) writeJson(path.join(DB_DIR, c + ".json"), t);
     },
-    async saveAccount(a) {
+    async saveAccount(a, keep) {
       if (Object.values(st.accounts).some((x) => x.username === a.username && x.uid !== a.uid)) throw new Error("Trùng tên tài khoản");
+      if (keep !== undefined) writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t, s]) => s.uid !== a.uid || t === keep)));
       writeJson(F.accounts, { ...st.accounts, [a.uid]: a });
     },
     async saveSession(token, s) { writeJson(F.sessions, { ...st.sessions, [token]: s }); },
     async delSession(token) { writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t]) => t !== token))); },
-    async delSessionsOf(uid, except = "") { writeJson(F.sessions, Object.fromEntries(Object.entries(st.sessions).filter(([t, s]) => s.uid !== uid || t === except))); },
     async replaceAll({ docs, accounts }) {
       for (const c of new Set([...Object.keys(st.docs), ...Object.keys(docs)])) writeJson(path.join(DB_DIR, c + ".json"), docs[c] || {});
       if (accounts) { writeJson(F.accounts, accounts); writeJson(F.sessions, {}); }
@@ -141,14 +141,15 @@ export async function mysqlStore(env) {
       return { docs, accounts, sessions };
     },
     apply: (ops, by) => tx(async (cn) => { for (const o of ops) await change(cn, o, by); }),
-    /** Thêm hoặc sửa tài khoản theo uid. Trùng tên với người khác thì báo lỗi, không đè (nên không dùng ON DUPLICATE KEY). */
-    saveAccount: (a) => tx(async (cn) => {
+    /** Thêm hoặc sửa tài khoản theo uid. Trùng tên với người khác thì báo lỗi, không đè (nên không dùng ON DUPLICATE KEY).
+     *  `keep` có giá trị thì xóa luôn mọi phiên của người đó trừ phiên này, trọn gói: không có chuyện mật khẩu đã đổi mà phiên cũ còn. */
+    saveAccount: (a, keep) => tx(async (cn) => {
       const [old] = await cn.execute("SELECT uid FROM accounts WHERE uid = ?", [a.uid]);
       await cn.execute(old.length ? `UPDATE accounts SET ${ACC_COLS.map((c) => c + " = ?").join(", ")} WHERE uid = ?` : NEW_ACCOUNT, accArgs(a));
+      if (keep !== undefined) await cn.execute("DELETE FROM account_sessions WHERE uid = ? AND token <> ?", [a.uid, keep]);
     }),
     saveSession: (token, s) => q("INSERT INTO account_sessions (token, uid) VALUES (?, ?)", [token, s.uid]),
     delSession: (token) => q("DELETE FROM account_sessions WHERE token = ?", [token]),
-    delSessionsOf: (uid, except = "") => q("DELETE FROM account_sessions WHERE uid = ? AND token <> ?", [uid, except]),
     /** Thay toàn bộ dữ liệu bằng bản sao lưu, trọn gói. Bản sao lưu cũ không có accounts thì giữ tài khoản đang có. */
     replaceAll: ({ docs, accounts }) => tx(async (cn) => {
       await cn.query("DELETE FROM docs");

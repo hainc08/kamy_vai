@@ -94,10 +94,9 @@ if (!NO_AUTH) {
   if (error) { console.error(error + ". Server không chạy."); await store.close(); process.exit(1); }
   if (warn) console.warn(warn);
   if (account) {
-    await store.saveAccount(account);
+    await store.saveAccount(account, reset ? "" : undefined);
     accounts[account.uid] = account;
     if (reset) {
-      await store.delSessionsOf(account.uid);
       for (const [t, x] of Object.entries(sessions)) if (x.uid === account.uid) delete sessions[t];
       console.log("Đã đặt lại mật khẩu admin. Bỏ KAMY_ADMIN_RESET rồi chạy lại.");
     }
@@ -131,7 +130,11 @@ const versionsFor = (u) => ({ start: START, docs: canRead(u) ? Object.fromEntrie
 const isObj = (d) => !!d && typeof d === "object" && !Array.isArray(d);
 let turn = Promise.resolve();
 /** Ghi một gói lệnh { type: "set"|"del", c, id, data?, base? }: tất cả hoặc không lệnh nào. Trả { status, ...nội dung trả lời }. */
-const writeOps = (u, ops, origin) => inTurn(() => applyOps(u, ops, origin));
+const writeOps = (req, ops, origin) => inTurn(() => {
+  const u = who(req); // đọc lại khi tới lượt: người gửi có thể vừa bị khóa hoặc đổi vai trong lúc nội dung đang tới
+  return u ? applyOps(u, ops, origin) : EXPIRED;
+});
+const EXPIRED = { status: 401, error: "session_expired" };
 /** Mọi thay đổi (dữ liệu, tài khoản) chạy lần lượt. */
 function inTurn(fn) {
   const p = turn.then(fn);
@@ -207,12 +210,11 @@ function broadcast(list, origin) {
     }
   }
 }
-/** Đăng xuất mọi máy của một tài khoản, trừ phiên `except`. */
-async function kick(uid, except = "") {
+/** Đăng xuất mọi máy của một tài khoản, trừ phiên `except`. Phiên trong nơi lưu đã xóa cùng lúc lưu tài khoản (store.saveAccount). */
+function kick(uid, except) {
   for (const [t, s] of Object.entries(sessions)) if (s.uid === uid && t !== except) delete sessions[t];
   for (const cl of clients) if (cl.uid === uid && !(except && cl.token === except)) { clients.delete(cl); cl.res.end(); }
   pinUntil.delete(uid);
-  await store.delSessionsOf(uid, except);
 }
 
 /* ---------- quản lý tài khoản (admin, chủ shop) ---------- */
@@ -221,12 +223,16 @@ const logOp = (u, what, ref) => ({ type: "set", c: "logs", id: newId(), data: { 
 // staff/<uid> có cả với chủ shop (không quyền nào được tích): máy của người đó thấy vai đổi thì tải lại app.
 const staffOp = (a, rights) => ({ type: "set", c: "staff", id: a.uid, data: { rights: cleanRights(a.role, rights), role: a.role, name: a.name, at: Date.now() } });
 const DENIED = { status: 403, error: "Không có quyền với tài khoản này" };
-/** Lưu tài khoản trước rồi mới lưu quyền: hỏng giữa chừng thì người mới chưa có quyền nào. */
-async function saveAccount(u, a, ops) {
-  try { await store.saveAccount(a); } catch (e) { console.error("Lỗi ghi tài khoản:", e.message); return { status: 503, error: "unavailable" }; }
+/**
+ * Lưu tài khoản trước rồi mới lưu quyền: hỏng giữa chừng thì người mới chưa có quyền nào.
+ * @param keep có giá trị ("" hoặc mã phiên) thì đăng xuất mọi máy của người đó, trừ phiên này
+ */
+async function saveAccount(u, a, ops, keep) {
+  try { await store.saveAccount(a, keep); } catch (e) { console.error("Lỗi ghi tài khoản:", e.message); return { status: 503, error: "unavailable" }; }
   accounts[a.uid] = a;
+  if (keep !== undefined) kick(a.uid, keep);
   const r = await commit(u, ops);
-  return r.status === 200 ? { status: 200, ok: true, uid: a.uid } : r;
+  return r.status === 200 ? { status: 200, ok: true, uid: a.uid } : { ...r, error: "Đã lưu tài khoản nhưng chưa lưu được quyền và nhật ký. Mở lại tài khoản này trong danh sách, kiểm tra quyền rồi lưu lại." };
 }
 async function createAccount(u, b) {
   const { error, data } = checkInput(b, ["username", "name", "email", "role", "password"]);
@@ -252,9 +258,7 @@ async function updateAccount(u, uid, b) {
   if (next.locked !== !!a.locked) what.push(next.locked ? "khóa" : "mở khóa");
   if (!what.length) return { status: 200, ok: true, uid };
   const rights = b.rights || (next.role === a.role ? db.staff?.[uid]?.rights : undefined); // đổi vai: về quyền mẫu
-  const r = await saveAccount(u, next, [...(self ? [] : [staffOp(next, rights)]), logOp(u, `Tài khoản ${a.username}: ${what.join(", ")}`, uid)]);
-  if (next.locked && accounts[uid] === next) await kick(uid);
-  return r;
+  return saveAccount(u, next, [...(self ? [] : [staffOp(next, rights)]), logOp(u, `Tài khoản ${a.username}: ${what.join(", ")}`, uid)], next.locked ? "" : undefined);
 }
 async function setPassword(u, uid, b, token) {
   const a = accountOf(uid);
@@ -265,9 +269,8 @@ async function setPassword(u, uid, b, token) {
   if (error) return { status: 400, error };
   if (self && !(typeof b.old === "string" && samePassword(b.old, a))) return { status: 400, error: "Mật khẩu cũ chưa đúng" };
   const next = { ...a, ...newPassword(b.password) };
-  const r = await saveAccount(u, next, [logOp(u, `Tài khoản ${a.username}: ${self ? "đổi" : "đặt lại"} mật khẩu`, uid)]);
+  const r = await saveAccount(u, next, [logOp(u, `Tài khoản ${a.username}: ${self ? "đổi" : "đặt lại"} mật khẩu`, uid)], self ? token : "");
   if (accounts[uid] !== next) return r;
-  await kick(uid, self ? token : "");
   loginLimit.resetPrefix(a.username + "|");
   nameLimit.reset(a.username);
   return r;
@@ -373,7 +376,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === "/api/logout" || p === "/logout") {
       const tok = cookieOf(req, "kamy_sid");
-      if (Object.hasOwn(sessions, tok)) { delete sessions[tok]; await store.delSession(tok); }
+      if (Object.hasOwn(sessions, tok)) {
+        delete sessions[tok];
+        for (const cl of clients) if (cl.token === tok) { clients.delete(cl); cl.res.end(); }
+        await store.delSession(tok);
+      }
       res.writeHead(302, { Location: "/", "Set-Cookie": "kamy_sid=; Path=/; Max-Age=0" });
       return res.end();
     }
@@ -413,6 +420,7 @@ const server = http.createServer(async (req, res) => {
       const lock = pinLimit.blocked(u.uid);
       if (lock) return send(res, 429, { ok: false, error: `Nhập sai mật mã quá nhiều lần. Thử lại sau ${Math.ceil(lock / 60e3)} phút.` }, { "Retry-After": String(Math.ceil(lock / 1000)) });
       const { pin } = await jsonBody(req);
+      if (!who(req)) return send(res, 401, { error: "session_expired" });
       if (!String(pin ?? "").trim() || !pinMatches(pin)) { pinLimit.fail(u.uid); return send(res, 200, { ok: false }); }
       pinLimit.reset(u.uid);
       pinUntil.set(u.uid, Date.now() + PIN_TTL);
@@ -423,12 +431,13 @@ const server = http.createServer(async (req, res) => {
       const ops = p === "/api/batch" ? b?.ops : [{ ...b, type: p === "/api/set" ? "set" : "del" }];
       const okOp = (o) => isObj(o) && (o.type === "set" || o.type === "del") && okName(o.c) && okName(o.id) && (o.type === "del" || isObj(o.data));
       if (!Array.isArray(ops) || !ops.length || !ops.every(okOp)) return send(res, 400, { error: "invalid-argument" });
-      const { status, ...out } = await writeOps(u, ops, b.origin);
+      const { status, ...out } = await writeOps(req, ops, b.origin);
       return send(res, status, out);
     }
     if (req.method === "POST" && p === "/api/assets") {
       if (!isMember(u)) return send(res, 403, { error: "permission-denied" });
       const buf = await body(req);
+      if (!who(req)) return send(res, 401, { error: "session_expired" });
       const id = "local/" + Date.now() + "-" + newId(8) + "." + extOf(req.headers["content-type"]);
       fs.writeFileSync(path.join(ASSET_DIR, id.slice(6)), buf);
       return send(res, 200, { id });

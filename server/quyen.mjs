@@ -140,7 +140,8 @@ export function needsPin(c, data, prev, del, rolls) {
   switch (c) {
     case 'fabrics': return !!del;
     case 'funds': return !!del;
-    case 'rolls': return !!del && !prev?.open;
+    // Dòng tồn kỳ trước chưa bán: giao diện đưa về 0 không hỏi mật mã (web/js/20-kho.js).
+    case 'rolls': return !!del && !(prev?.open && prev.bulk && near(prev.left, prev.len));
     case 'moves':
       if (del) return !openDel(prev, rolls);
       if (prev && (openEdit(data, prev, rolls) || trStep(data, prev))) return false;
@@ -161,7 +162,7 @@ export function needsPin(c, data, prev, del, rolls) {
       if (del) return true;
       if (!prev) return false;
       return !sameExcept(data, prev, 'imgs', 'note') || imgsCut();
-    case 'holds': return !del && data?.status === 'cancel' && prev?.status !== 'cancel';
-    default: return false;
+    case 'holds': return !!del || data?.status === 'cancel' && prev?.status !== 'cancel';
+    default: return !!del;
   }
 }

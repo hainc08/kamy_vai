@@ -110,7 +110,7 @@ Bán hàng 1            banhang1 · Đang dùng · mở lần cuối 10:20
 
 - Chỉ admin đổi, đặt lại PIN. Server từ chối mọi lệnh ghi `settings/shop` làm đổi PIN nếu không phải admin.
 - Server đòi PIN với chủ shop giống nhân viên (`needsPin`), chỉ admin được miễn.
-- Khôi phục từ file và xóa toàn bộ dữ liệu: nút chỉ hiện với admin. Server không phân biệt được một lần khôi phục với nhiều lần ghi thường, mà chủ shop vốn có quyền ghi mọi bảng; nên phần server chặn chắc là: chủ shop không xóa, không sửa được **nhật ký**, và mọi lệnh xóa của chủ shop đều đòi PIN.
+- Khôi phục từ file và xóa toàn bộ dữ liệu: nút chỉ hiện với admin. Server không phân biệt được một lần khôi phục với nhiều lần ghi thường, mà chủ shop vốn có quyền ghi mọi bảng; nên phần server chặn chắc là: chủ shop không xóa, không sửa được **nhật ký**, và mọi lệnh xóa của chủ shop đều đòi PIN (trừ dòng tồn kỳ trước chưa bán, giao diện vốn cho đưa về 0 không hỏi).
 
 ## 4. Việc cắt và đơn giao (đợt 2)
 

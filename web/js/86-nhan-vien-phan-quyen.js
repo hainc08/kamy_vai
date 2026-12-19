@@ -12,7 +12,7 @@ function applyPerm(){for(const v of ['nhap','ban','khach','don','baocao','nhanvi
  if(!viewOk(cur()))show('kho');else soon()}
 const WHOI='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
 $('#who').onclick=()=>{if(!db)return;tPush();sheet(`<h2>${esc(myName)}</h2><p class="hint">${myUser?'Tài khoản <b>'+esc(myUser)+'</b> · ':''}${esc(TKR[myRole]||'')}</p>
- ${isOwn?'':'<p>Muốn đổi mật khẩu thì báo chủ shop đặt lại giúp.</p>'}<div class="row" style="margin-top:14px"><button class="btn r" data-out>Đăng xuất</button><button class="btn back" data-x>Quay lại</button></div>`);
+ ${isOwn?'':'<p>Muốn đổi mật khẩu thì báo '+(full?'admin':'chủ shop')+' đặt lại giúp.</p>'}<div class="row" style="margin-top:14px"><button class="btn r" data-out>Đăng xuất</button><button class="btn back" data-x>Quay lại</button></div>`);
  $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('out' in b.dataset){dSave();location.href='/logout'}else if('x' in b.dataset)close()}};
 
 /* Màn Tài khoản: danh sách → bấm một người → màn chi tiết (thông tin, vai, quyền, mật khẩu, khóa). Chỉ admin và chủ shop.

@@ -91,7 +91,7 @@ for (const image of ['mysql:8.4', 'mariadb:10.11']) {
     assert.deepEqual((await sql('SELECT token FROM account_sessions ORDER BY token')).map(r => r.token), ['khac', 'moi']);
     assert.equal((await sql('SELECT COUNT(*) AS n FROM doc_history'))[0].n, before - 2);
     await s.saveSession('may2', { uid: 'u1' });
-    await s.delSessionsOf('u1', 'moi');
+    await s.saveAccount({ ...TK, name: 'Người Đổi', locked: true }, 'moi'); // đổi mật khẩu, khóa: lưu và xóa phiên trong một giao dịch
     assert.deepEqual((await sql('SELECT token FROM account_sessions ORDER BY token')).map(r => r.token), ['khac', 'moi']);
 
     // Khôi phục: trọn gói, hỏng giữa chừng thì giữ dữ liệu cũ

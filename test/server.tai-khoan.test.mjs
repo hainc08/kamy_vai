@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
 import { startServer, api, dangNhap, admin, taoTk, ADMIN_PW } from './helpers/server.mjs';
 
 const tk = (s, cookie, p, body) => api(s.url, '/api/accounts' + p, { cookie, body });
@@ -26,6 +27,15 @@ async function moSse(s, cookie) {
     let t; const cho = new Promise(res => { t = setTimeout(res, 3000, false); });
     const kq = await Promise.race([dong, cho]); clearTimeout(t); if (!kq) await rd.cancel(); return kq;
   } };
+}
+
+/** Gửi nửa đầu nội dung rồi dừng; trả hàm gửi nốt và nhận mã trả lời. */
+async function guiDo(s, cookie, p, body) {
+  const txt = JSON.stringify(body), req = http.request(s.url + p, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(txt) } });
+  const xong = new Promise((ok, no) => { req.on('response', r => { r.resume(); ok(r.statusCode); }); req.on('error', no); });
+  req.write(txt.slice(0, 5));
+  await new Promise(r => setTimeout(r, 150)); // để server nhận phần đầu trước khi tài khoản bị khóa
+  return () => { req.end(txt.slice(5)); return xong; };
 }
 
 test('admin tạo được chủ shop và member; chủ shop chỉ tạo được member', () => shop(async (s, ad, chu) => {
@@ -157,4 +167,24 @@ test('mọi thao tác vào nhật ký, không kèm mật khẩu; mật khẩu kh
 test('tên trùng thuộc tính gốc của object không làm hỏng gì', () => shop(async (s, ad) => {
   for (const u of ['constructor', 'tostring', '__proto__']) assert.equal((await dangNhap(s, u)).status, 401, u);
   for (const u of ['constructor', '__proto__', 'toString']) assert.equal((await tk(s, ad, '/' + u, { name: 'x' })).status, 404, u);
+}));
+
+test('lệnh ghi gửi dở lúc bị khóa, bị hạ vai thì không ghi được nữa', () => shop(async (s, ad, chu, chuUid) => {
+  const nv = await taoTk(s, ad, { username: 'banhang', rights: ['p_edit', 'p_pay'] });
+  const khach = (ten) => ({ c: 'partners', id: ten, data: { kind: 'customer', name: ten } });
+  const A = await guiDo(s, nv.cookie, '/api/set', khach('k1'));
+  const P = await guiDo(s, nv.cookie, '/api/pin', { pin: '0000' });
+  const F = await guiDo(s, nv.cookie, '/api/assets', { anh: 'gia' });
+  const B = await guiDo(s, chu, '/api/set', { c: 'settings', id: 'branches', data: { list: [] } });
+  assert.equal((await tk(s, ad, '/' + nv.uid, { locked: true })).status, 200);
+  assert.equal((await tk(s, ad, '/' + chuUid, { role: 'sales' })).status, 200);
+  assert.deepEqual([await A(), await P(), await F(), await B()], [401, 401, 401, 403]);
+}));
+
+test('đăng xuất thì kết nối dữ liệu của chính phiên đó đóng lại, máy khác vẫn mở', () => shop(async (s, ad, chu) => {
+  const may2 = (await dangNhap(s, 'chushop')).cookie;
+  const a = await moSse(s, chu), b = await moSse(s, may2);
+  await fetch(s.url + '/logout', { headers: { cookie: chu }, redirect: 'manual' });
+  assert.equal(await a.het(), true);
+  assert.equal(await b.het(), false);
 }));

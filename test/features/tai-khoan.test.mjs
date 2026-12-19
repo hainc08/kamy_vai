@@ -1,6 +1,7 @@
 // Màn Tài khoản (CR-004 đợt 1): danh sách → chi tiết từng người, đăng nhập bằng tên tài khoản, ai thấy gì.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { startServer, api, dangNhap, admin, taoTk, ADMIN_PW } from '../helpers/server.mjs';
 import { openApp } from '../helpers/app.mjs';
 import { seedShop, A, Y } from './seed.mjs';
@@ -205,5 +206,38 @@ test('màn Tài khoản không tràn ngang ở điện thoại và máy tính', 
     await p.waitForSelector('#tk-name');
     assert.ok(await tran(p) <= 0, 'chi tiết ' + width);
     if (process.env.KAMY_CHUP) await p.screenshot({ path: `${process.env.KAMY_CHUP}/tk-${width}.png`, fullPage: true });
+  }
+}));
+
+test('chủ shop nhập file nợ đầu kỳ đè số đã có: hỏi mật mã rồi lưu được; không đổi số cũ thì không hỏi', () => shop(async (s, { mo, ad, chu }) => {
+  const LIQH = crypto.createHash('sha256').update('kv:2468').digest('hex');
+  for (const [c, id, data] of [['settings', 'shop', { name: 'Shop thử', liqh: LIQH }], ['partners', Y, { kind: 'customer', name: 'Khách Y', phone: '', ob: 1000000, obAt: 1, at: 1 }]])
+    assert.equal((await api(s.url, '/api/set', { cookie: ad, body: { c, id, data } })).status, 200);
+  const { page: p, errors } = await mo(chu);
+  const nap = (amount) => p.evaluate((amount) => {
+    const k = window.__kamy; k.obView();
+    k.OBD = [{ kind: 'customer', name: 'Khách Y', phone: '', amount, date: '', note: '' }, { kind: 'customer', name: 'Khách Mới ' + amount, phone: '', amount: 5000, date: '', note: '' }];
+    k.obDPrev();
+  }, amount);
+  await nap(2000000);
+  await p.click('#ob-ds');
+  await p.fill('#gt-p', '2468');
+  await p.click('#sh2 [data-y]');
+  await toast(p, /Đã ghi nợ đầu kỳ cho 2 người/);
+  assert.equal(await p.evaluate((y) => window.__kamy.PA[y].ob, Y), 2000000);
+  await p.evaluate(() => { document.querySelector('#toast').style.display = 'none'; });
+  await nap(2000000);
+  await p.click('#ob-ds');
+  await toast(p, /Đã ghi nợ đầu kỳ cho 2 người/);
+  assert.equal(await p.locator('#ov2.on').count(), 0);
+  assert.deepEqual(errors, []);
+}));
+
+test('chủ shop muốn đổi mật khẩu thì được nhắc báo admin, nhân viên thì báo chủ shop', () => shop(async (s, { mo, chu }) => {
+  const nv = (await taoTk(s, chu, { username: 'banhang' })).cookie;
+  for (const [ck, re] of [[chu, /báo admin đặt lại/], [nv, /báo chủ shop đặt lại/]]) {
+    const { page: p } = await mo(ck);
+    await p.click('#who');
+    assert.match(await p.locator('#sh').innerText(), re);
   }
 }));
