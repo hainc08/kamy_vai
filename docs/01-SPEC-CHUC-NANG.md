@@ -50,7 +50,7 @@ Có thể tích từng quyền (vai trò "Quyền tùy chỉnh"). Thay đổi qu
 ### 2.4. Mật mã chung (PIN)
 Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu; xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu; thu hồi quyền nhân viên. Chủ shop có "Quên mật mã?" để đặt lại.
 
-> Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: bắt chủ shop đặt mật mã mới ngay lần đầu. PIN hiện chỉ kiểm tra ở trình duyệt; trên web riêng nên kiểm tra thêm ở máy chủ (xem HUONG-DAN-IT mục Bảo mật).
+> Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: bắt chủ shop đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chủ shop không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
 
 ## 3. Bố cục chung
 

@@ -30,9 +30,11 @@ const EXTERNAL = /cdnjs|fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg/;
  *   clock: giữ đồng hồ trình duyệt cố định ở mốc này (ms); blockFonts: chặn font Google để chữ dự phòng luôn như nhau
  * @returns {Promise<{ page: import('playwright').Page, errors: string[], close: () => Promise<void> }>}
  */
-export async function openApp(url, { branch = '', viewport = { width: 1280, height: 860 }, clock, blockFonts = false } = {}) {
+export async function openApp(url, { branch = '', viewport = { width: 1280, height: 860 }, clock, blockFonts = false, cookie } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({ timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN', viewport });
+  // cookie: chuỗi 'kamy_sid=…' (từ api() của test/helpers/server.mjs) để mở app bằng phiên của một người đã đăng nhập.
+  if (cookie) { const [name, value] = cookie.split('='); await context.addCookies([{ name, value, url }]); }
   const page = await context.newPage();
   if (clock != null) await page.clock.setFixedTime(clock);
   if (blockFonts) await page.route(/fonts\.googleapis|fonts\.gstatic/, r => r.abort());

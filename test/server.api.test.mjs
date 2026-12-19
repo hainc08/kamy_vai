@@ -40,9 +40,9 @@ async function withServer(opts, fn) {
 }
 const INVITE = { env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn' } };
 // Chủ đăng nhập, mời nv@x.vn, nv đăng nhập.
-async function chuVaNhanVien(s) {
+async function chuVaNhanVien(s, rights = {}) {
   const chu = (await login(s, 'chu@x.vn')).cookie;
-  assert.equal((await set(s, chu, 'invites', 'nv@x.vn', { role: 'ban' })).status, 200);
+  assert.equal((await set(s, chu, 'invites', 'nv@x.vn', { role: 'ban', rights })).status, 200);
   const r = await login(s, 'nv@x.vn');
   assert.equal(r.status, 200);
   return { chu, nv: r.cookie, nvUid: (await me(s, r.cookie)).json.uid };
@@ -147,8 +147,9 @@ test('nhân viên không ghi được settings, staff, invites', () => withServe
   }
 }));
 
-test('nhân viên ghi được bảng nghiệp vụ', () => withServer(INVITE, async s => {
-  const { nv } = await chuVaNhanVien(s);
+test('nhân viên có quyền kho ghi được mẫu vải', () => withServer(INVITE, async s => {
+  // Từ kế hoạch 3 nhân viên cần quyền chi tiết (k_edit để sửa mẫu vải); không quyền thì 403 (test/server.quyen.test.mjs).
+  const { nv } = await chuVaNhanVien(s, { k_edit: true });
   assert.equal((await set(s, nv, 'fabrics', 'f1', { code: 'K01' })).status, 200);
 }));
 
@@ -231,3 +232,13 @@ test('chặn index khi KAMY_NOINDEX=1', () => withServer({ env: { KAMY_NOINDEX: 
 test('trang app không chèn CSS giao diện', () => withServer({}, async s => {
   assert.doesNotMatch(await (await fetch(s.url + '/')).text(), /theme-[a-z0-9-]+\.css/);
 }));
+
+test('tên bảng, id trùng thuộc tính gốc của object bị từ chối', async (t) => {
+  const srv = await startServer({ env: { KAMY_AUTH: 'none' } });
+  t.after(() => srv.stop());
+  for (const bad of ['__proto__', 'constructor', 'prototype', 'toString']) {
+    assert.equal((await api(srv.url, '/api/set', { body: { c: bad, id: 'x', data: { a: 1 } } })).status, 400, 'bảng ' + bad);
+    assert.equal((await api(srv.url, '/api/set', { body: { c: 'fabrics', id: bad, data: { a: 1 } } })).status, 400, 'id ' + bad);
+    assert.equal((await api(srv.url, '/api/delete', { body: { c: 'fabrics', id: bad } })).status, 400, 'xóa ' + bad);
+  }
+});

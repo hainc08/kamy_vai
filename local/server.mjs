@@ -13,6 +13,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { fileStore, mysqlStore } from "./store.mjs";
+import { makeLimiter } from "./gioi-han.mjs";
+import { rightsOf, canWriteDoc, needsPin } from "./quyen.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -64,6 +66,8 @@ const ownerEmails = () => {
 const users = state.users; // email -> { uid, name, salt, hash }
 if (NO_AUTH) users[DEMO_EMAIL] ||= { uid: "demo-owner", name: "Demo", salt: "", hash: "" }; // chỉ trong bộ nhớ
 const sessions = state.sessions; // token -> { email, at }
+const loginLimit = makeLimiter(); // 5 lần sai mật khẩu / 15 phút → khóa email 15 phút
+const lockedMsg = (ms) => `Đăng nhập sai quá nhiều lần. Thử lại sau ${Math.ceil(ms / 60e3)} phút.`;
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
 const newId = (n = 20) => {
   const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -85,7 +89,7 @@ function who(req) {
 
 /* ---------- dữ liệu ---------- */
 const SAFE = /^[A-Za-z0-9_\-@.+]{1,200}$/;
-const okName = (s) => typeof s === "string" && SAFE.test(s) && s !== "." && s !== "..";
+const okName = (s) => typeof s === "string" && SAFE.test(s) && s !== "." && s !== ".." && s !== "prototype" && !(s in Object.prototype);
 const db = state.docs; // bảng -> { id: data }
 const stop = async () => { try { await store.close(); } finally { process.exit(0); } };
 process.on("SIGINT", stop);
@@ -99,18 +103,27 @@ function canRead(u, c, id) {
   // Người chưa được mời: chỉ thấy lời mời / quyền của chính mình (để app biết trạng thái).
   return (c === "invites" && id === u.email) || (c === "staff" && id === u.uid);
 }
-function canWrite(u, c, id) {
-  if (!u) return false;
-  if (u.owner) return true;
-  if (c === "invites" || c === "staff" || c === "settings") return false;
-  if (c === "members") return isMember(u) && id === u.uid;
-  return isMember(u);
+// Quyền ghi: chủ mọi thứ; nhân viên theo quyền chi tiết (local/quyen.mjs), đọc lại staff/invites mỗi lần ghi.
+const canWrite = (u, c, id, data, prev, del) => canWriteDoc(rightsOf(db, u), c, id, data, prev, del);
+
+/* ---------- PIN (mật mã chung) kiểm ở server ---------- */
+// Mã băm như pinHash trong web/js/00-nen.js; LIQH0 là mã mặc định khi shop chưa đặt.
+const LIQH0 = "96a03d1c2b876afcc4f1b989a66dfded975555383dd55c2c52be2ee8863fa4fb";
+const PIN_TTL = 2 * 60e3; // PIN đúng có hiệu lực 2 phút cho các lệnh cần PIN
+const pinLimit = makeLimiter(); // 5 lần sai / 15 phút → khóa 15 phút, theo người dùng
+const pinUntil = new Map(); // uid -> hết hạn
+function pinMatches(v) {
+  const a = Buffer.from(crypto.createHash("sha256").update("kv:" + String(v ?? "").trim()).digest("hex"));
+  const b = Buffer.from(String(db.settings?.shop?.liqh || LIQH0));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+// Mã băm PIN không bao giờ gửi xuống trình duyệt.
+const hidePin = (c, id, d) => (c === "settings" && id === "shop" && d && "liqh" in d ? (({ liqh, ...rest }) => rest)(d) : d);
 function snapshotFor(u) {
   const out = {};
   for (const [c, docs] of Object.entries(db)) {
     const o = {};
-    for (const [id, d] of Object.entries(docs)) if (canRead(u, c, id)) o[id] = d;
+    for (const [id, d] of Object.entries(docs)) if (canRead(u, c, id)) o[id] = hidePin(c, id, d);
     out[c] = o;
   }
   return out;
@@ -125,7 +138,7 @@ function broadcast(op) {
     const u = userByEmail(cl.email);
     if (!u) continue;
     if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
-    else if (canRead(u, op.c, op.id)) sse(cl.res, "op", op);
+    else if (canRead(u, op.c, op.id)) sse(cl.res, "op", { ...op, data: hidePin(op.c, op.id, op.data) });
   }
 }
 function userByEmail(email) {
@@ -213,9 +226,12 @@ const server = http.createServer(async (req, res) => {
       const email = String(e0 || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Email không hợp lệ" });
       if (!password || String(password).length < 6) return send(res, 400, { error: "Mật khẩu cần ít nhất 6 ký tự" });
+      const lock = loginLimit.blocked(email);
+      if (lock) return send(res, 429, { error: lockedMsg(lock) }, { "Retry-After": String(Math.ceil(lock / 1000)) });
       let u = users[email];
       if (u) {
-        if (hashPw(password, u.salt) !== u.hash) return send(res, 401, { error: "Sai mật khẩu" });
+        if (hashPw(password, u.salt) !== u.hash) { loginLimit.fail(email); return send(res, 401, { error: "Sai mật khẩu" }); }
+        loginLimit.reset(email);
         if (name && !u.name) { u.name = String(name).slice(0, 80); await store.saveUser(email, u); }
       } else {
         if (SIGNUP === "invite" && !ownerEmails().includes(email) && !db.invites?.[email])
@@ -256,11 +272,25 @@ const server = http.createServer(async (req, res) => {
       req.on("close", () => clients.delete(cl));
       return;
     }
+    if (req.method === "POST" && p === "/api/pin") {
+      if (!isMember(u)) return send(res, 403, { ok: false, error: "permission-denied" });
+      const lock = pinLimit.blocked(u.uid);
+      if (lock) return send(res, 429, { ok: false, error: `Nhập sai mật mã quá nhiều lần. Thử lại sau ${Math.ceil(lock / 60e3)} phút.` }, { "Retry-After": String(Math.ceil(lock / 1000)) });
+      const { pin } = await jsonBody(req);
+      if (!String(pin ?? "").trim() || !pinMatches(pin)) { pinLimit.fail(u.uid); return send(res, 200, { ok: false }); }
+      pinLimit.reset(u.uid);
+      pinUntil.set(u.uid, Date.now() + PIN_TTL);
+      return send(res, 200, { ok: true });
+    }
     if (req.method === "POST" && (p === "/api/set" || p === "/api/delete")) {
-      const { c, id, data, origin } = await jsonBody(req);
+      let { c, id, data, origin } = await jsonBody(req);
       if (!okName(c) || !okName(id)) return send(res, 400, { error: "invalid-argument" });
-      if (!canWrite(u, c, id)) return send(res, 403, { error: "permission-denied" });
       const had = !!db[c] && Object.prototype.hasOwnProperty.call(db[c], id), prev = had ? db[c][id] : undefined;
+      const isDel = p === "/api/delete";
+      if (!canWrite(u, c, id, isDel ? undefined : data, prev, isDel)) return send(res, 403, { error: "permission-denied" });
+      if (!u.owner && needsPin(c, isDel ? undefined : data, prev, isDel) && !(pinUntil.get(u.uid) > Date.now())) return send(res, 403, { error: "pin-required" });
+      // Trình duyệt không có mã băm PIN nên lưu thông tin cửa hàng thiếu trường này: giữ mã cũ.
+      if (!isDel && c === "settings" && id === "shop" && data && typeof data === "object" && data.liqh === undefined && prev?.liqh) data = { ...data, liqh: prev.liqh };
       const revert = () => { if (had) (db[c] ||= {})[id] = prev; else if (db[c]) delete db[c][id]; };
       // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy khác.
       if (p === "/api/set") {

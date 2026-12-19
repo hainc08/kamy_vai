@@ -29,7 +29,7 @@ const SROLE={ship:'Vận chuyển',comm:'Hoa hồng, cò',other:'Chi phí khác'
 const isOwe=k=>k==='supplier'||k==='service';
 const LIQH0='96a03d1c2b876afcc4f1b989a66dfded975555383dd55c2c52be2ee8863fa4fb';
 async function pinHash(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kv:'+String(v).trim()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function pinOk(v){if(!String(v||'').trim())return false;try{return (await pinHash(v))===(SHOP.liqh||LIQH0)}catch{return false}}
+async function pinOk(v){if(!String(v||'').trim())return false;if(typeof window.claude?.pin==='function')return await window.claude.pin(v);try{return (await pinHash(v))===(SHOP.liqh||LIQH0)}catch{return false}}
 const toast=(t,ms=2800)=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)};
 const status=t=>$('#stat').textContent=t;
 const SWC=['#2563eb','#0d9488','#7c3aed','#e11d48','#ea580c','#a16207','#0891b2','#475569','#db2777','#15803d'];
