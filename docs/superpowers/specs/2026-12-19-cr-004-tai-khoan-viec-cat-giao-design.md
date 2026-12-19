@@ -63,16 +63,48 @@ Chủ shop gọi vào tài khoản admin hay chủ shop: 403. Mỗi thao tác do
 
 ### 3.5. Màn Tài khoản (thay màn Nhân viên)
 
+Chỉ admin và chủ shop thấy. Hai màn: danh sách và chi tiết.
+
 ```
-Tài khoản                              [+ Tạo tài khoản]
-┌──────────────────────────────────────────────────────┐
-│ Nhân viên cắt 1   nv_cat      [Nhân viên cắt]        │
-│ mở lần cuối 10:20   [Sửa] [Đặt lại mật khẩu] [Khóa]  │
-│ Bán hàng 1        banhang1    [Bán hàng]  Đã khóa    │
-└──────────────────────────────────────────────────────┘
+Tài khoản                       [+ Tạo tài khoản]
+[Tìm theo tên…]
+Đang dùng (3)
+┌───────────────────────────────────────────────┐
+│ Bán hàng 1   banhang1    [Bán hàng]         › │
+│ Thủ kho 1    thukho1     [Thủ kho]          › │
+└───────────────────────────────────────────────┘
+Đã khóa (1)
+│ Bán hàng 2   banhang2    [Bán hàng] Đã khóa › │
 ```
 
-Tạo: tên tài khoản, tên hiển thị, email, vai, mật khẩu (có nút hiện). Vai Bán hàng, Thủ kho có thêm các ô quyền đang có. Màn đăng nhập chỉ còn hai ô và dòng "Quên mật khẩu thì báo chủ shop".
+Bấm cả dòng để sang màn chi tiết:
+
+```
+‹ Danh sách
+Bán hàng 1            banhang1 · Đang dùng · mở lần cuối 10:20
+┌ Thông tin ────────────────────────────────────┐
+│ Tên hiển thị [……]   Email [……]                │
+└───────────────────────────────────────────────┘
+┌ Vai và quyền ─────────────────────────────────┐
+│ (Bán hàng) (Thủ kho)                          │
+│ Kho vải    ☐ Thêm, sửa mẫu  ☐ Xem giá vốn     │
+│ Bán vải    ☑ Bán vải        ☐ Sửa giá         │
+└───────────────────────────────────────────────┘
+[Lưu thay đổi]
+┌ Mật khẩu ─────────────────────────────────────┐
+│ Mật khẩu mới [……] [Hiện]   [Đặt lại mật khẩu] │
+└───────────────────────────────────────────────┘
+┌ Khóa tài khoản ───────────────────────────────┐
+│ Nghỉ việc thì khóa, phiếu cũ giữ nguyên [Khóa]│
+└───────────────────────────────────────────────┘
+```
+
+- Lưu thay đổi gửi thông tin, vai và quyền trong một lần. Mật khẩu và khóa là thao tác riêng, có hiệu lực ngay, vì làm người kia bị đăng xuất.
+- Chọn vai khác thì các ô quyền về quyền mẫu của vai đó, rồi tích thêm bớt.
+- Đang sửa dở mà bấm Danh sách thì hỏi lại trước khi bỏ.
+- Admin mở tài khoản của mình: chỉ đổi được tên, email, mật khẩu (phải gõ mật khẩu cũ). Tài khoản chủ shop không có ô quyền vì có mọi quyền.
+- Tạo tài khoản dùng cùng bố cục, thêm ô tên tài khoản và mật khẩu ban đầu.
+- Màn đăng nhập chỉ còn hai ô và dòng "Quên mật khẩu thì báo chủ shop".
 
 ### 3.6. PIN
 

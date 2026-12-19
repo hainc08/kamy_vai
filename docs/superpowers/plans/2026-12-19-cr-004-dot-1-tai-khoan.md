@@ -62,7 +62,7 @@
 
 **Files:** Modify `server/kamy-shim.js`, `web/index.html`, `web/app.css`, `web/js/00-nen.js`, `26-ban-vai.js`, `50-`, `52-`, `62-`, `66-`, `80-`, `86-`, `88-*.js`; Test `test/features/tai-khoan.test.mjs`, `test/features/nhan-vien.test.mjs`, `test/golden/ui.snapshot.json`
 
-- [ ] Test đỏ (Playwright): đăng nhập bằng ô tên tài khoản; chủ shop tạo tài khoản Bán hàng qua màn Tài khoản rồi tài khoản đó đăng nhập và bán được cho khách mới bằng giá niêm yết; khóa tài khoản thì máy đang mở về màn đăng nhập; chủ shop không thấy ô đổi PIN, khôi phục, xóa hết; bố cục 375 và 1366 không tràn
+- [ ] Test đỏ (Playwright): đăng nhập bằng ô tên tài khoản; danh sách, bấm một người sang màn chi tiết thấy đúng quyền đang gán, đổi thông tin, quyền, mật khẩu, khóa tại đó; nhân viên không thấy mục Tài khoản; chủ shop tạo tài khoản Bán hàng qua màn Tài khoản rồi tài khoản đó đăng nhập và bán được cho khách mới bằng giá niêm yết; khóa tài khoản thì máy đang mở về màn đăng nhập; chủ shop không thấy ô đổi PIN, khôi phục, xóa hết; bố cục 375 và 1366 không tràn
 - [ ] Viết mã; chụp lại `ui.snapshot.json`, soát chỉ màn Nhân viên đổi
 - [ ] `npm test` xanh, commit
 
