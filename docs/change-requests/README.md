@@ -17,7 +17,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 ## Chưa gộp qua dev
 
 - CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đợt 2 (việc cắt, đơn giao) chưa làm.
-- CR-005: đã lên dev.
+- CR-005: giao diện đã lên dev; xóa tài khoản, sửa tên đăng nhập, email không bắt buộc đang làm.
 
 ## Danh sách
 

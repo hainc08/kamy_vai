@@ -68,8 +68,9 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `/api/logout` | – | Xóa phiên |
 | `GET /api/me` | đăng nhập | `{uid,username,name,role,admin,owner,member}`; 401 khi chưa đăng nhập |
 | `GET /api/accounts` | admin, chủ shop | `{list:[{uid,username,name,email,role,locked,rights,at,by}]}`; chủ shop chỉ thấy nhân viên |
-| `POST /api/accounts` `{username,name,email,role,password,rights?}` | như trên | Tạo. 400 dữ liệu sai; 403 vai không được tạo; 409 trùng tên |
-| `POST /api/accounts/<uid>` `{name?,email?,role?,rights?,locked?}` | như trên | Sửa, khóa. Đổi vai mà không gửi `rights` thì về quyền mẫu. Khóa thì mất mọi phiên, đóng SSE. 403, 404 |
+| `POST /api/accounts` `{username,name,email,role,password,rights?}` | như trên | Tạo. 400 dữ liệu sai (email chỉ bắt buộc với chủ shop); 403 vai không được tạo; 409 trùng tên |
+| `POST /api/accounts/<uid>` `{username?,name?,email?,role?,rights?,locked?}` | như trên | Sửa, khóa. Đổi vai mà không gửi `rights` thì về quyền mẫu. Khóa thì mất mọi phiên, đóng SSE. 403, 404, 409 trùng tên |
+| `POST /api/accounts/<uid>/delete` `{}` | như trên | Xóa tài khoản, mọi phiên và quyền của người đó. 403 `pin-required` khi chủ shop chưa nhập PIN trong 2 phút; không xóa được admin |
 | `POST /api/accounts/<uid>/password` `{password,old?}` | như trên | Đặt lại mật khẩu, mất mọi phiên của người đó. Admin đổi của mình cần `old`, giữ phiên đang dùng |
 | `GET /api/events` | đăng nhập | SSE: `snapshot`, sau đó `op` (một bản ghi) hoặc `ops` (cả gói) mỗi lần có ghi. `snapshot.$v` và `v` trong sự kiện là phiên bản bản ghi. Không bao giờ có dữ liệu tài khoản |
 | `POST /api/batch` `{ops:[{type:"set"\|"del",c,id,data,base}]}` | quyền ghi từng lệnh | 200 `{ok,v:[…]}` phiên bản mới; 409 `conflict` khi `base` khác phiên bản hiện tại; mã lỗi khác như `/api/set`. Một lệnh lỗi thì không lệnh nào được ghi. `base` bỏ trống = không kiểm. App chỉ dùng đường này |

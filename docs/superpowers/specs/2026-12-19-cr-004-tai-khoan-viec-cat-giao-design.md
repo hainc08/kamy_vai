@@ -38,7 +38,7 @@ Chọn cách A của CR: tài khoản ở bảng riêng trên server. Tạo bả
 
 ### 3.2. Quy tắc
 
-- Tên tài khoản: `^[a-z0-9][a-z0-9._-]{2,29}$` sau khi bỏ khoảng trắng hai đầu và đổi sang chữ thường. Không đổi được sau khi tạo.
+- Tên tài khoản: `^[a-z0-9][a-z0-9._-]{2,29}$` sau khi bỏ khoảng trắng hai đầu và đổi sang chữ thường. Từ CR-005 đổi được sau khi tạo.
 - Mật khẩu: 6–200 ký tự, lưu dạng băm như hiện nay. Email: bắt buộc, đúng dạng, được trùng.
 - Đăng nhập sai: cùng một câu "Sai tài khoản hoặc mật khẩu" cho tên không có, mật khẩu sai và tài khoản bị khóa. Giữ mức khóa hiện có (5 lần/15 phút).
 - Khóa hoặc đặt lại mật khẩu: xóa mọi phiên, đóng kết nối đang mở; máy đó về màn đăng nhập.

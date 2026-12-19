@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã lên dev
+- **Trạng thái**: giao diện đã lên dev; ba điểm chức năng (ý 7–9) đang làm
 - **Gộp qua dev**: đã (19/12/2026)
 
 ## Nguyên văn yêu cầu
@@ -10,6 +10,10 @@
 > bạn tham khảo phần phân quyền bên app kamy-home được ko nhỉ
 > tôi muốn làm tương tự
 > hiện tại về mặt giao diện đang hơi khác
+
+Trả lời câu hỏi ở ý 6 (19/12/2026):
+
+> okie làm giống kamy-home luôn cả ba điểm nhé
 
 ## Các ý và quyết định
 
@@ -20,14 +24,17 @@
 | 3 | Quyền | Vai trò là ô chọn, có câu tả. Quyền xếp lưới hai cột, mỗi nhóm ghi số đang tích trên tổng số (VD 1/2) | Không |
 | 4 | Lưu | Mỗi khối một nút: Lưu thông tin, Lưu quyền, Đặt lại mật khẩu. Lưu khối này không mất phần đang sửa ở khối khác. Lỗi hiện ngay trong khối | Không |
 | 5 | Tạo tài khoản | Hộp nổi: tên tài khoản, tên hiển thị, vai trò, email, mật khẩu. Quyền lấy theo mẫu của vai trò, chỉnh thêm ở màn chi tiết sau khi tạo | Không |
-| 6 | Chỗ kamy-home làm khác về chức năng | Giữ như đã chốt ở [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md): chỉ khóa, không xóa tài khoản; email bắt buộc; không đổi tên đăng nhập sau khi tạo. Yêu cầu này chỉ nói giao diện | Chủ dự án muốn thêm nút Xóa, sửa tên đăng nhập như kamy-home không? |
+| 6 | Chỗ kamy-home làm khác về chức năng | Lúc đầu giữ như CR-004; chủ dự án đã chọn làm giống kamy-home: ý 7, 8, 9 | Không |
+| 7 | Xóa tài khoản | Có nút **Xóa tài khoản** cạnh nút Khóa. Admin xóa được chủ shop, nhân viên; chủ shop xóa được nhân viên; không ai xóa được admin. Hỏi mật mã chung, server cũng đòi (trừ admin). Người bị xóa mất mọi phiên; phiếu và nhật ký cũ giữ nguyên tên người làm; tên tài khoản dùng lại được cho người mới, không kế thừa quyền cũ. Không khôi phục được, muốn tạm ngưng thì khóa | Không |
+| 8 | Sửa tên đăng nhập | Sửa ở khối Thông tin, cùng luật như lúc tạo (3–30 ký tự, không trùng). Mật khẩu, quyền, máy đang đăng nhập giữ nguyên. Admin tự đổi tên của mình được | Không |
+| 9 | Email | Chỉ bắt buộc với Chủ shop (và admin). Nhân viên để trống được; đổi nhân viên thành Chủ shop thì phải có email trước. Ai không có email thì sau này không nhận được báo cáo tự động | Không |
 
 ## Ảnh hưởng
 
 - Spec tổng: mục 4.8 (`docs/01-SPEC-CHUC-NANG.md`)
 - Công thức, golden master: không đổi số; ảnh chụp giao diện đổi ở màn Tài khoản
 - Mã cần sửa (dev): `web/js/86-nhan-vien-phan-quyen.js`, `web/app.css`
-- Dữ liệu lưu, API: không đổi
+- Dữ liệu lưu: không đổi cấu trúc. API: `/api/accounts` (ý 7–9)
 
 ## Tiến độ
 
@@ -35,6 +42,7 @@
 |---|---|---|---|
 | spec (dev) | (commit tạo file này) | 19/12/2026 | |
 | dev | nhánh `feat/cr-005-man-tai-khoan` | 19/12/2026 | Test 202/202; ảnh chụp giao diện chỉ đổi ở màn Tài khoản |
+| dev (ý 7–9) | | | |
 | prod | | | |
 
 ## Kiểm thử

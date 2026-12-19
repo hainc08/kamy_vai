@@ -128,10 +128,10 @@ Xuất PDF/Excel cho báo cáo.
 
 ### 4.8. Tài khoản (admin, chủ shop)
 - **Danh sách**: mọi tài khoản mình quản được, nhóm theo vai trò, mỗi nhóm ghi số người; tên, tên tài khoản, lần cuối mở app, nhãn Đã khóa; ô tìm khi có hơn 8 người; **+ Tạo tài khoản** ([CR-005](change-requests/CR-005-man-tai-khoan-giong-kamy-home.md)).
-- **Chi tiết** (bấm vào một người): máy tính hai cột (trái: vai trò và quyền; phải: thông tin, mật khẩu, khóa), điện thoại một cột. Mỗi khối lưu riêng: **Lưu thông tin** (tên hiển thị, email), **Lưu quyền** (vai trò, quyền; mỗi nhóm quyền ghi số đang tích), **Đặt lại mật khẩu**; **Khóa tài khoản**, mở khóa. Đặt lại mật khẩu hoặc khóa thì mọi máy của người đó bị đăng xuất ngay. Đang sửa dở mà rời màn bằng nút Danh sách thì hỏi lại.
-- **Tạo tài khoản** (hộp nổi; quyền theo mẫu của vai, chỉnh ở màn chi tiết sau khi tạo): tên tài khoản (3–30 ký tự: chữ không dấu, số, `.`, `-`, `_`; không trùng), tên hiển thị, email (bắt buộc, được trùng), vai, mật khẩu ban đầu (ít nhất 6 ký tự).
+- **Chi tiết** (bấm vào một người): máy tính hai cột (trái: vai trò và quyền; phải: thông tin, mật khẩu, khóa), điện thoại một cột. Mỗi khối lưu riêng: **Lưu thông tin** (tên đăng nhập, tên hiển thị, email), **Lưu quyền** (vai trò, quyền; mỗi nhóm quyền ghi số đang tích), **Đặt lại mật khẩu**; **Khóa tài khoản**, mở khóa. Đặt lại mật khẩu hoặc khóa thì mọi máy của người đó bị đăng xuất ngay. Đang sửa dở mà rời màn bằng nút Danh sách thì hỏi lại.
+- **Tạo tài khoản** (hộp nổi; quyền theo mẫu của vai, chỉnh ở màn chi tiết sau khi tạo): tên tài khoản (3–30 ký tự: chữ không dấu, số, `.`, `-`, `_`; không trùng), tên hiển thị, email (bắt buộc với chủ shop, được trùng), vai, mật khẩu ban đầu (ít nhất 6 ký tự).
 - Nhân viên và chủ shop không có nút đổi hay quên mật khẩu; báo người quản lý đặt lại. Admin tự đổi mật khẩu của mình, phải gõ mật khẩu đang dùng.
-- Không xóa tài khoản, chỉ khóa, để phiếu cũ vẫn rõ ai làm. Mọi thao tác ghi vào nhật ký.
+- **Xóa tài khoản**: hỏi mật mã, mọi máy của người đó bị đăng xuất, không khôi phục được; phiếu và nhật ký cũ vẫn giữ tên người làm. Nghỉ tạm thì khóa. Mọi thao tác ghi vào nhật ký.
 
 ### 4.9. Cài đặt ⚙
 - Thông tin cửa hàng: tên, SĐT, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày), …
