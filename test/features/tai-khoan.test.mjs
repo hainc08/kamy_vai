@@ -87,6 +87,7 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
     await q.click('#bsave');
     await q.click('#sh [data-sv]');
     await q.waitForFunction(k => window.__kamy.MV.some(m => m.type === 'out' && (m.partner || '') === k && m.total === 120000), khach, { timeout: 5000 });
+    await q.waitForSelector('#sh .inv'); // hóa đơn mở sau khi phiếu đã vào bộ nhớ
     await q.evaluate(() => document.querySelector('#sh [data-x]')?.click());
   }
   assert.deepEqual(nv.errors, []);
