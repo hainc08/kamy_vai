@@ -18,17 +18,14 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dem
 
 Các CR đã có trên `demo` nhưng chưa (hoặc chưa hết) vào `dev`. Chờ chủ dự án báo ok bản demo rồi mới làm trên `dev`.
 
-| Mã | Phần chưa vào dev | Có trên demo | Chủ dự án ok demo |
-|---|---|---|---|
-| [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | Ý 3: ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | `fdcc36d` | chưa |
-| [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | Toàn bộ: mục chi nhánh ở trang chủ, chuyển/trả hàng duyệt hai bước, chi phí và công nợ vận chuyển | `c39f91b`, `215d338` | chưa |
+Hiện không có CR nào (19/12/2026).
 
 ## Danh sách
 
 | Mã | Ngày | Nội dung | Trạng thái | Gộp qua dev |
 |---|---|---|---|---|
-| [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | 18/12/2026 | Tạo mã tiếp khi nhập vải; nhớ giá theo khách; ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | Ý 1, 2: đã có trên dev. Ý 3: đã có trên demo, chờ làm trên dev | một phần (ý 1, 2) |
-| [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | 18/12/2026 | Mục chi nhánh ở trang chủ; chuyển, trả hàng giữa các nơi có duyệt hai bước; chi phí và công nợ đơn vị vận chuyển | Đã có trên demo (`215d338`), chờ làm trên dev | chưa |
+| [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | 18/12/2026 | Tạo mã tiếp khi nhập vải; nhớ giá theo khách; ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | Đã có trên dev | đã (`c5d5528`) |
+| [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | 18/12/2026 | Mục chi nhánh ở trang chủ; chuyển, trả hàng giữa các nơi có duyệt hai bước; chi phí và công nợ đơn vị vận chuyển | Đã có trên dev | đã (`c5d5528`) |
 
 ## Mẫu
 

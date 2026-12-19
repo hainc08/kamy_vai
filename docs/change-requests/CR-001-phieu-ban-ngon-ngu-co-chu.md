@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 18/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: ý 1, 2 đã có trên dev; ý 3 đã có trên demo, chờ làm trên dev
-- **Gộp qua dev**: một phần. Ý 1, 2 đã có; ý 3 chưa (chờ chủ dự án ok bản demo)
+- **Trạng thái**: đã có trên dev (cả 3 ý)
+- **Gộp qua dev**: đã (`c5d5528`; chủ dự án ok bản demo 19/12/2026)
 
 ## Nguyên văn yêu cầu
 
@@ -40,7 +40,7 @@ Khớp với cách app đang làm (không ghép khách giữa xưởng và chi n
 |---|---|---|---|
 | spec (dev) | commit thêm CR này | 18/12/2026 | Mục 4.9 thêm "Phiếu bán vải" |
 | demo | `e0fb616` (ý 1, 2), `fdcc36d` (ý 3) | 18/12/2026 | Đã deploy fabric.manabihub.me |
-| dev | có sẵn (ý 1, 2) | 18/12/2026 | Ý 3 chưa làm |
+| dev | có sẵn (ý 1, 2), `c5d5528` (ý 3) | 19/12/2026 | Test: `test/features/phieu-ban-ngon-ngu.test.mjs` |
 | prod | | | |
 
 ## Kiểm thử
