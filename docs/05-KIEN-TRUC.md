@@ -115,7 +115,7 @@ Không đưa file `.env*` lên git. Bộ biến đầy đủ của từng site H
 | Không phân quyền theo chi nhánh | Để sau |
 | Nhân viên được mời nhưng chưa vào lần nào: ai biết email đó vào trước là đặt được mật khẩu | Để sau (cần mã mời riêng). Mời xong nhờ nhân viên đăng nhập ngay |
 | App chưa có chỗ đổi mật khẩu đăng nhập | Để sau |
-| Demo chạy `KAMY_AUTH=none`: ai có đường dẫn cũng là chủ | Có chủ ý; demo chỉ chứa dữ liệu giả |
+| Demo và dev chạy `KAMY_AUTH=none`: ai có đường dẫn cũng là chủ | Có chủ ý; hai site này chỉ chứa dữ liệu giả |
 | Repo GitHub công khai | Không bao giờ commit dữ liệu thật, `*.xlsx`, `.env*` |
 
 ## Nhánh git
@@ -132,7 +132,8 @@ Không đưa file `.env*` lên git. Bộ biến đầy đủ của từng site H
 
 | Site | Nhánh | Cách |
 |---|---|---|
-| `fabric.manabihub.me` (demo) | `demo` | Ứng dụng Node.js, file chạy `server/server.mjs`, Node 22, MySQL của Hostinger. Mỗi lần push nhánh `demo` Hostinger tự build lại |
+| `kamy-vai-dev.manabihub.me` (dev) | `dev` | Ứng dụng Node.js, file chạy `server/server.mjs`, Node 22, MySQL riêng. Mỗi lần push nhánh `dev` Hostinger tự build lại. Không đăng nhập, chỉ dữ liệu giả |
+| `fabric.manabihub.me` (demo) | `demo` | Ứng dụng Node.js, file chạy `local/server.mjs`, Node 22, MySQL của Hostinger. Mỗi lần push nhánh `demo` Hostinger tự build lại |
 | Bản thật | `prod` | Chưa có, làm ở kế hoạch 4 |
 
 Quy tắc:

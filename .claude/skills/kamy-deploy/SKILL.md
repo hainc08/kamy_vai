@@ -12,13 +12,14 @@ Kiến trúc và biến môi trường: [docs/05-KIEN-TRUC.md](../../../docs/05-
 | Site | Nhánh | Ghi chú |
 |---|---|---|
 | `fabric.manabihub.me` (demo) | `demo` | Node.js, file chạy `local/server.mjs`, Node 22, MySQL của Hostinger. Push nhánh `demo` là Hostinger tự build lại. Không đăng nhập (`KAMY_AUTH=none`), `KAMY_NOINDEX=1`, chỉ dữ liệu giả |
+| `kamy-vai-dev.manabihub.me` (dev) | `dev` | File chạy `server/server.mjs`, Node 22, MySQL riêng. Push nhánh `dev` là Hostinger tự build lại. `KAMY_ENV=dev`, không đăng nhập (`KAMY_AUTH=none`), `KAMY_NOINDEX=1`, chỉ dữ liệu giả |
 | Bản thật | `prod` | Chưa có site ([kế hoạch 4](../../../docs/superpowers/plans/2026-12-19-kamy-04-ban-that.md), phần cần chủ dự án). File chạy `server/server.mjs`, `KAMY_ENV=prod`. Tên miền do chủ dự án quyết định |
 
 Từ kế hoạch 4, `dev` chạy `server/server.mjs`; nhánh `demo` vẫn là bản cũ chạy `local/server.mjs`. Đưa mã `dev` lên một site thì phải đổi file chạy của site đó.
 
 ## Luồng
 
-`dev` (phát triển) → `demo` (khách xem) → `prod` (bản thật).
+`dev` (phát triển, tự lên site dev) → `demo` (khách xem) → `prod` (bản thật).
 
 **Mỗi bước sang `demo` hay `prod` cần chủ dự án đồng ý rõ ràng trong cuộc trò chuyện**, kể cả khi đã đồng ý lần trước. Không bao giờ commit hay push `main`.
 
@@ -42,8 +43,8 @@ Trước khi đẩy: `npm test` xanh trên đúng commit sẽ đẩy. Nhánh `de
 
 1. Trạng thái build: `hosting_get-deployment` với tên miền, chờ tới `completed` (hoặc đọc log nếu `failed`).
 2. `curl -s -o /dev/null -w "%{http_code}" https://<site>/` → `200`, và trang có chữ của app (ví dụ `Kamy`).
-3. `curl -s https://<site>/api/me` → demo trả JSON có `"owner":true` (chế độ không đăng nhập); bản thật trả `401` khi chưa đăng nhập.
-4. Demo: `curl -sI https://<site>/` có header `X-Robots-Tag: noindex, nofollow`.
+3. `curl -s https://<site>/api/me` → demo, dev trả JSON có `"owner":true` (chế độ không đăng nhập); bản thật trả `401` khi chưa đăng nhập.
+4. Demo, dev: `curl -s -D - -o /dev/null https://<site>/` có header `X-Robots-Tag: noindex, nofollow`.
 5. Mở trang bằng trình duyệt, không có lỗi console.
 
 Báo lại cho chủ dự án: nhánh, commit đã đẩy, kết quả từng bước trên.
