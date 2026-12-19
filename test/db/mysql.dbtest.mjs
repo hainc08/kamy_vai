@@ -9,6 +9,7 @@ import { mysqlStore } from '../../server/store.mjs';
 import { startServer, api } from '../helpers/server.mjs';
 
 const docker = (...a) => execFileSync('docker', a, { encoding: 'utf8' }).trim();
+const luu = (s, c, id, data, by) => s.apply([{ type: 'set', c, id, data }], by);
 const U = { uid: 'u1', name: 'Người Thử' };
 
 async function withDb(image, fn) {
@@ -42,29 +43,32 @@ for (const image of ['mysql:8.4', 'mariadb:10.11']) {
     // Lịch sử: bản trước khi đổi, ai đổi; tạo mới không sinh dòng; logs, members không ghi
     const at = Date.UTC(2026, 11, 18, 17, 30); // 00:30 ngày 19 giờ VN
     const ban = { type: 'out', no: 'B1', at, partner: 'k1', total: 150000.5, lines: [{ fab: 'f1', color: 'Đen', qty: 2.5, price: 60000, amt: 150000 }, { fab: 'f1', color: 'Đỏ', qty: 1, price: 1, amt: 1 }] };
-    await s.saveDoc('moves', 'm1', ban, U);
-    await s.saveDoc('moves', 'm1', { ...ban, total: 1 }, U);
-    await s.saveDoc('moves', 'm1', ban, U);
-    await s.delDoc('moves', 'm1', U);
-    for (let i = 0; i < 2; i++) { await s.saveDoc('logs', 'l1', { i }, U); await s.saveDoc('members', 'u1', { i }, U); }
+    await luu(s, 'moves', 'm1', ban, U);
+    await luu(s, 'moves', 'm1', { ...ban, total: 1 }, U);
+    await luu(s, 'moves', 'm1', ban, U);
+    await s.apply([{ type: 'del', c: 'moves', id: 'm1' }], U);
+    for (let i = 0; i < 2; i++) { await luu(s, 'logs', 'l1', { i }, U); await luu(s, 'members', 'u1', { i }, U); }
     const h = await sql('SELECT coll, id, op, data, by_uid, by_name FROM doc_history ORDER BY seq');
     const J = v => (typeof v === 'string' ? JSON.parse(v) : v);
     assert.deepEqual(h.map(r => [r.coll, r.op, J(r.data).total, r.by_uid, r.by_name]), [['moves', 'set', 150000.5, 'u1', 'Người Thử'], ['moves', 'set', 1, 'u1', 'Người Thử'], ['moves', 'del', 150000.5, 'u1', 'Người Thử']]);
 
     // Ghi hỏng thì cả giao dịch hoàn tác
-    await assert.rejects(s.saveDoc('x'.repeat(65), 'a', {}, U));
-    await assert.rejects(s.saveDoc('fabrics', 'f1', undefined, U));
+    await assert.rejects(luu(s, 'x'.repeat(65), 'a', {}, U));
+    await assert.rejects(luu(s, 'fabrics', 'f1', undefined, U));
+    // Một lệnh trong gói hỏng: lệnh đứng trước cũng không vào
+    await assert.rejects(s.apply([{ type: 'set', c: 'rolls', id: 'rx', data: { left: 1 } }, { type: 'set', c: 'x'.repeat(65), id: 'a', data: {} }], U));
+    assert.equal((await sql("SELECT COUNT(*) AS n FROM docs WHERE coll = 'rolls'"))[0].n, 0);
     assert.equal((await sql('SELECT COUNT(*) AS n FROM doc_history'))[0].n, 3);
 
     // VIEW báo cáo
-    await s.saveDoc('moves', 'm1', ban, U);
-    await s.saveDoc('rolls', 'r1', { fab: 'f1', color: 'Đen', left: 10.5, len: 20, cost: 40000 }, U);
-    await s.saveDoc('rolls', 'r2', { fab: 'f1', color: 'Đen', left: 4, len: 4, cost: 40000, bulk: 1 }, U);
-    await s.saveDoc('rolls', 'r3', { fab: 'f1', color: 'Đen', left: 0, len: 4, cost: 40000 }, U);
-    await s.saveDoc('rolls', 'r4', { fab: 'f1', color: 'Đen', left: 7, len: 7, cost: 40000, br: 'b1' }, U);
-    await s.saveDoc('payments', 'p1', { dir: 'in', method: 'cash', amount: 5000, at }, U);
-    await s.saveDoc('expenses', 'e1', { cat: 'ship', amount: 7000, at }, U);
-    await s.saveDoc('partners', 'k1', { kind: 'customer', name: 'Khách Thử', ob: 9 }, U);
+    await luu(s, 'moves', 'm1', ban, U);
+    await luu(s, 'rolls', 'r1', { fab: 'f1', color: 'Đen', left: 10.5, len: 20, cost: 40000 }, U);
+    await luu(s, 'rolls', 'r2', { fab: 'f1', color: 'Đen', left: 4, len: 4, cost: 40000, bulk: 1 }, U);
+    await luu(s, 'rolls', 'r3', { fab: 'f1', color: 'Đen', left: 0, len: 4, cost: 40000 }, U);
+    await luu(s, 'rolls', 'r4', { fab: 'f1', color: 'Đen', left: 7, len: 7, cost: 40000, br: 'b1' }, U);
+    await luu(s, 'payments', 'p1', { dir: 'in', method: 'cash', amount: 5000, at }, U);
+    await luu(s, 'expenses', 'e1', { cat: 'ship', amount: 7000, at }, U);
+    await luu(s, 'partners', 'k1', { kind: 'customer', name: 'Khách Thử', ob: 9 }, U);
     const ton = await sql('SELECT chi_nhanh, ma, mau, so_cay, so_luong, gia_tri FROM v_ton_kho ORDER BY chi_nhanh');
     assert.deepEqual(ton.map(r => [r.chi_nhanh, r.ma, r.mau, +r.so_cay, +r.so_luong, +r.gia_tri]), [['', 'K01', 'Đen', 1, 14.5, 580000], ['b1', 'K01', 'Đen', 1, 7, 280000]]);
     const [p] = await sql("SELECT so_phieu, tong_tien, DATE_FORMAT(luc, '%Y-%m-%d %H:%i') AS luc FROM v_phieu");

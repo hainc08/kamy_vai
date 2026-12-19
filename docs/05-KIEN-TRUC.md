@@ -22,7 +22,9 @@ Server Node: server/server.mjs  (Node thuần, không framework)
 MySQL 8.4: Docker trên máy (local/docker-compose.yml) / MySQL của Hostinger trên mạng
 ```
 
-Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động; mỗi lần ghi, server ghi xuống store rồi phát `op` cho các máy khác.
+Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động; mỗi lần ghi, server ghi xuống store, thành công mới đổi bộ nhớ và phát thay đổi cho các máy.
+
+**Ghi trọn gói, kiểm phiên bản.** Các lệnh `db.doc(…).set/delete` gọi liền nhau trong một lần bấm được shim gom thành một gói `/api/batch`: server ghi tất cả (một giao dịch MySQL) hoặc không ghi gì. Mỗi bản ghi có phiên bản; trình duyệt gửi kèm phiên bản nó đang thấy, khác với server (máy khác vừa đổi) thì cả gói bị từ chối `409 conflict`, app báo người dùng kiểm tra lại. Hộp thoại giữ số từ lúc mở (chốt đơn, lưu phiếu, hủy phiếu) phải đọc lại bản ghi ngay trước khi ghi: phiên bản không phát hiện được số cũ nằm trong biến của hộp thoại.
 
 ## Thư mục
 
@@ -62,19 +64,20 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `GET /app.js` | – | `web/js/*.js` ghép theo tên thành một khối `{ … }`; server bỏ BOM và `\r` khi ghép |
 | `GET /app.css` và file tĩnh khác trong `web/` (`.css .js .png .svg .ico .webmanifest`) | – | Chỉ file nằm thẳng trong `web/`; đường dẫn lạ (`..`, `%2e%2e`, `\`) trả 404. Mọi file của app gắn `Cache-Control: no-cache` và `ETag` theo nội dung: mở lại trang, mã không đổi thì server trả 304, không tải lại |
 | `GET /kamy-shim.js`, `/robots.txt` | – | Shim; `robots.txt` là `Disallow: /` khi `KAMY_NOINDEX=1`, ngược lại `Allow: /` |
-| `POST /api/login` `{email,password}` | – | 200 + cookie. 400 email sai dạng hoặc mật khẩu dưới 6 ký tự; 401 sai mật khẩu; 429 sai 5 lần trong 15 phút với cùng email (khóa email đó 15 phút, có `Retry-After`); 403 chế độ mời mà email chưa được mời. Email lần đầu = tự đăng ký; chế độ mở thì người đầu tiên là chủ |
+| `POST /api/login` `{email,password}` | – | 200 + cookie. 400 email sai dạng hoặc mật khẩu dưới 6 ký tự; 401 sai mật khẩu; 429 sai 5 lần trong 15 phút với cùng email từ cùng địa chỉ IP, hoặc 50 lần từ mọi địa chỉ (địa chỉ từng đăng nhập đúng không bị khóa theo mức này); khóa 15 phút, có `Retry-After`; 403 chế độ mời mà email chưa được mời. Email lần đầu = tự đăng ký; chế độ mở thì người đầu tiên là chủ |
 | `/api/logout` | – | Xóa phiên |
 | `GET /api/me` | đăng nhập | `{uid,email,name,owner,member}`; 401 khi chưa đăng nhập |
-| `GET /api/events` | đăng nhập | SSE: `snapshot` (chỉ dữ liệu người đó được đọc; người chưa được mời nhận rỗng), sau đó `op` mỗi lần có ghi |
-| `POST /api/set` `{c,id,data}` | quyền ghi (xem dưới) | 200; 400 tên bảng/id lạ (`/^[A-Za-z0-9_\-@.+]{1,200}$/`) hoặc `data` không phải object; 403 `permission-denied` không có quyền; 403 `pin-required` lệnh cần PIN mà nhân viên chưa nhập PIN trong 2 phút; 503 lỗi DB (đã hoàn tác bộ nhớ) |
+| `GET /api/events` | đăng nhập | SSE: `snapshot` (chỉ dữ liệu người đó được đọc; người chưa được mời nhận rỗng), sau đó `op` (một bản ghi) hoặc `ops` (cả gói) mỗi lần có ghi. `snapshot.$v` và `v` trong sự kiện là phiên bản bản ghi |
+| `POST /api/batch` `{ops:[{type:"set"\|"del",c,id,data,base}]}` | quyền ghi từng lệnh | 200 `{ok,v:[…]}` phiên bản mới; 409 `conflict` khi `base` khác phiên bản hiện tại; mã lỗi khác như `/api/set`. Một lệnh lỗi thì không lệnh nào được ghi. `base` bỏ trống = không kiểm. App chỉ dùng đường này |
+| `POST /api/set` `{c,id,data}` | quyền ghi (xem dưới) | 200; 400 tên bảng/id lạ (`/^[A-Za-z0-9_\-@.+]{1,200}$/`) hoặc `data` không phải object; 403 `permission-denied` không có quyền; 403 `pin-required` lệnh cần PIN mà nhân viên chưa nhập PIN trong 2 phút; 503 lỗi DB (không đổi gì) |
 | `POST /api/pin` `{pin}` | thành viên | `{ok:true}` PIN đúng (mở các lệnh cần PIN 2 phút); `{ok:false}` sai; 429 sai 5 lần trong 15 phút (khóa 15 phút); 403 không phải thành viên |
 | `POST /api/delete` `{c,id}` | như trên | như trên |
 | `POST /api/assets`, `GET /_blob/<id>` | thành viên | Ảnh, lưu ở `KAMY_DATA_DIR`; 403 không phải thành viên; 404 không có ảnh |
 | `/api/*`, `/_blob/*` khi chưa đăng nhập | – | 401 `session_expired` |
 
-Quyền ghi: chủ ghi mọi bảng. Nhân viên ghi theo **quyền chi tiết** (`staff/<uid>.rights`, chưa có thì `invites/<email>.rights`), kiểm ở server bằng `server/quyen.mjs`: ghi một bảng khi có ít nhất một quyền mà giao diện dùng để ghi bảng đó (`moves` xét theo `type`; đổi nợ đầu kỳ cần `p_pay`; `settings/shop` cần `a_shop`, `settings/costs` cần `e_edit`; `settings` khác, `staff`, `invites` chỉ chủ). `members` chỉ bản ghi của chính mình, `logs` mọi thành viên. Quyền đọc lại mỗi lần ghi: thu hồi là có hiệu lực ngay. `KAMY_AUTH=none` biến mọi người thành chủ `Demo`.
+Quyền ghi: chủ ghi mọi bảng. Nhân viên ghi theo **quyền chi tiết** (`staff/<uid>.rights`, chưa có thì `invites/<email>.rights`), kiểm ở server bằng `server/quyen.mjs`: ghi một bảng khi có ít nhất một quyền mà giao diện dùng để ghi bảng đó (`moves` xét theo `type`; đổi nợ đầu kỳ cần `p_pay`; `settings/shop` cần `a_shop`, `settings/costs` cần `e_edit`; `settings` khác, `staff`, `invites` chỉ chủ). `members` chỉ bản ghi của chính mình; `logs` mọi thành viên thêm được, không ai là nhân viên sửa được. Phiếu chuyển hàng mới phải ở bước `wait`. Phiếu tồn kỳ trước chỉ sửa tại chỗ được dòng không chia cây và chưa bán. Quyền đọc lại mỗi lần ghi: thu hồi là có hiệu lực ngay. `KAMY_AUTH=none` biến mọi người thành chủ `Demo`.
 
-**PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa hay xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chủ không bị server đòi PIN (giao diện vẫn hỏi).
+**PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chủ không bị server đòi PIN (giao diện vẫn hỏi).
 
 ## MySQL
 
@@ -93,7 +96,7 @@ Mẫu ở `local/.env.example`. Server tự đọc `local/.env` khi chạy trên
 | `KAMY_SIGNUP` | `invite`: chỉ chủ và người được mời tạo được tài khoản |
 | `OWNER_EMAILS` | Email chủ cửa hàng, cách nhau dấu phẩy. Có giá trị thì thay danh sách trong `server/config.json` |
 | `KAMY_OWNER_PASSWORD` | Mật khẩu chủ phải gõ ở lần đăng nhập đầu tiên, để người lạ không vào trước bằng email chủ. Đã có tài khoản thì biến này không còn tác dụng |
-| `KAMY_ENV` | `prod`: bản thật. Server không chạy nếu cho vào không đăng nhập, tự đăng ký, thiếu chủ, thiếu mật khẩu đầu tiên (≥ 12 ký tự), không dùng MySQL, hoặc `KAMY_DATA_DIR` nằm trong thư mục code |
+| `KAMY_ENV` | Để trống, `dev`, `demo` hoặc `prod`; giá trị khác thì server không chạy. `prod`: bản thật. Server không chạy nếu cho vào không đăng nhập, tự đăng ký, thiếu chủ, thiếu mật khẩu đầu tiên (≥ 12 ký tự), không dùng MySQL, hoặc `KAMY_DATA_DIR` nằm trong thư mục code |
 | `KAMY_AUTH` | `none`: **chỉ cho demo**, không đăng nhập, ai vào cũng là chủ |
 | `KAMY_NOINDEX` | `1`: chặn công cụ tìm kiếm (demo) |
 | `PORT`, `HOST` | Cổng, địa chỉ lắng nghe (mặc định trong `server/config.json`) |

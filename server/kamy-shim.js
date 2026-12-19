@@ -97,20 +97,35 @@
     return () => listeners.delete(l);
   }
 
+  /* Phiên bản từng bản ghi do server cấp. Máy khác đổi bản ghi trước mình thì server trả "conflict", không ghi đè. */
+  let start = 0, vers = new Map(); // "bảng/id" -> phiên bản
+  const verOf = (key) => vers.get(key) ?? start;
+  const last = new Map(); // "bảng/id" -> lệnh ghi mới nhất chưa có trả lời
+  const real = new Map(); // "bảng/id" -> bản đúng của server, trong lúc cache đang hiện bản vừa ghi
+  const keyOf = (o) => o.c + "/" + o.id;
+  const view = (o, data) => { const t = (cache[o.c] ||= {}); if (data === undefined) delete t[o.id]; else t[o.id] = data; };
+  /** Nhận một thay đổi từ server (của máy khác hoặc của chính mình); bỏ qua nếu cũ hơn bản đang có. */
+  function take(o) {
+    const key = keyOf(o);
+    if (!(o.v > verOf(key))) return;
+    vers.set(key, o.v);
+    const data = o.type === "set" ? o.data : undefined;
+    if (last.has(key)) real.set(key, data); else { view(o, data); notify(o.c); }
+  }
+
+  let es = null;
   function connect() {
-    const es = new EventSource("/api/events");
+    if (es) es.close();
+    es = new EventSource("/api/events");
     es.addEventListener("snapshot", (e) => {
-      cache = JSON.parse(e.data);
+      const { $v, ...docs } = JSON.parse(e.data);
+      cache = docs; start = $v.start; vers = new Map(Object.entries($v.docs));
+      for (const [key, o] of last) { real.set(key, cache[o.c] && cache[o.c][o.id]); view(o, o.data); }
       if (!loaded) { loaded = true; loadedResolve(); }
       notify("*");
     });
-    es.addEventListener("op", (e) => {
-      const op = JSON.parse(e.data);
-      if (op.origin === ORIGIN) return;
-      const t = (cache[op.c] ||= {});
-      if (op.type === "set") t[op.id] = op.data; else delete t[op.id];
-      notify(op.c);
-    });
+    es.addEventListener("op", (e) => take(JSON.parse(e.data)));
+    es.addEventListener("ops", (e) => JSON.parse(e.data).forEach(take));
     es.onerror = async () => {
       if (es.readyState !== EventSource.CLOSED) return; // trình duyệt tự kết nối lại
       const r = await fetch("/api/me").catch(() => null);
@@ -119,26 +134,49 @@
     };
   }
 
-  async function write(kind, c, id, data) {
-    await loadedP;
-    const t = (cache[c] ||= {});
-    const prev = t[id];
-    if (kind === "set") t[id] = clone(data); else delete t[id];
+  /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
+     Các gói gửi lần lượt. */
+  const MSG = { conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  let group = null, sending = Promise.resolve();
+  async function write(type, c, id, data) {
+    if (!loaded) await loadedP;
+    const o = { type, c, id, data: type === "set" ? clone(data) : undefined }, key = keyOf(o);
+    o.after = last.get(key); // ghi nối tiếp lệnh trước của chính máy này
+    if (!o.after) { o.base = verOf(key); real.set(key, cache[c] && cache[c][id]); }
+    last.set(key, o);
+    view(o, o.data);
     notify(c);
-    let r;
-    try {
-      r = await fetch(kind === "set" ? "/api/set" : "/api/delete", {
+    if (!group) {
+      const g = (group = { ops: [] });
+      g.done = new Promise((r) => setTimeout(r, 0)).then(() => { group = null; return (sending = sending.then(() => send(g.ops))); });
+    }
+    group.ops.push(o);
+    const e = await group.done;
+    if (e) throw err(e, MSG[e] || "Không lưu được, kiểm tra server");
+  }
+  /** Gửi một gói; trả mã lỗi hoặc "" khi xong. */
+  async function send(ops) {
+    let code = ops.some((o) => o.after && o.after.failed) ? "conflict" : "", v = [];
+    if (!code) {
+      const r = await fetch("/api/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ c, id, data: kind === "set" ? data : undefined, origin: ORIGIN }),
-      });
-    } catch { r = null; }
-    if (!r || !r.ok) {
-      if (prev === undefined) delete t[id]; else t[id] = prev;
-      notify(c);
+        body: JSON.stringify({ ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }),
+      }).catch(() => null);
       const b = r ? await r.json().catch(() => ({})) : {};
-      throw err(b.error || "unavailable", r && r.status === 403 ? "Không có quyền ghi" : "Không lưu được, kiểm tra server");
+      if (r && r.ok) v = b.v; else code = b.error || "unavailable";
     }
+    ops.forEach((o, i) => { o.failed = !!code; o.v = v[i]; if (!code) take(o); });
+    for (const o of ops) {
+      const key = keyOf(o);
+      if (last.get(key) !== o) continue; // còn lệnh ghi sau, chờ lệnh đó
+      const now = real.get(key);
+      last.delete(key); real.delete(key);
+      if (now !== o.data) { view(o, now); notify(o.c); }
+    }
+    if (code) for (const o of ops) notify(o.c); // app đã sửa tạm biến của nó: vẽ lại theo bản đúng
+    if (code === "conflict") connect(); // có thể đã lỡ sự kiện: tải lại toàn bộ
+    return code;
   }
 
   function docRef(c, id) {

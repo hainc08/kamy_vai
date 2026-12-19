@@ -17,6 +17,7 @@ export function loadConfig() {
   const env = process.env;
   const fromEnv = emails(String(env.OWNER_EMAILS || "").split(","));
   return {
+    env: env.KAMY_ENV || "",
     prod: env.KAMY_ENV === "prod",
     port: +(env.PORT || file.port || 8080),
     host: env.HOST || file.host || "127.0.0.1",
@@ -37,6 +38,9 @@ export function loadConfig() {
 }
 export const dataDirOf = (cfg) => cfg.dataDir || path.join(LOCAL, "data");
 export const openStore = async (cfg) => (cfg.db === "mysql" ? mysqlStore(process.env) : fileStore(dataDirOf(cfg)));
+
+/** Giá trị KAMY_ENV được nhận. Viết sai (production…) mà cứ chạy là lặng lẽ bỏ hết chốt chặn của bản thật. */
+export const ENVS = ["", "dev", "demo", "prod"];
 
 /** Các chỗ hở của cấu hình khi chạy bản thật (KAMY_ENV=prod); rỗng = chạy được. */
 export function prodProblems(c) {

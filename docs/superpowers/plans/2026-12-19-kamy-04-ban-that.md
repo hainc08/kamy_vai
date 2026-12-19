@@ -18,6 +18,7 @@
 | 2 | DB: `schema_migrations`, `doc_history`, VIEW báo cáo | `test/db/mysql.dbtest.mjs` (MySQL 8.4 và MariaDB) |
 | 3 | Sao lưu hằng ngày, dọn bản cũ, lệnh khôi phục | `test/server/sao-luu.test.mjs` |
 | 4 | `KAMY_ENV=prod` từ chối cấu hình hở; `OWNER_EMAILS` thay danh sách trong `config.json`; mật khẩu đầu tiên của chủ phải đúng `KAMY_OWNER_PASSWORD`; phiên hết hạn; header bảo mật | `test/server.prod.test.mjs` |
+| 5 | Sau review: ghi trọn gói có kiểm phiên bản (`/api/batch`), chặn hai máy làm tăng khống tồn kho, siết PIN và quyền, khóa đăng nhập theo địa chỉ | `test/server/ghi-lo.test.mjs`, `test/features/hai-may.test.mjs`, `test/server/quyen.test.mjs` |
 
 ## Phần cần chủ dự án
 

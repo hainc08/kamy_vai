@@ -22,6 +22,10 @@ test('KAMY_ENV=prod với cấu hình hở thì server không chạy', async () 
   await assert.rejects(startServer({ env: { KAMY_ENV: 'prod', KAMY_AUTH: 'none' } }), /KAMY_AUTH[\s\S]*KAMY_SIGNUP/);
 });
 
+test('KAMY_ENV viết sai (production…) thì server không chạy, không lặng lẽ bỏ chốt chặn', async () => {
+  for (const v of ['production', 'PROD', 'live']) await assert.rejects(startServer({ env: { KAMY_ENV: v } }).then(s => s.stop()), /KAMY_ENV/, v);
+});
+
 test('email chủ chưa có tài khoản: chỉ mật khẩu đầu tiên đã đặt mới tạo được, sai nhiều lần thì khóa', async () => {
   const s = await startServer({ env: { KAMY_SIGNUP: 'invite', OWNER_EMAILS: 'chu@x.vn', KAMY_OWNER_PASSWORD: 'mat-khau-dau-dai' } });
   try {

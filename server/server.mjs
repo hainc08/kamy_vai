@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { loadConfig, dataDirOf, openStore, prodProblems } from "./cau-hinh.mjs";
+import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh.mjs";
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { rightsOf, canWriteDoc, needsPin } from "./quyen.mjs";
@@ -29,6 +29,7 @@ const SHIM = path.join(HERE, "kamy-shim.js");
 const CFG = loadConfig();
 const NO_AUTH = CFG.auth === "none";
 const DEMO_EMAIL = "demo@kamy.local";
+if (!ENVS.includes(CFG.env)) { console.error(`KAMY_ENV=${CFG.env} không hợp lệ (bản thật: prod), server không chạy.`); process.exit(1); }
 if (CFG.prod) {
   const bad = prodProblems(CFG);
   if (bad.length) { console.error("KAMY_ENV=prod: cấu hình chưa an toàn, server không chạy.\n- " + bad.join("\n- ")); process.exit(1); }
@@ -59,7 +60,15 @@ const users = state.users; // email -> { uid, name, salt, hash }
 if (NO_AUTH) users[DEMO_EMAIL] ||= { uid: "demo-owner", name: "Demo", salt: "", hash: "" }; // chỉ trong bộ nhớ
 const SESSION_DAYS = 180;
 const sessions = state.sessions; // token -> { email, at }
-const loginLimit = makeLimiter(); // 5 lần sai mật khẩu / 15 phút → khóa email 15 phút
+const loginLimit = makeLimiter(); // 5 lần sai / 15 phút với cùng email từ cùng địa chỉ → khóa cặp đó 15 phút
+const emailLimit = makeLimiter({ max: 50 }); // 50 lần sai từ mọi địa chỉ → khóa email với địa chỉ chưa từng vào đúng
+const knownFrom = new Set(); // "email|địa chỉ" đã đăng nhập đúng: người lạ đoán mò không khóa được chủ
+// Sau proxy của hosting, địa chỉ thật là mục CUỐI của X-Forwarded-For (các mục trước do người gọi tự khai được).
+function ipOf(req) {
+  const peer = (req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  const local = !peer || peer === "::1" || /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(peer);
+  return (local && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim()) || peer;
+}
 const lockedMsg = (ms) => `Đăng nhập sai quá nhiều lần. Thử lại sau ${Math.ceil(ms / 60e3)} phút.`;
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
 const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
@@ -101,8 +110,49 @@ function canRead(u, c, id) {
   // Người chưa được mời: chỉ thấy lời mời / quyền của chính mình (để app biết trạng thái).
   return (c === "invites" && id === u.email) || (c === "staff" && id === u.uid);
 }
-// Quyền ghi: chủ mọi thứ; nhân viên theo quyền chi tiết (server/quyen.mjs), đọc lại staff/invites mỗi lần ghi.
-const canWrite = (u, c, id, data, prev, del) => canWriteDoc(rightsOf(db, u), c, id, data, prev, del);
+// Quyền ghi: chủ mọi thứ; nhân viên theo quyền chi tiết (server/quyen.mjs), đọc lại staff/invites mỗi lần ghi (applyOps).
+
+/* ---------- ghi: từng gói một, kiểm phiên bản, trọn gói ---------- */
+// Mỗi lần ghi một bản ghi tăng phiên bản (tăng dần qua các lần khởi động). Trình duyệt gửi kèm phiên bản nó đang thấy (base);
+// khác với server nghĩa là máy khác vừa đổi → 409, không ghi gì. Bản ghi chưa đổi từ lúc khởi động dùng mốc START.
+const START = Date.now() * 1000;
+let seq = START;
+const versions = new Map(); // "bảng/id" -> phiên bản; giữ cả bản ghi đã xóa
+const verOf = (key) => versions.get(key) ?? START;
+const versionsFor = (u) => ({ start: START, docs: Object.fromEntries([...versions].filter(([k]) => { const i = k.indexOf("/"); return canRead(u, k.slice(0, i), k.slice(i + 1)); })) });
+const isObj = (d) => !!d && typeof d === "object" && !Array.isArray(d);
+let turn = Promise.resolve();
+/** Ghi một gói lệnh { type: "set"|"del", c, id, data?, base? }: tất cả hoặc không lệnh nào. Trả { status, ...nội dung trả lời }. */
+function writeOps(u, ops, origin) {
+  const p = turn.then(() => applyOps(u, ops, origin));
+  turn = p.catch(() => {});
+  return p;
+}
+async function applyOps(u, ops, origin) {
+  const w = rightsOf(db, u), pin = u.owner || pinUntil.get(u.uid) > Date.now();
+  const now = new Map(), list = []; // now: bản ghi sau các lệnh đứng trước trong gói
+  for (const o of ops) {
+    const { c, id } = o, key = c + "/" + id, del = o.type === "del";
+    if (o.base !== undefined && !now.has(key) && o.base !== verOf(key)) return { status: 409, error: "conflict" };
+    const prev = now.has(key) ? now.get(key) : db[c]?.[id];
+    let data = del ? undefined : o.data;
+    if (!canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    if (!pin && needsPin(c, data, prev, del, db.rolls)) return { status: 403, error: "pin-required" };
+    // Trình duyệt không có mã băm PIN nên lưu thông tin cửa hàng thiếu trường này: giữ mã cũ.
+    if (!del && c === "settings" && id === "shop" && data.liqh === undefined && prev?.liqh) data = { ...data, liqh: prev.liqh };
+    now.set(key, data);
+    list.push({ type: o.type, c, id, data });
+  }
+  // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy.
+  try { await store.apply(list, u); }
+  catch (e) { console.error("Lỗi ghi DB:", e.message); return { status: 503, error: "unavailable" }; }
+  for (const o of list) {
+    if (o.type === "set") (db[o.c] ||= {})[o.id] = o.data; else if (db[o.c]) delete db[o.c][o.id];
+    versions.set(o.c + "/" + o.id, (o.v = ++seq));
+  }
+  broadcast(list, origin);
+  return { status: 200, ok: true, v: list.map((o) => o.v) };
+}
 
 /* ---------- PIN (mật mã chung) kiểm ở server ---------- */
 // Mã băm như pinHash trong web/js/00-nen.js; LIQH0 là mã mặc định khi shop chưa đặt.
@@ -124,19 +174,23 @@ function snapshotFor(u) {
     for (const [id, d] of Object.entries(docs)) if (canRead(u, c, id)) o[id] = hidePin(c, id, d);
     out[c] = o;
   }
+  out.$v = versionsFor(u); // "$" không hợp lệ trong tên bảng nên không trùng bảng nào
   return out;
 }
 
 /* ---------- realtime (SSE) ---------- */
 const clients = new Set(); // { res, email }
 const sse = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
-function broadcast(op) {
-  const permsChanged = op.c === "staff" || op.c === "invites";
+function broadcast(list, origin) {
+  const permsChanged = list.some((o) => o.c === "staff" || o.c === "invites");
   for (const cl of clients) {
     const u = userByEmail(cl.email);
     if (!u) continue;
     if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
-    else if (canRead(u, op.c, op.id)) sse(cl.res, "op", { ...op, data: hidePin(op.c, op.id, op.data) });
+    else {
+      const ops = list.filter((o) => canRead(u, o.c, o.id)).map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
+      if (ops.length) sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
+    }
   }
 }
 function userByEmail(email) {
@@ -227,16 +281,18 @@ const server = http.createServer(async (req, res) => {
       const email = String(e0 || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Email không hợp lệ" });
       if (!password || String(password).length < 6) return send(res, 400, { error: "Mật khẩu cần ít nhất 6 ký tự" });
-      const lock = loginLimit.blocked(email);
+      const from = email + "|" + ipOf(req);
+      const lock = loginLimit.blocked(from) || (knownFrom.has(from) ? 0 : emailLimit.blocked(email));
+      const wrong = () => { loginLimit.fail(from); if (!knownFrom.has(from)) emailLimit.fail(email); return send(res, 401, { error: "Sai mật khẩu" }); };
       if (lock) return send(res, 429, { error: lockedMsg(lock) }, { "Retry-After": String(Math.ceil(lock / 1000)) });
       let u = users[email];
       if (u) {
-        if (hashPw(password, u.salt) !== u.hash) { loginLimit.fail(email); return send(res, 401, { error: "Sai mật khẩu" }); }
-        loginLimit.reset(email);
+        if (hashPw(password, u.salt) !== u.hash) return wrong();
+        loginLimit.reset(from);
         if (name && !u.name) { u.name = String(name).slice(0, 80); await store.saveUser(email, u); }
       } else {
         // Email chủ chưa có tài khoản: không để người lạ vào trước rồi tự đặt mật khẩu chiếm quyền chủ.
-        if (CFG.ownerPassword && ownerEmails().includes(email) && !sameText(password, CFG.ownerPassword)) { loginLimit.fail(email); return send(res, 401, { error: "Sai mật khẩu" }); }
+        if (CFG.ownerPassword && ownerEmails().includes(email) && !sameText(password, CFG.ownerPassword)) return wrong();
         if (CFG.signup === "invite" && !ownerEmails().includes(email) && !db.invites?.[email])
           return send(res, 403, { error: "Email này chưa được chủ cửa hàng mời" });
         const salt = crypto.randomBytes(16).toString("hex");
@@ -248,6 +304,7 @@ const server = http.createServer(async (req, res) => {
           state.owners = [email];
         }
       }
+      knownFrom.add(from);
       const token = crypto.randomBytes(32).toString("hex");
       sessions[token] = { email, at: Date.now() };
       await store.saveSession(token, sessions[token]);
@@ -285,29 +342,13 @@ const server = http.createServer(async (req, res) => {
       pinUntil.set(u.uid, Date.now() + PIN_TTL);
       return send(res, 200, { ok: true });
     }
-    if (req.method === "POST" && (p === "/api/set" || p === "/api/delete")) {
-      let { c, id, data, origin } = await jsonBody(req);
-      if (!okName(c) || !okName(id)) return send(res, 400, { error: "invalid-argument" });
-      const had = !!db[c] && Object.prototype.hasOwnProperty.call(db[c], id), prev = had ? db[c][id] : undefined;
-      const isDel = p === "/api/delete";
-      if (!canWrite(u, c, id, isDel ? undefined : data, prev, isDel)) return send(res, 403, { error: "permission-denied" });
-      if (!u.owner && needsPin(c, isDel ? undefined : data, prev, isDel) && !(pinUntil.get(u.uid) > Date.now())) return send(res, 403, { error: "pin-required" });
-      // Trình duyệt không có mã băm PIN nên lưu thông tin cửa hàng thiếu trường này: giữ mã cũ.
-      if (!isDel && c === "settings" && id === "shop" && data && typeof data === "object" && data.liqh === undefined && prev?.liqh) data = { ...data, liqh: prev.liqh };
-      const revert = () => { if (had) (db[c] ||= {})[id] = prev; else if (db[c]) delete db[c][id]; };
-      // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy khác.
-      if (p === "/api/set") {
-        if (data === null || typeof data !== "object") return send(res, 400, { error: "invalid-argument" });
-        (db[c] ||= {})[id] = data;
-        try { await store.saveDoc(c, id, data, u); }
-        catch (e) { revert(); console.error("Lỗi ghi DB:", e.message); return send(res, 503, { error: "unavailable" }); }
-      } else {
-        if (db[c]) delete db[c][id];
-        try { await store.delDoc(c, id, u); }
-        catch (e) { revert(); console.error("Lỗi ghi DB:", e.message); return send(res, 503, { error: "unavailable" }); }
-      }
-      broadcast({ type: p === "/api/set" ? "set" : "del", c, id, data: p === "/api/set" ? data : undefined, origin });
-      return send(res, 200, { ok: true });
+    if (req.method === "POST" && (p === "/api/batch" || p === "/api/set" || p === "/api/delete")) {
+      const b = await jsonBody(req);
+      const ops = p === "/api/batch" ? b?.ops : [{ ...b, type: p === "/api/set" ? "set" : "del" }];
+      const okOp = (o) => isObj(o) && (o.type === "set" || o.type === "del") && okName(o.c) && okName(o.id) && (o.type === "del" || isObj(o.data));
+      if (!Array.isArray(ops) || !ops.length || !ops.every(okOp)) return send(res, 400, { error: "invalid-argument" });
+      const { status, ...out } = await writeOps(u, ops, b.origin);
+      return send(res, status, out);
     }
     if (req.method === "POST" && p === "/api/assets") {
       if (!isMember(u)) return send(res, 403, { error: "permission-denied" });

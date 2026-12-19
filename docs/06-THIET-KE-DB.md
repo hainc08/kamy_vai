@@ -9,6 +9,7 @@ MySQL 8.4 trên máy (Docker), MariaDB trên Hostinger. Mọi câu SQL phải ch
 | Bảng chuẩn hóa (phiếu, dòng phiếu, cây…) hay JSON | **JSON**, mỗi bản ghi một dòng trong `docs` | App ghi đè cả bản ghi và hay thêm trường (CR-002 thêm 12 trường mà không phải đổi bảng). Chuẩn hóa là viết lại app, dễ lệch số. Đã chốt ở [spec web service](superpowers/specs/2026-12-18-kamy-web-service-design.md) mục 5 |
 | Làm báo cáo SQL thế nào | VIEW đọc từ `docs` | Có cột rõ ràng để truy vấn mà không giữ hai bản dữ liệu |
 | Số công nợ, vốn, lãi lỗ tính ở đâu | Chỉ ở `web/js/10-cong-thuc.js` | Một nguồn công thức, có golden master canh. VIEW không tính lại các số này |
+| Một thao tác ghi nhiều bản ghi (phiếu, cây, tiền, phí) | Một giao dịch, qua `/api/batch` | Không có phiếu lưu thiếu nửa chừng; hai máy cùng sửa thì máy sau bị từ chối ([05](05-KIEN-TRUC.md)) |
 | Lỡ ghi đè, xóa nhầm | Bảng `doc_history` | App ghi đè cả bản ghi nên phải giữ bản cũ kèm người sửa |
 
 ## Bảng
@@ -59,5 +60,4 @@ Thêm file `server/db/NNN-<ten>.sql`, số tăng dần. Khi khởi động, serv
 
 ## Giới hạn đã biết
 
-- Một thao tác của app (ví dụ lưu phiếu bán) ghi nhiều bản ghi bằng nhiều lệnh `/api/set` riêng. Mất mạng giữa chừng có thể lưu thiếu. Muốn trọn gói phải thêm lệnh ghi theo lô ở cả app và server.
-- Server giữ toàn bộ dữ liệu trong bộ nhớ: chỉ chạy **một** tiến trình cho mỗi DB.
+- Server giữ toàn bộ dữ liệu và phiên bản bản ghi trong bộ nhớ: chỉ chạy **một** tiến trình cho mỗi DB.

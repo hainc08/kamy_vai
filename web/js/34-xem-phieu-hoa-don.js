@@ -49,11 +49,18 @@ function slipView(id,m0,fresh){const XS=EX.filter(x=>x.move===id);const m=MV.fin
   if('edit' in b.dataset)return editSlip(id,m);
   if('cancel' in b.dataset)return cancelSlip(id,m)}}
 async function cancelSlip(id,m,silent){if(!need())return false;
- if(m.type==='tr'&&trSt(m)==='cx')return toast('Phiếu này đã hủy'),false;
- if(m.type==='tr'){const nrs=(m.lines||[]).flatMap(l=>(l.cuts||[]).map(x=>x.nr)).filter(Boolean);if(nrs.some(r=>!RAW.RL[r]||Math.abs(RAW.RL[r].left-RAW.RL[r].len)>EPS))return toast('Hàng của phiếu này ở '+brName(m.to||'')+' đã bán, chuyển tiếp hoặc kiểm kho, không hủy được.',5000),false}
- if(m.type==='in'||m.type==='ret'||m.type==='open'){const ids=(m.lines||[]).flatMap(l=>l.rolls||[]);if(ids.some(r=>RL[r]&&Math.abs(RL[r].left-RL[r].len)>EPS))return toast('Có cây trong phiếu này đã bán hoặc đã kiểm kho, không hủy được. Hãy dùng Kiểm kho để sửa.',5000),false}
- const pays=PY.filter(y=>y.move===id);
+ /* đọc lại phiếu: hộp thoại có thể mở từ trước khi máy khác chốt, sửa hoặc hủy phiếu */
+ const moved=()=>(close(),toast('Phiếu này vừa được máy khác thay đổi hoặc hủy. Mở lại để xem.',5000),later(render),false);m=MV.find(x=>x.id===id);if(!m)return moved();const ver=trSt(m)+JSON.stringify(m.lines);
+ const stuck=()=>{
+ if(m.type==='tr'&&trSt(m)==='cx')return 'Phiếu này đã hủy';
+ if(m.type==='tr'){const nrs=(m.lines||[]).flatMap(l=>(l.cuts||[]).map(x=>x.nr)).filter(Boolean);if(nrs.some(r=>!RAW.RL[r]||Math.abs(RAW.RL[r].left-RAW.RL[r].len)>EPS))return 'Hàng của phiếu này ở '+brName(m.to||'')+' đã bán, chuyển tiếp hoặc kiểm kho, không hủy được.'}
+ if(m.type==='in'||m.type==='ret'||m.type==='open'){const ids=(m.lines||[]).flatMap(l=>l.rolls||[]);if(ids.some(r=>RL[r]&&Math.abs(RL[r].left-RL[r].len)>EPS))return 'Có cây trong phiếu này đã bán hoặc đã kiểm kho, không hủy được. Hãy dùng Kiểm kho để sửa.'}
+ return ''};
+ if(stuck())return toast(stuck(),5000),false;
+ /* RAW: khoản tiền của phiếu chuyển có thể thuộc chi nhánh khác nơi đang xem */
+ const pays=RAW.PY.filter(y=>y.move===id);
  if(!silent&&!await gate(`Hủy phiếu <b>${esc(m.no)}</b>? ${m.type==='tr'?'Hàng trở về '+esc(brName(brOf(m)))+', bỏ khỏi kho '+esc(brName(m.to||''))+'. Chi phí chuyển đi ghi kèm cũng bị xóa.':m.type==='out'||m.type==='rs'?'Vải sẽ được cộng lại vào kho.':m.type==='adj'?'Cây vải sẽ về lại số cũ.':'Các cây vải của phiếu này sẽ bị bỏ khỏi kho.'}${pays.length?' Khoản tiền '+money(pays.reduce((a,y)=>a+(+y.amount||0),0))+' ghi kèm phiếu cũng bị xóa.':''}`,'Hủy phiếu'))return false;
+ m=MV.find(x=>x.id===id);if(!m||trSt(m)+JSON.stringify(m.lines)!==ver)return moved();if(stuck())return toast(stuck(),5000),false;
  const cb=$('#sh [data-cancel]');busy(cb,true);busy($('#sh [data-edit]'),true);
  try{const W=[];if(m.type==='in'||m.type==='ret'||m.type==='open'){for(const r of (m.lines||[]).flatMap(l=>l.rolls||[])){W.push(db.doc('rolls/'+r).delete());delete RL[r]}}
   else if(m.type==='out'||m.type==='rs'){const add={};for(const l of m.lines||[])for(const x of l.cuts||[])add[x.roll]=(add[x.roll]||0)+(x.book??x.qty);for(const [rid,q] of Object.entries(add)){const r=RL[rid];if(!r)continue;const nl=r2(r.left+q);W.push(db.doc('rolls/'+rid).set({...stripId(r),left:nl}));RL[rid]=RAW.RL[rid]={...r,left:nl}}}

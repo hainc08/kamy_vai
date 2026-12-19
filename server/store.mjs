@@ -3,7 +3,8 @@
  *  - "mysql": MySQL 8 (docker-compose.yml) hoặc MariaDB (Hostinger), bảng docs/users/sessions/meta (db/001-bang-goc.sql).
  *    SQL chỉ dùng cú pháp chung của hai bên: không CAST(? AS JSON), không "VALUES (...) AS n" (MariaDB không có).
  *  - "file":  file JSON trong data/ (dự phòng, không cần MySQL)
- * Cả hai có chung giao diện: init() nạp toàn bộ lên bộ nhớ; các hàm saveX / delX ghi xuống nơi lưu.
+ * Cả hai có chung giao diện: init() nạp toàn bộ lên bộ nhớ; apply(ops, by) ghi một gói bản ghi (MySQL: một giao dịch),
+ * không đụng bộ nhớ của server; các hàm saveX / delX ghi tài khoản, phiên.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,8 +25,14 @@ export function fileStore(DATA) {
       st = { docs, users: readJson(F.users, {}), sessions: readJson(F.sessions, {}), owners: readJson(F.owner, []) };
       return st;
     },
-    async saveDoc(c) { writeJson(path.join(DB_DIR, c + ".json"), st.docs[c] || {}); },
-    async delDoc(c) { writeJson(path.join(DB_DIR, c + ".json"), st.docs[c] || {}); },
+    async apply(ops) {
+      const next = {};
+      for (const o of ops) {
+        const t = (next[o.c] ||= { ...st.docs[o.c] });
+        if (o.type === "set") t[o.id] = o.data; else delete t[o.id];
+      }
+      for (const [c, t] of Object.entries(next)) writeJson(path.join(DB_DIR, c + ".json"), t);
+    },
     async saveUser() { writeJson(F.users, st.users); },
     async saveSession() { writeJson(F.sessions, st.sessions); },
     async delSession() { writeJson(F.sessions, st.sessions); },
@@ -107,12 +114,13 @@ export async function mysqlStore(env) {
     catch (e) { await cn.rollback().catch(() => {}); throw e; }
     finally { cn.release(); }
   });
-  // Đổi một bản ghi: cất bản cũ vào doc_history rồi ghi, trong cùng giao dịch.
-  const change = (c, id, op, by, [sql, args]) => tx(async (cn) => {
+  // Đổi một bản ghi: cất bản cũ vào doc_history rồi ghi.
+  const change = async (cn, { type, c, id, data }, by) => {
     if (!NO_HISTORY.has(c)) await cn.execute("INSERT INTO doc_history (coll, id, op, data, by_uid, by_name) SELECT coll, id, ?, data, ?, ? FROM docs WHERE coll = ? AND id = ?",
-      [op, by?.uid || "", String(by?.name || "").slice(0, 80), c, id]);
-    await cn.execute(sql, args);
-  });
+      [type, by?.uid || "", String(by?.name || "").slice(0, 80), c, id]);
+    if (type === "set") await cn.execute("INSERT INTO docs (coll, id, data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data)", [c, id, JSON.stringify(data)]);
+    else await cn.execute("DELETE FROM docs WHERE coll = ? AND id = ?", [c, id]);
+  };
   const parse = (v) => (typeof v === "string" ? JSON.parse(v) : v);
   return {
     kind: "mysql",
@@ -131,9 +139,7 @@ export async function mysqlStore(env) {
       const [m] = await pool.query("SELECT v FROM meta WHERE k='owners'");
       return { docs, users, sessions, owners: m.length ? parse(m[0].v) : [] };
     },
-    saveDoc: (c, id, data, by) => change(c, id, "set", by,
-      ["INSERT INTO docs (coll, id, data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data)", [c, id, JSON.stringify(data)]]),
-    delDoc: (c, id, by) => change(c, id, "del", by, ["DELETE FROM docs WHERE coll = ? AND id = ?", [c, id]]),
+    apply: (ops, by) => tx(async (cn) => { for (const o of ops) await change(cn, o, by); }),
     saveUser: (email, u) => q(SAVE_USER, userArgs(email, u)),
     saveSession: (token, s) => q("INSERT INTO sessions (token, email) VALUES (?, ?)", [token, s.email]),
     delSession: (token) => q("DELETE FROM sessions WHERE token = ?", [token]),

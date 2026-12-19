@@ -48,6 +48,9 @@ function sCalc(){const left={};for(const [id,r] of Object.entries(RL))left[id]=+
   o.qty=r2(o.cuts.reduce((a,c)=>a+c.qty,0));o.amt=Math.round(o.qty*pr);o.cost=Math.round(o.cuts.reduce((a,c)=>a+c.qty*(+RL[c.roll].cost||0),0));
   sub+=o.amt;cost+=o.cost;q[un(f)]=(q[un(f)]||0)+o.qty;return o});
  return{res,sub,cost,q}}
+/* tồn kho còn đúng như lúc mở hộp xác nhận */
+const sSame=c=>{const n=sCalc();return !n.res.some(o=>o.err)&&JSON.stringify(n.res)===JSON.stringify(c.res)};
+const SMOV='Tồn kho vừa thay đổi. Đóng lại, kiểm tra các dòng rồi lưu lại';
 function renderBan(){if(isTr()&&(!BRS.length||trDest()===BR||(trDest()&&!BRS.some(b=>b.id===trDest()))))BP='';partOpts($('#bpart'),'customer',BP,'Khách lẻ (không ghi tên)');
  {const trO=LOCS().filter(l=>l.id!==BR);if(BRS.length&&trO.length){const g=document.createElement('optgroup');g.label='Chuyển hàng nội bộ (giá 0)';g.innerHTML=trO.map(l=>`<option value="@br:${esc(l.id||'main')}">🏪 Chuyển sang ${esc(l.name)}</option>`).join('');$('#bpart').appendChild(g);if(isTr())$('#bpart').value=BP}}
  bmodeR();try{trBanners()}catch(e){console.warn(e)}
@@ -139,20 +142,22 @@ $('#bsave').onclick=()=>{if(isTr())return trSave();if(!need())return;const c=sCa
   const liq=lowCheck()>0;if(liq){const pv=$('#bp-pin')?.value||'';if(!await pinOk(pv)){toast(pv?'Sai mật mã thanh lý':'Bán dưới giá vốn: nhập mật mã thanh lý để lưu',4000);$('#bp-pin')?.focus();return}}
   if(pay>total)pay=total;
   if(!BP&&pay<total)return toast('Khách lẻ phải trả đủ '+money(total)+'. Thiếu '+money(total-pay)+': muốn ghi nợ thì chọn tên khách, muốn bớt tiền thì ghi vào ô Chiết khấu.',6000);
-  const c2=sCalc();if(c2.res.some(o=>o.err))return toast('Tồn kho vừa thay đổi, kiểm tra lại các dòng');
+  if(!sSame(c))return toast(SMOV,5000);
   busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=Date.now();
-  try{const mref=db.collection('moves').doc();const W=[];
+  try{const nim=pay>0?[...(BEDIT?.imgs||[]),...await pimgUp()]:[];if(!sSame(c)){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return toast(SMOV,5000)}
+   const mref=db.collection('moves').doc();const W=[];
    const lines=rows.map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.qty,price:mon(l.price),amt:o.amt,cost:o.cost,whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.qty,cost:+RL[x.roll].cost||0,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{}),...(x.book!=null?{book:x.book}:{})}))}));
    const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),at,by:myName,...(liq?{liq:1}:{}),...(EDITNO?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};
    W.push(mref.set(mv));
    const dec2={};for(const l of lines)for(const x of l.cuts)dec2[x.roll]=(dec2[x.roll]||0)+(x.book??x.qty);const upd={};
    for(const [rid,q] of Object.entries(dec2)){const r=RL[rid];const nl=r2(Math.max(0,r.left-q));upd[rid]={...r,left:nl};W.push(db.doc('rolls/'+rid).set({...stripId(r),left:nl}))}
-   let y=null;if(pay>0){const pr=db.collection('payments').doc();const nim=[...(BEDIT?.imgs||[]),...await pimgUp()];y={partner:BP||'',dir:'in',amount:pay,method:meth,move:mref.id,note:'Thu tiền phiếu '+mv.no,at,by:myName,id:pr.id,...(nim.length?{imgs:nim}:{})};W.push(pr.set(stripId(y)))}
+   let y=null;if(pay>0){const pr=db.collection('payments').doc();y={partner:BP||'',dir:'in',amount:pay,method:meth,move:mref.id,note:'Thu tiền phiếu '+mv.no,at,by:myName,id:pr.id,...(nim.length?{imgs:nim}:{})};W.push(pr.set(stripId(y)))}
    const nx=[],ny=[];for(const [k,amt,note] of [['ship',bx.sh,'Vận chuyển phiếu '+mv.no],['comm',bx.cm,'Hoa hồng '+qf(bx.mq)+' m × '+money(mon(BX.comm.rate))+' phiếu '+mv.no]]){if(!BX[k].on||!amt)continue;const pid=BX[k].pid||'';
     const er2=db.collection('expenses').doc();const xd={cat:k,amount:amt,method:'cash',note,partner:pid,move:mref.id,at,by:myName,...(k==='comm'?{rate:mon(BX.comm.rate),qty:bx.mq}:{})};W.push(er2.set(xd));nx.push({...xd,id:er2.id});
     if(pid&&BX[k].paid){const pr=db.collection('payments').doc();const yy={partner:pid,dir:'out',amount:amt,method:'cash',move:mref.id,exp:er2.id,note:'Trả '+note,at,by:myName,id:pr.id};W.push(pr.set(stripId(yy)));ny.push(yy)}}
+   const hid=BHOLD&&H[BHOLD]?BHOLD:'',hh=hid?{...H[hid],status:'done',move:mref.id,doneAt:at}:null,hy=hid?PY.filter(z=>z.hold===hid&&z.dir==='in'):[];if(hid)W.push(db.doc('holds/'+hid).set(hh));for(const z of hy)W.push(db.doc('payments/'+z.id).set({...stripId(z),move:mref.id}));
    await Promise.all(W);Object.assign(RL,upd);upd1(MV,{...mv,id:mref.id},1);if(y)upd1(PY,y);nx.forEach(z=>upd1(EX,z));ny.forEach(z=>upd1(PY,z));
-   if(BHOLD&&H[BHOLD]){const hid=BHOLD,hh=H[hid];db.doc('holds/'+hid).set({...hh,status:'done',move:mref.id,doneAt:Date.now()});H[hid]={...hh,status:'done',move:mref.id};for(const y of PY.filter(y=>y.hold===hid&&y.dir==='in')){db.doc('payments/'+y.id).set({...stripId(y),move:mref.id});y.move=mref.id}}BHOLD='';
+   if(hid){H[hid]=hh;for(const z of hy)z.move=mref.id}BHOLD='';
    SL=[newSL()];BP='';BX=newBX();EDITNO='';BEDIT=null;sheetDirty=false;slipView(mref.id,mv,(liq?'Đã lưu phiếu thanh lý ':'Đã lưu phiếu bán ')+mv.no);later(()=>{renderBan();window.scrollTo(0,0)})}
   catch(er){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);toast('Chưa lưu được: '+wErr(er),5000)}}};
 
@@ -169,7 +174,7 @@ function trSave(){if(!need())return;const dest=trDest();if(dest===BR||(dest&&!BR
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu phiếu chuyển hàng</button><button class="btn back" data-x>Quay lại sửa</button></div>`);
  $('#sh').onkeydown=null;$('#sh').oninput=null;
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;
-  const c2=sCalc();if(c2.res.some(o=>o.err))return toast('Tồn kho vừa thay đổi, kiểm tra lại các dòng');
+  if(!sSame(c))return toast(SMOV,5000);
   busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=Date.now();
   try{const mref=db.collection('moves').doc(),W=[],dec2={};
    const lines=rows.map(({l,o})=>{const f=F[l.fab];const cuts=o.cuts.map(x=>{const r=RL[x.roll],q=r2(x.book??x.qty),bulk=isBulkCut(x);dec2[x.roll]=(dec2[x.roll]||0)+q;return{roll:x.roll,qty:q,cost:+r.cost||0,...(x.whole?{whole:1}:{}),...(bulk?{bulk:1}:{})}});
