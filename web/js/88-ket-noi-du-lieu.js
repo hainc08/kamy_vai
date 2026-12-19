@@ -6,14 +6,15 @@ show(location.hash.slice(1)||'kho');
  const tm=setTimeout(()=>status('Chưa kết nối được dữ liệu, kiểm tra mạng…'),10000);
  [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(db){dbRaw=db;db=scopeDb(db)}
  if(!db){clearTimeout(tm);status('Cần đăng nhập claude.ai để dùng kho chung.');$('#who').textContent='';return}
- try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myEmail=(mv?.email||'').toLowerCase();isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());canW=await user.can('data.write')}}catch{}
+ try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myUser=mv?.username||'';myRole=mv?.role||'';isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());}}catch{}
  computePerm();brBar();
- const rs=()=>{const was=JSON.stringify(RT);computePerm();if(cur()==='nhanvien')renderStaff();return was!==JSON.stringify(RT)};
- if(full){db.collection('staff').onSnapshot(s=>{ST={};s.docs.forEach(d=>ST[d.id]=d.data());rs()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());rs()},()=>{});db.collection('invites').onSnapshot(s=>{INV={};s.docs.forEach(d=>INV[d.id]=d.data());rs()},()=>{})}
- else{let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
+ const rs=()=>{const was=JSON.stringify(RT);computePerm();return was!==JSON.stringify(RT)};
+ if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(tk,()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
+ /* vai của mình vừa bị đổi: tải lại app theo vai mới (lần nhận đầu chỉ ghi nhớ) */
+ if(me){let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai){dSave();location.reload()}vai=v||vai},()=>{})}
+ if(!full){let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
   if(me)db.doc('staff/'+me).onSnapshot(d=>{ME_ST=d.exists?d.data():null;chg();first=false},()=>{});
-  if(myEmail)db.doc('invites/'+myEmail).onSnapshot(d=>{ME_INV=d.exists?d.data():null;chg()},()=>{});
-  if(me&&canW!==false){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName||o.email!==myEmail)return r.set({...o,name:myName||o.name||'Nhân viên',email:myEmail||o.email||'',seenAt:Date.now(),canW:true})}).catch(()=>{})}}
+  if(me){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName)return r.set({name:myName||'Nhân viên',seenAt:Date.now()})}).catch(()=>{})}}
  const ok=()=>{clearTimeout(tm);status('')};
  db.collection('fabrics').onSnapshot(s=>{if(!s.metadata?.fromCache){ok();loaded=true;if(!DRS)setTimeout(dRestore,250)}F={};s.docs.forEach(d=>F[d.id]=d.data());soon()},e=>{clearTimeout(tm);status('Lỗi tải dữ liệu, thử mở lại trang.')});
  db.collection('rolls').onSnapshot(s=>{RAW.RL={};s.docs.forEach(d=>{const r=d.data();if(r&&r.lot==='Tồn gộp')r.lot='Tồn kỳ trước';RAW.RL[d.id]=r});scope();soon()},()=>{});

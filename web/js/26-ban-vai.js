@@ -29,8 +29,9 @@ $('#bx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 /* màu còn hàng mà các dòng khác của phiếu bán chưa chọn */
 function freeColors(fab,i){return colorsWithStock(fab).filter(c=>!SL.some((o,j)=>j!==i&&o.fab===fab&&o.color===c))}
 function colorsWithStock(fab){return [...new Set(recsOf(fab).map(r=>r.color||''))]}
-/* tự điền giá lần bán gần nhất cho đúng khách (khách mới để trống); người bán sửa tay thì giữ số đã sửa */
-function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color;if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||!BP)return;const ls=lastSale(l.fab,l.color);if(ls){l.price=String(ls.price);l.pauto=key;l.pautoV=l.price}})}
+/* tự điền giá lần bán gần nhất cho đúng khách; khách mới, khách lẻ để trống, riêng người không có quyền sửa giá thì điền giá niêm yết (LT-002).
+   Người bán sửa tay thì giữ số đã sửa */
+function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color;if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||isTr())return;const v=(BP&&lastSale(l.fab,l.color)?.price)||(!R('b_price')&&+F[l.fab]?.price)||0;if(v>0){l.price=String(v);l.pauto=key;l.pautoV=l.price}})}
 function lastPrice(fab,color){return lastSale(fab,color)?.price||0}
 /* số mét đo thực tế khi bán nguyên cây (sửa tay nếu sổ ghi nhầm) */
 const actOf=(l,rid)=>{const v=l.act&&l.act[rid];return v!=null&&String(v).trim()!==''?r2(dec(v)):0};
@@ -110,7 +111,7 @@ $('#blines').addEventListener('click',e=>{const ln=e.target.closest('[data-i]');
  if('all' in b.dataset){const rs=rollsOf(l.fab,l.color).map(r=>r.id);l.sel=rs.every(r=>l.sel.includes(r))?[]:rs;return renderBan()}});
 $('#bsave').onclick=()=>{if(isTr())return trSave();if(!need())return;const c=sCalc();const rows=SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0);
  const er=c.res.find(o=>o.err);if(er)return toast(er.err);if(!rows.length)return toast('Chưa có vải nào để bán');
- const np=rows.find(({l})=>!(mon(l.price)>0));if(np)return toast('Chưa điền giá bán cho '+F[np.l.fab].code+' '+(np.l.color||''),4000);
+ const np=rows.find(({l})=>!(mon(l.price)>0));if(np){const v=F[np.l.fab].code+' '+(np.l.color||'');return toast(R('b_price')?'Chưa điền giá bán cho '+v:v+' chưa có giá bán. Báo chủ shop đặt giá bán cho mẫu vải này',4500)}
  const bx=bxCalc(c);for(const k of ['ship','comm'])if(BX[k].on&&!BX[k].paid&&!BX[k].pid)return toast(k==='ship'?'Chọn đơn vị vận chuyển để ghi nợ':'Chọn người nhận hoa hồng để ghi nợ');
  if(BX.ship.on&&!bx.sh)return toast('Nhập tiền vận chuyển, hoặc bỏ tích');if(BX.comm.on&&!bx.cm)return toast('Nhập tiền hoa hồng mỗi mét, hoặc bỏ tích');
  const old=BP?balance(BP):0;

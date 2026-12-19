@@ -1,7 +1,7 @@
 /*
  * kamy-shim.js – bản chạy trên máy (server.mjs), tạo window.claude cho app Kamy vải.
  * db: giống Firestore (collection/doc/set/get/delete/orderBy/onSnapshot), đồng bộ qua /api/events.
- * user: đăng nhập email + mật khẩu trên server máy này.
+ * user: đăng nhập tên tài khoản + mật khẩu; accounts: quản lý tài khoản (admin, chủ shop).
  * sample (AI): tắt (trả null) – app tự ẩn/báo chức năng AI.
  */
 (function () {
@@ -24,19 +24,18 @@
         w.innerHTML =
           '<form style="background:#fff;padding:28px;border-radius:14px;box-shadow:0 6px 30px #0002;width:min(360px,92vw);display:grid;gap:12px">' +
           '<h2 style="margin:0 0 4px">Kamy vải – đăng nhập</h2>' +
-          '<input name="email" type="email" placeholder="Email" required autocomplete="username" style="padding:10px;font-size:16px">' +
-          '<input name="name" placeholder="Tên hiển thị (lần đầu)" autocomplete="name" style="padding:10px;font-size:16px">' +
-          '<input name="password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" required autocomplete="current-password" style="padding:10px;font-size:16px">' +
+          '<input name="username" placeholder="Tên tài khoản" aria-label="Tên tài khoản" required autocomplete="username" autocapitalize="none" spellcheck="false" style="padding:10px;font-size:16px">' +
+          '<input name="password" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required autocomplete="current-password" style="padding:10px;font-size:16px">' +
           '<button style="padding:11px;font-size:16px;background:#2d6a4f;color:#fff;border:0;border-radius:8px">Đăng nhập</button>' +
-          '<small style="color:#666">Email mới sẽ được tạo tài khoản với mật khẩu vừa nhập. Người đăng ký đầu tiên là chủ cửa hàng.</small>' +
+          '<small style="color:#666">Quên mật khẩu thì báo chủ shop.</small>' +
           '<div class="e" style="color:#b00020"></div></form>';
         const f = w.querySelector("form");
         f.onsubmit = async (ev) => {
           ev.preventDefault();
           const fd = Object.fromEntries(new FormData(f));
-          const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fd) });
-          const b = await r.json().catch(() => ({}));
-          if (!r.ok) { w.querySelector(".e").textContent = b.error || "Không đăng nhập được"; return; }
+          const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fd) }).catch(() => null);
+          const b = r ? await r.json().catch(() => ({})) : { error: "Mất kết nối, thử lại" };
+          if (!r || !r.ok) { w.querySelector(".e").textContent = b.error || "Không đăng nhập được"; return; }
           w.remove(); resolve();
         };
         document.body.appendChild(w);
@@ -204,16 +203,28 @@
   /* ---------- user ---------- */
   const user = {
     id: async () => (await ready).uid,
-    me: async () => { const u = await ready; return { name: u.name, email: u.email }; },
-    isOwner: async () => !!(await ready).owner,
+    me: async () => { const u = await ready; return { name: u.name, username: u.username, role: u.role }; },
+    isOwner: async () => !!(await ready).admin, // app: chủ phần mềm, đổi PIN, khôi phục, xóa hết
     canEdit: async () => !!(await ready).owner,
     can: async (perm) => {
       if (perm !== "data.write") return false;
-      const u = await ready;
-      if (u.owner) return true;
-      await loadedP;
-      return !!((cache.staff || {})[u.uid] || (cache.invites || {})[u.email]);
+      return !!(await ready).member;
     },
+  };
+
+  /* ---------- tài khoản (server kiểm quyền) ---------- */
+  async function accApi(path, data) {
+    const r = await fetch("/api/accounts" + path, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : { cache: "no-store" }).catch(() => null);
+    const b = r ? await r.json().catch(() => ({})) : {};
+    if (!r || r.status >= 500) throw err("unavailable", "Không lưu được, kiểm tra mạng rồi thử lại");
+    if (!r.ok) throw err("failed", b.error === "permission-denied" ? "Bạn không có quyền làm việc này" : b.error === "session_expired" ? "Phiên đăng nhập đã hết, tải lại trang" : b.error);
+    return b;
+  }
+  const accounts = {
+    list: async () => (await accApi("")).list,
+    create: (data) => accApi("", data),
+    update: (uid, data) => accApi("/" + uid, data),
+    password: (uid, data) => accApi("/" + uid + "/password", data),
   };
 
   /* ---------- ảnh ---------- */
@@ -262,6 +273,7 @@
   const services = { db, user, sample: null, assets, downloads, dictation: makeDictation() };
   ready.then(connect);
   window.claude = {
+    accounts,
     use: async (name) => {
       if (name === "db" || name === "user" || name === "assets") await ready;
       return services[name] ?? null;

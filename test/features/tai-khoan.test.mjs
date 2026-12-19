@@ -42,7 +42,7 @@ test('đăng nhập bằng tên tài khoản, sai thì báo, có nút đăng xu�
   await p.click('#sh [data-out]');
   await p.waitForSelector('input[name="username"]');
   assert.equal((await api(s.url, '/api/me', { cookie: (await p.context().cookies()).map(c => c.name + '=' + c.value).join(';') })).status, 401);
-  assert.deepEqual(errors.filter(e => !/401/.test(e)), []);
+  assert.deepEqual(errors.filter(e => !/401|requestfailed/.test(e)), []); // tải lại trang làm đứt kết nối đang mở: bình thường
 }));
 
 test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bán cho khách mới và khách lẻ bằng giá niêm yết', () => shop(async (s, { mo, chu }) => {

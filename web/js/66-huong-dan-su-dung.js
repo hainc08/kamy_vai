@@ -5,15 +5,15 @@ const HELP=[
 <h4>Thanh dưới cùng (7 mục)</h4><ol>
 <li><b>Kho vải</b>: xem còn bao nhiêu vải. Đây là <b>trang chủ</b>.</li><li><b>Nhập vải</b>: ghi vải mới về kho.</li><li><b>Bán vải</b>: làm phiếu bán cho khách.</li>
 <li><b>Khách, công nợ</b>: khách hàng, nhà cung cấp (NCC), người nhận phí. Ai nợ ai bao nhiêu. Ô <b>🧾 Chi phí cửa hàng</b>: ghi chi phí, lương nhân viên, chi phí cố định.</li><li><b>Phiếu</b>: tất cả phiếu đã làm, nhật ký.</li>
-<li><b>Báo cáo</b>: vốn, lãi lỗ, dòng tiền, chốt sổ, chứng từ.</li><li><b>Nhân viên</b>: mời người làm cùng, chia quyền.</li></ol>
+<li><b>Báo cáo</b>: vốn, lãi lỗ, dòng tiền, chốt sổ, chứng từ.</li><li><b>Tài khoản</b> (chủ shop): tạo tài khoản cho nhân viên, chia quyền.</li></ol>
 <h4>Các nút chung</h4><ul>
 <li><b>‹ Quay lại</b> (nút đen trên cùng mỗi bảng): về bước trước.</li><li><b>⌂ Trang chủ</b>: về Kho vải. Bấm chữ <b>kamyvải</b> cũng về trang chủ.</li>
 <li><b>⚙</b> (góc trên phải): thông tin cửa hàng, mật mã, sao lưu.</li><li><b>?</b> : mở hướng dẫn này.</li></ul>
 <div class="tip">💡 Gõ số tiền nhanh: <b>85k</b> = 85.000 đ, <b>1tr2</b> = 1.200.000 đ, <b>2tr</b> = 2.000.000 đ.</div>`},
  {g:'Bắt đầu',id:'pin',ic:'🔒',t:'Mật mã chung là gì',ok:()=>1,b:`
-<p>Shop có <b>một mật mã chung</b> do chủ shop giữ. Phải nhập mật mã khi:</p><ul><li>Sửa phiếu, hủy phiếu.</li><li>Xóa bất cứ thứ gì (mẫu vải, khách, khoản tiền, chi phí, ảnh chứng từ, quyền nhân viên).</li><li>Bán thấp hơn giá vốn (thanh lý).</li><li>Khôi phục hoặc xóa toàn bộ dữ liệu.</li></ul>
+<p>Shop có <b>một mật mã chung</b> do admin đặt. Phải nhập mật mã khi:</p><ul><li>Sửa phiếu, hủy phiếu.</li><li>Xóa bất cứ thứ gì (mẫu vải, khách, khoản tiền, chi phí, ảnh chứng từ).</li><li>Bán thấp hơn giá vốn (thanh lý).</li><li>Khôi phục hoặc xóa toàn bộ dữ liệu.</li></ul>
 <p>Nhập sai thì phần mềm không cho làm. Mọi việc trên đều được ghi vào <b>Nhật ký</b>.</p>
-<div class="tip">🔑 Chủ shop quên mật mã: bấm <b>Quên mật mã?</b> (chỉ tài khoản chủ shop mới thấy) rồi đặt mật mã mới.</div>`},
+<div class="tip">🔑 Quên mật mã: báo admin đặt lại (admin bấm <b>Quên mật mã?</b> trong ⚙).</div>`},
  {g:'Việc hằng ngày',id:'kho',ic:'📦',t:'Xem kho vải, tìm vải',ok:()=>1,b:`
 <ol><li>Bấm <b>Kho vải</b> ở thanh dưới.</li><li>Trên cùng là các ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho. Ô <b>đỏ</b> là việc cần chú ý (sắp hết, cây mất số, khách nợ quá hạn). Bấm vào ô đó để xem.</li>
 <li>Gõ vào ô <b>Tìm vải</b>: mã, tên, màu. Danh sách lọc ngay.</li><li>Bấm <b>Tất cả / Còn hàng / Sắp hết / Hết hàng</b> để lọc.</li>
@@ -109,7 +109,7 @@ const HELP=[
 <h4>Chi phí cố định hàng tháng</h4><ol><li><b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>Chi phí cố định</b>. Ghi các khoản tháng nào cũng có (thuê, lương).</li><li>Đầu mỗi tháng phần mềm nhắc ghi, bấm một lần là xong.</li></ol>`},
  {g:'Xem lại, báo cáo',id:'phieu',ic:'📋',t:'Danh sách phiếu, nhật ký',ok:()=>R('d_view'),b:`
 <ol><li>Vào <b>Phiếu</b>. Lọc theo loại: Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi.</li><li>Chọn thời gian: hôm nay, 7 ngày, tháng này…</li><li>Gõ ô tìm: số phiếu, tên khách, mã vải.</li>
-<li><b>Xuất file</b>: lưu danh sách đang lọc ra PDF, Excel.</li><li><b>Nhật ký</b>: ai hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, lúc nào. Chỉ mất khi chủ shop xóa toàn bộ dữ liệu.</li></ol>`},
+<li><b>Xuất file</b>: lưu danh sách đang lọc ra PDF, Excel.</li><li><b>Nhật ký</b>: ai hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, lúc nào. Chỉ mất khi admin xóa toàn bộ dữ liệu.</li></ol>`},
  {g:'Xem lại, báo cáo',id:'bc',ic:'📊',t:'Báo cáo lãi lỗ',ok:()=>R('r_view'),b:`
 <ol><li>Vào <b>Báo cáo</b>, chọn thời gian.</li><li>Đọc từ trên xuống: <b>Tiền bán</b> → trừ chiết khấu, hàng trả → <b>Doanh thu thuần</b> → trừ <b>giá vốn</b> → <b>Lãi gộp</b> → trừ hao hụt, chi phí → <b>Lợi nhuận ròng</b> (tiền lời thật).</li>
 <li>Xem thêm: điểm hòa vốn, dòng tiền, công nợ, vốn nằm trong kho, vải bán chạy, khách mua nhiều.</li><li><b>Xuất file</b> để in hoặc gửi.</li></ol>
@@ -118,9 +118,10 @@ const HELP=[
 <h4>Trang Báo cáo xếp thành từng khung</h4><ul><li><b>💼 Vốn, tiền</b>: 3 thẻ xếp dọc. <b>💰 Tồn quỹ</b>: tổng tiền đang có, chia ô tiền mặt và tài khoản (bấm ô để nhập, bổ sung, rút). <b>🏁 Vốn ban đầu</b>: chia tiền + hàng kỳ trước và công nợ kỳ trước (bấm để xem, nhập). <b>📊 Vốn thực tế</b>: tiền, hàng, khách nợ đang có; bên dưới là số shop còn nợ, số sau khi trừ công nợ và tăng/giảm so với vốn ban đầu (bấm để xem cách tính).</li><li><b>📈 Kết quả kinh doanh</b>: chọn thời gian, 4 ô doanh thu thuần, lãi gộp, chi phí, lợi nhuận ròng, rồi bảng lãi lỗ chi tiết.</li><li>Tiếp theo: dòng tiền, công nợ hiện tại (bấm ô để mở sổ công nợ), chi phí cửa hàng, hòa vốn, vải bán chạy, khách mua nhiều.</li></ul>
 <h4>Vốn ban đầu</h4><p><b>Vốn ban đầu</b> = tiền mặt kỳ trước + tiền tài khoản kỳ trước + hàng tồn kho kỳ trước (theo giá vốn) + khách nợ kỳ trước − nợ NCC kỳ trước − chi phí còn nợ kỳ trước. Số này <b>giữ nguyên</b>, chỉ đổi khi bạn sửa hoặc bổ sung số dư kỳ trước (bấm ô Vốn ban đầu hoặc nút <b>📥 Nhập, bổ sung số dư kỳ trước</b>), hoặc khi sửa số lượng tồn kho và chọn lý do “tồn kho đầu kỳ”. Không theo thời gian chọn.</p>
 <h4>Gom chứng từ để báo cáo thuế</h4><ol><li><b>Báo cáo</b> → <b>📷 Chứng từ CK</b>. Chọn kỳ, hạng mục.</li><li><b>📄 PDF gom ảnh</b>: trang đầu là bảng kê, sau đó mỗi trang 2 ảnh có ghi ngày, số tiền, người.</li><li><b>📊 Excel</b>: danh sách đầy đủ.</li></ol>`},
- {g:'Chủ shop',id:'nv',ic:'🧑‍💼',t:'Nhân viên, phân quyền',ok:()=>full,b:`
-<ol><li>Vào <b>Nhân viên</b>. Bấm <b>Copy link phần mềm</b>, gửi cho nhân viên.</li><li>Gõ email (Gmail) của nhân viên → <b>Thêm</b>.</li>
-<li>Chọn vai trò: <b>Chỉ xem kho</b>, <b>Bán hàng</b>, <b>Thủ kho</b>, <b>Thu ngân, kế toán</b>, <b>Quản lý</b>. Hoặc tích từng quyền.</li><li>Bấm <b>Lưu quyền</b>. Thu hồi quyền cần mật mã.</li></ol>
+ {g:'Chủ shop',id:'nv',ic:'🧑‍💼',t:'Tài khoản nhân viên, phân quyền',ok:()=>full,b:`
+<h4>Thêm nhân viên</h4><ol><li>Vào <b>Tài khoản</b> → <b>+ Tạo tài khoản</b>.</li><li>Gõ tên tài khoản (để đăng nhập), tên hiển thị, email, mật khẩu ban đầu.</li>
+<li>Chọn vai <b>Bán hàng</b> hoặc <b>Thủ kho</b>, tích thêm bớt quyền nếu cần. Bấm <b>Tạo tài khoản</b>.</li><li>Báo tên tài khoản và mật khẩu cho nhân viên để đăng nhập.</li></ol>
+<h4>Sửa quyền, đặt lại mật khẩu, khóa</h4><ol><li>Vào <b>Tài khoản</b>, bấm vào người cần sửa.</li><li>Đổi tên, email, vai, quyền rồi bấm <b>Lưu thay đổi</b>. Quyền mới có hiệu lực ngay.</li><li>Nhân viên quên mật khẩu: gõ mật khẩu mới → <b>Đặt lại mật khẩu</b>.</li><li>Nhân viên nghỉ việc: <b>Khóa tài khoản</b>. Phiếu cũ giữ nguyên.</li></ol>
 <div class="tip">💡 Nhân viên chỉ thấy và làm được phần được cấp quyền. Hướng dẫn này cũng chỉ hiện phần họ dùng.</div>`},
  {g:'Chủ shop',id:'cn',ic:'🏪',t:'Chi nhánh: kho, khách, công nợ riêng, chuyển hàng',ok:()=>1,b:`
 <ol><li>Thêm chi nhánh: <b>⚙</b> → <b>🏪 Chi nhánh</b> → <b>+ Thêm chi nhánh</b>, gõ tên, địa chỉ, số điện thoại (in trên phiếu).</li><li>Có chi nhánh thì trên cùng hiện thanh <b>🏬 Cửa hàng chính ▾</b>. Bấm để chuyển sang làm ở chi nhánh. Thanh màu vàng là đang ở chi nhánh.</li>
@@ -130,9 +131,9 @@ const HELP=[
 <h4>Xem hàng ở mọi nơi</h4><p>Bấm vào mã vải ở <b>Kho</b>: bảng <b>🏪 Hàng ở các nơi</b> hiện từng màu, số mét, số cây ở cửa hàng chính và từng chi nhánh, có cột tổng.</p>`},
  {g:'Chủ shop',id:'set',ic:'⚙️',t:'Cài đặt, mật mã, sao lưu',ok:()=>full,b:`
 <ol><li>Bấm <b>⚙</b>. Ghi tên shop, số điện thoại, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày). Bấm <b>Lưu</b>.</li>
-<li><b>Đổi mật mã chung</b>: gõ mật mã hiện tại và mật mã mới. Quên thì bấm <b>Quên mật mã?</b> (chỉ chủ shop).</li>
-<li><b>💾 Sao lưu</b>: lưu file Excel toàn bộ dữ liệu. <b>Nên làm mỗi tuần</b>, gửi file vào Zalo hoặc Drive.</li><li><b>♻ Khôi phục</b> (chủ shop): chọn file sao lưu để lấy lại dữ liệu.</li>
-<li><b>🗑 Xóa toàn bộ dữ liệu</b> (chủ shop): cần mật mã, gõ <b>XOA HET</b>. Muốn giữ bản sao thì bấm <b>Lưu file sao lưu</b> trước khi xóa (không bắt buộc).</li></ol>`},
+<li><b>Đổi mật mã chung</b>: gõ mật mã hiện tại và mật mã mới. Quên thì bấm <b>Quên mật mã?</b> (chỉ admin).</li>
+<li><b>💾 Sao lưu</b>: lưu file Excel toàn bộ dữ liệu. <b>Nên làm mỗi tuần</b>, gửi file vào Zalo hoặc Drive.</li><li><b>♻ Khôi phục</b> (admin): chọn file sao lưu để lấy lại dữ liệu.</li>
+<li><b>🗑 Xóa toàn bộ dữ liệu</b> (admin): cần mật mã, gõ <b>XOA HET</b>. Muốn giữ bản sao thì bấm <b>Lưu file sao lưu</b> trước khi xóa (không bắt buộc).</li></ol>`},
  {g:'Bắt đầu',id:'dauky',ic:'📥',t:'Số dư đầu kỳ: tồn kho, nợ cũ khi mới dùng app',ok:()=>full,b:`
 <p>Dùng khi cửa hàng đã bán từ trước, nay mới chuyển sang app. Hàng tồn và nợ cũ đưa vào đây <b>không tính vào chi phí, lãi lỗ, dòng tiền</b>.</p>
 <h4>📥 Số dư kỳ trước (một chỗ cho tất cả)</h4><ol><li>Mở bằng nút <b>📥 Số dư kỳ trước</b> ở <b>Kho vải</b>, hoặc bấm ô <b>Vốn ban đầu</b> ở <b>Báo cáo</b>.</li><li>Từng dòng: <b>💵 Tiền mặt kỳ trước</b>, <b>🏦 Tiền tài khoản kỳ trước</b>, <b>📦 Hàng tồn kho kỳ trước</b> (chọn mã vải, gõ tổng số mét từng màu, chưa có mã thì bấm <b>+ Mã vải mới</b>), <b>👥 Khách nợ</b>, <b>🏭 Nợ NCC</b>, <b>🚚 Chi phí còn nợ</b> kỳ trước.</li><li>Cuối màn là <b>Vốn ban đầu</b> = tiền + hàng + khách nợ − nợ NCC − chi phí còn nợ. Bổ sung lúc nào cũng được; sửa số đã nhập cần mật mã.</li><li>Tiền kỳ trước cũng là số dư đầu của tồn quỹ: sau đó app tự cộng tiền thu, trừ tiền chi.</li></ol>
