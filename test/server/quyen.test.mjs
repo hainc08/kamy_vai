@@ -1,7 +1,7 @@
-// Quyền ghi của nhân viên kiểm ở server (local/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
+// Quyền ghi của nhân viên kiểm ở server (server/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rightsOf, canWriteDoc, needsPin, RIGHT_KEYS } from '../../local/quyen.mjs';
+import { rightsOf, canWriteDoc, needsPin, RIGHT_KEYS } from '../../server/quyen.mjs';
 
 const ROLE = {
   viewer: [],

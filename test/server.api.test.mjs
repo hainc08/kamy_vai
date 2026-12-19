@@ -1,4 +1,4 @@
-// Đặc tả hành vi hiện tại của server (local/server.mjs). Mỗi test chạy một server riêng.
+// Đặc tả hành vi hiện tại của server (server/server.mjs). Mỗi test chạy một server riêng.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

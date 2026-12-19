@@ -39,7 +39,7 @@ docker compose up -d        # MySQL 8.4
 cd .. && npm install
 npm start                   # http://127.0.0.1:8090
 ```
-- `local/server.mjs`: server Node (thay claude.ai), `local/kamy-shim.js`: tạo `window.claude` trong trình duyệt, `local/store.mjs`: lưu MySQL hoặc file JSON (`local/config.json` → `db`).
+- `server/server.mjs`: server Node (thay claude.ai), `server/kamy-shim.js`: tạo `window.claude` trong trình duyệt, `server/store.mjs`: lưu MySQL hoặc file JSON (`server/config.json` → `db`).
 - Biến môi trường khi đưa lên mạng: xem `local/.env.example`.
 
 ## Nhánh

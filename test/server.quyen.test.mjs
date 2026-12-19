@@ -1,4 +1,4 @@
-// Nhân viên gọi thẳng API: server kiểm quyền chi tiết (local/quyen.mjs), không chỉ giao diện.
+// Nhân viên gọi thẳng API: server kiểm quyền chi tiết (server/quyen.mjs), không chỉ giao diện.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, api } from './helpers/server.mjs';
