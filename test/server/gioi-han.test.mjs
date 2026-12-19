@@ -1,7 +1,7 @@
 // Đếm lần sai theo khóa: 5 lần sai trong 15 phút → khóa 15 phút. Đồng hồ giả.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeLimiter } from '../../local/gioi-han.mjs';
+import { makeLimiter } from '../../server/gioi-han.mjs';
 
 const M = 60e3;
 const mk = () => { const c = { t: 0 }; return { c, l: makeLimiter({ now: () => c.t }) }; };

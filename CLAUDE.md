@@ -7,7 +7,8 @@ Phần mềm quản lý cửa hàng vải (kho theo cây, nhập, bán, công n�
 1. [docs/00-TONG-QUAN.md](docs/00-TONG-QUAN.md): mục đích, phạm vi, lộ trình 4 kế hoạch.
 2. [docs/05-KIEN-TRUC.md](docs/05-KIEN-TRUC.md): server, API, MySQL, biến môi trường, nhánh, triển khai.
 3. [Spec web service](docs/superpowers/specs/2026-12-18-kamy-web-service-design.md) và kế hoạch đang làm trong `docs/superpowers/plans/`.
-4. Nghiệp vụ: `docs/01` (chức năng), `docs/02` (công thức), `docs/03` (dữ liệu), `docs/04` (kiểm thử).
+4. [docs/06-THIET-KE-DB.md](docs/06-THIET-KE-DB.md): bảng, lịch sử, VIEW, nâng cấp cấu trúc, sao lưu.
+5. Nghiệp vụ: `docs/01` (chức năng), `docs/02` (công thức), `docs/03` (dữ liệu), `docs/04` (kiểm thử).
 
 ## Mã nằm đâu
 
@@ -29,6 +30,7 @@ Server ghép `web/js/*.js` theo thứ tự tên thành **một** khối `{ … }
 cd local && docker compose up -d     # MySQL 8.4 trên máy (cần local/.env, chép từ .env.example)
 npm start                            # server http://127.0.0.1:8090
 npm test                             # toàn bộ test (server, golden master, tính năng, tài liệu)
+npm run test:db                      # kho MySQL trên MySQL 8.4 và MariaDB (container tạm, cần Docker) — khi sửa server/store.mjs, server/db
 npm run test:golden                  # chỉ golden master (số liệu + ảnh chụp giao diện)
 node --test "test/core/*.test.mjs"   # chỉ unit test công thức (Node, không trình duyệt, < 1 giây)
 npm run golden:update                # chụp lại số liệu chuẩn — CHỈ khi thay đổi số là cố ý
@@ -56,7 +58,7 @@ Móc `window.__kamy` do test chèn vào cuối `/app.js` lúc tải trang, mã t
 - Làm trên nhánh `feat/<tên>` tách từ `dev`; xong gộp vào `dev`.
 - **Không commit vào `main`.** Không push `demo` hay `prod` khi chủ dự án chưa đồng ý.
 - Mọi thay đổi công thức (tồn, giá vốn, công nợ, quỹ, vốn, lãi lỗ, lương) phải có test trước.
-- Thêm hay đổi chỗ ghi dữ liệu trong `web/js` (bảng mới, `type` phiếu mới, thao tác mới cần PIN): cập nhật bảng quyền và `needsPin` trong `local/quyen.mjs` cùng `test/server/quyen.test.mjs`, không thì server chặn nhân viên.
+- Thêm hay đổi chỗ ghi dữ liệu trong `web/js` (bảng mới, `type` phiếu mới, thao tác mới cần PIN): cập nhật bảng quyền và `needsPin` trong `server/quyen.mjs` cùng `test/server/quyen.test.mjs`, không thì server chặn nhân viên.
 - Golden master phải xanh trước khi commit. Chỉ cập nhật ảnh chụp khi thay đổi số là cố ý và đã ghi vào `docs/02` + `docs/PHAN-HOI-KHACH.md`.
 - Repo GitHub **công khai**: không commit `.env*`, `*.xlsx`, file sao lưu hay bất kỳ tên, số điện thoại, địa chỉ, email, số tài khoản thật. Test và tài liệu chỉ dùng dữ liệu giả.
 - **Mọi yêu cầu thay đổi** (của khách hay chủ dự án) lập một file change request `docs/change-requests/CR-NNN-<ten>.md` theo mẫu trong [docs/change-requests/README.md](docs/change-requests/README.md), thêm dòng vào bảng của README đó và dòng PH-… trong [docs/PHAN-HOI-KHACH.md](docs/PHAN-HOI-KHACH.md), commit và đẩy lên git (`dev`) trước khi code. Sửa spec tổng trước, rồi mới code; cập nhật tiến độ trong CR sau mỗi bước (demo, dev, prod). Thứ tự làm: **`demo` trước**, chủ dự án báo ok rồi **mới làm trên `dev`**.

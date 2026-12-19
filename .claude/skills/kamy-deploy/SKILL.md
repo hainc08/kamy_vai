@@ -12,7 +12,9 @@ Kiến trúc và biến môi trường: [docs/05-KIEN-TRUC.md](../../../docs/05-
 | Site | Nhánh | Ghi chú |
 |---|---|---|
 | `fabric.manabihub.me` (demo) | `demo` | Node.js, file chạy `local/server.mjs`, Node 22, MySQL của Hostinger. Push nhánh `demo` là Hostinger tự build lại. Không đăng nhập (`KAMY_AUTH=none`), `KAMY_NOINDEX=1`, chỉ dữ liệu giả |
-| Bản thật | `prod` | Chưa có site (kế hoạch 4). Tên miền do chủ dự án quyết định |
+| Bản thật | `prod` | Chưa có site ([kế hoạch 4](../../../docs/superpowers/plans/2026-12-19-kamy-04-ban-that.md), phần cần chủ dự án). File chạy `server/server.mjs`, `KAMY_ENV=prod`. Tên miền do chủ dự án quyết định |
+
+Từ kế hoạch 4, `dev` chạy `server/server.mjs`; nhánh `demo` vẫn là bản cũ chạy `local/server.mjs`. Đưa mã `dev` lên một site thì phải đổi file chạy của site đó.
 
 ## Luồng
 
@@ -28,6 +30,13 @@ Trước khi đẩy: `npm test` xanh trên đúng commit sẽ đẩy. Nhánh `de
 - Luôn gửi **đủ mọi biến** từ `local/.env.hostinger-<site>` (ví dụ `local/.env.hostinger-demo`), sửa file đó trước rồi gửi cả bộ. Không bao giờ gửi lại giá trị `********`.
 - File `local/.env.hostinger-*` chứa mật khẩu MySQL: không đưa lên git, không nhắc lại giá trị trong chat hay tài liệu.
 - Không chạy lại công cụ tạo database tự động (`hosting_databases_setup-website`) cho site đã có: nó sinh mật khẩu mới không đọc lại được và đòi xóa biến `DB_*` trước.
+
+## Bản thật: trước khi mở cho người dùng
+
+- Server không chạy nếu cấu hình hở, log build ghi rõ biến nào thiếu ([05](../../../docs/05-KIEN-TRUC.md) mục biến môi trường).
+- Chủ đăng nhập ngay bằng `KAMY_OWNER_PASSWORD`, rồi đổi mật mã (PIN) mặc định trong Cài đặt.
+- Thử khôi phục một file sao lưu vào DB khác trước khi tin vào sao lưu ([06](../../../docs/06-THIET-KE-DB.md)).
+- Chỉ chạy một tiến trình cho mỗi DB.
 
 ## Kiểm tra sau deploy
 

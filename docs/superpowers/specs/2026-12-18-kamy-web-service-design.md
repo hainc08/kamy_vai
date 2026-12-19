@@ -100,7 +100,7 @@ Cổng review bắt buộc: `/code-review` sau mỗi task tách code; `/security
 | 1 ✅ | **Nền tảng TDD + golden master** (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-01-nen-tang.md`) | `npm test` chạy test server, golden master của app cũ, test 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách), xanh; có tài liệu dự án, CLAUDE.md, 2 skill; gộp vào `dev` |
 | 2 ✅ | **Tách `index.html`** thành `web/` (trang khung, CSS, file JS theo khu, công thức ở `web/js/10-cong-thuc.js`) (xong 18/12/2026) (`docs/superpowers/plans/2026-12-18-kamy-02-tach-index.md`). Dời `local/` → `server/` chuyển sang kế hoạch 4 | Golden master và ảnh chụp giao diện của bản tách khớp 100% bản cũ; công thức nạp được trong Node, có unit test; demo không bị ảnh hưởng |
 | 3 ✅ | **Bảo mật phía server** (xong 18/12/2026, `docs/superpowers/plans/2026-12-18-kamy-03-bao-mat-server.md`; thiết kế: mục "Kế hoạch 3" dưới đây): quyền chi tiết theo `staff/<uid>.rights`, PIN kiểm tra ở server, giới hạn tần suất đăng nhập | Test API chứng minh nhân viên thiếu quyền bị chặn khi gọi thẳng API; `/security-review` không còn mục nghiêm trọng |
-| 4 | **Bản thật trên Hostinger**: dời `local/` → `server/`, site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật | Khôi phục file sao lưu thật, đối chiếu `docs/04-KIEM-THU.md` mục H khớp số; chạy song song vài ngày |
+| 4 (mã xong 19/12/2026, chờ dựng site) | **Bản thật trên Hostinger**: dời `local/` → `server/`, site riêng, MySQL riêng, sao lưu theo lịch, chuyển dữ liệu thật ([kế hoạch](../plans/2026-12-19-kamy-04-ban-that.md)) | Khôi phục file sao lưu thật, đối chiếu `docs/04-KIEM-THU.md` mục H khớp số; chạy song song vài ngày |
 
 ### Kế hoạch 1 để lại gì cho kế hoạch 2
 

@@ -25,7 +25,7 @@ $('#shhome').onclick=async()=>{if((sheetDirty||TSTK.some(x=>x.dirty))&&!await as
 $('header h1').onclick=()=>{if($('#ov').classList.contains('on'))return $('#shhome').click();show('kho');window.scrollTo(0,0)};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov2').classList.contains('on'))return $('#sh2 [data-n]')?.click();if($('#ov').classList.contains('on')&&!sheetDirty)close()});
 const need=()=>{if(!db){toast('Chưa kết nối dữ liệu. Hãy mở phần mềm trên claude.ai và đăng nhập.');return false}return true};
-const wErr=e=>/perm|denied|forbid/i.test(String(e?.code||e?.message||e))?'bạn chưa có quyền ghi':'lỗi mạng, thử lại';
+const wErr=e=>e?.code==='conflict'?'máy khác vừa thay đổi dữ liệu này, kiểm tra lại rồi làm lại':e?.code==='pin-required'?'mật mã đã hết hạn, bấm lại và nhập mật mã':/perm|denied|forbid/i.test(String(e?.code||e?.message||e))?'bạn chưa có quyền ghi':'lỗi mạng, thử lại';
 
 /* ---------- điều hướng ---------- */
 const VIEWS=['kho','nhap','ban','khach','don','baocao','nhanvien'];

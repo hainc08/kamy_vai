@@ -33,7 +33,7 @@ test('/app.css là web/app.css, không lưu đệm', async () => {
 test('không lộ file ngoài web/', async () => {
   const s = await startServer({});
   try {
-    for (const p of ['/%2e%2e/local/.env', '/app.css/../local/.env', '/..%2Flocal%2F.env', '/web/../package.json', '/..%5Cpackage.json', '/package.json', '/local/server.mjs']) {
+    for (const p of ['/%2e%2e/local/.env', '/app.css/../local/.env', '/..%2Flocal%2F.env', '/web/../package.json', '/..%5Cpackage.json', '/package.json', '/server/server.mjs']) {
       const r = await rawGet(s.url, p);
       assert.equal(r.status, 404, p);
       assert.doesNotMatch(r.body, /MYSQL|"devDependencies"|createServer/, p);
@@ -68,11 +68,11 @@ test('/app.js ghép web/js/*.js theo tên thành một khối, không lưu đệ
 test('/app.js bỏ BOM và \\r dù file lỡ lưu kiểu Windows', async () => {
   // Bản sao server + web/ trong thư mục tạm, thêm một file JS có BOM và CRLF.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kamy-web-'));
-  fs.mkdirSync(path.join(tmp, 'local'));
-  for (const f of fs.readdirSync(path.join(ROOT, 'local')).filter(f => /\.(mjs|js|json)$/.test(f))) fs.copyFileSync(path.join(ROOT, 'local', f), path.join(tmp, 'local', f));
+  fs.mkdirSync(path.join(tmp, 'server'));
+  for (const f of fs.readdirSync(path.join(ROOT, 'server')).filter(f => /\.(mjs|js|json)$/.test(f))) fs.copyFileSync(path.join(ROOT, 'server', f), path.join(tmp, 'server', f));
   fs.cpSync(WEB, path.join(tmp, 'web'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'web', 'js', '99-thu.js'), '\uFEFFconst thuA=1;\r\nconst thuB=2;\r\n');
-  const srv = await startServer({ script: path.join(tmp, 'local', 'server.mjs'), cwd: tmp });
+  const srv = await startServer({ script: path.join(tmp, 'server', 'server.mjs'), cwd: tmp });
   try {
     const js = await (await fetch(srv.url + '/app.js')).text();
     assert.ok(!js.includes('\r'), 'còn \\r');

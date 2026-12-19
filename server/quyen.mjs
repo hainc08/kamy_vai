@@ -39,16 +39,15 @@ const IMGS = ['d_cancel', 'b_out', 'n_in', 'n_ret'];
 
 const any = (w, list) => !!list && list.some((k) => w.rights[k]);
 const num = (v) => +v || 0;
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// App đổi tên lô cũ "Tồn gộp" thành "Tồn kỳ trước" lúc đọc, nên bản ghi lại khác bản lưu ở đúng chữ này.
+const text = (v) => JSON.stringify(v)?.replaceAll("Tồn gộp", "Tồn kỳ trước");
+const same = (a, b) => text(a) === text(b);
 /** a và b giống nhau ở mọi trường trừ các trường `skip`. */
 function sameExcept(a, b, ...skip) {
   const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
   for (const k of keys) if (!skip.includes(k) && !same(a?.[k], b?.[k])) return false;
   return true;
 }
-
-/** Sửa phiếu tồn kỳ trước tại chỗ (bớt dòng khi sửa tồn hàng loạt): không phải hủy phiếu. */
-const openEdit = (data, prev) => prev?.type === 'open' && data?.type === 'open';
 
 // Duyệt đơn chuyển hàng (CR-002): phiếu tr đổi trạng thái tại chỗ, chỉ các trường của bước đó được đổi.
 const TR_NEXT = { wait: ['recv', 'rej'], recv: ['done'], rej: ['cx'] };
@@ -63,6 +62,21 @@ function cutsOk(prev, data, skipLine, ok) {
     return sameExcept(l, B[i], 'cuts', ...skipLine) && ca.length === cb.length && ca.every((x, j) => ok(x, cb[j] || {}));
   });
 }
+
+// Sửa số tồn kỳ trước tại chỗ: không phải hủy phiếu. Chỉ dòng không chia cây (bulk) còn nguyên, chưa bán, được sửa số hoặc bỏ.
+const freeLine = (l, rolls) => !!l?.bulk && (l.rolls || []).every((r) => !rolls?.[r] || near(rolls[r].left, rolls[r].len));
+function openEdit(data, prev, rolls) {
+  if (prev?.type !== 'open' || data?.type !== 'open' || !sameExcept(data, prev, 'lines', 'total')) return false;
+  const A = prev.lines || [], B = data.lines;
+  if (!Array.isArray(B) || !B.length || B.length > A.length) return false;
+  if (!near(data.total, B.reduce((s, l) => s + Math.round(num(l?.qty) * num(l?.cost)), 0))) return false;
+  if (A.length === B.length) return A.every((l, i) => same(l, B[i]) || (freeLine(l, rolls) && num(B[i]?.qty) > 0 && sameExcept(l, B[i], 'lens', 'qty', 'price', 'cost')));
+  let j = 0;
+  for (const l of A) { if (j < B.length && same(l, B[j])) j++; else if (!freeLine(l, rolls)) return false; }
+  return j === B.length;
+}
+const openDel = (prev, rolls) => prev?.type === 'open' && prev.lines?.length === 1 && freeLine(prev.lines[0], rolls);
+
 function trStep(data, prev) {
   if (prev?.type !== 'tr' || data?.type !== 'tr' || !TR_NEXT[prev.st]?.includes(data.st)) return false;
   if (prev.st === 'wait') {
@@ -78,11 +92,12 @@ function trStep(data, prev) {
 /**
  * Người `w` (kết quả rightsOf) có được ghi bản ghi c/id không.
  * @param data bản ghi mới (undefined khi xóa) @param prev bản ghi cũ (undefined khi chưa có) @param del true = xóa
+ * @param rolls bảng cây vải trước lệnh ghi (để biết cây đã bán chưa)
  */
-export function canWriteDoc(w, c, id, data, prev, del) {
+export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
   if (w.owner) return true;
-  if (c === 'logs') return !del;
+  if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa
   if (c === 'members') return id === w.uid;
   if (c === 'settings') {
     if (del) return false;
@@ -91,10 +106,10 @@ export function canWriteDoc(w, c, id, data, prev, del) {
     return false;
   }
   if (c === 'moves') {
-    if (del) return any(w, ['d_cancel']) || (prev?.type === 'open' && any(w, MOVE.open));
-    if (!prev) return any(w, MOVE[data?.type]);
+    if (del) return any(w, ['d_cancel']) || (openDel(prev, rolls) && any(w, MOVE.open));
+    if (!prev) return any(w, MOVE[data?.type]) && (data.type !== 'tr' || data.st === 'wait');
     if (sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
-    if (openEdit(data, prev)) return any(w, MOVE.open);
+    if (openEdit(data, prev, rolls)) return any(w, MOVE.open);
     if (trStep(data, prev)) return any(w, TR_RIGHT);
     // Ghi đè phiếu đã có = hủy phiếu cũ rồi lập phiếu mới: cần quyền hủy và quyền của cả hai loại.
     return any(w, ['d_cancel']) && any(w, MOVE[prev.type]) && any(w, MOVE[data?.type]);
@@ -103,7 +118,8 @@ export function canWriteDoc(w, c, id, data, prev, del) {
   if (!any(w, SET[c])) return false;
   if (c === 'partners' && prev) {
     // Bán, nhập chỉ được tạo khách mới; sửa khách đã có cần p_edit, riêng nợ đầu kỳ cần p_pay.
-    const skip = ['ob', 'obCny', 'obAt', 'obNote', ...(prev.phone ? [] : ['phone'])];
+    const skip = ['ob', 'obCny', 'obAt', 'obNote', ...(prev.phone ? [] : ['phone']),
+      ...(w.rights.p_pay ? ['cur', 'rate'].filter((k) => !prev[k]) : [])]; // nợ đầu kỳ bằng tệ điền loại tiền, tỷ giá còn trống
     if (!sameExcept(data, prev, ...skip) && !w.rights.p_edit) return false;
   }
   if (c === 'partners' && (num(data?.ob) !== num(prev?.ob) || num(data?.obCny) !== num(prev?.obCny))) return w.rights.p_pay;
@@ -114,15 +130,15 @@ export function canWriteDoc(w, c, id, data, prev, del) {
  * Lệnh ghi của nhân viên cần vừa nhập PIN (giao diện hỏi PIN trước các thao tác này). Chủ không bị server đòi PIN.
  * Chỉ gồm những lệnh server nhận ra được từ bản ghi; xem bảng ở kế hoạch 3, Task 3.
  */
-export function needsPin(c, data, prev, del) {
-  const imgsCut = () => !!prev && (prev.imgs?.length || 0) > (data?.imgs?.length || 0);
+export function needsPin(c, data, prev, del, rolls) {
+  const imgsCut = () => (prev?.imgs || []).some((x) => !(Array.isArray(data?.imgs) && data.imgs.some((y) => same(x, y))));
   switch (c) {
     case 'fabrics': return !!del;
     case 'funds': return !!del;
     case 'rolls': return !!del && !prev?.open;
     case 'moves':
-      if (del) return prev?.type !== 'open';
-      if (prev && (openEdit(data, prev) || trStep(data, prev))) return false;
+      if (del) return !openDel(prev, rolls);
+      if (prev && (openEdit(data, prev, rolls) || trStep(data, prev))) return false;
       if (prev && !sameExcept(data, prev, 'imgs')) return true;
       if (data?.liq && !prev?.liq) return true;
       if (data?.qa && (data.type === 'open' || data.ob)) return !prev || !sameExcept(data, prev, 'imgs');
@@ -134,11 +150,12 @@ export function needsPin(c, data, prev, del) {
     case 'payments':
       if (del) return true;
       if (!prev) return false;
-      return ['amount', 'dir', 'method', 'partner'].some((k) => !same(data?.[k], prev[k])) || imgsCut();
+      // Khách lấy hàng đã giữ: khoản cọc được gắn vào phiếu bán.
+      return !sameExcept(data, prev, 'imgs', 'note', ...(prev.hold && !prev.move ? ['move'] : [])) || imgsCut();
     case 'expenses':
       if (del) return true;
       if (!prev) return false;
-      return !same(data?.amount, prev.amount) || imgsCut();
+      return !sameExcept(data, prev, 'imgs', 'note') || imgsCut();
     case 'holds': return !del && data?.status === 'cancel' && prev?.status !== 'cancel';
     default: return false;
   }

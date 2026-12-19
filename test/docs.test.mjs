@@ -64,12 +64,12 @@ test('tài liệu không còn trỏ về index.html cũ', () => {
   assert.ok(!d02.includes('hàm tương ứng trong `index.html`'), 'docs/02 còn nói hàm nằm trong index.html');
   const plan2 = read('docs/00-TONG-QUAN.md').split('\n').find(l => /^\| 2\b/.test(l)) || '';
   assert.ok(!plan2.includes('server/'), 'docs/00: dời server/ đã chuyển sang kế hoạch 4');
-  assert.ok(!read('local/server.mjs').split('\n').slice(0, 10).join('\n').includes('../index.html'), 'đầu local/server.mjs còn ghi ../index.html');
+  assert.ok(!read('server/server.mjs').split('\n').slice(0, 10).join('\n').includes('../index.html'), 'đầu server/server.mjs còn ghi ../index.html');
 });
 
-test('tài liệu nói quyền ghi nằm ở local/quyen.mjs', () => {
+test('tài liệu nói quyền ghi nằm ở server/quyen.mjs', () => {
   for (const f of ['CLAUDE.md', 'docs/05-KIEN-TRUC.md', '.claude/skills/kamy-dev/SKILL.md']) {
-    assert.ok(readFileSync(join(ROOT, f), 'utf8').includes('local/quyen.mjs'), `${f} chưa nhắc local/quyen.mjs`);
+    assert.ok(readFileSync(join(ROOT, f), 'utf8').includes('server/quyen.mjs'), `${f} chưa nhắc server/quyen.mjs`);
   }
   const d05 = readFileSync(join(ROOT, 'docs/05-KIEN-TRUC.md'), 'utf8');
   assert.ok(d05.includes('/api/pin'), 'docs/05 thiếu /api/pin');

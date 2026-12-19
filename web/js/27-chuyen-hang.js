@@ -25,6 +25,8 @@ function trStatHTML(m){const s=trSt(m);if(!s)return '';const fr=brName(brOf(m)),
  const bad=[],short=[];for(const l of m.lines||[])for(const x of l.cuts||[]){const sq=x.sq??x.qty,nm=fabName(l.fab)+(l.color?' '+l.color:'');if(x.bad)bad.push(nm+' '+qf(sq));else if(x.rq!=null&&x.rq<sq-EPS)short.push(nm+': gửi '+qf(sq)+', nhận '+qf(x.rq))}
  if(bad.length)h+=sub('↩ Trả về kho (lỗi/hỏng): '+esc(bad.join('; ')));if(short.length)h+=sub('Nhận thiếu: '+esc(short.join('; ')));return h}
 function trActBtn(m){if(!trCan())return '';const s=trSt(m);if(s==='wait'&&(m.to||'')===BR)return '<button class="btn" data-trr>Duyệt đơn</button>';if((s==='recv'||s==='rej')&&brOf(m)===BR)return '<button class="btn" data-trf>Xác nhận, hoàn tất đơn</button>';return ''}
+/* hộp thoại mở sẵn mà máy khác vừa duyệt, chốt hoặc hủy phiếu: đóng hộp, không ghi số cũ */
+function trMoved(id,s){const n=MV.find(x=>x.id===id);if(n&&trSt(n)===s)return false;sheetDirty=false;close();toast('Phiếu này vừa được máy khác xử lý. Mở lại để xem.',5000);later(()=>render());return true}
 async function trPut(id,nm,W){W.push(db.doc('moves/'+id).set(nm));await Promise.all(W);const x={...nm,id};upd1(MV,x);upd1(RAW.MV,x)}
 /* nơi nhận duyệt: số nhận từng cây, trả về kho cây lỗi/hỏng. Chi phí vận chuyển chỉ do nơi gửi điền lúc lập phiếu (chốt 18/12/2026) */
 function trRecv(id){const m=MV.find(x=>x.id===id);if(!m)return;if(trSt(m)!=='wait'||(m.to||'')!==BR)return slipView(id);if(!need())return;
@@ -41,7 +43,7 @@ function trRecv(id){const m=MV.find(x=>x.id===id);if(!m)return;if(trSt(m)!=='wai
    let lines;try{lines=(m.lines||[]).map((l,i)=>({...l,cuts:(l.cuts||[]).map((x,j)=>{const k=i+'|'+j,c={...x};delete c.rq;delete c.bad;if(!ok)return c;if(BAD[k])return{...c,rq:0,bad:1};const raw=String(RQ[k]??'').trim(),v=r2(dec(raw));
      if(!raw||!(v>=0))throw new Error('Gõ số nhận cho '+fabName(l.fab)+' '+(l.color||''));if(v>x.qty+EPS)throw new Error('Số nhận '+qf(v)+' lớn hơn số gửi '+qf(x.qty)+' ('+fabName(l.fab)+' '+(l.color||'')+')');return{...c,rq:v}})}))}catch(er){return toast(er.message,4000)}
    if(!ok&&!await ask('Hủy đơn chuyển hàng <b>'+esc(m.no)+'</b>? '+esc(fr)+' xác nhận thì toàn bộ hàng về lại kho '+esc(fr)+'.','Hủy đơn'))return;
-   busy(b,true);const at=Date.now();try{const W=[];
+   if(trMoved(id,'wait'))return;busy(b,true);const at=Date.now();try{const W=[];
     const nm={...stripId(m),lines,st:ok?'recv':'rej',recvAt:at,recvBy:myName,recvNote:note.trim()};await trPut(id,nm,W);
     logIt('tr',(ok?'Nhận hàng ':'Hủy đơn chuyển ')+m.no+' từ '+fr+(ok?' · '+lines.map(l=>(F[l.fab]?.code||'')+(l.color?' '+l.color:'')+' '+qf(l.cuts.reduce((a,x)=>a+(x.rq||0),0))).join(', '):''),id);
     sheetDirty=false;close();toast(ok?'Đã xác nhận nhận hàng, chờ '+fr+' xác nhận lần cuối':'Đã hủy đơn, chờ '+fr+' xác nhận');later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er),5000)}}};
@@ -57,7 +59,7 @@ function trFinal(id){const m=MV.find(x=>x.id===id);if(!m)return;const s=trSt(m);
   ${m.recvNote?`<div class="hint">Ghi chú ${esc(dn)}: ${esc(m.recvNote)}</div>`:''}<p class="hint">${ok?'Xác nhận thì hàng nhận vào kho '+esc(dn)+', phần thiếu và cây trả về cộng lại kho '+esc(sn)+'. Đơn hoàn tất.':'Xác nhận thì toàn bộ hàng về lại kho '+esc(sn)+', phiếu ghi Đã hủy.'}</p>
   <div class="row" style="margin-top:14px"><button class="btn" data-fin>✓ Xác nhận, hoàn tất đơn</button><button class="btn g" data-sv0>Xem phiếu</button><button class="btn back" data-x>Đóng</button></div>`);
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('x' in d)return close();if('sv0' in d)return slipView(id);if(!('fin' in d))return;
-  busy(b,true);const at=Date.now();try{const W=[],back={};
+  if(trMoved(id,s))return;busy(b,true);const at=Date.now();try{const W=[],back={};
    const lines=(m.lines||[]).map(l=>{const f=F[l.fab]||{};const cuts=(l.cuts||[]).map(x=>{const r=RAW.RL[x.roll],sent=x.qty,got=ok&&!x.bad?r2(Math.max(0,Math.min(sent,+x.rq||0))):0,rb=r2(sent-got);
      if(rb>EPS)back[x.roll]=r2((back[x.roll]||0)+rb);const c={...x,sq:sent,qty:got};delete c.nr;
      if(got>EPS){if(!r)throw new Error('Không tìm thấy cây gốc của '+fabName(l.fab));const rr=db.collection('rolls').doc();const bulk=!!x.bulk;
@@ -66,4 +68,4 @@ function trFinal(id){const m=MV.find(x=>x.id===id);if(!m)return;const s=trSt(m);
    for(const [rid,q] of Object.entries(back)){const r=RAW.RL[rid];if(!r)continue;const nr={...stripId(r),left:r2(r.left+q)};W.push(db.doc('rolls/'+rid).set(nr));RAW.RL[rid]={...r,left:nr.left};if(RL[rid])RL[rid]=RAW.RL[rid]}
    const nm={...stripId(m),lines,cost:lines.reduce((a,l)=>a+l.cost,0),st:ok?'done':'cx',doneAt:at,doneBy:myName};await trPut(id,nm,W);
    logIt('tr',(ok?'Hoàn tất chuyển hàng ':'Xác nhận hủy chuyển hàng ')+m.no+' → '+dn+(ok?' · nhận '+qf(gq):'')+(sq-gq>EPS?' · về kho '+qf(r2(sq-gq)):''),id);
-   sheetDirty=false;close();toast(ok?'Đơn '+m.no+' đã xong':'Đơn '+m.no+' đã hủy, hàng đã về kho');later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+(er.message||wErr(er)),5000)}}}
+   sheetDirty=false;close();toast(ok?'Đơn '+m.no+' đã xong':'Đơn '+m.no+' đã hủy, hàng đã về kho');later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+(er.code?wErr(er):er.message),5000)}}}

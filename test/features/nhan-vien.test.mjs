@@ -25,7 +25,7 @@ async function staffApp(rights) {
   const nv = (await login(s, 'nv@x.vn')).cookie;
   const app = await openApp(s.url, { cookie: nv });
   const denied = [];
-  app.page.on('response', r => { if (/\/api\/(set|delete)$/.test(r.url()) && r.status() >= 400) denied.push(r.status() + ' ' + r.request().postData()); });
+  app.page.on('response', r => { if (/\/api\/(set|delete|batch)$/.test(r.url()) && r.status() >= 400) denied.push(r.status() + ' ' + r.request().postData()); });
   const done = async () => { await app.close(); await s.stop(); };
   return { s, chu, app, page: app.page, denied, done };
 }

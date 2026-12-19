@@ -1,4 +1,4 @@
-// Khởi động server thật (local/server.mjs) cho test: cổng trống, dữ liệu file trong thư mục tạm.
+// Khởi động server thật (server/server.mjs) cho test: cổng trống, dữ liệu file trong thư mục tạm.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SERVER = path.join(ROOT, 'local', 'server.mjs');
+const SERVER = path.join(ROOT, 'server', 'server.mjs');
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -18,7 +18,7 @@ function freePort() {
 }
 
 // Môi trường sạch: bỏ mọi biến KAMY_*, OWNER_EMAILS, MYSQL_*, DB_* của máy đang chạy test, rồi đặt rõ
-// cấu hình mặc định. Phải đặt rõ vì server còn đọc local/.env (chỉ điền biến chưa có) và local/config.json.
+// cấu hình mặc định. Phải đặt rõ vì server còn đọc local/.env (chỉ điền biến chưa có) và server/config.json.
 export function baseEnv() {
   const env = { ...process.env };
   for (const k of Object.keys(env)) if (/^(KAMY_|OWNER_EMAILS$|MYSQL_|DB_|PORT$|HOST$)/.test(k)) delete env[k];
@@ -26,7 +26,7 @@ export function baseEnv() {
 }
 
 /**
- * @param {{ env?: Record<string,string>, seedDir?: string, cwd?: string, script?: string }} [opts]  cwd: thư mục chạy server (mặc định gốc repo); script: file server khác (mặc định local/server.mjs)
+ * @param {{ env?: Record<string,string>, seedDir?: string, cwd?: string, script?: string }} [opts]  cwd: thư mục chạy server (mặc định gốc repo); script: file server khác (mặc định server/server.mjs)
  * @returns {Promise<{ url: string, dataDir: string, stop: () => Promise<void> }>}
  */
 export async function startServer({ env = {}, seedDir, cwd = ROOT, script = SERVER } = {}) {

@@ -1,5 +1,5 @@
 // Server thử không được nhận cấu hình của máy đang chạy test.
-// local/server.mjs đọc local/.env (không ghi đè biến đã đặt) và local/config.json (auth, signup, host),
+// server/server.mjs đọc local/.env (không ghi đè biến đã đặt) và server/config.json (auth, signup, host),
 // nên bộ khởi động phải đặt rõ mọi biến cấu hình, không chỉ xóa đi.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

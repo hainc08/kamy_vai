@@ -1,7 +1,7 @@
-// Quyền ghi của nhân viên kiểm ở server (local/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
+// Quyền ghi của nhân viên kiểm ở server (server/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rightsOf, canWriteDoc, needsPin, RIGHT_KEYS } from '../../local/quyen.mjs';
+import { rightsOf, canWriteDoc, needsPin, RIGHT_KEYS } from '../../server/quyen.mjs';
 
 const ROLE = {
   viewer: [],
@@ -38,7 +38,7 @@ test('rightsOf: staff thắng invite, chỉ có invite thì dùng invite', () =>
 test('bán hàng ghi được một phiếu bán', () => {
   const w = nv(ROLE.sales);
   assert.equal(set(w, 'moves', 'm1', { type: 'out' }), true);
-  assert.equal(set(w, 'moves', 't1', { type: 'tr' }), true);
+  assert.equal(set(w, 'moves', 't1', { type: 'tr', st: 'wait' }), true);
   for (const c of ['rolls', 'payments', 'expenses', 'holds', 'partners', 'logs']) assert.equal(set(w, c, 'x', { a: 1 }), true, c);
 });
 
@@ -57,7 +57,7 @@ test('thủ kho nhập, trả, kiểm kho, sửa mẫu; không bán, không xóa
   for (const type of ['in', 'ret', 'adj', 'open', 'rs']) assert.equal(set(w, 'moves', 'm', { type }), true, type);
   assert.equal(set(w, 'fabrics', 'f1', {}), true);
   assert.equal(del(w, 'fabrics', 'f1', {}), true);
-  assert.equal(del(w, 'moves', 'o1', { type: 'open' }), true);
+  assert.equal(del(w, 'moves', 'o1', { type: 'open', lines: [{ bulk: 1, qty: 1 }] }), true);
   assert.equal(set(w, 'moves', 'm', { type: 'out' }), false);
   assert.equal(del(w, 'payments', 'p1', {}), false);
   assert.equal(del(w, 'moves', 'm1', { type: 'in' }), false);
@@ -131,8 +131,8 @@ test('PIN: tồn đầu kỳ qua sửa số lượng (qa), kiểm kho thường 
 
 test('PIN: hủy phiếu (xóa moves), trừ dòng tồn kỳ trước', () => {
   assert.equal(pinDel('moves', { type: 'out' }), true);
-  assert.equal(pinDel('moves', { type: 'open', qa: 1 }), false, 'sửa tồn kỳ trước hàng loạt xóa phiếu khi hết dòng');
-  assert.equal(pinDel('moves', { type: 'open' }), false);
+  assert.equal(pinDel('moves', { type: 'open', qa: 1, lines: [{ bulk: 1, qty: 1 }] }), false, 'sửa tồn kỳ trước hàng loạt xóa phiếu khi hết dòng');
+  assert.equal(pinDel('moves', { type: 'open', lines: [{ qty: 1, rolls: ['r1'] }] }), true, 'phiếu tồn đầu kỳ theo cây');
 });
 
 test('PIN: xóa cây vải, trừ cây tồn kỳ trước', () => {
@@ -149,7 +149,7 @@ test('PIN: khách, nợ đầu kỳ', () => {
 });
 
 test('PIN: khoản tiền', () => {
-  const p = { partner: 'k', dir: 'in', amount: 100, method: 'cash' };
+  const p = { partner: 'k', dir: 'in', amount: 100, method: 'cash', hold: 'h1' };
   assert.equal(pinDel('payments', p), true);
   assert.equal(pinSet('payments', { ...p, amount: 200 }, p), true);
   assert.equal(pinSet('payments', { ...p, method: 'transfer' }, p), true);
@@ -195,13 +195,28 @@ test('không ghi đè phiếu đã có thay cho hủy/sửa phiếu (cần d_can
   assert.equal(needsPin('moves', { ...ban, total: 100 }, ban, false), true, 'sửa phiếu tại chỗ cần PIN');
 });
 
-test('sửa tồn kỳ trước (open → open) không cần d_cancel hay PIN, kể cả phiếu qa', () => {
-  const dk = { type: 'open', qa: 1, total: 900, lines: [{ q: 1 }, { q: 2 }] };
-  assert.equal(set(nv(ROLE.stock), 'moves', 'o1', { ...dk, total: 300, lines: [{ q: 1 }] }, dk), true);
-  assert.equal(needsPin('moves', { ...dk, total: 300, lines: [{ q: 1 }] }, dk, false), false);
-  assert.equal(needsPin('moves', undefined, dk, true), false, 'xóa phiếu tồn kỳ trước khi hết dòng');
-  assert.equal(set(nv(ROLE.stock), 'moves', 'o1', { ...dk, type: 'adj' }, dk), false, 'đổi loại thì không');
+test('sửa tồn kỳ trước tại chỗ: chỉ dòng không chia cây, chưa bán, không cần d_cancel hay PIN', () => {
+  const g = (roll, qty) => ({ fab: 'f', color: 'Đen', lot: 'Tồn kỳ trước', lens: [qty], qty, price: 10, cost: 10, rolls: [roll], bulk: 1 });
+  const cay = { fab: 'f', color: 'Đỏ', lens: [5, 5], qty: 10, price: 10, cost: 10, rolls: ['c1', 'c2'] };
+  const dk = { type: 'open', qa: 1, total: 400, lines: [g('b1', 10), g('b2', 20), cay] };
+  const rolls = { b1: { left: 10, len: 10 }, b2: { left: 20, len: 20 }, c1: { left: 5, len: 5 }, c2: { left: 5, len: 5 } };
+  const w = nv(ROLE.stock);
+  const ok = (moi, rl = rolls) => canWriteDoc(w, 'moves', 'o1', moi, dk, false, rl) && !needsPin('moves', moi, dk, false, rl);
+  assert.equal(ok({ ...dk, total: 300, lines: [dk.lines[1], cay] }), true, 'bỏ một dòng');
+  assert.equal(ok({ ...dk, total: 450, lines: [{ ...g('b1', 15) }, dk.lines[1], cay] }), true, 'sửa số một dòng');
+  assert.equal(ok({ ...dk, total: 300, lines: [dk.lines[1], { ...cay, lot: 'Tồn gộp' }] }), false, 'đổi dòng khác');
+  assert.equal(ok({ ...dk, total: 300, lines: [dk.lines[0], dk.lines[1]] }), false, 'bỏ dòng có chia cây');
+  assert.equal(ok({ ...dk, total: 1, lines: [dk.lines[1], cay] }), false, 'tổng tiền không khớp dòng');
+  assert.equal(ok({ ...dk, total: 300, lines: [dk.lines[1], cay] }, { ...rolls, b1: { left: 4, len: 10 } }), false, 'đã bán bớt');
+  assert.equal(ok({ ...dk, at: 99, total: 300, lines: [dk.lines[1], cay] }), false, 'đổi ngày');
+  assert.equal(set(w, 'moves', 'o1', { ...dk, type: 'adj' }, dk), false, 'đổi loại');
+  const xoa = (prev, rl = rolls) => canWriteDoc(w, 'moves', 'o1', undefined, prev, true, rl) && !needsPin('moves', undefined, prev, true, rl);
+  assert.equal(xoa({ ...dk, lines: [g('b1', 10)] }), true, 'còn đúng một dòng không chia cây');
+  assert.equal(xoa(dk), false, 'còn nhiều dòng');
+  assert.equal(xoa({ ...dk, lines: [cay] }), false, 'tồn đầu kỳ theo cây');
   assert.equal(needsPin('moves', { type: 'open', qa: 1 }, undefined, false), true, 'tạo tồn đầu kỳ mới vẫn cần PIN');
+  const cu = { ...dk, total: 100, lines: [{ ...g('b1', 10), lot: 'Tồn gộp' }] };
+  assert.equal(canWriteDoc(w, 'moves', 'o1', { ...dk, total: 120, lines: [g('b1', 12)] }, cu, false, rolls), true, 'app đổi tên lô cũ "Tồn gộp" khi đọc');
 });
 
 test('sửa khách đã có cần p_edit; bán/nhập chỉ được tạo khách mới', () => {
@@ -248,4 +263,33 @@ test('CR-002: không lợi dụng bước duyệt để sửa phiếu', () => {
   assert.equal(ghiDe(w, chot(nhan(45, { bad: 1 }), 45), nhan(45, { bad: 1 })), false, 'cây lỗi không vào kho nơi nhận');
   const xong = chot(nhan(45), 45);
   assert.equal(ghiDe(w, { ...xong, st: 'wait' }, xong), false, 'mở lại đơn đã xong');
+});
+
+// ---------- review kế hoạch 4 ----------
+test('phiếu chuyển mới phải bắt đầu ở bước chờ duyệt', () => {
+  assert.equal(set(nv(ROLE.sales), 'moves', 'ck', nhan(50)), false, 'phiếu đã hủy sống lại ở bước đã nhận');
+  assert.equal(set(nv(ROLE.sales), 'moves', 'ck', { type: 'tr' }), false);
+});
+
+test('nhật ký chỉ thêm, không sửa', () => {
+  assert.equal(set(nv(ROLE.sales), 'logs', 'l1', { what: 'x' }, { what: 'hủy phiếu' }), false);
+});
+
+test('PIN: mọi thay đổi của khoản tiền, chi phí trừ thêm ảnh và ghi chú', () => {
+  const y = { partner: 'n', dir: 'out', amount: 100, method: 'cash', cny: 1, rate: 3600, at: 1, exp: 'e1', move: 'm1', note: '' };
+  for (const k of [{ cny: 999 }, { rate: 1 }, { at: 2 }, { exp: '' }, { move: 'm2' }]) assert.equal(pinSet('payments', { ...y, ...k }, y), true, JSON.stringify(k));
+  assert.equal(pinSet('payments', { ...y, note: 'a', imgs: ['x'] }, y), false);
+  const e = { amount: 100, cat: 'ship', partner: 'n', at: 1 };
+  for (const k of [{ partner: '' }, { cat: 'other' }, { at: 2 }]) assert.equal(pinSet('expenses', { ...e, ...k }, e), true, JSON.stringify(k));
+});
+
+test('PIN: thay ảnh chứng từ cũ bằng ảnh khác', () => {
+  for (const c of ['moves', 'payments', 'expenses']) assert.equal(pinSet(c, { type: 'out', imgs: ['a', 'c'] }, { type: 'out', imgs: ['a', 'b'] }), true, c);
+});
+
+test('người thu chi nhập nợ đầu kỳ theo tệ cho NCC chưa có loại tiền, tỷ giá', () => {
+  const n = { kind: 'supplier', name: 'NCC Thử', phone: '1' }, moi = { ...n, cur: 'cny', rate: 3600, ob: 36000, obCny: 10, obAt: 1 };
+  assert.equal(set(nv(['p_pay']), 'partners', 'n1', moi, n), true);
+  assert.equal(set(nv(['p_pay']), 'partners', 'n1', { ...moi, rate: 1 }, { ...n, cur: 'cny', rate: 3600 }), false, 'đổi tỷ giá đã có');
+  assert.equal(set(nv(['b_out']), 'partners', 'n1', { ...n, cur: 'cny' }, n), false);
 });

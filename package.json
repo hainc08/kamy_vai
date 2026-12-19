@@ -4,11 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Kamy vải – phần mềm quản lý cửa hàng vải (web service)",
-  "main": "local/server.mjs",
+  "main": "server/server.mjs",
   "scripts": {
-    "start": "node local/server.mjs",
+    "start": "node server/server.mjs",
+    "khoi-phuc": "node server/khoi-phuc.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
     "test:golden": "node --test \"test/golden/*.test.mjs\"",
+    "test:db": "node --test test/db/mysql.dbtest.mjs",
     "golden:update": "node -e \"process.env.UPDATE_GOLDEN=1;require('child_process').execSync('npm run test:golden',{stdio:'inherit'})\""
   },
   "engines": {
