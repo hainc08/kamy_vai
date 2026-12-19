@@ -20,7 +20,7 @@ Nguyên nhân: trùng tên class. `88-ket-noi-du-lieu.js` gắn class `dl` lên 
 ## Ảnh hưởng
 
 - Spec tổng: không đổi
-- Công thức, golden master: không
+- Công thức: không. Golden master: số liệu không đổi; ảnh mẫu giao diện chụp lại vì bản cũ lưu đúng trạng thái lệch
 - Mã cần sửa: `web/app.css` (dev), `index.html` (demo); cả hai nhánh đều bị
 - Dữ liệu lưu: không
 
@@ -29,8 +29,8 @@ Nguyên nhân: trùng tên class. `88-ket-noi-du-lieu.js` gắn class `dl` lên 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | spec (dev) | | 19/12/2026 | Không đổi spec |
-| demo | | | |
-| dev | | | |
+| demo | `ee80fdf` | 19/12/2026 | Làm xong trên máy, chờ chủ dự án đồng ý đẩy |
+| dev | `757267f` | 19/12/2026 | Làm xong trên nhánh feat/cr-003-bo-cuc, chờ demo ok rồi gộp |
 | prod | | | |
 
 ## Kiểm thử
