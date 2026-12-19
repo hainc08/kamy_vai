@@ -64,6 +64,8 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ## 4. Màn hình và chức năng
 
 ### 4.1. Kho vải (trang chủ)
+- Nút **Bán vải cho khách**, **Nhập vải về kho**, **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
+- Khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
 - Tìm vải (mã, tên, màu); lọc Tất cả / Còn hàng / Sắp hết / Hết hàng.
 - Bảng kho theo mã + màu: **Theo cây** (số cây + số mét), **📦 Tồn kỳ trước** (cột cam; bấm để nhập/sửa tổng mét + giá vốn; cho nhiều màu một lần; gõ 0 để bỏ; cột tự ẩn khi đã bán hết), **Tổng còn**.
@@ -89,13 +91,13 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
   - **Xem phiếu vừa lưu**: mở hóa đơn phiếu vừa lưu (PDF, Zalo, sửa, hủy như mục 4.4).
 
 ### 4.3. Bán vải
-- Chọn khách (Khách lẻ phải trả đủ; + Mới) hoặc **🏪 chi nhánh** (chuyển hàng nội bộ, giá 0).
+- Chế độ **Bán cho khách** / **🚚 Chuyển hàng đi chi nhánh** (ở chi nhánh: **↩ Trả hàng, chuyển hàng**), chỉ hiện khi có chi nhánh. Chọn khách (Khách lẻ phải trả đủ; + Mới) hoặc **🏪 nơi nhận** (chuyển hàng nội bộ, giá 0, chỉ số lượng; luồng duyệt ở mục 4.11). Có khung cam "đơn hàng từ chi nhánh chờ xác nhận" như trang chủ.
 - Thêm vải bằng lệnh (`K01 đen 12,5`, `K01 đen 2 cây`, câu tự nhiên cho AI) hoặc chọn mẫu → màu (chọn nhiều màu một lần).
 - Mặc định **bán nguyên cây** (tích từng cây, "✓ Xong, thu gọn"); **Cắt lẻ**: gõ số mét, app chọn cây ngắn nhất đủ dài. Có thể bán từ **tồn kỳ trước** (ô cam "📦 TỒN KỲ TRƯỚC", ước "≈ N cây", 95 yard/cây).
 - **Số m thực tế từng cây** sửa được: thiếu → hao hụt, dư → lợi nhuận phát sinh.
 - Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước).
 - **Nhớ giá theo khách**: chọn khách và mã vải (màu) thì giá tự điền là giá của **lần bán hoặc lần sửa phiếu gần nhất** của đúng mã đó cho đúng khách đó (theo thời điểm lưu phiếu; sửa phiếu lưu lại thành phiếu mới với thời điểm sửa, nên giá đã sửa thành giá nhớ mới). Giá này dùng cho mọi phiếu sau tới khi có lần bán/sửa mới hơn. Ưu tiên cùng màu, không có thì cùng mã khác màu. Bỏ qua phiếu thanh lý, dòng giá 0 và phiếu chuyển hàng nội bộ. Khách mới để trống. Người bán sửa tay trên phiếu đang làm thì giữ số đã sửa; đổi sang khách khác thì giá tự điền cũ bị xóa và điền lại theo khách mới.
-- Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11).
+- Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11). Giá bán theo khách của từng đơn vị là riêng, không dùng chung giữa xưởng và chi nhánh, chỉ lưu giá lần bán gần nhất (chốt 18/12/2026, [CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)).
 - Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, trả ngay hay ghi nợ.
 - Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
 - Bán **dưới giá vốn** bị chặn, nhập PIN để lưu thành phiếu **Thanh lý**.
@@ -132,6 +134,9 @@ Copy link phần mềm, thêm email + vai trò, sửa quyền từng người, t
 ### 4.9. Cài đặt ⚙
 - Thông tin cửa hàng: tên, SĐT, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày), …
 - Đổi mật mã chung / Quên mật mã.
+- **Phiếu bán vải** ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)):
+  - **Ngôn ngữ phiếu bán**: Tiếng Việt (mặc định), English, 中文. Đổi chữ in sẵn trên phiếu bán gửi khách: tên phiếu, nhãn cột, các dòng tổng, chi tiết cây, chữ ký, đơn vị (tiếng Trung: 米, 公斤, 码), tiền ghi "VND". Áp cho xem phiếu, PDF, Excel, Copy gửi Zalo. Không dịch dữ liệu người dùng gõ (tên vải, màu, tên khách, ghi chú, dòng cuối hóa đơn), không đổi phiếu nhập/trả/chuyển/kiểm kho và màn hình thao tác. Lưu trong `settings/shop.saleLang`, dùng chung mọi máy.
+  - **Cỡ chữ màn Bán vải và phiếu bán**: thanh kéo 70–160% (mặc định 100%). Phóng màn Bán vải, khung xem phiếu bán (bảng rộng thì cuộn ngang trong phiếu) và chữ trên PDF phiếu bán (trang hẹp lại rồi in phóng to, vẫn khổ A4). Lưu trong `settings/shop.saleFs` (0,7–1,6), dùng chung mọi máy.
 - **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu).
 - **📥 Số dư đầu kỳ**: ngày chốt; tồn kho đầu kỳ từ Excel mẫu (mã, tên, đơn vị, màu, số mét từng cây hoặc `10x50`, giá vốn, giá bán; cột "Tồn kỳ trước" cho tổng không chia cây) hoặc ảnh sổ (AI đọc); công nợ đầu kỳ từ Excel mẫu (loại Khách/NCC/Chi phí, tên, SĐT, số nợ, ngày, ghi chú; NCC có tệ + tỷ giá).
 - **📥 Số dư kỳ trước** (trung tâm): 💵 tiền mặt kỳ trước, 🏦 tài khoản kỳ trước, 📦 hàng tồn kho kỳ trước, 👥 khách nợ, 🏭 nợ NCC, 🚚 chi phí còn nợ → Vốn ban đầu.
@@ -145,7 +150,14 @@ Copy link phần mềm, thêm email + vai trò, sửa quyền từng người, t
 - Khi AI bận: bảng dự phòng, chép lệnh sang ChatGPT/Gemini…, dán câu trả lời về, xem trước, làm theo.
 
 ### 4.11. Chi nhánh
-Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chuyển hàng qua Bán vải (chọn 🏪 nơi nhận): hàng trừ nơi gửi, vào nơi nhận đúng từng cây, giữ giá vốn, chi phí chuyển là chi phí vận chuyển của nơi gửi. Hủy chuyển chỉ khi nơi nhận chưa bán cây nào. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`).
+Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`). Bấm mã vải xem tồn từng màu ở mọi nơi; danh sách chi nhánh (🏪 ở trang chủ) có tổng tồn từng nơi.
+
+**Chuyển hàng, trả hàng giữa các nơi** ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)), duyệt hai bước:
+1. **Nơi gửi lập phiếu** ở Bán vải, chế độ chuyển: chọn nơi nhận, chỉ số lượng (giá 0). Chi nhánh trả hàng về cửa hàng chính chọn **lý do trả** (hàng lỗi, hàng hỏng, không bán được, khác). **🚚 Chi phí vận chuyển**: đơn vị vận chuyển (chọn hoặc + Mới), số tiền, Trả ngay (tiền mặt/chuyển khoản) hoặc Ghi nợ đơn vị vận chuyển; ghi vào chi phí vận chuyển của nơi gửi. Chi phí vận chuyển chỉ phát sinh ở đây, lúc nơi gửi lập phiếu (chốt 18/12/2026). Lưu: hàng **rời kho nơi gửi ngay** (đang chuyển), **chưa vào kho nơi nhận**. Trạng thái `wait`.
+2. **Nơi nhận duyệt**: màn Nhập vải của nơi nhận hiện khung **đỏ** "Có N đơn chuyển hàng mới cần duyệt". Bấm: từng cây sửa **số nhận thực tế** (không quá số gửi), hoặc **↩ Trả về kho (lỗi/hỏng)**; ghi chú (không có chi phí vận chuyển ở bước này). Rồi **Xác nhận đã nhận** (`recv`) hoặc **Hủy đơn** (`rej`).
+3. **Nơi gửi chốt**: trang chủ và màn Bán vải nơi gửi hiện khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận". Bấm: so số gửi, số nhận từng cây, cây trả về, ghi chú, rồi **Xác nhận, hoàn tất đơn**. Lúc này mới cập nhật tồn: số nhận vào kho nơi nhận (cây mới cùng mã, màu, giá vốn), phần thiếu và cây trả về cộng lại cây ở nơi gửi (`done`). Đơn bị hủy: toàn bộ về lại kho nơi gửi, phiếu ghi **Đã hủy** (`cx`), chi phí vận chuyển nơi gửi đã ghi vẫn giữ.
+- Xem phiếu chuyển hiện trạng thái và nút làm bước tiếp theo; danh sách phiếu có nhãn trạng thái.
+- Nơi gửi hủy được phiếu khi chưa chốt (hàng về kho). Phiếu đã xong hủy như cũ: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
 
 ## 5. Xuất file
 PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo, chốt sổ, chứng từ, sao lưu.

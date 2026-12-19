@@ -59,7 +59,7 @@ Móc `window.__kamy` do test chèn vào cuối `/app.js` lúc tải trang, mã t
 - Thêm hay đổi chỗ ghi dữ liệu trong `web/js` (bảng mới, `type` phiếu mới, thao tác mới cần PIN): cập nhật bảng quyền và `needsPin` trong `local/quyen.mjs` cùng `test/server/quyen.test.mjs`, không thì server chặn nhân viên.
 - Golden master phải xanh trước khi commit. Chỉ cập nhật ảnh chụp khi thay đổi số là cố ý và đã ghi vào `docs/02` + `docs/PHAN-HOI-KHACH.md`.
 - Repo GitHub **công khai**: không commit `.env*`, `*.xlsx`, file sao lưu hay bất kỳ tên, số điện thoại, địa chỉ, email, số tài khoản thật. Test và tài liệu chỉ dùng dữ liệu giả.
-- Góp ý của khách trên demo ghi vào [docs/PHAN-HOI-KHACH.md](docs/PHAN-HOI-KHACH.md); được duyệt thì sửa spec trước, rồi mới code.
+- **Mọi yêu cầu thay đổi** (của khách hay chủ dự án) lập một file change request `docs/change-requests/CR-NNN-<ten>.md` theo mẫu trong [docs/change-requests/README.md](docs/change-requests/README.md), thêm dòng vào bảng của README đó và dòng PH-… trong [docs/PHAN-HOI-KHACH.md](docs/PHAN-HOI-KHACH.md), commit và đẩy lên git (`dev`) trước khi code. Sửa spec tổng trước, rồi mới code; cập nhật tiến độ trong CR sau mỗi bước (demo, dev, prod). Thứ tự làm: **`demo` trước**, chủ dự án báo ok rồi **mới làm trên `dev`**.
 - Không đổi giao diện trong đợt chuyển này (bản thiết kế lại gác ở nhánh `redesign`).
 
 ## Skill của dự án
