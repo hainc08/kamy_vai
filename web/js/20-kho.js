@@ -75,7 +75,7 @@ function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit
   if('x' in b.dataset)return id?fabView(id):close();
   if(!('sv' in b.dataset)||!need())return;
   const code=$('#ff-code').value.trim().toUpperCase();if(!code)return toast('Cần có mã vải');
-  if(Object.entries(F).some(([k,x])=>k!==id&&norm(x.code)===norm(code)))return toast('Mã '+code+' đã có rồi');
+  if((!id||codeKey(f.code)!==codeKey(code))&&Object.entries(F).some(([k,x])=>k!==id&&codeKey(x.code)===codeKey(code)))return toast('Mã '+code+' đã có rồi');
   const colors=[...new Set($('#ff-colors').value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean))];
   const d={code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};
   b.disabled=true;try{const ref=id?db.doc('fabrics/'+id):db.collection('fabrics').doc();await ref.set(d);F[ref.id]=d;sheetDirty=false;toast('Đã lưu mẫu '+code);if(after){close();after(ref.id)}else fabView(ref.id);render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}}}

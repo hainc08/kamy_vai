@@ -131,6 +131,15 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   return true;
 }
 
+const bare = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+const codeKey = (s) => bare(s).replace(/[\s.\-_]+/g, ''); // như codeKey trong web/js/00-nen.js
+/** Mẫu vải mới, hoặc đổi sang mã khác, mà mã trùng mẫu khác trong `fabrics` (CR-009). Mẫu đang trùng sẵn vẫn sửa được thông tin khác. */
+export function dupCode(id, data, prev, fabrics) {
+  const k = codeKey(data?.code);
+  if (!k || (prev && codeKey(prev.code) === k)) return false;
+  return Object.entries(fabrics || {}).some(([x, f]) => x !== id && codeKey(f?.code) === k);
+}
+
 /** Phiếu nhập, bán, trả MỚI thiếu tên ('partner') hay thiếu giá ('price') thì không nhận (CR-008); '' = đủ. Bán cho Khách lẻ không có tên. */
 export function slipLack(c, data, prev) {
   if (c !== 'moves' || prev || !['in', 'out', 'ret', 'rs'].includes(data?.type)) return '';

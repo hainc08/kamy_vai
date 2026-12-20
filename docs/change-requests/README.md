@@ -18,7 +18,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 - CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đợt 2 (việc cắt, đơn giao) chưa làm.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
-- CR-009 đến CR-012, CR-014: khách đã chốt, chủ dự án cho bắt đầu code 20/12/2026, đang làm lần lượt.
+- CR-010 đến CR-012, CR-014: khách đã chốt, chủ dự án cho bắt đầu code 20/12/2026, đang làm lần lượt.
 - CR-015: chờ chủ dự án duyệt cách hiểu.
 - CR-016: khách đã chốt 20/12/2026, chưa code.
 
@@ -34,7 +34,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-006](CR-006-bo-cuc-moi-co-man-hinh.md) | 19/12/2026 | Sửa bố cục để app dùng tốt trên điện thoại, tablet, máy tính; giữ nguyên cách bày hiện tại | Đã có trên dev, khách đã duyệt | đã (`b0d52f3`) |
 | [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md) | 20/12/2026 | Nhập vải: hai ô thanh toán riêng cho bên bán vải và bên vận chuyển | Đã có trên dev | đã |
 | [CR-008](CR-008-bat-buoc-du-thong-tin-phieu.md) | 20/12/2026 | Phiếu phải đủ tên, giá mới cho xác nhận; báo hết các điểm còn thiếu; mặc định chưa thanh toán | Đã có trên dev | đã |
-| [CR-009](CR-009-khong-trung-ma-hang.md) | 20/12/2026 | Không cho nhập trùng mã hàng | Đã chốt với khách, chưa code | chưa |
+| [CR-009](CR-009-khong-trung-ma-hang.md) | 20/12/2026 | Không cho nhập trùng mã hàng | Đã có trên dev | đã |
 | [CR-010](CR-010-tong-ton-moi-noi.md) | 20/12/2026 | Từng mã hàng hiện tổng tồn ở cửa hàng chính và mọi chi nhánh | Đã chốt với khách, chưa code | chưa |
 | [CR-011](CR-011-canh-bao-trang-chu-huy-hai-ben.md) | 20/12/2026 | Đơn chuyển hàng chờ duyệt ở đầu trang chủ nơi nhận; nơi gửi hủy đơn phải được nơi nhận xác nhận | Đã chốt với khách, chưa code | chưa |
 | [CR-012](CR-012-ly-do-huy-phieu.md) | 20/12/2026 | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh | Đã chốt với khách, chưa code | chưa |

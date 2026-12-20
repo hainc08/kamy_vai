@@ -16,7 +16,8 @@ async function dien({ code, ship = true }) {
   await p.click('#nav [data-v="nhap"]'); await p.waitForSelector('#v-nhap.on');
   await p.selectOption('#npart', 'ncc');
   await p.fill('#bc-0', code); await p.locator('#bc-0').press('Tab');
-  await p.waitForFunction(() => /Mã có sẵn|Mã mới/.test(document.querySelector('#nblocks').innerText));
+  await p.waitForFunction(() => /đã có|Mã mới/.test(document.querySelector('#nblocks').innerText));
+  if (await p.locator('#nblocks [data-bok="0"]').count()) await p.click('#nblocks [data-bok="0"]');
   await p.click('[data-bu="0|m"]'); await p.click('[data-bcur="0|vnd"]');
   await p.fill('[data-fc="0|0"]', 'Đen'); await p.fill('[data-fp="0|0"]', '100'); await p.locator('[data-fp="0|0"]').press('Tab');
   await p.waitForFunction(() => document.querySelector('#nblocks').innerText.includes('tổng 100 m'));

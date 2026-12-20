@@ -25,6 +25,7 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Thanh lý, sửa số dư đầu kỳ, xóa: đòi PIN.
 
 ## C. Kho và nhập hàng
+- ☐ Nhập vải trên điện thoại, gõ mã đã có: thấy khung "Mã … đã có", hai nút bấm được, chưa chọn thì không lưu được.
 - ☐ Tạo mã vải + màu; nhập phiếu theo cây (yard → mét quy đổi 0,9144).
 - ☐ Phiếu nhập giá tệ + tỷ giá + cước (kg × giá/kg): giá vốn mỗi đơn vị = (tiền vải + cước) / tổng số lượng; ¥ hiện trước, VND bên cạnh.
 - ☐ "Cước vận chuyển ghi nợ cho" một đơn vị chi phí khác: nợ cước sang đơn vị đó, giá vốn vẫn gồm cước.

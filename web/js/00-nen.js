@@ -1,6 +1,8 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+/* mã vải để so trùng: bỏ hoa thường, dấu, khoảng trắng, chấm, gạch (server/quyen.mjs dùng cùng cách, CR-009) */
+const codeKey=s=>norm(s).replace(/[\s.\-_]+/g,'');
 const money=n=>Math.round(+n||0).toLocaleString('vi-VN')+' đ';
 const r2=n=>Math.round((+n||0)*100)/100;
 const qf=n=>r2(n).toLocaleString('vi-VN',{maximumFractionDigits:2});

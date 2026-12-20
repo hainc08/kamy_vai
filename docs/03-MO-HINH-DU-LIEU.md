@@ -12,7 +12,7 @@ Quy ước chung:
 ## 1. `fabrics`: mẫu vải (dùng chung mọi chi nhánh)
 | Trường | Kiểu | Ý nghĩa |
 |---|---|---|
-| code | string | Mã vải (in hoa), ví dụ `K01` |
+| code | string | Mã vải (in hoa), ví dụ `K01`. Duy nhất, so bỏ qua hoa thường, dấu, khoảng trắng, chấm, gạch (CR-009) |
 | name | string | Tên vải |
 | comp | string | Chất liệu |
 | width | string | Khổ |

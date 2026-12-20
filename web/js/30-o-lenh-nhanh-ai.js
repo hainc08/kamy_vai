@@ -1,6 +1,7 @@
 /* ================= Ô LỆNH NHANH + AI ================= */
 let sample=null,dict=null;
-const findFab=t=>{const n=norm(t).replace(/[\s.\-_]+/g,'');if(!n)return null;for(const id in F)if(norm(F[id].code).replace(/[\s.\-_]+/g,'')===n)return id;for(const id in F)if(F[id].name&&norm(F[id].name)===norm(t))return id;return null};
+const fabByCode=t=>{const n=codeKey(t);if(!n)return null;for(const id in F)if(codeKey(F[id].code)===n)return id;return null};
+const findFab=t=>{const c=fabByCode(t);if(c||!codeKey(t))return c;for(const id in F)if(F[id].name&&norm(F[id].name)===norm(t))return id;return null};
 function findColor(fab,t,list){const cs=list||[...new Set([...(F[fab]?.colors||[]),...colorsWithStock(fab)])],n=norm(t);if(!n)return null;
  return cs.find(c=>norm(c)===n)||(cs.filter(c=>norm(c).startsWith(n)||n.startsWith(norm(c))).length===1?cs.find(c=>norm(c).startsWith(n)||n.startsWith(norm(c))):null)}
 function findPartner(name,kind){const n=norm(name).replace(/^(chi|anh|co|chu|em|ba|ong|xuong|cong ty|cty|shop|tiem)\s+/,'');if(!n)return null;const L=Object.entries(PA).filter(([,p])=>p.kind===kind);

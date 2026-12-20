@@ -18,7 +18,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-008 | 19/12/2026 | Mọi màn | App dùng tốt trên điện thoại, tablet, máy tính, giữ nguyên bố cục ([CR-006](change-requests/CR-006-bo-cuc-moi-co-man-hinh.md)) | sửa | không đổi |
 | PH-009 | 20/12/2026 | Nhập vải | Nhập vải: hai ô thanh toán riêng cho bên bán vải và bên vận chuyển ([CR-007](change-requests/CR-007-thanh-toan-rieng-ncc-van-chuyen.md)) | sửa | 01 mục 4.2, 4.4, 4.6; 02 mục 4, 5 |
 | PH-010 | 20/12/2026 | Nhập vải, Bán vải, trả hàng, chuyển hàng | Phiếu phải đủ tên, giá mới cho xác nhận; báo hết các điểm còn thiếu; mặc định chưa thanh toán ([CR-008](change-requests/CR-008-bat-buoc-du-thong-tin-phieu.md)) | sửa | 01 mục 4.2, 4.3, 4.11; 02 mục 4 |
-| PH-011 | 20/12/2026 | Kho, Nhập vải | Không cho nhập trùng mã hàng ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)) | sửa | chưa |
+| PH-011 | 20/12/2026 | Kho, Nhập vải | Không cho nhập trùng mã hàng ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)) | sửa | 01 mục 4.1, 4.2; 03 mục 1 |
 | PH-012 | 20/12/2026 | Kho, Chi nhánh | Từng mã hàng hiện tổng tồn ở cửa hàng chính và mọi chi nhánh ([CR-010](change-requests/CR-010-tong-ton-moi-noi.md)) | sửa | chưa |
 | PH-013 | 20/12/2026 | Trang chủ, Chi nhánh | Đơn chuyển hàng chờ duyệt ở đầu trang chủ nơi nhận; nơi gửi hủy đơn phải được nơi nhận xác nhận ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)) | sửa | chưa |
 | PH-014 | 20/12/2026 | Phiếu, Nhật ký | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh ([CR-012](change-requests/CR-012-ly-do-huy-phieu.md)) | sửa | chưa |
