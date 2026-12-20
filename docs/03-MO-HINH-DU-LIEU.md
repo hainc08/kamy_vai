@@ -95,6 +95,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 | amount | number | Số tiền VND |
 | method | `cash` \| `transfer` \| `none` | `none` = không đi qua quỹ (khách bỏ cọc) |
 | cny, rate | number? | Số ¥ và tỷ giá (trả NCC tệ) |
+| ship | 1? | Khoản trả cước kèm phiếu nhập (`move`), người nhận là đơn vị vận chuyển (CR-007) |
 | move | id moves? | Gắn phiếu |
 | exp | id expenses? | Gắn chi phí |
 | hold | id holds? | Gắn giữ hàng (cọc) |

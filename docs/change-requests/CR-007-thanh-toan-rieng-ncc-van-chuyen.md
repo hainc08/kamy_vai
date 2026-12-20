@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã
 
 ## Nguyên văn yêu cầu
 
@@ -50,8 +50,8 @@ Cùng tin nhắn này còn [CR-008](CR-008-bat-buoc-du-thong-tin-phieu.md), [CR-
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 4.2, 4.4, 4.6; 02 mục 4, 5; 03 mục 5 |
+| dev | nhánh `feat/cr-007-thanh-toan-rieng` | 20/12/2026 | Test: `test/core/thanh-toan-phieu-nhap.test.mjs`, `test/features/thanh-toan-rieng.test.mjs`. Số liệu golden không đổi; ảnh giao diện đổi ở màn Phiếu: thêm dòng "nợ cước". Sửa kèm: danh sách phiếu trước đây tính cả cước ghi cho đơn vị khác vào nợ của phiếu |
 | prod | | | |
 
 ## Kiểm thử

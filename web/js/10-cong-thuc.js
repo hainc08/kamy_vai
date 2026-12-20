@@ -49,7 +49,9 @@ function cnyBal(pid){const p=PA[pid];if(!isCny(p))return null;const r=pRate(pid)
  for(const y of PY){if(y.partner!==pid)continue;const c=yCny(y,r);t+=y.dir==='out'?-c:c}
  return r2c(t)}
 
-function paidOf(id){return PY.filter(y=>y.move===id&&!y.exp).reduce((a,y)=>a+(+y.amount||0),0)}
+/* tiền trả kèm phiếu: paidOf cho người đứng tên phiếu, paidShip cho bên vận chuyển của phiếu nhập (khoản có ship:1) */
+function paidOf(id){return PY.filter(y=>y.move===id&&!y.exp&&!y.ship).reduce((a,y)=>a+(+y.amount||0),0)}
+function paidShip(id){return PY.filter(y=>y.move===id&&y.ship).reduce((a,y)=>a+(+y.amount||0),0)}
 function pnl(a,z){const inR=t=>t>=a&&t<z;let sales=0,disc=0,retv=0,cogs=0,loss=0,nOut=0,buy=0,lq={n:0,rev:0,cost:0},sLoss=0,sGain=0;const sd=[];const q={},byF={},byC={};
  for(const m of MV){if(!inR(m.at))continue;
   if(m.type==='out'){nOut++;sales+=+(m.sub??m.total)||0;disc+=+m.disc||0;if(m.liq){lq.n++;lq.rev+=+m.total||0;lq.cost+=+m.cost||0}

@@ -81,10 +81,10 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - Mỗi khối mẫu vải: mã (mã mới tự tạo mẫu), tên, ảnh, đơn vị Yard/Mét/Kg; mỗi màu gõ số từng cây (`50 48 52` = 3 cây).
 - Giá 1 đơn vị bằng VND, hoặc **tệ + tỷ giá**; **cước**: số kg × giá 1 kg (hoặc gõ thẳng). Giá vốn 1 mét tự tính, đã gồm cước. Yard tự đổi ra mét (hệ số mặc định 0,9144, sửa được).
 - "+ Thêm mẫu vải khác vào phiếu". Chọn NCC (+ Mới), số tiền đã trả ngay (Chưa trả / Trả đủ / số), tiền mặt hay chuyển khoản, ngày nhập, ghi chú.
-- **Cước vận chuyển ghi nợ cho**: đơn vị vận chuyển (tab Chi phí) hoặc NCC khác.
+- **Cước vận chuyển ghi nợ cho**: đơn vị vận chuyển (tab Chi phí) hoặc NCC khác. Khi đó có **hai ô thanh toán riêng**: Trả bên bán vải và Trả bên vận chuyển, mỗi ô có cách trả và số còn nợ riêng; để trống là chưa trả. Trả vận chuyển quá tiền cước thì chặn. Trả bên bán vải nhiều hơn tiền phiếu (kể cả khi chỉ có một ô) thì cảnh báo, vẫn tiếp tục thì phần dư trừ vào nợ cũ ([CR-007](change-requests/CR-007-thanh-toan-rieng-ncc-van-chuyen.md)).
 - Bước kiểm tra → Lưu. Tiền hiện ¥ trước, VND bên cạnh khi có giá tệ.
 - **Tạo mã liên tục**: lưu xong một phiếu nhập từ NCC có tạo ít nhất 1 mã mới thì app hỏi "Đã tạo mã [MÃ]. Bạn có muốn tạo mã mới tiếp không?" (hộp hỏi của app, không dùng hộp thoại trình duyệt). Không áp dụng cho Khách trả lại và phiếu chỉ nhập thêm mã có sẵn (vẫn hiện hóa đơn như mục 4.4).
-  - **Có, tạo mã tiếp**: mở phiếu nhập mới, giữ nguyên thông tin phiếu vừa lưu (tên vải, đơn vị nhập, hệ số quy đổi, các màu, số từng cây, giá, tệ/tỷ giá, cước, giá bán, lô, NCC, tiền đã trả, cách trả, ngày, ghi chú); **để trống ô Mã vải và ảnh vải**, con trỏ đặt sẵn ở ô Mã vải. Chỉ giữ các khối là mã mới. Lưu tiếp thành phiếu riêng (số phiếu mới, không ghi đè phiếu trước).
+  - **Có, tạo mã tiếp**: mở phiếu nhập mới, giữ nguyên thông tin phiếu vừa lưu (tên vải, đơn vị nhập, hệ số quy đổi, các màu, số từng cây, giá, tệ/tỷ giá, cước, giá bán, lô, NCC, đơn vị vận chuyển, cách trả, ngày, ghi chú); **để trống ô Mã vải, ảnh vải và tiền đã trả**, con trỏ đặt sẵn ở ô Mã vải. Chỉ giữ các khối là mã mới. Lưu tiếp thành phiếu riêng (số phiếu mới, không ghi đè phiếu trước).
   - **Không, về trang chủ**: về Kho vải.
   - **Xem phiếu vừa lưu**: mở hóa đơn phiếu vừa lưu (PDF, Zalo, sửa, hủy như mục 4.4).
 
@@ -102,7 +102,7 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - **📌 Đặt cọc, giữ hàng**: tiền cọc, cách trả, ngày hẹn lấy; kho báo "đang giữ"; khách lấy → làm phiếu bán, cọc tự trừ; hủy giữ (PIN): trả cọc / giữ cọc / khách bỏ cọc.
 
 ### 4.4. Sau khi lưu phiếu
-Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu** (PIN: hủy phiếu cũ, mở phiếu mới điền sẵn), **Hủy phiếu** (PIN: vải về kho, tiền, nợ tính lại), ảnh hóa đơn, chứng từ của phiếu (thêm vào phiếu cũ; sửa phiếu vẫn giữ ảnh).
+Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu** (PIN: hủy phiếu cũ, mở phiếu mới điền sẵn), **Hủy phiếu** (PIN: vải về kho, tiền, nợ tính lại), ảnh hóa đơn, chứng từ của phiếu (thêm vào phiếu cũ; sửa phiếu vẫn giữ ảnh). Phiếu nhập có cước của đơn vị khác: hóa đơn, PDF, Excel ghi đã trả và còn nợ riêng từng bên; sửa phiếu điền lại đúng hai ô, hủy phiếu bỏ cả hai khoản.
 
 ### 4.5. Khách, công nợ
 - 4 tab: **Khách hàng**, **Nhà cung cấp**, **Chi phí** (đơn vị vận chuyển, người nhận hoa hồng, khác), **🧾 Chi phí cửa hàng**.
@@ -115,7 +115,7 @@ Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu**
 - AI gặp tên chưa có: nút **＋ Tạo khách "tên"** / **＋ Tạo NCC**.
 
 ### 4.6. Phiếu
-Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); xuất PDF/Excel; **Nhật ký** (ai hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
+Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); phiếu nhập ghi riêng nợ tiền vải và nợ cước; xuất PDF/Excel; **Nhật ký** (ai hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
 
 ### 4.7. Báo cáo
 Xếp thành khung:

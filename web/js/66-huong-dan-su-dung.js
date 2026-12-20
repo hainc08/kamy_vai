@@ -34,7 +34,7 @@ const HELP=[
 <li>Mỗi màu: gõ tên màu, rồi gõ <b>số của từng cây</b> (ví dụ 50 48 52 là 3 cây).</li>
 <li><b>Giá</b>: ghi giá 1 đơn vị bằng tiền Việt, hoặc bằng <b>tệ</b> kèm <b>tỷ giá</b>. Có <b>cước</b> thì ghi số kg và giá 1 kg. Phần mềm tự tính <b>giá vốn 1 mét</b> (đã gồm cước).</li>
 <li>Nhập theo Yard: phần mềm tự đổi ra <b>mét chính phẩm</b> (1 y = 0,9144 m, sửa được).</li><li>Muốn nhập nhiều mẫu: bấm <b>+ Thêm mẫu vải khác vào phiếu</b>.</li>
-<li>Chọn <b>Nhà cung cấp</b> (chưa có thì bấm <b>+ Mới</b>). Ghi số tiền <b>đã trả ngay</b>: <b>Chưa trả</b>, <b>Trả đủ</b> hoặc gõ số. Chọn tiền mặt hay chuyển khoản. Chọn ngày nhập.</li>
+<li>Chọn <b>Nhà cung cấp</b> (chưa có thì bấm <b>+ Mới</b>). Ghi số tiền <b>đã trả ngay</b>: <b>Chưa trả</b>, <b>Trả đủ</b> hoặc gõ số. Cước của đơn vị vận chuyển khác thì có thêm ô <b>Trả bên vận chuyển</b> riêng. Chọn tiền mặt hay chuyển khoản. Chọn ngày nhập.</li>
 <li>Bấm <b>Tiếp tục: kiểm tra, lưu</b>. Xem lại bảng, bấm <b>Lưu</b>.</li></ol>
 <div class="tip">💡 Phần chưa trả tự cộng vào <b>nợ NCC</b>. Không chọn NCC thì coi như đã trả đủ.</div>`},
  {g:'Việc hằng ngày',id:'ban',ic:'✂️',t:'Bán vải cho khách',ok:()=>R('b_out'),b:`
