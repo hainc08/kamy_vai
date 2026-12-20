@@ -1,5 +1,7 @@
 # CR-004 đợt 2: việc cắt và đơn giao
 
+> **Tạm dừng 20/12/2026, không thực hiện bản này:** phần đơn giao dự kiến chuyển sang [CR-019](../../change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Viết lại kế hoạch sau khi khách chốt CR-019.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Các bước dùng ô `- [ ]`.
 
 **Goal:** Phiếu bán có cắt lẻ hoặc cần giao tự sinh việc; chủ shop giao người; người cắt, người giao chỉ thấy và làm việc của mình.
