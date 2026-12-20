@@ -24,7 +24,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-014 | 20/12/2026 | Phiếu, Nhật ký | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh ([CR-012](change-requests/CR-012-ly-do-huy-phieu.md)) | sửa | 01 mục 4.3, 4.4, 4.6; 03 mục 10 |
 | PH-015 | 20/12/2026 | Báo cáo | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu ([CR-013](change-requests/CR-013-ton-quy-tu-chay.md)) | sửa | 01 mục 4.7; 02 mục 6, 8 |
 | PH-016 | 20/12/2026 | Báo cáo, Chi nhánh | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi ([CR-014](change-requests/CR-014-bao-cao-tong-hop-chi-nhanh.md)). Số "so với vốn ban đầu" đổi ở nơi có chuyển hàng: không tính hàng chuyển giữa các nơi là tăng giảm. Ảnh chụp giao diện chuẩn đổi ở màn Báo cáo | sửa | 01 mục 2.2, 4.7, 5; 02 mục 8, 8.1 |
-| PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | đã duyệt 20/12/2026, đang làm | chưa |
+| PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | sửa | 01 mục 2.4, 4.6, 4.11; 02 mục 1, 2; 03 mục 10b |
 | PH-018 | 20/12/2026 | Bán vải, Nhập vải, Công nợ | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người ([CR-016](change-requests/CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md)). Ảnh chụp giao diện chuẩn đổi: nhãn "trùng tên" ở hai khách "Anh Minh" của dữ liệu mẫu | sửa | 01 mục 4.5; 02 mục 5; 03 mục 4 |
 | PH-019 | 20/12/2026 | Kho vải, Cài đặt | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt ([CR-017](change-requests/CR-017-dung-kinh-doanh-ma-vai.md)) | chờ khách trả lời | chưa |
 

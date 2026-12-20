@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án), khi trả lời câu hỏi của [CR-012](CR-012-ly-do-huy-phieu.md)
-- **Trạng thái**: chủ dự án đã duyệt cách hiểu 20/12/2026; đã cập nhật spec; đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: chủ dự án đã duyệt cách hiểu 20/12/2026; đã có trên dev
+- **Gộp qua dev**: đã
 
 ## Nguyên văn yêu cầu
 
@@ -57,13 +57,16 @@ Làm sau CR-011 và CR-012. Đây là phần rủi ro nhất đợt này vì đ�
 - Server chỉ nhận bản cất khi nó giống hệt phiếu, khoản tiền, chi phí, cây vải đang bị xóa; chỉ cho dựng lại phiếu giống hệt bản đã cất. Không ai tự thêm, sửa hay xóa bản đã hủy. Máy có admin đăng nhập được miễn kiểm này, như các bảng khác.
 - Khôi phục làm ở đúng nơi đã lập phiếu; đơn chuyển hàng ở nơi gửi. Nơi nhận xem được, không khôi phục.
 
+- Chỉ phiếu mới **cùng loại** mới được tính là bản thay của phiếu đang sửa. Bấm Làm lại, lấy hàng đã giữ, hoặc lưu phiếu chuyển hàng thì bỏ dấu đang sửa; phiếu cũ vẫn khôi phục được.
+- Đưa tồn kỳ trước chưa bán về 0 ở Kho vẫn xóa thẳng phiếu đầu kỳ như cũ, không vào mục Đã hủy.
+
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Đã duyệt 20/12/2026 |
 | spec (dev) | commit "CR-015: spec" | 20/12/2026 | docs 01, 02, 03 |
-| dev | | | |
+| dev | nhánh `feat/cr-015-khoi-phuc` | 20/12/2026 | Test: `test/features/khoi-phuc-phieu.test.mjs` (30 ca, chạy bằng tài khoản chủ shop và nhân viên). Review độc lập: 7 điểm, đã sửa hết. Sửa kèm LT-003 |
 | prod | | | |
 
 ## Kiểm thử
