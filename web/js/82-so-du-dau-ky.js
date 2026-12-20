@@ -31,16 +31,18 @@ Trả về đúng JSON: {"items":[{"kind":"customer" nếu là khách nợ shop,
 "12tr5" = 12500000, "800k" = 800000. Không bịa dòng không có.${txt?'\n'+txt:''}`;
  const r=await aiJSON(prompt,imgs.length?{modelTier:'default',images:imgs.map(a=>a.blob)}:{modelTier:'default'});return Array.isArray(r?.items)?r.items:[]}
 function obFabOf(code){return fabByCode(code)}
-function obPartOf(name,kind){const n=norm(name);return Object.keys(PA).find(id=>PA[id].kind===kind&&norm(PA[id].name)===n)}
+function obPartOf(name,kind){const n=nameKey(name);return Object.keys(PA).find(id=>PA[id].kind===kind&&nameKey(PA[id].name)===n)}
+/* lỗi tên của từng dòng {name,kind} trước khi ghi (CR-016): tên của người ở nơi khác hay loại khác, hai dòng cùng tên. '' = ghi được */
+function obNameErr(L){const seen={};return L.map(x=>{const n=nameKey(x.name),ex=obPartOf(x.name,x.kind)||'',s=seen[n];if(s!=null&&!(ex&&s&&ex!==s))return 'hai dòng cùng tên '+x.name;seen[n]=ex;if(ex)return '';const c=nameClash(x.name,'',x.kind);return c?clashMsg(x.name,c,x.kind):''})}
 function obSPrev(){const box=$('#ob-sp');if(!box)return;if(!OBS){box.innerHTML='';$('#ob-ss').hidden=true;return}
  const L=OBS.filter(x=>x.code&&(x.lens.length||x.bulk>0));const nR=L.reduce((a,x)=>a+x.lens.length,0),nB=L.filter(x=>x.bulk>0).length,val=L.reduce((a,x)=>a+(x.lens.reduce((b,y)=>b+y,0)+(x.bulk||0))*(x.cost||0),0);
  box.innerHTML=`<div class="note ok" style="margin-top:8px">Đọc được <b>${L.length}</b> dòng · <b>${nR}</b> cây${nB?' · <b>'+nB+'</b> dòng tồn kỳ trước':''} · giá trị vốn khoảng <b>${money(Math.round(val))}</b>${OBS.length>L.length?` · bỏ qua ${OBS.length-L.length} dòng thiếu mã hoặc số mét`:''}</div>
  <div class="obt"><table class="it"><thead><tr><th>Mã, màu</th><th class="r">Cây</th><th class="r">Tổng</th><th class="r">Giá vốn</th></tr></thead><tbody>${L.map(x=>{const ex=obFabOf(x.code);return `<tr><td><b>${esc(x.code)}</b> ${esc(x.name||(ex?F[ex].name:''))}<small>${esc(x.color||'không màu')} · ${ex?'mã có sẵn':'<b style="color:#b45309">mã mới, sẽ tạo</b>'}${!x.cost?' · <b style="color:#dc2626">chưa có giá vốn</b>':''}</small></td><td class="r">${x.lens.length}${x.bulk>0?'<small>+ kỳ trước '+qf(x.bulk)+'</small>':''}</td><td class="r">${qf(r2(x.lens.reduce((a,b)=>a+b,0)+(x.bulk||0)))} ${x.unit}</td><td class="r">${x.cost?money(x.cost):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
  $('#ob-ss').hidden=!L.length}
 function obDPrev(){const box=$('#ob-dp');if(!box)return;if(!OBD){box.innerHTML='';$('#ob-ds').hidden=true;return}
- const L=OBD.filter(x=>x.name&&x.amount);const tc=L.filter(x=>x.kind==='customer').reduce((a,x)=>a+x.amount,0),ts=L.filter(x=>x.kind==='supplier').reduce((a,x)=>a+x.amount,0),tv=L.filter(x=>x.kind==='service').reduce((a,x)=>a+x.amount,0);
+ const L=OBD.filter(x=>x.name&&x.amount),ER=obNameErr(L);const tc=L.filter(x=>x.kind==='customer').reduce((a,x)=>a+x.amount,0),ts=L.filter(x=>x.kind==='supplier').reduce((a,x)=>a+x.amount,0),tv=L.filter(x=>x.kind==='service').reduce((a,x)=>a+x.amount,0);
  box.innerHTML=`<div class="note ok" style="margin-top:8px">Đọc được <b>${L.length}</b> dòng · khách nợ shop <b>${money(tc)}</b> · shop nợ NCC <b>${money(ts)}</b>${tv?` · chi phí còn nợ <b>${money(tv)}</b>`:''}</div>
- <div class="obt"><table class="it"><thead><tr><th>Tên</th><th>Loại</th><th class="r">Số nợ</th></tr></thead><tbody>${L.map(x=>{const ex=obPartOf(x.name,x.kind),old=ex?+PA[ex].ob||0:0;return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.phone||'')}${x.date?' · '+esc(fdate(obDate(x.date,Date.now()))):''} · ${ex?(old?`<b style="color:#b45309">đã có nợ đầu kỳ ${money(old)}, sẽ thay</b>`:'đã có trong danh sách'):'<b style="color:#b45309">mới, sẽ tạo</b>'}</small></td><td>${obKL(x.kind)}</td><td class="r">${x.cny?cnyF(x.cny)+'<small>'+(x.rate?'× '+(+x.rate).toLocaleString('vi-VN')+' = '+money(x.amount):'<b style="color:#dc2626">thiếu tỷ giá</b>')+'</small>':money(x.amount)}</td></tr>`}).join('')}</tbody></table></div>`;
+ <div class="obt"><table class="it"><thead><tr><th>Tên</th><th>Loại</th><th class="r">Số nợ</th></tr></thead><tbody>${L.map((x,i)=>{const ex=obPartOf(x.name,x.kind),old=ex?+PA[ex].ob||0:0;return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.phone||'')}${x.date?' · '+esc(fdate(obDate(x.date,Date.now()))):''} · ${ER[i]?`<b style="color:#dc2626">${esc(ER[i])}</b>`:ex?(old?`<b style="color:#b45309">đã có nợ đầu kỳ ${money(old)}, sẽ thay</b>`:'đã có trong danh sách'):'<b style="color:#b45309">mới, sẽ tạo</b>'}</small></td><td>${obKL(x.kind)}</td><td class="r">${x.cny?cnyF(x.cny)+'<small>'+(x.rate?'× '+(+x.rate).toLocaleString('vi-VN')+' = '+money(x.amount):'<b style="color:#dc2626">thiếu tỷ giá</b>')+'</small>':money(x.amount)}</td></tr>`}).join('')}</tbody></table></div>`;
  $('#ob-ds').hidden=!L.length}
 async function obLoad(which,fs){const msg=$('#ob-'+which+'m');msg.hidden=false;msg.className='hint';msg.textContent='Đang đọc file…';
  try{const A=[];let rows=null;
@@ -66,7 +68,7 @@ async function obSaveStock(btn){if(!need())return;const L=(OBS||[]).filter(x=>x.
   const mv={type:'open',no:slipNo('DK',at),partner:'',lines,total,note:'Tồn kho đầu kỳ (không tính vào chi phí, lãi lỗ, dòng tiền)',at,by:myName};W.push(mref.set(mv));
   for(let i=0;i<W.length;i+=40)await Promise.all(W.slice(i,i+40));upd1(MV,{...mv,id:mref.id},1);OBS=null;logIt('open','Tồn đầu kỳ '+mv.no+' · '+nR+' cây'+(nB?' · '+nB+' tồn kỳ trước':'')+' · '+money(total),mref.id);
   busy(btn,false);obSPrev();toast(`Đã nhập ${nR} cây${nB?' và '+nB+' dòng tồn kỳ trước':''} vào kho${nF?', tạo '+nF+' mã mới':''}`,4500);later(render);obList()}catch(er){busy(btn,false);toast('Chưa lưu được: '+wErr(er),5000)}}
-async function obSaveDebt(btn){if(!need())return;const L=(OBD||[]).filter(x=>x.name&&x.amount);if(!L.length)return;const def=obDate($('#ob-d').value?$('#ob-d').value.split('-').reverse().join('/'):'',Date.now());
+async function obSaveDebt(btn){if(!need())return;const L=(OBD||[]).filter(x=>x.name&&x.amount);if(!L.length)return;const er=obNameErr(L).filter(Boolean);if(er.length)return toast(er.length+' dòng trùng tên, xem chữ đỏ trong bảng. Sửa tên trong file rồi chọn lại.',5000);const def=obDate($('#ob-d').value?$('#ob-d').value.split('-').reverse().join('/'):'',Date.now());
  const doi=L.filter(x=>{const p=PA[obPartOf(x.name,x.kind)];return p&&(+p.ob||+p.obCny)&&((+p.ob||0)!==x.amount||(+p.obCny||0)!==(x.kind==='supplier'&&+x.cny||0))});
  if(doi.length&&!await gate(`Đổi nợ đầu kỳ đã có của ${doi.length===1?'<b>'+esc(doi[0].name)+'</b>':doi.length+' người'} cần mật mã`))return;
  busy(btn,true);try{const W=[];let nN=0,nU=0;
@@ -122,13 +124,14 @@ function obQuick(kind,back){if(!(full||R('p_pay')))return toast('Bạn chưa đ�
   const bad=NW.find(x=>!x.name.trim()&&nwV(x));if(bad)return toast('Dòng mới có số nợ nhưng chưa có tên');
   const add=[];for(const x of NW){const name=x.name.trim(),v=nwV(x),c=kind==='supplier'&&x.cur==='cny';if(!name)continue;const ex=obPartOf(name,kind);
    if(ex){const o=up.find(u=>u.id===ex);if(o){o.v=v;o.c=c}else up.push({id:ex,p:PA[ex],v,c});continue}add.push({name,phone:x.phone.trim(),v,c,role:x.role||'other'})}
+  const ne=obNameErr(add.map(a=>({name:a.name,kind}))).find(Boolean);if(ne)return toast(ne,5000);
   if([...up,...add].some(u=>u.c&&u.v)&&!(RTn>0))return toast('Gõ tỷ giá (đ/tệ) cho NCC tính theo tệ');
   if(!up.length&&!add.length)return toast('Chưa có gì thay đổi');
   const old=up.filter(u=>+u.p.ob);if(old.length&&!await gate(`Đổi nợ đầu kỳ đã có của ${old.length===1?'<b>'+esc(old[0].p.name)+'</b>':old.length+' '+who} cần mật mã`))return;
   busy(b,true);try{const W=[];
    for(const u of up){const np={...u.p};if(u.c){np.cur='cny';if(!mon(np.rate))np.rate=RTn}if(u.v){np.ob=u.c?Math.round(u.v*RTn):u.v;if(u.c)np.obCny=u.v;else delete np.obCny;np.obAt=at}else{delete np.ob;delete np.obAt;delete np.obNote;delete np.obCny}W.push(()=>db.doc('partners/'+u.id).set(np).then(()=>{PA[u.id]=np}))}
    for(const a of add){const ref=db.collection('partners').doc();const nd={kind,name:a.name,phone:a.phone,addr:'',note:'',at,...(svc?{role:a.role}:{}),...(a.c?{cur:'cny',rate:RTn}:{}),...(a.v?{ob:a.c?Math.round(a.v*RTn):a.v,obAt:at,...(a.c?{obCny:a.v}:{})}:{})};W.push(()=>ref.set(nd).then(()=>{PA[ref.id]=nd}))}
-   for(let i=0;i<W.length;i+=5)await Promise.all(W.slice(i,i+5).map(f=>f()));
+   await Promise.all(W.map(f=>f())); // một gói: ghi hết hoặc không ghi gì
    const tot=up.reduce((a,u)=>a+u.v,0)+add.reduce((a,x)=>a+x.v,0);
    const fv=u=>u.c?cnyF(u.v):money(u.v);logIt('open',lab+': '+[...up.map(u=>u.p.name+' '+(isCny(u.p)?cnyF(obCnyOf(u.p,RTn)):money(+u.p.ob||0))+' → '+fv(u)),...add.map(x=>x.name+' (mới) '+fv(x))].join('; ').slice(0,900),'');
    sheetDirty=false;back?back():close();toast(`Đã lưu ${svc?'chi phí':'nợ'} đầu kỳ cho ${up.length+add.length} ${who}${add.length?' (thêm mới '+add.length+')':''}`,4000);render()}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er),5000)}}}

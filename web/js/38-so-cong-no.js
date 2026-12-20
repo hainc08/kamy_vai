@@ -56,9 +56,9 @@ function debtBook(id){const B=bookOf(id);if(!B)return;const {p,sup,svc,cy}=B;if(
  <div class="row dbact">${R('p_pay')?(svc?'<button class="btn s" data-pay="out">Trả tiền</button>':sup?'<button class="btn s" data-pay="out">Trả tiền NCC</button>':'<button class="btn s" data-pay="in">Thu tiền khách</button>'):''}<button class="btn g s xp" data-stm>Sao kê PDF, Excel</button><button class="btn g s" data-pv>Trang đầy đủ</button></div>
  <div class="dbgrid"><section class="dbc"><div class="dbch">${svc?'🧾 Phát sinh':sup?'📦 Nhập hàng':'🧾 Mua hàng'}<small>${B.no} ${svc?'khoản':'đơn'}</small></div>${B.L.map(lcard).join('')||'<div class="hint">Chưa có.</div>'}</section>
  <section class="dbc pay"><div class="dbch">💵 Đã trả<small>${B.P.length} lần</small></div>${B.P.map(pcard).join('')||'<div class="hint">Chưa trả lần nào.</div>'}</section></div>
- <div class="dbf"><div><span>${svc?'Tổng phát sinh':sup?'Tổng tiền hàng':'Tổng mua'}</span>${T(B.cl,B.tl,B.tl<0)}</div><div><span>Đã trả</span>${T(B.cp,B.tp,B.tp<0)}</div><div class="dbr${!z&&!ng?' bad':''}"><span>${z?'Hết nợ':ng?(sup?'NCC đang giữ dư':'Shop giữ dư'):(sup?'Shop còn nợ':'Còn nợ')}</span>${T(B.cb,b,false)}</div></div>`);
+ <div class="dbf"><div><span>${svc?'Tổng phát sinh':sup?'Tổng tiền hàng':'Tổng mua'}</span>${T(B.cl,B.tl,B.tl<0)}</div><div><span>Đã trả</span>${T(B.cp,B.tp,B.tp<0)}</div><div class="dbr${!z&&!ng?' bad':''}"><span>${z?'Hết nợ':ng?(sup?'NCC đang giữ dư':'Shop giữ dư'):(sup?'Shop còn nợ':'Còn nợ')}</span>${T(B.cb,b,false)}</div></div>${linkBox(id)}`);
  $('#sh').oninput=null;$('#sh').onkeydown=null;
- $('#sh').onclick=e=>{const back=()=>debtBook(id);
+ $('#sh').onclick=e=>{const back=()=>debtBook(id);if(linkClick(e,id,back))return;
   const r=e.target.closest('[data-mid]');if(r){const m=MV.find(x=>x.id===r.dataset.mid);if(m){slipView(m.id,m);bkWrap(back)}return}
   const xr=e.target.closest('[data-exid]');if(xr){const x=EX.find(z=>z.id===xr.dataset.exid);if(x&&x.move&&MV.find(m=>m.id===x.move)){slipView(x.move);return bkWrap(back)}if(x&&R('e_edit'))return expForm(x.id,{back:id});return}
   const yr=e.target.closest('[data-yid]');if(yr){payView(yr.dataset.yid);return bkWrap(back)}

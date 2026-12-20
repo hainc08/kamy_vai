@@ -35,6 +35,8 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Khách trả hàng (T), trả NCC (TN): tồn và công nợ đổi đúng.
 - ☐ Nhập phiếu có mã mới → hỏi tạo mã tiếp. Chọn Có: phiếu mới còn đủ thông tin, ô mã và ảnh trống, lưu mã thứ 2 thành phiếu riêng. Chọn Không: về Kho vải. Phiếu chỉ nhập mã có sẵn hoặc khách trả: không hỏi.
 
+- ☐ Trên điện thoại, đứng ở chi nhánh thêm khách trùng tên khách cửa hàng chính: thông báo dưới ô tên không bị bàn phím che, hai nút bấm được.
+
 ## D. Bán hàng
 - ☐ Bán nguyên cây, mặc định chưa thu tiền.
 - ☐ Bán cắt lẻ; sửa số mét thực tế từng cây: thiếu → hao hụt, dư → lợi nhuận phát sinh, báo cáo "Chênh lệch số mét" đúng.

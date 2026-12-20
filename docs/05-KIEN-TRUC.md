@@ -87,6 +87,8 @@ Quyền ghi: admin ghi mọi bảng; chủ shop cũng vậy, trừ mã PIN (`set
 
 **Mã vải trùng**: ghi `fabrics` mới hoặc đổi mã mà mã trùng mẫu khác (kể cả mẫu trong cùng gói) thì 409 `dup-code`, cả gói không ghi (`dupCode` trong `server/quyen.mjs`, CR-009). Lệnh có `raw: true` của admin được bỏ qua kiểm trùng, dùng cho khôi phục sao lưu; người khác gửi `raw` thì vẫn bị kiểm.
 
+**Tên đối tác trùng**: cùng cách với mã vải, mã lỗi 409 `dup-name` (`dupName`, CR-016). So trên toàn bộ bảng `partners`, mọi nơi, mọi loại. Server chỉ kiểm khi tên mới hoặc đổi; bắt người dùng đổi tên đã trùng sẵn là việc của giao diện.
+
 **PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của chủ shop, nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chỉ admin không bị server đòi PIN (giao diện vẫn hỏi).
 
 ## MySQL

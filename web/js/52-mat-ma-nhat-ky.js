@@ -1,7 +1,7 @@
 /* ================= MẬT MÃ, NHẬT KÝ ================= */
 let LOGS=[];
 function logIt(act,what,ref){try{if(db)db.collection('logs').doc().set({act,what:String(what||''),ref:ref||'',at:Date.now(),by:myName||''})}catch{}}
-const LOGA={tr:'Chuyển hàng',branch:'Chi nhánh',fund:'Tồn quỹ',open:'Số dư đầu kỳ',cancel:'Hủy phiếu',edit:'Sửa phiếu',del:'Xóa',editpay:'Sửa khoản tiền',editexp:'Sửa chi phí',hold:'Giữ hàng',unhold:'Hủy giữ hàng',close:'Chốt sổ',remind:'Nhắc nợ',lost:'Mất số cây',perm:'Phân quyền',account:'Tài khoản',backup:'Sao lưu',restore:'Khôi phục',wipe:'Xóa toàn bộ',pin:'Đổi mật mã'};
+const LOGA={tr:'Chuyển hàng',branch:'Chi nhánh',fund:'Tồn quỹ',open:'Số dư đầu kỳ',cancel:'Hủy phiếu',edit:'Sửa phiếu',del:'Xóa',editpay:'Sửa khoản tiền',editexp:'Sửa chi phí',hold:'Giữ hàng',unhold:'Hủy giữ hàng',close:'Chốt sổ',remind:'Nhắc nợ',lost:'Mất số cây',perm:'Phân quyền',account:'Tài khoản',backup:'Sao lưu',restore:'Khôi phục',wipe:'Xóa toàn bộ',link:'Nối tên',pin:'Đổi mật mã'};
 function gate(msg,yes='Xác nhận'){return new Promise(res=>{const sh=$('#sh2');
  sh.innerHTML=`<h2 style="font-size:20px">🔒 Cần mật mã</h2><p>${msg}</p><label class="f" for="gt-p">Nhập mật mã chung</label><input id="gt-p" class="in" type="password" inputmode="numeric" autocomplete="off"><div class="hint" id="gt-e" style="color:#dc2626;min-height:18px"></div>${isOwn?'<a href="#" data-forgot style="font-size:14px;font-weight:700">Quên mật mã?</a>':''}<div class="row" style="margin-top:10px"><button class="btn r" data-y>${esc(yes)}</button><button class="btn g" data-n>Thôi</button></div>`;
  $('#ov2').classList.add('on');setTimeout(()=>$('#gt-p')?.focus(),60);

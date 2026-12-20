@@ -67,7 +67,7 @@ async function xpCmd(t,btn,box){const say=(h,ok)=>{if(!box)return toast(h.replac
    const a=await aiJSON(`Nhân viên cửa hàng vải muốn xuất hoặc gửi file. Lệnh: "${t}". Danh sách khách, NCC, đối tác: ${JSON.stringify(cust)}.
 Trả về JSON {"fmt":"pdf"|"xlsx"|"", "target":"kho"(tồn kho)|"partners"(danh sách công nợ)|"partner"(sao kê công nợ 1 người)|"report"(báo cáo kinh doanh, lãi lỗ)|"slips"(danh sách phiếu)|"slip"(1 phiếu, hóa đơn)|"none", "name": tên người đúng như danh sách nếu có, "no": số phiếu nếu có, "type":"out"|"in"|"ret"|"adj"|"liq"|"pay"|"", "per":"today"|"7d"|"month"|"last"|"year"|"all"|""}`,{modelTier:'quick'});
    if(a&&a.target&&a.target!=='none'){r={fmt:a.fmt||'',target:a.target,per:a.per||'',type:a.type||''};
-    if(a.name){const id=Object.entries(PA).find(([,p])=>norm(p.name)===norm(a.name))?.[0];if(id){r.id=id;r.q=PA[id].name}}
+    if(a.name){const E=Object.entries(PA),id=(E.find(([,p])=>nameKey(p.name)===nameKey(a.name))||E.find(([,p])=>norm(p.name)===norm(a.name)))?.[0];if(id){r.id=id;r.q=PA[id].name}}
     if(r.target==='partner'&&!r.id)r.target='partners';
     if(r.target==='slip'){const m=a.no?MV.find(x=>noKey(x)===norm(a.no).replace(/[^a-z0-9]/g,'')):MV.filter(x=>!r.type||x.type===r.type).sort((x,y)=>y.at-x.at)[0];if(m)r.id=m.id;else r={target:'none',why:'Không tìm thấy phiếu đó.'}}}}
   catch(e){say(aiErr(e,'hiểu lệnh'));return false}}

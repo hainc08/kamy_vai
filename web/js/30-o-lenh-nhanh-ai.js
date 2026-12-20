@@ -5,7 +5,10 @@ const findFab=t=>{const c=fabByCode(t);if(c||!codeKey(t))return c;for(const id i
 function findColor(fab,t,list){const cs=list||[...new Set([...(F[fab]?.colors||[]),...colorsWithStock(fab)])],n=norm(t);if(!n)return null;
  return cs.find(c=>norm(c)===n)||(cs.filter(c=>norm(c).startsWith(n)||n.startsWith(norm(c))).length===1?cs.find(c=>norm(c).startsWith(n)||n.startsWith(norm(c))):null)}
 function findPartner(name,kind){const n=norm(name).replace(/^(chi|anh|co|chu|em|ba|ong|xuong|cong ty|cty|shop|tiem)\s+/,'');if(!n)return null;const L=Object.entries(PA).filter(([,p])=>p.kind===kind);
- let h=L.find(([,p])=>norm(p.name)===norm(name)||norm(p.name)===n);if(h)return h[0];const sub=L.filter(([,p])=>norm(p.name).includes(n));return sub.length===1?sub[0][0]:null}
+ /* gõ có dấu mà tên đã lưu có dấu khác ("Hưng", "Hùng") thì là người khác; gõ không dấu thì khớp theo chữ, nhiều người cùng khớp thì không tự chọn */
+ const low=s=>String(s||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' '),bare=s=>low(s)===norm(low(s)),w=low(name).split(' '),nd=w.slice(w.length-n.split(/\s+/).length).join(' ');
+ const same=L.find(([,p])=>nameKey(p.name)===nameKey(name));if(same)return same[0];const ok=p=>bare(nd)||bare(p.name)||low(p.name).includes(nd);
+ const one=A=>{const T=bare(nd)?[]:A.filter(([,p])=>low(p.name).includes(nd));if(T.length)A=T;return A.length===1?A[0][0]:null},h=L.filter(([,p])=>ok(p)&&(norm(p.name)===norm(name)||norm(p.name)===n));if(h.length)return one(h);return one(L.filter(([,p])=>ok(p)&&norm(p.name).includes(n)))}
 const STOP=/^(nhap|ban|xuat|cho|tu|cua|khach|hang|ncc|nha|cung|cap|tra|lai|voi|mua|lay|ve|kho|vai|giup|minh|toi|tao|phieu)$/;
 const numTok=t=>/\d/.test(t);
 function localParse(text,kind){const segs=text.split(/\s*[;\n]\s*|,\s+(?=[^\d\s])/).map(x=>x.trim()).filter(Boolean);if(!segs.length)return null;let partner='';const lines=[];

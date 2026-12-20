@@ -14,7 +14,7 @@ function pinWire(k,ta){const b=ta.closest('.bar.cmd');if(!b||$('#pin-'+k))return
 /* Tạo khách, NCC ngay tại chỗ: AI gặp tên chưa có → nút tạo luôn, điền sẵn tên, tạo xong chọn vào phiếu */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mkp]');if(!b)return;e.preventDefault();const kind=b.dataset.mkp,nm=b.dataset.mkn||'',t=b.dataset.mkt;
  const ex=findPartner(nm,kind);const pick=id=>{if(t==='b'){BP=id;renderBan()}else{NP=id;renderNhap()}[...(b.closest('.note')||b.parentNode||document).querySelectorAll('[data-mkn]')].filter(x=>x.dataset.mkn===nm).forEach(x=>x.replaceWith(Object.assign(document.createElement('b'),{textContent:'✓ đã chọn '+(PA[id]?.name||nm)})))};
- if(ex)return pick(ex);partnerForm(kind,null,pick);const n=$('#pf-n');if(n&&!n.value)n.value=nm});
+ if(ex)return pick(ex);partnerForm(kind,null,pick);const n=$('#pf-n');if(n&&!n.value){n.value=nm;n.oninput()}});
 ['nsug','bsug'].forEach(id=>$('#'+id).onclick=e=>{const b=e.target.closest('[data-af]');if(!b)return;const fab=b.dataset.af;
  if(id==='nsug'){NB=NB.filter(x=>!blkEmpty(x));if(!NB.some(x=>x.fab===fab))NB.push(newNB(fab));renderNhap();$(`#nblocks [data-b="${NB.findIndex(x=>x.fab===fab)}"] [data-fc]`)?.focus()}
  else{if(SL.length===1&&!SL[0].fab)SL=[];const l=newSL(fab);l.color=b.dataset.ac;SL.push(l);renderBan();$(`#blines [data-i="${SL.length-1}"] input[data-k=qty]`)?.focus()}

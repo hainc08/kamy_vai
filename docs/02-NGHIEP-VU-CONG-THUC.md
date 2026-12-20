@@ -73,6 +73,8 @@ Ghi chú:
 - Trả ngay cho bên vận chuyển trên phiếu nhập: `payments` `dir:'out'`, `partner` = `shipTo`, `move` = id phiếu, `ship:1`. Đã trả cước của phiếu = `paidShip`; còn nợ tiền vải = `total − cước − paidOf`, còn nợ cước = `cước − paidShip` (CR-007).
 - **Quá hạn**: khách có nợ > 0, tính ngược từ phiếu bán mới nhất tới khi đủ số nợ; ngày phiếu cũ nhất trong đó (hoặc ngày nợ đầu kỳ) cách hôm nay > `settings/shop.dueDays` (mặc định 30) là quá hạn (`dueInfo`).
 
+**Xem công nợ nơi khác** (CR-016): `atPlace(br, fn)` chạy công thức trên dữ liệu của nơi `br` rồi trả lại nguyên dữ liệu nơi đang làm; `linkedOf(id)` là những tên cùng nhóm `same`. Chỉ dùng để hiện, không đi vào `balance`, `pnl`, `realCap`, `fundBal` của nơi đang làm.
+
 ### 5.1. NCC tính theo tệ (`cnyBal`)
 - NCC là "tệ" khi `cur === 'cny'`, hoặc chưa chọn (`cur` trống) mà có phiếu nhập giá tệ. `cur === 'vnd'` thì luôn VND.
 - Tỷ giá dùng: `partners.rate` → tỷ giá của phiếu nhập tệ mới nhất → tỷ giá nhớ trên máy.
