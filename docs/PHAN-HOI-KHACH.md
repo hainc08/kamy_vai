@@ -20,6 +20,8 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-010 | 20/12/2026 | Nhập vải, Bán vải, trả hàng, chuyển hàng | Phiếu phải đủ tên, giá mới cho xác nhận; báo hết các điểm còn thiếu; mặc định chưa thanh toán ([CR-008](change-requests/CR-008-bat-buoc-du-thong-tin-phieu.md)) | chờ chủ dự án chốt | chưa |
 | PH-011 | 20/12/2026 | Kho, Nhập vải | Không cho nhập trùng mã hàng ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)) | chờ chủ dự án chốt | chưa |
 | PH-012 | 20/12/2026 | Kho, Chi nhánh | Từng mã hàng hiện tổng tồn ở cửa hàng chính và mọi chi nhánh ([CR-010](change-requests/CR-010-tong-ton-moi-noi.md)) | chờ chủ dự án chốt | chưa |
+| PH-013 | 20/12/2026 | Trang chủ, Chi nhánh | Đơn chuyển hàng chờ duyệt ở đầu trang chủ nơi nhận; nơi gửi hủy đơn phải được nơi nhận xác nhận ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)) | chờ chủ dự án chốt | chưa |
+| PH-014 | 20/12/2026 | Phiếu, Nhật ký | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh ([CR-012](change-requests/CR-012-ly-do-huy-phieu.md)) | chờ chủ dự án chốt | chưa |
 
 ## Lỗi phát hiện khi viết test
 
