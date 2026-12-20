@@ -37,7 +37,9 @@ function trStatHTML(m){const s=trSt(m);if(!s)return '';const fr=brName(brOf(m)),
  if(bad.length)h+=sub('↩ Trả về kho (lỗi/hỏng): '+esc(bad.join('; ')));if(short.length)h+=sub('Nhận thiếu: '+esc(short.join('; ')));return h}
 function trActBtn(m){const s=trSt(m);if(s==='ask'&&brOf(m)===BR)return trCan()||R('d_cancel')?'<button class="btn" data-trw>Rút lại yêu cầu hủy</button>':'';if(!trCan())return '';if(s==='ask'&&(m.to||'')===BR)return '<button class="btn" data-tra>Trả lời yêu cầu hủy</button>';if(s==='wait'&&(m.to||'')===BR)return '<button class="btn" data-trr>Duyệt đơn</button>';if((s==='recv'||s==='rej')&&brOf(m)===BR)return '<button class="btn" data-trf>Xác nhận, hoàn tất đơn</button>';return ''}
 /* hộp thoại mở sẵn mà máy khác vừa duyệt, chốt hoặc hủy phiếu: đóng hộp, không ghi số cũ */
-function trMoved(id,s){const n=MV.find(x=>x.id===id);if(n&&trSt(n)===s)return false;sheetDirty=false;close();toast('Phiếu này vừa được máy khác xử lý. Mở lại để xem.',5000);later(()=>render());return true}
+/* m: bản phiếu lúc mở hộp. So cả phiếu, không chỉ trạng thái: máy khác thêm ảnh, hay rút lại rồi yêu cầu lại, thì hộp đang mở cũng là bản cũ */
+const trKey=m=>JSON.stringify(Object.entries(m).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:1));
+function trMoved(id,s,m){const n=MV.find(x=>x.id===id);if(n&&trSt(n)===s&&trKey(n)===trKey(m))return false;sheetDirty=false;close();toast('Phiếu này vừa được máy khác xử lý. Mở lại để xem.',5000);later(()=>render());return true}
 async function trPut(id,nm,W){W.push(db.doc('moves/'+id).set(nm));await Promise.all(W);const x={...nm,id};upd1(MV,x);upd1(RAW.MV,x)}
 /* nơi nhận duyệt: số nhận từng cây, trả về kho cây lỗi/hỏng. Chi phí vận chuyển chỉ do nơi gửi điền lúc lập phiếu (chốt 18/12/2026) */
 function trRecv(id){const m=MV.find(x=>x.id===id);if(!m)return;if(trSt(m)!=='wait'||(m.to||'')!==BR)return slipView(id);if(!need())return;
@@ -54,7 +56,7 @@ function trRecv(id){const m=MV.find(x=>x.id===id);if(!m)return;if(trSt(m)!=='wai
    let lines;try{lines=(m.lines||[]).map((l,i)=>({...l,cuts:(l.cuts||[]).map((x,j)=>{const k=i+'|'+j,c={...x};delete c.rq;delete c.bad;if(!ok)return c;if(BAD[k])return{...c,rq:0,bad:1};const raw=String(RQ[k]??'').trim(),v=r2(dec(raw));
      if(!raw||!(v>=0))throw new Error('Gõ số nhận cho '+fabName(l.fab)+' '+(l.color||''));if(v>x.qty+EPS)throw new Error('Số nhận '+qf(v)+' lớn hơn số gửi '+qf(x.qty)+' ('+fabName(l.fab)+' '+(l.color||'')+')');return{...c,rq:v}})}))}catch(er){return toast(er.message,4000)}
    const why=ok||await gate('Hủy đơn chuyển hàng <b>'+esc(m.no)+'</b>? '+esc(fr)+' xác nhận thì toàn bộ hàng về lại kho '+esc(fr)+'.','Hủy đơn',{why:'Lý do hủy đơn',nopin:1});if(!why)return;
-   if(trMoved(id,'wait'))return;busy(b,true);const at=Date.now();try{const W=[];
+   if(trMoved(id,'wait',m))return;busy(b,true);const at=Date.now();try{const W=[];
     const nm={...stripId(m),lines,st:ok?'recv':'rej',recvAt:at,recvBy:myName,recvNote:note.trim(),...(ok?{}:{rejWhy:why})};await trPut(id,nm,W);
     logIt('tr',(ok?'Nhận hàng ':'Hủy đơn chuyển ')+m.no+' từ '+fr+(ok?' · '+lines.map(l=>(F[l.fab]?.code||'')+(l.color?' '+l.color:'')+' '+qf(l.cuts.reduce((a,x)=>a+(x.rq||0),0))).join(', '):' · lý do: '+why),id);
     sheetDirty=false;close();toast(ok?'Đã xác nhận nhận hàng, chờ '+fr+' xác nhận lần cuối':'Đã hủy đơn, chờ '+fr+' xác nhận');later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er),5000)}}};
@@ -70,7 +72,7 @@ function trFinal(id){const m=MV.find(x=>x.id===id);if(!m)return;const s=trSt(m);
   ${m.rejWhy?`<div class="hint">Lý do hủy: <b>${esc(m.rejWhy)}</b></div>`:''}${m.recvNote?`<div class="hint">Ghi chú ${esc(dn)}: ${esc(m.recvNote)}</div>`:''}<p class="hint">${ok?'Xác nhận thì hàng nhận vào kho '+esc(dn)+', phần thiếu và cây trả về cộng lại kho '+esc(sn)+'. Đơn hoàn tất.':'Xác nhận thì toàn bộ hàng về lại kho '+esc(sn)+', phiếu ghi Đã hủy.'+(m.ship?' Phí vận chuyển ghi kèm cũng bị bỏ.':'')}</p>
   <div class="row" style="margin-top:14px"><button class="btn" data-fin>✓ Xác nhận, hoàn tất đơn</button><button class="btn g" data-sv0>Xem phiếu</button><button class="btn back" data-x>Đóng</button></div>`);
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('x' in d)return close();if('sv0' in d)return slipView(id);if(!('fin' in d))return;
-  if(trMoved(id,s))return;busy(b,true);try{const xs=await trEnd(m,id,ok);
+  if(trMoved(id,s,m))return;busy(b,true);try{const xs=await trEnd(m,id,ok);
    sheetDirty=false;close();toast(ok?'Đơn '+m.no+' đã xong':'Đơn '+m.no+' đã hủy, hàng đã về kho'+trShipGone(xs),xs.length?7000:undefined);later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+(er.code?wErr(er):er.message),5000)}}}
 /* ghi bước cuối của đơn chuyển: ok = nhập kho nơi nhận theo số đã nhận, phần thiếu về nơi gửi; không ok = hủy, hàng về hết nơi gửi, bỏ phí vận chuyển ghi kèm (trả về các khoản phí đã bỏ) */
 async function trEnd(m,id,ok){const at=Date.now(),dn=brName(m.to||''),W=[],back={};
@@ -88,11 +90,11 @@ async function trEnd(m,id,ok){const at=Date.now(),dn=brName(m.to||''),W=[],back=
    await trPut(id,nm,W);if(!ok){EX=EX.filter(x=>x.move!==id);PY=PY.filter(y=>!ps.some(p=>p.id===y.id))}return xs}
 /* nơi gửi yêu cầu hủy đơn chưa xong (CR-011): chưa đổi kho, tiền; đơn bị khóa tới khi nơi nhận trả lời hoặc nơi gửi rút lại */
 async function trAskCancel(id,m){const to=brName(m.to||''),s=trSt(m);
- const why=await gate(`Yêu cầu hủy đơn chuyển hàng <b>${esc(m.no)}</b>? ${esc(to)} đồng ý thì hàng mới về lại kho ${esc(brName(brOf(m)))}${m.ship?', phí vận chuyển ghi kèm bị bỏ':''}. Trong lúc chờ, đơn bị khóa; bấm nhầm thì mở phiếu rút lại được.`,'Yêu cầu hủy',{why:'Lý do hủy đơn'});if(!why||trMoved(id,s))return false;
+ const why=await gate(`Yêu cầu hủy đơn chuyển hàng <b>${esc(m.no)}</b>? ${esc(to)} đồng ý thì hàng mới về lại kho ${esc(brName(brOf(m)))}${m.ship?', phí vận chuyển ghi kèm bị bỏ':''}. Trong lúc chờ, đơn bị khóa; bấm nhầm thì mở phiếu rút lại được.`,'Yêu cầu hủy',{why:'Lý do hủy đơn'});if(!why||trMoved(id,s,m))return false;
  m=MV.find(x=>x.id===id);const b=$('#sh [data-cancel]');busy(b,true);try{const nm={...stripId(m),st:'ask',was:s,askAt:Date.now(),askBy:myName,askWhy:why};delete nm.noAt;delete nm.noBy;delete nm.noNote;
   await trPut(id,nm,[logSet('tr','Yêu cầu hủy đơn chuyển '+m.no+' → '+to,id,why)]);close();toast('Đã gửi yêu cầu hủy '+m.no+', chờ '+to+' xác nhận',5000);later(()=>render());return true}catch(er){busy(b,false);toast('Chưa gửi được: '+wErr(er),5000);return false}}
 const trRevert=m=>{const nm={...stripId(m),st:m.was};for(const k of ['was','askAt','askBy','askWhy','noAt','noBy','noNote'])delete nm[k];return nm};
-async function trWithdraw(id,b){const m=MV.find(x=>x.id===id);if(!m||trMoved(id,'ask')||!need())return;busy(b,true);try{await trPut(id,trRevert(m),[logSet('tr','Rút lại yêu cầu hủy đơn chuyển '+m.no,id)]);close();toast('Đã rút lại yêu cầu hủy, đơn '+m.no+' tiếp tục');later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er),5000)}}
+async function trWithdraw(id,b){const m=MV.find(x=>x.id===id);if(!m||trMoved(id,'ask',m)||!need())return;busy(b,true);try{await trPut(id,trRevert(m),[logSet('tr','Rút lại yêu cầu hủy đơn chuyển '+m.no,id)]);close();toast('Đã rút lại yêu cầu hủy, đơn '+m.no+' tiếp tục');later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er),5000)}}
 /* nơi nhận trả lời yêu cầu hủy */
 function trAnswer(id){const m=MV.find(x=>x.id===id);if(!m)return;if(trSt(m)!=='ask'||(m.to||'')!==BR||!trCan())return slipView(id);if(!need())return;const fr=brName(brOf(m));
  sheet(`<h2>${esc(fr)} yêu cầu hủy đơn ${esc(m.no)}</h2><div class="note" style="border-color:#dc2626;color:#991b1b">Lý do: <b>${esc(m.askWhy||'')}</b><br>${esc(m.askBy||'')} · ${when(m.askAt)}</div>
@@ -100,6 +102,6 @@ function trAnswer(id){const m=MV.find(x=>x.id===id);if(!m)return;if(trSt(m)!=='a
   <p class="hint">Đồng ý: toàn bộ hàng về lại kho ${esc(fr)}, phiếu ghi Đã hủy. Không hủy: đơn tiếp tục ở bước đang làm dở.</p>
   <label class="f" for="ak-note">Ghi chú cho ${esc(fr)} (không bắt buộc)</label><input id="ak-note" class="in" maxlength="200" placeholder="VD: hàng đã tới, giữ đơn">
   <div class="row" style="margin-top:14px"><button class="btn r" data-dy>Đồng ý hủy</button><button class="btn" data-kdy>Không hủy, giữ đơn</button><button class="btn back" data-x>Đóng</button></div>`);
- $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('x' in d)return close();const ok='dy' in d;if(!ok&&!('kdy' in d))return;if(trMoved(id,'ask'))return;const note=$('#ak-note').value.trim();busy(b,true);
+ $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('x' in d)return close();const ok='dy' in d;if(!ok&&!('kdy' in d))return;if(trMoved(id,'ask',m))return;const note=$('#ak-note').value.trim();busy(b,true);
   try{let xs=[];if(ok)xs=await trEnd(m,id,false);else{const nm={...trRevert(m),askAt:m.askAt,askBy:m.askBy,askWhy:m.askWhy,noAt:Date.now(),noBy:myName,noNote:note};await trPut(id,nm,[logSet('tr','Không đồng ý hủy đơn chuyển '+m.no+(note?' · '+note:''),id)])}
    sheetDirty=false;close();toast(ok?'Đơn '+m.no+' đã hủy, hàng đã về kho '+fr+trShipGone(xs):'Đã giữ đơn '+m.no,xs.length?7000:undefined);later(()=>render())}catch(er){busy(b,false);toast('Chưa lưu được: '+(er.code?wErr(er):er.message),5000)}}}

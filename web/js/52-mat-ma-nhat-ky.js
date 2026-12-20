@@ -11,7 +11,7 @@ function gate(msg,yes='Xác nhận',o={}){return new Promise(res=>{const sh=$('#
  $('#ov2').classList.add('on');if(!o.why)setTimeout(()=>$('#gt-p')?.focus(),60);
  const done=v=>{$('#ov2').classList.remove('on');sh.onclick=null;sh.onkeydown=null;res(v)};
  const go=async()=>{const why=o.why?$('#gt-w').value.trim():true;if(!why){$('#gt-e').textContent='Chưa ghi lý do hủy.';$('#gt-w').focus();return}if(o.nopin||await pinOk($('#gt-p').value))return done(why);$('#gt-e').textContent='Mật mã chưa đúng, thử lại.';$('#gt-p').value='';$('#gt-p').focus()};
- sh.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+ sh.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();go()}};
  sh.onclick=e=>{if(e.target.closest('[data-forgot]')){e.preventDefault();done(false);return pinReset()}const b=e.target.closest('button');if(!b)return;if('gw' in b.dataset){$('#gt-w').value=b.textContent;$('#gt-e').textContent='';$('#gt-p')?.focus();return}if('n' in b.dataset)return done(false);if('y' in b.dataset)go()}})}
 function logView(){const q0='';let f='';
  const draw=()=>{const q=norm($('#lg-q')?.value||'');const L=LOGS.filter(x=>(!f||x.act===f)&&(!q||norm([x.by,x.what,x.why,LOGA[x.act]].join(' ')).includes(q))).slice(0,400);

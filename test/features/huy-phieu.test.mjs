@@ -32,6 +32,7 @@ const dangDi = (them) => async put => {
   await put('expenses', 'e1', { cat: 'ship', amount: 150000, method: 'cash', partner: 'xe', move: 'ck', note: '', at: 5 });
   await put('payments', 'p1', { partner: 'xe', dir: 'out', amount: 150000, method: 'cash', move: 'ck', exp: 'e1', note: '', at: 5 });
 };
+const XIN = { st: 'ask', was: 'wait', askAt: 7, askBy: 'A', askWhy: 'Nhầm' };
 const NHAN = { st: 'recv', recvAt: 6, recvBy: 'B', recvNote: '', lines: [dong({ cuts: [{ roll: 'r1', qty: 50, cost: 40000, rq: 45 }] })] };
 
 const xem = (p, id = 'ck') => p.evaluate(i => window.__kamy.slipView(i), id);
@@ -161,3 +162,16 @@ test('server: nhân viên chỉ có quyền nhập trả lời được yêu c�
     assert.equal((await goi([xoa('expenses', 'e1'), xoa('payments', 'p1'), cx])).status, 200);
   } finally { await s.stop(); }
 });
+
+test('hộp trả lời đang mở mà phiếu vừa được thêm ảnh: không ghi đè bản cũ, mở lại thì trả lời được', () => shop(async (p, put) => {
+  await p.click('#trn-kho [data-trlist="ask"]'); await p.waitForSelector('#sh [data-dy]');
+  await put('moves', 'ck', CK({ ...XIN, imgs: ['a1'] })); await p.waitForFunction(() => window.__kamy.RAW.MV[0].imgs);
+  await p.click('#sh [data-dy]'); await toast(p, /máy khác/); assert.equal((await phieu(p)).st, 'ask');
+  await p.click('#trn-kho [data-trlist="ask"]'); await p.click('#sh [data-dy]'); await st(p, 'cx'); assert.deepEqual((await phieu(p)).imgs, ['a1']);
+}, { seed: dangDi(XIN), may: [CN] }));
+
+test('bấm Enter trên nút Thôi trong hộp lý do thì không hủy', () => shop(async p => {
+  await p.click('#trn-kho .red'); await p.click('#sh [data-rej]'); await p.fill('#gt-w', 'Nhầm'); await p.focus('#sh2 [data-n]'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => !document.querySelector('#ov2').classList.contains('on')); await p.waitForTimeout(300);
+  assert.equal((await phieu(p)).st, 'wait');
+}, { seed: dangDi(), may: [CN] }));
