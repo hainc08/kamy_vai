@@ -169,7 +169,7 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 | spec (dev) | `4a27de8`, `1dfd172` | 19/12/2026 | CR, thiết kế |
 | demo | – | | Không làm, theo quyết định 19/12/2026 |
 | dev, đợt 1 | `f1da656`, `248e17d` và bản sửa sau review | 19/12/2026 | Tài khoản, quyền, PIN, giá niêm yết. Test 200/200; DB MySQL 8.4, MariaDB 10.11. Các dòng nghiệm thu còn trống thuộc đợt 2 (vai cắt, giao, việc cắt, đơn giao) |
-| dev, đợt 2 | | | Việc cắt, đơn giao: chưa làm |
+| dev, đợt 2 | | 20/12/2026 | Đã lập [kế hoạch](../superpowers/plans/2026-12-20-cr-004-dot-2-viec-cat-giao.md), chờ chủ dự án duyệt 3 điểm; chưa code |
 | prod | | | |
 
 ## Kiểm thử
