@@ -2,7 +2,7 @@
 // Bảng quyền lấy từ kiểm kê mọi chỗ ghi trong web/js (kế hoạch 3): nhân viên ghi một bảng khi có ÍT NHẤT MỘT
 // quyền mà giao diện dùng để ghi bảng đó. Thêm chỗ ghi mới trong app → cập nhật bảng này và test/server/quyen.test.mjs.
 
-export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'a_shop'];
+export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'r_all', 'a_shop'];
 
 const STAFF_ROLES = ['sales', 'stock'];
 /** Quyền theo vai của tài khoản: admin, chủ shop → mọi quyền; nhân viên → staff/<uid>.rights. */

@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev, chưa lên prod
+- **Gộp qua dev**: đã
 
 ## Nguyên văn yêu cầu
 
@@ -57,8 +57,8 @@ Làm sau CR-013, vì tổng quỹ chỉ đúng khi quỹ từng nơi đã đúng
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 2.2, 4.7, 5; 02 mục 8, 8.1 |
+| dev | commit CR-014 | 20/12/2026 | Test: `test/core/bao-cao-tong.test.mjs`, `test/features/bao-cao-tong.test.mjs`. Không có quyền xem giá vốn thì khung tổng chỉ có doanh thu và tồn quỹ. Ở chế độ Tất cả, xem sổ công nợ, lịch sử quỹ, chứng từ CK cũng hỏi chọn nơi |
 | prod | | | |
 
 ## Kiểm thử

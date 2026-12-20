@@ -117,8 +117,21 @@ quỹ    = tiền mặt + tài khoản (luôn tính, kể cả khi chưa nhập 
 Chưa trừ công nợ   = hàng + kd + quỹ
 sd, xd = Σ nợ dương của NCC (sổ VND), của đơn vị chi phí
 Sau khi trừ công nợ = Chưa trừ − sd − xd
-Tăng/giảm = Sau khi trừ − Vốn ban đầu  (và % so với vốn ban đầu)
+Tăng/giảm = Sau khi trừ − Vốn ban đầu − Hàng nhận từ nơi khác + Hàng chuyển đi  (và % so với vốn ban đầu)
 ```
+Hàng nhận, hàng chuyển đi (`capGap`) tính theo giá vốn trên phiếu `tr`, không tính phiếu đã hủy (`cx`). Hàng chuyển đi gồm cả đơn chưa xong; hàng nhận chỉ tính đơn đã xong. Nhờ vậy chuyển hàng giữa các nơi không làm vốn nơi nào trông như lãi hay lỗ (CR-014).
+
+## 8.1. Báo cáo tổng hợp mọi nơi (`sumPlaces`, `repPlaces`)
+```
+Tổng = Σ số của từng nơi (mỗi nơi tính bằng đúng công thức của nơi đó)
+Vốn hàng tổng = Σ vốn hàng từng nơi + Hàng đang chuyển
+Hàng đang chuyển = Σ qty × cost các dòng phiếu tr ở trạng thái wait, recv, rej, ask
+Tăng/giảm vốn tổng = Σ (vốn sau khi trừ công nợ) + Hàng đang chuyển − Σ vốn ban đầu = Σ tăng/giảm từng nơi
+Hòa vốn tổng = Σ chi phí cố định / (Σ lãi gộp / Σ doanh thu thuần)
+```
+- Phiếu chuyển không phải doanh thu; chi phí vận chuyển chỉ có ở nơi gửi, nên không cộng trùng.
+- Công nợ cộng theo từng tên ở từng nơi. Hai tên nối với nhau (CR-016) vẫn là hai khoản nợ riêng, mỗi khoản tính một lần.
+- Khách dư tiền (nợ âm) ở nơi này không bù cho khách nợ ở nơi khác.
 
 ## 9. Lãi lỗ theo kỳ (`pnl(a,z)`)
 ```

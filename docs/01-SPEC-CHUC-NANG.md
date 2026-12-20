@@ -35,6 +35,7 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 | | `d_cancel` | Hủy phiếu |
 | Chi phí, báo cáo, cài đặt | `e_edit` | Ghi chi phí |
 | | `r_view` | Xem báo cáo |
+| | `r_all` | Xem báo cáo tổng hợp mọi nơi (cần có cả `r_view`; mặc định tắt, chủ shop bật cho từng người; admin, chủ shop luôn có). Chỉ ẩn ở giao diện |
 | | `a_shop` | Sửa thông tin cửa hàng |
 
 ### 2.3. Vai trò mẫu
@@ -131,7 +132,14 @@ Xếp thành khung:
 3. Dòng tiền, công nợ hiện tại (bấm mở sổ công nợ), hòa vốn, vải bán chạy, khách mua nhiều.
 4. **🔐 Chốt sổ cuối ngày**: số phiếu, tiền bán, số mét, khách nợ thêm, thu, chi (tiền mặt và CK riêng), tiền mặt đầu ngày, đếm két, khớp/dư/thiếu; Copy Zalo, PDF, Excel.
 5. **📷 Chứng từ CK**: gom ảnh chuyển khoản theo kỳ, hạng mục; PDF (bảng kê + 2 ảnh/trang), Excel.
-Xuất PDF/Excel cho báo cáo.
+Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính có thêm phần Toàn hệ thống.
+
+**Báo cáo có chi nhánh** ([CR-014](change-requests/CR-014-bao-cao-tong-hop-chi-nhanh.md)):
+- **Ở chi nhánh**: chỉ số của chi nhánh đó, đủ các khung như trên.
+- **Ở cửa hàng chính** (cần `r_all`): trên cùng là khung **🏢 Toàn hệ thống**, luôn hiện: 4 số lớn (doanh thu thuần, lợi nhuận ròng theo thời gian chọn; tồn quỹ, vốn hàng hiện tại), mỗi nơi một dòng (điện thoại: mỗi nơi một thẻ), dòng **🚚 Hàng đang chuyển** và dòng Tổng. Không có `k_cost` thì không hiện lợi nhuận, vốn hàng. Bấm tên chi nhánh thì app chuyển sang nơi đó và mở báo cáo (đang có phiếu làm dở thì hỏi trước); bấm cửa hàng chính thì đổi sang xem riêng cửa hàng chính.
+- Nút **Tất cả** (mặc định) / **Chỉ cửa hàng chính**: mọi khung bên dưới tính theo lựa chọn, tên phạm vi ghi ở đầu từng khung; nhớ theo máy (localStorage `kv:rscope`).
+- Xem **Tất cả** thì chỉ xem: nhập, rút, xem lịch sử quỹ, số dư kỳ trước, chốt sổ, chứng từ CK, sổ công nợ đều hỏi **Làm ở nơi nào?** trước.
+- Chưa có chi nhánh: không có khung này.
 
 ### 4.8. Tài khoản (admin, chủ shop)
 - **Danh sách**: mọi tài khoản mình quản được, nhóm theo vai trò, mỗi nhóm ghi số người; tên, tên tài khoản, lần cuối mở app, nhãn Đã khóa; ô tìm khi có hơn 8 người; **+ Tạo tài khoản** ([CR-005](change-requests/CR-005-man-tai-khoan-giong-kamy-home.md)).
@@ -171,4 +179,4 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 - Phiếu đã xong hủy như cũ, không cần bên kia đồng ý: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
 
 ## 5. Xuất file
-PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo, chốt sổ, chứng từ, sao lưu.
+PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo (cửa hàng chính có phần Toàn hệ thống), chốt sổ, chứng từ, sao lưu.

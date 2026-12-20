@@ -38,6 +38,10 @@ const freeName=n=>{n=String(n||'').trim();let i=2;while(nameClash(n+' '+i))i++;r
 const linkedOf=id=>{const p=RAW.PA[id];return p&&p.same?Object.keys(RAW.PA).filter(k=>k!==id&&RAW.PA[k].same===p.same&&RAW.PA[k].kind===p.kind):[]};
 /* chạy fn với dữ liệu của nơi br (chỉ đọc) rồi trả lại đúng dữ liệu nơi đang làm */
 function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS];try{BR=br;scope();return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS]=o}}
+/* cộng kết quả của fn ở mọi nơi: số cộng số, danh sách nối nhau, đối tượng cộng từng mục */
+function sumUp(L){const k=L.find(x=>x!=null);if(typeof k==='number')return L.reduce((a,x)=>a+(+x||0),0);if(Array.isArray(k))return L.flatMap(x=>x||[]);if(!k||typeof k!=='object')return k;
+ const o={};for(const x of new Set(L.flatMap(x=>Object.keys(x||{}))))o[x]=sumUp(L.map(y=>y?.[x]));return o}
+const sumPlaces=fn=>sumUp(LOCS().map(l=>atPlace(l.id,fn)));
 const pName=(id,t)=>id&&PA[id]?PA[id].name:t==='open'?'Hàng tồn đầu kỳ':t==='in'?'Không ghi NCC':'Khách lẻ';
 
 /* ---------- công nợ ---------- */
@@ -104,6 +108,21 @@ function realCap(){let sv=0,kd=0,sd=0,xd=0;for(const r of Object.values(RL))if(r
 function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inBr(m)){n++;for(const l of m.lines||[])st+=Math.round((+l.qty||0)*(+l.cost||0))}else if(m.type==='adj'&&m.ob&&inBr(m))for(const l of m.lines||[])adj+=Math.round(((+l.to||0)-(+l.from||0))*(+l.cost||0))}st+=adj;const c0=cash0();
  let kc=0,sc=0,xc=0,nk=0,ns=0,nx=0;for(const p of Object.values(PA)){const o=Math.round(+p.ob||0);if(!o)continue;if(p.kind==='supplier'){sc+=o;ns++}else if(p.kind==='service'){xc+=o;nx++}else{kc+=o;nk++}}
  return{st,n,adj,kc,sc,xc,nk,ns,nx,cash:c0.cash,bank:c0.bank,tot:c0.cash+c0.bank+st+kc-sc-xc}}
+/* ---------- chuyển hàng và báo cáo tổng hợp (CR-014, docs/02 mục 8.1) ---------- */
+/* giá vốn hàng trong một phiếu chuyển; hàng đang chuyển của mọi nơi */
+const trVal=m=>(m.lines||[]).reduce((a,l)=>a+(l.cuts||[]).reduce((b,c)=>b+(+c.qty||0)*(+c.cost||0),0),0);
+const goVal=()=>Math.round(RAW.MV.reduce((a,m)=>a+(trGoing(m)?trVal(m):0),0));
+/* nơi đang xem so với vốn ban đầu: in = hàng nhận từ nơi khác, out = hàng chuyển đi (cả đang chuyển), d = tăng giảm thật, không tính hai khoản đó */
+function capGap(){let i=0,o=0;for(const m of MV)if(m.type==='tr'&&m.st!=='cx'){const v=trVal(m);if(inBr(m))o+=v;else if(!trGoing(m))i+=v}i=Math.round(i);o=Math.round(o);return{in:i,out:o,d:realCap().net-capInfo().tot-i+o}}
+/* mỗi nơi một dòng và dòng tổng; vốn hàng ở dòng tổng gồm hàng đang chuyển (go) */
+function repPlaces(a,z){const L=LOCS().map(l=>atPlace(l.id,()=>{const P=pnl(a,z),V=realCap();return{id:l.id,name:l.name,rev:P.rev,np:Math.round(P.np),nOut:P.nOut,fund:V.cash+V.bank,sv:V.sv}})),go=goVal(),T={rev:0,np:0,nOut:0,fund:0,sv:go};
+ for(const x of L)for(const k in T)T[k]+=x[k];return{L,go,T}}
+/* công nợ hiện tại: khách nợ (kd, nk người), nợ NCC, nợ phí; cny, cnyV = phần NCC tính theo tệ */
+function debtSum(){const D={kd:0,nk:0,sd:0,xd:0,cny:0,cnyV:0};for(const [id,p] of Object.entries(PA)){const b=balance(id);if(isCny(p)){const c=cnyBal(id);if(c>0){D.cny+=c;D.cnyV+=Math.max(0,b)}}if(b<=0)continue;if(p.kind==='supplier')D.sd+=b;else if(p.kind==='service')D.xd+=b;else{D.kd+=b;D.nk++}}return D}
+/* dòng tiền trong kỳ */
+function cashFlow(a,z){const inR=t=>t>=a&&t<z,S={cin:0,cash:0,tr:0,sout:0,rout:0,exPaid:0};
+ for(const y of PY){if(!inR(y.at))continue;const v=+y.amount||0,p=PA[y.partner];if(p&&p.kind==='service'){S.exPaid+=y.dir==='out'?v:-v;continue}if(y.dir==='in'){S.cin+=v;y.method==='transfer'?S.tr+=v:S.cash+=v}else{p&&p.kind==='customer'?S.rout+=v:S.sout+=v}}
+ for(const e of EX)if(inR(e.at)&&!e.partner)S.exPaid+=+e.amount||0;return S}
 /* Tiền dư kỳ trước: dòng quỹ có open:1 (và dòng "Số dư ban đầu" cũ khi mới bật tồn quỹ) */
 const isOpenFU=x=>!!x.open||(x.kind==='set'&&x.note==='Số dư ban đầu');
 function cash0(){const c={cash:0,bank:0};for(const x of FU)if(isOpenFU(x))c[x.acc==='bank'?'bank':'cash']+=+x.amount||0;return{cash:Math.round(c.cash),bank:Math.round(c.bank),on:FU.some(isOpenFU)}}
