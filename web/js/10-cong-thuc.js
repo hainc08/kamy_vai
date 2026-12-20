@@ -21,8 +21,10 @@ const isLow=(f,s)=>s.q>EPS&&+f.min>0&&s.q<=+f.min;
 const fabName=id=>F[id]?(F[id].code+(F[id].name?' '+F[id].name:'')):'(mẫu đã xóa)';
 /* tên đối tác (CR-016): so bỏ qua hoa thường, khoảng trắng, chấm, gạch; dấu tiếng Việt thì phân biệt (server/quyen.mjs dùng cùng cách) */
 const nameKey=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[\s.\-_–—]+/g,'');
+/* "Khách lẻ", gõ có dấu hay không dấu; "Khách Lê" là tên người */
+const isLe=s=>/^kh[aá]chl[eẻ]$/.test(nameKey(s));
 /* người đang giữ tên này ở bất kỳ nơi nào, loại nào: {id,p}, {le:1} nếu là "Khách lẻ", null nếu tên còn trống. Ưu tiên người cùng loại kind ở nơi khác để hỏi nối */
-function nameClash(name,id,kind){const n=nameKey(name);if(!n)return null;if(codeKey(name)==='khachle')return{le:1};
+function nameClash(name,id,kind){const n=nameKey(name);if(!n)return null;if(isLe(name))return{le:1};
  const L=Object.keys(RAW.PA).filter(k=>k!==id&&nameKey(RAW.PA[k].name)===n);if(!L.length)return null;
  const k=L.find(k=>inBr(RAW.PA[k]))||L.find(k=>RAW.PA[k].kind===kind)||L[0];return{id:k,p:RAW.PA[k]}}
 const freeName=n=>{n=String(n||'').trim();let i=2;while(nameClash(n+' '+i))i++;return n+' '+i};
@@ -56,7 +58,7 @@ const dualH=(c,v,neg)=>`<span class="dl"><b class="dlc">${neg?'dư ':''}${cnyF(c
 const yCny=(y,r)=>+y.cny||(r>0?(+y.amount||0)/r:0);
 const obCnyOf=(p,r)=>+p.obCny||(+p.ob&&r>0?+p.ob/r:0);
 function cnyBal(pid){const p=PA[pid];if(!isCny(p))return null;const r=pRate(pid);let t=obCnyOf(p,r);
- for(const m of MV){if(m.partner!==pid)continue;if(m.type==='in')t+=mvCny(m,r);else if(m.type==='rs')t-=mvCny(m,r)}
+ for(const m of MV){if(m.shipTo===pid&&r>0)t+=shipOf(m)/r;if(m.partner!==pid)continue;if(m.type==='in')t+=mvCny(m,r);else if(m.type==='rs')t-=mvCny(m,r)}
  for(const y of PY){if(y.partner!==pid)continue;const c=yCny(y,r);t+=y.dir==='out'?-c:c}
  return r2c(t)}
 

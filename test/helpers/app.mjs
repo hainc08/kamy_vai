@@ -6,13 +6,13 @@ import { chromium } from 'playwright';
 export const HOOK_NAMES = [
   'loaded', 'F', 'MV', 'PA', 'RL', 'EX', 'BR', 'BP', 'SL',
   'scope', 'balance', 'cnyBal', 'stockOf', 'pnl', 'fundBal', 'realCap', 'capInfo', 'daySum', 'dkey', 'stNet', 'lastSale', 'autoPrice',
-  'db', 'RAW', 'SHOP', 'brSet', 'renderBan', 'slipText', 'slipView', 'slipSpec', 'paidShip', 'specHTML', 'payView', 'OBD', 'OBS', 'obView', 'obDPrev', 'obSPrev', 'applyIn', 'partnerForm', 'partnerView', 'obQuick', 'findPartner',
+  'db', 'RAW', 'SHOP', 'brSet', 'renderBan', 'slipText', 'slipView', 'slipSpec', 'paidShip', 'specHTML', 'payView', 'OBD', 'OBS', 'obView', 'obDPrev', 'obSPrev', 'applyIn', 'partnerForm', 'partnerView', 'obQuick', 'findPartner', 'localParse', 'applyCmd', 'bookOf',
 ];
 
 // Biến bị gán lại (MV=…, F=… khi đổi chi nhánh) nên phải là getter.
 const HOOK = ';window.__kamy={get loaded(){return loaded},get F(){return F},get MV(){return MV},get PA(){return PA},get RL(){return RL},get EX(){return EX},'
   + 'get BR(){return BR},get BP(){return BP},set BP(v){BP=v},get SL(){return SL},set SL(v){SL=v},get db(){return db},get RAW(){return RAW},get SHOP(){return SHOP},get OBD(){return OBD},set OBD(v){OBD=v},get OBS(){return OBS},set OBS(v){OBS=v},'
-  + 'scope,balance,cnyBal,stockOf,pnl,fundBal,realCap,capInfo,daySum,dkey,stNet,lastSale,autoPrice,brSet,renderBan,slipText,slipView,slipSpec,paidShip,specHTML,payView,obView,obDPrev,obSPrev,applyIn,partnerForm,partnerView,obQuick,findPartner};\n';
+  + 'scope,balance,cnyBal,stockOf,pnl,fundBal,realCap,capInfo,daySum,dkey,stNet,lastSale,autoPrice,brSet,renderBan,slipText,slipView,slipSpec,paidShip,specHTML,payView,obView,obDPrev,obSPrev,applyIn,partnerForm,partnerView,obQuick,findPartner,localParse,applyCmd,bookOf};\n';
 
 // /app.js là một khối { … } (server ghép web/js/*.js); móc chèn ngay trước dấu } cuối.
 const END = /\}(\s*)$/;

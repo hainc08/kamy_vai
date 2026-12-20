@@ -143,11 +143,12 @@ export function dupCode(id, data, prev, fabrics) {
 }
 
 const nameKey = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\s.\-_–—]+/g, ''); // như nameKey trong web/js/10-cong-thuc.js
+const isLe = (k) => /^kh[aá]chl[eẻ]$/.test(k); // như isLe trong web/js/10-cong-thuc.js
 /** Đối tác mới, hoặc đổi sang tên khác, mà tên đã có ở bất kỳ nơi nào, loại nào, hoặc là "Khách lẻ" (CR-016). */
 export function dupName(id, data, prev, partners) {
   const k = nameKey(data?.name);
   if (!k || (prev && nameKey(prev.name) === k)) return false;
-  return codeKey(data.name) === 'khachle' || Object.entries(partners || {}).some(([x, p]) => x !== id && nameKey(p?.name) === k);
+  return isLe(k) || Object.entries(partners || {}).some(([x, p]) => x !== id && nameKey(p?.name) === k);
 }
 
 /** Phiếu nhập, bán, trả MỚI thiếu tên ('partner') hay thiếu giá ('price') thì không nhận (CR-008); '' = đủ. Bán cho Khách lẻ không có tên. */

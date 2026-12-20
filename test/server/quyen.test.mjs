@@ -339,6 +339,7 @@ test('tên đối tác: trùng ở mọi nơi, mọi loại; giữ tên cũ thì
   assert.equal(dupName('m', { name: 'Minh Phát', kind: 'customer' }, undefined, P), true);
   assert.equal(dupName('m', { name: 'Chị Lản' }, undefined, P), false);
   assert.equal(dupName('m', { name: 'Khách Lẻ' }, undefined, {}), true);
+  assert.equal(dupName('m', { name: 'Khách Lê' }, undefined, {}), false, 'tên người, không phải Khách lẻ');
   assert.equal(dupName('b', { name: 'Chị Lan', ob: 1 }, P.b, P), false, 'tên trùng sẵn vẫn ghi được nợ');
   assert.equal(dupName('b', { name: 'Minh Phát' }, P.b, P), true);
 });

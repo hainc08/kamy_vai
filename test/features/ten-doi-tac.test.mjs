@@ -159,3 +159,20 @@ describe('tên đối tác không trùng, nối người ở hai nơi', () => {
     assert.deepEqual(app.errors.filter(e => !/409/.test(e)), []);
   });
 });
+
+test('lệnh nhanh "bán cho khách lẻ": chọn Khách lẻ, không chọn nhầm người tên gần giống', async () => {
+  const s = await startServer({ env: { KAMY_AUTH: 'none' } }); let app;
+  try {
+    const put = async (c, id, data) => assert.equal((await api(s.url, '/api/set', { body: { c, id, data } })).status, 200);
+    await put('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: ['Đen'] });
+    await put('rolls', 'r1', { fab: 'f1', color: 'Đen', lot: 'L1', n: 1, len: 50, left: 50, cost: 1, unit: 'm', at: 1 });
+    await put('partners', 'lm', { kind: 'customer', name: 'Le Hoa', at: 1 }); await put('partners', 'kl', { kind: 'customer', name: 'Anh Lê', at: 1 });
+    app = await openApp(s.url); const p = app.page;
+    await p.click('#nav [data-v="ban"]');
+    const chon = cau => p.evaluate(c => { const k = window.__kamy; k.applyCmd('out', k.localParse(c, 'out')); k.renderBan(); return document.querySelector('#bpart').value; }, cau);
+    for (const c of ['bán cho khách lẻ K01 đen 2 m', 'ban cho khach le K01 den 2 m', 'bán lẻ K01 đen 2 m']) assert.equal(await chon(c), '@le', c);
+    assert.equal(await chon('bán cho khách Lê K01 đen 2 m'), 'kl');
+    assert.equal(await chon('bán cho Le Hoa K01 đen 2 m'), 'lm');
+    assert.deepEqual(app.errors, []);
+  } finally { await app?.close(); await s.stop(); }
+});

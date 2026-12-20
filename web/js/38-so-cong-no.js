@@ -7,7 +7,7 @@ const bkBack=pid=>BK&&BK.id===pid&&PA[pid]?debtBook(pid):partnerView(pid);
 function bookOf(id){const p=PA[id];if(!p)return null;const sup=isOwe(p.kind),svc=p.kind==='service',cy=isCny(p),r=cy?pRate(id):0;const L=[],P=[];
  const oc=cy?obCnyOf(p,r):0;if(+p.ob||oc)L.push({k:'ob',at:p.obAt||p.at||0,v:+p.ob||0,c:oc,neg:(+p.ob||0)<0});
  if(svc)for(const x of EX)if(x.partner===id)L.push({k:'ex',at:x.at,x,v:+x.amount||0,c:0});
- for(const m of MV){if(m.shipTo===id&&m.type==='in')L.push({k:'sh',at:m.at,m,v:+m.ship||0,c:0});if(m.partner!==id)continue;
+ for(const m of MV){if(m.shipTo===id&&m.type==='in')L.push({k:'sh',at:m.at,m,v:+m.ship||0,c:r>0?shipOf(m)/r:0});if(m.partner!==id)continue;
   if(sup){if(m.type==='in')L.push({k:'mv',at:m.at,m,v:(+m.total||0)-shipOf(m),c:cy?mvCny(m,r):0});else if(m.type==='rs')L.push({k:'mv',at:m.at,m,v:-(+m.total||0),c:cy?-mvCny(m,r):0,neg:1})}
   else{if(m.type==='out')L.push({k:'mv',at:m.at,m,v:+m.total||0,c:0});else if(m.type==='ret')L.push({k:'mv',at:m.at,m,v:-(+m.total||0),c:0,neg:1})}}
  for(const y of PY){if(y.partner!==id)continue;const a=+y.amount||0,pos=sup?y.dir!=='in':y.dir==='in';P.push({at:y.at,y,v:pos?a:-a,c:cy?(pos?1:-1)*yCny(y,r):0,neg:!pos})}

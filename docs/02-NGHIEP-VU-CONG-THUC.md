@@ -78,7 +78,7 @@ Ghi chú:
 ### 5.1. NCC tính theo tệ (`cnyBal`)
 - NCC là "tệ" khi `cur === 'cny'`, hoặc chưa chọn (`cur` trống) mà có phiếu nhập giá tệ. `cur === 'vnd'` thì luôn VND.
 - Tỷ giá dùng: `partners.rate` → tỷ giá của phiếu nhập tệ mới nhất → tỷ giá nhớ trên máy.
-- Nợ ¥ = obCny (hoặc ob / tỷ giá) + Σ ¥ phiếu in − Σ ¥ phiếu rs − Σ ¥ trả + Σ ¥ hoàn.
+- Nợ ¥ = obCny (hoặc ob / tỷ giá) + Σ ¥ phiếu in + Σ cước NCC này chở cho phiếu nhập (`shipTo`) / tỷ giá − Σ ¥ phiếu rs − Σ ¥ trả + Σ ¥ hoàn.
   - ¥ phiếu in = Σ (vnd / rate) các khối giá tệ + (phần VND còn lại − cước ghi cho người khác) / tỷ giá.
   - ¥ một khoản tiền = `payments.cny` nếu có, không thì amount / tỷ giá.
 - Sổ VND vẫn giữ để tính giá vốn, báo cáo, vốn. Màn hình hiện ¥ trước, VND bên cạnh.
@@ -86,7 +86,7 @@ Ghi chú:
 ## 6. Tồn quỹ (`fundBal`)
 
 - `funds`: các lần nhập số dư, bổ sung (`add`), rút (`out`, số âm), đặt lại (`set`, số = chênh lệch), tiền dư kỳ trước (`open:1`). Tài khoản `acc`: `cash` | `bank`.
-- Mỗi quỹ có **mốc riêng** `t0[acc]` (CR-013): bản ghi sớm nhất của quỹ đó trong số các lần đặt số tiền thật (`set`) và tiền dư kỳ trước có ngày chốt (`open` có `moc:1`; bản ghi `open` cũ không có `moc` chỉ là mốc khi nó là bản ghi quỹ sớm nhất của nơi đó). Bổ sung, rút không tạo mốc.
+- Mỗi quỹ có **mốc riêng** `t0[acc]` (CR-013): bản ghi sớm nhất của quỹ đó trong số các lần đặt số tiền thật (`set`) và tiền dư kỳ trước có ngày chốt (`open` có `moc:1`; bản ghi `open` cũ không có `moc` chỉ là mốc khi nó là bản ghi quỹ sớm nhất của nơi đó). Bổ sung, rút không tạo mốc. Màn Tiền dư kỳ trước gợi ý ngày chốt là ngày có dòng tiền đầu tiên của quỹ (thu, chi, bổ sung, rút); mốc mới không bao giờ muộn hơn tiền dư đã nhập trước đó.
 - Chưa có mốc: tính từ 0, từ phiếu đầu tiên. Quỹ có thể âm.
 ```
 số đầu   = funds.to nếu mốc là 'set' (tiền thật lúc đó), funds.amount nếu mốc là 'open', 0 nếu chưa có mốc

@@ -46,3 +46,9 @@ test('nối hay bỏ nối không đổi công nợ, vốn, lãi lỗ ở cả h
   const roi = structuredClone(KHO.partners); delete roi.lan.same; delete roi.lan1.same;
   assert.deepEqual(so(KHO.partners), so(roi));
 });
+
+test('"Khách Lê" là tên người, không phải Khách lẻ', () => {
+  const { set, k } = loadCore(); set(KHO);
+  assert.equal(k.nameClash('Khách Lê'), null);
+  for (const t of ['khách lẻ', 'Khach le', 'KHÁCH  LẺ']) assert.equal(k.nameClash(t).le, 1, t);
+});
