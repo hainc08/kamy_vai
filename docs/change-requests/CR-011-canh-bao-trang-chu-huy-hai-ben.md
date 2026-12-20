@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã, 20/12/2026
 - **Thay đổi so với**: [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) ý 6 (chỗ đặt khung đỏ) và ý 9 (nơi gửi tự hủy đơn, chi phí vận chuyển của đơn bị hủy)
 
 ## Nguyên văn yêu cầu
@@ -56,8 +56,8 @@ Cách hiểu câu đầu (chủ dự án xác nhận 20/12/2026): không cần b
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01, 02, 03, 04, 05 |
+| dev | nhánh `feat/cr-011-012` | 20/12/2026 | Test: `test/features/huy-phieu.test.mjs`, `chuyen-hang-chi-nhanh.test.mjs`, `hai-may.test.mjs`, `test/server/quyen.test.mjs`. Admin không bị server chặn xóa thẳng (khôi phục sao lưu cần), giao diện thì vẫn đi đủ bước. Khung báo "không đồng ý hủy" ở nơi gửi tự mất khi đơn xong |
 | prod | | | |
 
 ## Kiểm thử

@@ -45,7 +45,8 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Lặp lại bước trên khi đang xem một chi nhánh: chỉ dùng phiếu bán của chi nhánh đó.
 - ☐ Chiết khấu, phí ship, hoa hồng: tổng phiếu và chi phí đúng.
 - ☐ Thanh lý (cần PIN).
-- ☐ Hủy phiếu: tồn và công nợ quay lại như trước.
+- ☐ Hủy phiếu: phải ghi lý do; tồn và công nợ quay lại như trước; Nhật ký có lý do.
+- ☐ Hai máy, một ở cửa hàng chính, một ở chi nhánh: chuyển hàng, chi nhánh thấy khung đỏ đầu trang chủ; yêu cầu hủy, đồng ý, không đồng ý, rút lại.
 - ☐ Giữ hàng, đặt cọc; hủy cọc mất tiền ghi đúng.
 - ☐ In/tải hóa đơn PDF.
 

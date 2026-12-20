@@ -16,7 +16,7 @@ Ký hiệu: `RL` = các bản ghi `rolls` của nơi đang xem, `MV` = `moves`, 
 | `tr` | Chuyển kho giữa chi nhánh | CK | Trừ cây nơi gửi, tạo cây nơi nhận, giá 0 |
 
 Số phiếu = tiền tố + `YYMMDD-HHMMSS` (giờ lưu) (`slipNo`).
-Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = số phiếu cũ). Hủy phiếu trả lại kho, xóa các khoản tiền, chi phí gắn với phiếu.
+Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = số phiếu cũ). Hủy phiếu trả lại kho, xóa các khoản tiền, chi phí gắn với phiếu. Đơn chuyển hàng hủy lúc chưa xong: phiếu giữ lại ở trạng thái `cx`, chi phí vận chuyển gắn với phiếu cũng bị xóa (CR-011).
 
 ## 2. Tồn kho
 

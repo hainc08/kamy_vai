@@ -61,7 +61,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 - `cuts[]`: `{roll (id rolls), qty (số thực tế), cost, whole?:1, bulk?:1, book? (số trên sổ nếu khác thực tế), nr? (id cây mới ở nơi nhận, chỉ tr)}`
 - `sub`, `disc`, `total`, `cost`, `liq?:1` (thanh lý)
 - `tr`: thêm `to` (chi nhánh nhận), `ship` (chi phí chuyển), `shipM` (cách trả); `price = amt = total = 0`
-- `tr` duyệt hai bước (CR-002): `st` = `wait` | `recv` | `rej` | `done` | `cx` (không có = `done`), `why` (lý do trả về cửa hàng chính), `shipTo` (đơn vị vận chuyển), `shipPaid`; từng cây trong `cuts`: `rq` (số nơi nhận ghi nhận), `bad` (1 = trả về kho do lỗi/hỏng), `sq` (số gửi, ghi khi chốt; lúc đó `qty` = số nhận), `nr` (cây mới ở nơi nhận, chỉ có khi `done`); `recvAt`, `recvBy`, `recvNote`, `doneAt`, `doneBy`
+- `tr` duyệt hai bước (CR-002): `st` = `wait` | `recv` | `rej` | `ask` | `done` | `cx` (không có = `done`), `why` (lý do trả về cửa hàng chính), `shipTo` (đơn vị vận chuyển), `shipPaid`; từng cây trong `cuts`: `rq` (số nơi nhận ghi nhận), `bad` (1 = trả về kho do lỗi/hỏng), `sq` (số gửi, ghi khi chốt; lúc đó `qty` = số nhận), `nr` (cây mới ở nơi nhận, chỉ có khi `done`); `recvAt`, `recvBy`, `recvNote`, `rejWhy` (lý do nơi nhận hủy), `doneAt`, `doneBy`. Yêu cầu hủy (CR-011): `was` (bước trước khi yêu cầu), `askAt`, `askBy`, `askWhy`; nơi nhận không đồng ý: `noAt`, `noBy`, `noNote`
 
 ### `rs` (trả NCC)
 - `lines[]`: `{fab, color, qty, price (giá trừ nợ), amt, cost, cuts:[{roll, qty, whole?}]}`, `total` (tiền trừ nợ NCC), `cost` (giá vốn phần trả), lý do trong `note`. NCC hoàn tiền ngay thì có thêm `payments` `dir:'in'`.
@@ -128,7 +128,7 @@ Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
 `{date, opening, expected, counted, diff, note, sum:{out, nOut, inC, inT, outC, outT, debt}, at, by, br}`
 
 ## 10. `logs`: nhật ký
-`{act, what, ref, at, by}`. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
+`{act, what, ref, at, by, why?}`. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
 
 ## 11. Nhân viên, quyền
 - Tài khoản (tên, email, vai, khóa, mật khẩu đã băm) nằm ở bảng riêng `accounts` ([06](06-THIET-KE-DB.md)), không gửi xuống trình duyệt cùng dữ liệu cửa hàng.

@@ -46,7 +46,7 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền. Ai cũng xem được tồn kho. Đổi quyền áp dụng ngay trên máy nhân viên; đổi vai thì máy đó tự tải lại app.
 
 ### 2.4. Mật mã chung (PIN)
-Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu; xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
+Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu (kể cả yêu cầu hủy đơn chuyển hàng); xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
 
 > Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: admin đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Chủ shop, nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chỉ admin không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
 
@@ -63,7 +63,8 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 
 ### 4.1. Kho vải (trang chủ)
 - Nút **Bán vải cho khách**, **Nhập vải về kho**, **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
-- Khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
+- Trên cùng, trước các nút: khung **đỏ** đơn chuyển hàng mới cần duyệt (số phiếu, nơi gửi, tổng số lượng, giờ; nhiều đơn thì hiện số đơn và mở danh sách) và khung đỏ "… yêu cầu hủy đơn CK…" kèm lý do ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)). Nơi gửi thấy khung báo khi nơi nhận không đồng ý hủy.
+- Dưới đó, khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
 - Tìm vải (mã, tên, màu); lọc Tất cả / Còn hàng / Sắp hết / Hết hàng.
 - Bảng kho theo mã + màu: **Theo cây** (số cây + số mét), **📦 Tồn kỳ trước** (cột cam; bấm để nhập/sửa tổng mét + giá vốn; cho nhiều màu một lần; gõ 0 để bỏ; cột tự ẩn khi đã bán hết), **Tổng còn**.
@@ -102,10 +103,10 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, mặc định **ghi nợ**, đổi được sang trả ngay. Trống cả tên và tiền thì bỏ qua; có một thì phải đủ cả hai (áp dụng cả phiếu chuyển hàng).
 - Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
 - Bán **dưới giá vốn** bị chặn, nhập PIN để lưu thành phiếu **Thanh lý**.
-- **📌 Đặt cọc, giữ hàng**: tiền cọc, cách trả, ngày hẹn lấy; kho báo "đang giữ"; khách lấy → làm phiếu bán, cọc tự trừ; hủy giữ (PIN): trả cọc / giữ cọc / khách bỏ cọc.
+- **📌 Đặt cọc, giữ hàng**: tiền cọc, cách trả, ngày hẹn lấy; kho báo "đang giữ"; khách lấy → làm phiếu bán, cọc tự trừ; hủy giữ (PIN, lý do): trả cọc / giữ cọc / khách bỏ cọc.
 
 ### 4.4. Sau khi lưu phiếu
-Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu** (PIN: hủy phiếu cũ, mở phiếu mới điền sẵn), **Hủy phiếu** (PIN: vải về kho, tiền, nợ tính lại), ảnh hóa đơn, chứng từ của phiếu (thêm vào phiếu cũ; sửa phiếu vẫn giữ ảnh). Phiếu nhập có cước của đơn vị khác: hóa đơn, PDF, Excel ghi đã trả và còn nợ riêng từng bên; sửa phiếu điền lại đúng hai ô, hủy phiếu bỏ cả hai khoản.
+Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu** (PIN: hủy phiếu cũ, mở phiếu mới điền sẵn), **Hủy phiếu** (PIN và **lý do bắt buộc**: chọn nhanh Nhập sai, Khách đổi ý, Hàng lỗi, Trùng phiếu hoặc gõ; vải về kho, tiền, nợ tính lại; áp dụng mọi loại phiếu, mọi nơi; sửa phiếu không hỏi lý do, [CR-012](change-requests/CR-012-ly-do-huy-phieu.md)), ảnh hóa đơn, chứng từ của phiếu (thêm vào phiếu cũ; sửa phiếu vẫn giữ ảnh). Phiếu nhập có cước của đơn vị khác: hóa đơn, PDF, Excel ghi đã trả và còn nợ riêng từng bên; sửa phiếu điền lại đúng hai ô, hủy phiếu bỏ cả hai khoản.
 
 ### 4.5. Khách, công nợ
 - 4 tab: **Khách hàng**, **Nhà cung cấp**, **Chi phí** (đơn vị vận chuyển, người nhận hoa hồng, khác), **🧾 Chi phí cửa hàng**.
@@ -120,7 +121,7 @@ Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu**
 - AI gặp tên chưa có: nút **＋ Tạo khách "tên"** / **＋ Tạo NCC**.
 
 ### 4.6. Phiếu
-Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); phiếu nhập ghi riêng nợ tiền vải và nợ cước; xuất PDF/Excel; **Nhật ký** (ai hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
+Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); phiếu nhập ghi riêng nợ tiền vải và nợ cước; xuất PDF/Excel; **Nhật ký** (ai hủy kèm lý do, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
 
 ### 4.7. Báo cáo
 Xếp thành khung:
@@ -161,10 +162,12 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 
 **Chuyển hàng, trả hàng giữa các nơi** ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)), duyệt hai bước:
 1. **Nơi gửi lập phiếu** ở Bán vải, chế độ chuyển: chọn nơi nhận, chỉ số lượng (giá 0). Chi nhánh trả hàng về cửa hàng chính chọn **lý do trả** (hàng lỗi, hàng hỏng, không bán được, khác). **🚚 Chi phí vận chuyển**: đơn vị vận chuyển (chọn hoặc + Mới), số tiền, Ghi nợ đơn vị vận chuyển (mặc định) hoặc Trả ngay (tiền mặt/chuyển khoản); có tiền thì phải có tên và ngược lại; ghi vào chi phí vận chuyển của nơi gửi. Chi phí vận chuyển chỉ phát sinh ở đây, lúc nơi gửi lập phiếu (chốt 18/12/2026). Lưu: hàng **rời kho nơi gửi ngay** (đang chuyển), **chưa vào kho nơi nhận**. Trạng thái `wait`.
-2. **Nơi nhận duyệt**: màn Nhập vải của nơi nhận hiện khung **đỏ** "Có N đơn chuyển hàng mới cần duyệt". Bấm: từng cây sửa **số nhận thực tế** (không quá số gửi), hoặc **↩ Trả về kho (lỗi/hỏng)**; ghi chú (không có chi phí vận chuyển ở bước này). Rồi **Xác nhận đã nhận** (`recv`) hoặc **Hủy đơn** (`rej`).
-3. **Nơi gửi chốt**: trang chủ và màn Bán vải nơi gửi hiện khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận". Bấm: so số gửi, số nhận từng cây, cây trả về, ghi chú, rồi **Xác nhận, hoàn tất đơn**. Lúc này mới cập nhật tồn: số nhận vào kho nơi nhận (cây mới cùng mã, màu, giá vốn), phần thiếu và cây trả về cộng lại cây ở nơi gửi (`done`). Đơn bị hủy: toàn bộ về lại kho nơi gửi, phiếu ghi **Đã hủy** (`cx`), chi phí vận chuyển nơi gửi đã ghi vẫn giữ.
+2. **Nơi nhận duyệt**: đầu trang chủ của nơi nhận hiện khung **đỏ** (không còn ở màn Nhập vải, CR-011) "Có N đơn chuyển hàng mới cần duyệt". Bấm: từng cây sửa **số nhận thực tế** (không quá số gửi), hoặc **↩ Trả về kho (lỗi/hỏng)**; ghi chú (không có chi phí vận chuyển ở bước này). Rồi **Xác nhận đã nhận** (`recv`) hoặc **Hủy đơn** (`rej`, bắt buộc ghi lý do).
+3. **Nơi gửi chốt**: trang chủ và màn Bán vải nơi gửi hiện khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận". Bấm: so số gửi, số nhận từng cây, cây trả về, ghi chú, rồi **Xác nhận, hoàn tất đơn**. Lúc này mới cập nhật tồn: số nhận vào kho nơi nhận (cây mới cùng mã, màu, giá vốn), phần thiếu và cây trả về cộng lại cây ở nơi gửi (`done`). Đơn bị hủy: toàn bộ về lại kho nơi gửi, phiếu ghi **Đã hủy** (`cx`), chi phí vận chuyển ghi kèm bị bỏ.
 - Xem phiếu chuyển hiện trạng thái và nút làm bước tiếp theo; danh sách phiếu có nhãn trạng thái.
-- Nơi gửi hủy được phiếu khi chưa chốt (hàng về kho). Phiếu đã xong hủy như cũ: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
+- **Nơi gửi hủy đơn chưa xong** (CR-011): chỉ là **yêu cầu hủy** (`ask`; quyền hủy phiếu, PIN, lý do). Đơn bị khóa, tồn và tiền chưa đổi. Nơi nhận bấm khung đỏ, trả lời **Đồng ý hủy** (hàng về nơi gửi, phiếu ghi Đã hủy và vẫn nằm trong danh sách) hoặc **Không hủy, giữ đơn** (đơn về bước đang làm dở, nơi gửi được báo kèm ghi chú). Nơi gửi **rút lại** được trong lúc chờ.
+- Hủy đơn chuyển, dù bên nào hủy: bỏ chi phí vận chuyển ghi kèm, cả phần đã trả và ghi nợ; app nhắc tự ghi lại ở Chi phí cửa hàng nếu xe đã chạy.
+- Phiếu đã xong hủy như cũ, không cần bên kia đồng ý: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
 
 ## 5. Xuất file
 PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo, chốt sổ, chứng từ, sao lưu.

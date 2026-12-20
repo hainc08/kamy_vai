@@ -89,6 +89,8 @@ Quyền ghi: admin ghi mọi bảng; chủ shop cũng vậy, trừ mã PIN (`set
 
 **Tên đối tác trùng**: cùng cách với mã vải, mã lỗi 409 `dup-name` (`dupName`, CR-016). So trên toàn bộ bảng `partners`, mọi nơi, mọi loại. Server chỉ kiểm khi tên mới hoặc đổi; bắt người dùng đổi tên đã trùng sẵn là việc của giao diện.
 
+**Đơn chuyển hàng đang làm dở** chỉ đi từng bước (`trStep`, `trAsk` trong `server/quyen.mjs`): không nhân viên hay chủ shop nào xóa thẳng hoặc nhảy bước được; riêng admin không bị chặn vì khôi phục sao lưu. Gói chốt hủy đơn được xóa chi phí vận chuyển có cùng `move` mà không cần quyền hủy phiếu hay PIN.
+
 **PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của chủ shop, nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chỉ admin không bị server đòi PIN (giao diện vẫn hỏi).
 
 ## MySQL

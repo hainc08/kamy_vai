@@ -60,6 +60,7 @@ test('nhân viên có quyền hủy phiếu hủy được bằng PIN', async ()
     await sell(p);
     const id = await p.waitForFunction(() => window.__kamy.MV.find(m => m.type === 'out' && !/^B-TEST/.test(m.no))?.id, null, { timeout: 5000 }).then(h => h.jsonValue());
     await p.click('#sh [data-cancel]');
+    await p.fill('#gt-w', 'Nhập sai');
     await p.fill('#gt-p', PIN);
     await p.click('#sh2 [data-y]');
     await p.waitForFunction(id => !window.__kamy.MV.some(m => m.id === id), id, { timeout: 5000 });

@@ -114,7 +114,7 @@ describe('thanh toán riêng trên phiếu nhập', () => {
   test('hủy phiếu: bỏ cả hai khoản trả, công nợ và quỹ về như chưa nhập', async () => {
     await p.fill('#bc-0', ''); // bỏ phiếu "tạo mã tiếp" đang dở
     await p.evaluate(() => { const k = window.__kamy, m = k.MV.find(x => x.type === 'in' && k.paidShip(x.id) === 500000); k.slipView(m.id); });
-    await p.click('#sh [data-cancel]'); await p.waitForSelector('#gt-p'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]');
+    await p.click('#sh [data-cancel]'); await p.fill('#gt-w', 'Nhập sai'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]');
     await p.waitForFunction(() => !Object.values(window.__kamy.RAW.PY).some(y => y.ship && y.amount === 500000));
     // còn lại: phiếu trả dư 12.000.000 (nợ -2.000.000) và phiếu M09 (nợ vải 9.000.000, cước 400.000)
     assert.deepEqual(await no(), [7000000, 400000, -13100000]);

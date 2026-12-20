@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã, 20/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -50,8 +50,8 @@ Nên làm cùng CR-011, vì hai CR dùng chung hộp hủy phiếu.
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01, 02, 03, 04, 05 |
+| dev | nhánh `feat/cr-011-012` | 20/12/2026 | Làm cùng CR-011. Test: `test/features/huy-phieu.test.mjs`. Lý do tối đa 200 ký tự; ghi chung một gói với lệnh hủy nên không thể hủy mà mất lý do |
 | prod | | | |
 
 ## Kiểm thử
