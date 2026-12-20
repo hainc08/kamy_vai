@@ -104,6 +104,50 @@ function trStep(data, prev) {
     && near(y.sq, x.qty) && near(y.qty, data.st === 'done' && !x.bad ? Math.min(num(x.qty), num(x.rq)) : 0));
 }
 
+/* ---------- phiếu đã hủy (CR-015): bảng voids, id = id phiếu ---------- */
+const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => [k, canon(v[k])])) : v);
+const eq = (a, b) => text(canon(a)) === text(canon(b));
+const TR_LATER = ['recvAt', 'recvBy', 'recvNote', 'rejWhy', 'doneAt', 'doneBy', 'was', 'askAt', 'askBy', 'askWhy', 'noAt', 'noBy', 'noNote'];
+const r2 = (n) => Math.round((num(n) + Number.EPSILON) * 100) / 100;
+/** Đơn chuyển khôi phục: về bước chờ duyệt với số đã gửi. Giống trFresh trong web/js/35-khoi-phuc-phieu.js. */
+export function trFresh(m) {
+  const n = { ...m, st: 'wait' };
+  for (const k of TR_LATER) delete n[k];
+  n.lines = (m.lines || []).map((l) => {
+    const cuts = (l.cuts || []).map((x) => { const { sq, rq, nr, bad, ...c } = x; return { ...c, qty: sq ?? x.qty }; });
+    return { ...l, qty: r2(cuts.reduce((a, x) => a + num(x.qty), 0)), cost: Math.round(cuts.reduce((a, x) => a + num(x.qty) * num(x.cost), 0)), cuts };
+  });
+  n.cost = n.lines.reduce((a, l) => a + l.cost, 0);
+  return n;
+}
+const VOID_OF = { py: 'payments', ex: 'expenses', rl: 'rolls', ho: 'holds' };
+/**
+ * Các lệnh của gói `ops` thuộc về hủy kèm cất bản cũ, khôi phục, hoặc thay bằng phiếu mới. `db` = dữ liệu trước gói.
+ * keep: id phiếu được cất đúng nguyên bản; back: id phiếu được dựng lại đúng bản đã cất; swap: id bản cất được ghi "đã thay bằng".
+ */
+export function voidSteps(ops, db) {
+  const keep = new Set(), back = new Set(), swap = new Set();
+  const voids = ops.filter((o) => o.c === 'voids');
+  if (!voids.length) return { keep, back, swap };
+  const twice = new Set(ops.map((o) => o.c + '/' + o.id)).size !== ops.length; // ghi một bản hai lần trong gói: không nhận
+  const move = (id) => ops.find((o) => o.c === 'moves' && o.id === id);
+  if (!twice) for (const o of voids) {
+    const prev = db.voids?.[o.id], m = db.moves?.[o.id], mo = move(o.id), v = o.data;
+    if (o.type === 'del') {
+      if (!prev || prev.rep || mo?.type !== 'set' || (m && !(m.type === 'tr' && m.st === 'cx'))) continue;
+      if (eq(mo.data, prev.m?.type === 'tr' ? trFresh(prev.m) : prev.m)) back.add(o.id);
+    } else if (!prev) {
+      if (!m || !(mo?.type === 'del' || (mo && trCancels(mo.data, m))) || !eq(v?.m, m) || v.rep) continue;
+      if (Object.entries(VOID_OF).every(([k, c]) => (v[k] || []).every((x) => db[c]?.[x?.id] && eq(x.d, db[c][x.id])))) keep.add(o.id);
+    } else if (prev.edit && !prev.rep && has(v?.rep) && sameExcept(v, prev, 'rep', 'repId')) {
+      const n = v.repId !== o.id && move(v.repId);
+      if (n?.type === 'set' && !db.moves?.[v.repId] && n.data.no === v.rep && n.data.edited === prev.no) swap.add(o.id);
+    }
+  }
+  return { keep, back, swap };
+}
+
 /**
  * Người `w` (kết quả rightsOf) có được ghi bản ghi c/id không.
  * @param data bản ghi mới (undefined khi xóa) @param prev bản ghi cũ (undefined khi chưa có) @param del true = xóa
@@ -113,6 +157,7 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
   if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
   if (w.admin) return true;
+  if (c === 'voids') return false; // chỉ qua voidSteps (server.mjs)
   if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa
   // PIN chỉ admin đặt. Từ chối cả khi gửi đúng mã băm đang dùng, để không ai dò được PIN qua đây.
   if (c === 'settings' && id === 'shop' && (del || data?.liqh !== undefined)) return false;

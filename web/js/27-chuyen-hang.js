@@ -87,6 +87,7 @@ async function trEnd(m,id,ok){const at=Date.now(),dn=brName(m.to||''),W=[],back=
    for(const x of xs)W.push(db.doc('expenses/'+x.id).delete());for(const y of ps)W.push(db.doc('payments/'+y.id).delete());
    const what=(ok?'Hoàn tất chuyển hàng ':'Chuyển kho ')+m.no+' · '+brName(brOf(m))+' → '+dn+(ok?' · nhận '+qf(gq):'')+(sq-gq>EPS?' · về kho '+qf(r2(sq-gq)):'')+(m.st==='ask'?' · '+(m.askBy||'?')+' yêu cầu':'');
    W.push(ok?logSet('tr',what,id):logSet('cancel',what,id,m.rejWhy||m.askWhy||m.recvNote||''));
+   if(!ok)W.push(voidPut(id,m,{why:m.rejWhy||m.askWhy||m.recvNote}));
    await trPut(id,nm,W);if(!ok){EX=EX.filter(x=>x.move!==id);PY=PY.filter(y=>!ps.some(p=>p.id===y.id))}return xs}
 /* nơi gửi yêu cầu hủy đơn chưa xong (CR-011): chưa đổi kho, tiền; đơn bị khóa tới khi nơi nhận trả lời hoặc nơi gửi rút lại */
 async function trAskCancel(id,m){const to=brName(m.to||''),s=trSt(m);

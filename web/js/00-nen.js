@@ -67,8 +67,8 @@ const LOCS=()=>[{id:'',name:'Cửa hàng chính'},...BRS];
 function scope(){const f=o=>{const r={};for(const k in o)if(inBr(o[k]))r[k]=o[k];return r};RL=f(RAW.RL);PA=f(RAW.PA);H=f(RAW.H);
  MV=RAW.MV.filter(m=>inBr(m)||(m.type==='tr'&&(m.to||'')===BR));PY=RAW.PY.filter(inBr);EX=RAW.EX.filter(inBr);FU=RAW.FU.filter(inBr);
  COSTS={...COSTA,items:(COSTA.items||[]).filter(inBr)}}
-const SCOPED=new Set(['rolls','moves','partners','payments','expenses','holds','closings','funds']);
-function rawGet(c,id){if(!id)return null;if(c==='rolls')return RAW.RL[id];if(c==='partners')return RAW.PA[id];if(c==='holds')return RAW.H[id];if(c==='closings')return CL[id];const A={moves:RAW.MV,payments:RAW.PY,expenses:RAW.EX,funds:RAW.FU}[c];return A?A.find(x=>x.id===id):null}
+const SCOPED=new Set(['rolls','moves','partners','payments','expenses','holds','closings','funds','voids']);
+function rawGet(c,id){if(!id)return null;if(c==='rolls')return RAW.RL[id];if(c==='partners')return RAW.PA[id];if(c==='holds')return RAW.H[id];if(c==='closings')return CL[id];if(c==='voids')return voidOf(id);const A={moves:RAW.MV,payments:RAW.PY,expenses:RAW.EX,funds:RAW.FU}[c];return A?A.find(x=>x.id===id):null}
 function stamp(c,id,d){if(!SCOPED.has(c)||!d||typeof d!=='object'||('br' in d))return d;const ex=rawGet(c,id);if(ex)return ex.br?{...d,br:ex.br}:d;return BR?{...d,br:BR}:d}
 function scopeDb(raw){const fw=(t,o)=>new Proxy({},{get(_,k){if(o&&Object.prototype.hasOwnProperty.call(o,k))return o[k];const v=t[k];return typeof v==='function'?v.bind(t):v}});
  const ref=(r,c,id0)=>fw(r,{set:(d,...a)=>r.set(stamp(c,r.id||id0,d),...a)});

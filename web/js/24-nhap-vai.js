@@ -71,7 +71,7 @@ function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==
   <div class="fbg2">${f?'':`<div><label class="f" for="bs-${i}">Giá bán / ${USH[stU(b)]} (đ)</label><input class="in" id="bs-${i}" data-bk="sale" inputmode="numeric" value="${esc(b.sale)}" placeholder="VD: 65k"></div>`}
   <div><label class="f" for="bl-${i}">Lô (không bắt buộc)</label><input class="in" id="bl-${i}" data-bk="lot" value="${esc(b.lot)}" placeholder="VD: A12"></div></div>`}
   <div class="fbres" data-bsum="${i}"></div></div>`}).join('');
- NB.forEach((b,i)=>bSum(i));nPayUI();nTot();const ne=$('#nedit');ne.hidden=!EDITNO;ne.innerHTML=EDITNO?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Phiếu cũ đã hủy, bấm lưu để tạo phiếu mới thay thế.`:'';nMissUI()}
+ NB.forEach((b,i)=>bSum(i));nPayUI();nTot();const ne=$('#nedit');ne.hidden=!EDITNO;ne.innerHTML=EDITNO?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.`:'';nMissUI()}
 /* các điểm còn thiếu của phiếu nhập, khách trả (CR-008) */
 function nMiss(){const ret=NMODE==='ret',M=[],blks=NB.map((b,i)=>({b,i,c:bCalc(b)})).filter(x=>!blkEmpty(x.b));if(!blks.length)M.push({t:'Chưa có mẫu vải nào',s:'#bc-0'});
  for(const {b,i,c} of blks){const n=b.code.trim()?'Mã '+b.code.trim():'Mẫu vải '+(i+1);if(!b.code.trim())M.push({t:n+': chưa có mã',s:'#bc-'+i});if(b.fab&&!b.ok&&!ret)M.push({t:n+' đã có: chọn Nhập thêm vào mã này, hoặc đổi mã khác',s:`[data-bok="${i}"]`});
@@ -179,7 +179,7 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu phiếu</button><button class="btn back" data-x>Quay lại sửa</button></div>`);
  const meth=NMETH,smeth=NSMETH;
  $('#sh').onclick=async e=>{const bt=e.target.closest('button');if(!bt)return;
-  if('x' in bt.dataset)return close();if(!('sv' in bt.dataset))return;
+  if('x' in bt.dataset)return close();if(!('sv' in bt.dataset))return;if(editStop())return;
   busy(bt,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);
   try{const mref=db.collection('moves').doc();const lines=[],W=[];
    await Promise.all(blks.filter(x=>x.b.nf.length).map(async({b})=>{b.imgs.push(...await upImgs(b.nf));b.nf=[]}));
@@ -192,7 +192,7 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
      for(const len of L){const raw=L0[k];k++;const rr=db.collection('rolls').doc();const rd={fab,color:col.color.trim(),lot,n:k,len,left:len,cost:ucost,unit:f.unit||'m',src:mref.id,at,...(conv(b)?{yd:raw}:{}),...(ret?{ret:1}:{})};W.push(rr.set(rd));RL[rr.id]=rd;ids.push(rr.id)}
      const q=r2(L.reduce((x,y)=>x+y,0));lines.push({fab,color:col.color.trim(),lot,lens:L,qty:q,price:ret?mon(b.price):pr,cost:ucost,rolls:ids,...(conv(b)?{yd:L0,k:K}:{})})}}
    const buy=ret?null:blks.map(({b,c})=>({code:b.code,cur:b.cur,cny:b.cur==='cny'?dec(b.cny):0,rate:b.cur==='cny'?mon(b.rate):0,vnd:c.vnd,kg:dec(b.kg),kgp:mon(b.kgp),ship:c.ship,k:c.K}));
-   const mv={type:ret?'ret':'in',no:slipNo(ret?'T':'N',at),partner:NP||'',lines,total,...(buy?{buy}:{}),...(shipTo?{shipTo,ship:shipT}:{}),note:NNOTE.trim(),at,by:myName,...(EDITNO?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};W.push(mref.set(mv));
+   const mv={type:ret?'ret':'in',no:slipNo(ret?'T':'N',at),partner:NP||'',lines,total,...(buy?{buy}:{}),...(shipTo?{shipTo,ship:shipT}:{}),note:NNOTE.trim(),at,by:myName,...(EDITNO?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};W.push(mref.set(mv));editDone(W,mv.no,mref.id);
    let y=null;if(pay>0&&NP){const pr=db.collection('payments').doc();y={partner:NP,dir:'out',amount:pay,method:meth,move:mref.id,note:(ret?'Hoàn tiền phiếu ':'Trả tiền phiếu ')+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(y)))}
    let ys=null;if(spay>0){const pr=db.collection('payments').doc();ys={partner:shipTo,dir:'out',amount:spay,method:smeth,move:mref.id,ship:1,note:'Trả cước phiếu '+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(ys)))}
    await Promise.all(W);upd1(MV,{...mv,id:mref.id},1);if(y)upd1(PY,y);if(ys)upd1(PY,ys);
@@ -200,7 +200,7 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
    /* phiếu nhập có tạo mã mới: hỏi có tạo mã tiếp không; giữ thông tin phiếu vừa lưu, chỉ bỏ mã vải và ảnh */
    const nBlk=ret?[]:blks.filter(x=>!x.b.fab).map(({b})=>({...JSON.parse(JSON.stringify({...b,nf:[]})),fab:'',code:'',imgs:[],nf:[]}));
    const keep={NP,NNOTE,NSHIP,NDATE,NMETH,NSMETH};
-   NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[];sheetDirty=false;EDITNO='';
+   NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[];sheetDirty=false;EDITNO='';EDITID='';
    if(!nBlk.length){slipView(mref.id,mv,okMsg);later(()=>{natDraw();renderNhap();window.scrollTo(0,0)});return}
    const nc=blks.filter(x=>!x.b.fab).map(x=>x.b.code.trim().toUpperCase());
    sheet(`<div class="okb"><i>✓</i><span>${esc(okMsg)}</span></div><h2>Đã tạo mã ${nc.map(c=>'<b>'+esc(c)+'</b>').join(', ')}</h2><p>Bạn có muốn tạo mã mới tiếp không?</p><p class="hint">Chọn Có: giữ nguyên thông tin vừa nhập, chỉ để trống mã vải, ảnh và tiền trả.</p>
