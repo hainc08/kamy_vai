@@ -181,6 +181,40 @@ test('sửa phiếu nhập: bỏ dở thì khôi phục về y như cũ; lưu th
 }, { seed: LOAI['nhập giá tệ, đổi giá vốn mẫu vải'] }));
 const moSuaN = async p => { await xem(p, 'm1'); await p.click('#sh [data-edit]'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => window.__kamy.EDITNO === 'N1' && window.__kamy.VO.length === 1); };
 
+// ---------- review CR-015 ----------
+const CUOC = LOAI['bán có thu tiền, cước trả ngay, hoa hồng ghi nợ'];
+test('đang sửa phiếu bán mà lưu một phiếu nhập khác: phiếu bán cũ vẫn khôi phục được', () => shop(async p => {
+  await moSua(p);
+  await p.click('#nav [data-v="nhap"]'); await p.evaluate(() => window.__kamy.applyIn({ partner: 'Xưởng Thử', fabrics: [{ code: 'K99', name: 'Voan', price: 30000, colors: [{ color: 'Đỏ', rolls: [20] }] }] }, ''));
+  assert.equal(await p.locator('#nedit').isVisible(), false); await p.click('#nsave'); await p.click('#sh [data-sv]');
+  await p.waitForFunction(() => window.__kamy.RAW.MV.some(m => m.type === 'in')); await p.waitForSelector('#sh .okb');
+  assert.deepEqual(await p.evaluate(() => { const k = window.__kamy; return [k.VO[0].rep || '', k.RAW.MV[0].edited || '', k.EDITNO]; }), ['', '', 'B1']);
+}, { seed: CUOC }));
+
+test('đang sửa phiếu bán mà bấm Làm lại: phiếu bán sau không bị coi là bản thay', () => shop(async p => {
+  await moSua(p); await p.click('#bclear'); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => window.__kamy.EDITNO === '');
+  assert.equal(await p.locator('#bedit').isVisible(), false);
+}, { seed: CUOC }));
+
+test('phiếu vừa lưu ở chi nhánh (bản tạm chưa có mã chi nhánh) vẫn hủy và khôi phục được', () => shop(async p => {
+  await p.evaluate(() => { const k = window.__kamy, i = k.MV.findIndex(m => m.id === 'm1'); k.MV[i] = { ...k.MV[i] }; delete k.MV[i].br; });
+  await huy(p, 'm1'); assert.equal(await p.evaluate(() => window.__kamy.VO[0].m.br), CN); await khoiPhuc(p, 'm1'); await ve(p, 'm1');
+}, { may: [CN], seed: async put => { await put('partners', 'kh2', { kind: 'customer', name: 'Khách Nhánh', br: CN, at: 1 }); await put('rolls', 'r1', cay(0, { br: CN })); await put('moves', 'm1', BAN({ partner: 'kh2', br: CN })); } }));
+
+for (const [thuTu, gia] of [['ba, hai', [50000, 50000]], ['hai, ba', [45000, 50000]]]) test('hủy hai phiếu nhập rồi khôi phục theo thứ tự ' + thuTu + ': giá vốn mẫu vải về đúng', () => shop(async p => {
+  const g = () => p.evaluate(() => window.__kamy.F.f1.cost); await huy(p, 'n3'); await huy(p, 'n2'); assert.equal(await g(), 40000);
+  for (const [i, n] of thuTu.split(', ').entries()) { const id = n === 'ba' ? 'n3' : 'n2'; await khoiPhuc(p, id); await ve(p, id); await p.waitForSelector('#sh .okb'); assert.equal(await g(), gia[i]); }
+}, { seed: async put => {
+  for (const [i, c] of [[2, 45000], [3, 50000]]) { await put('rolls', 'x' + i, cay(50, { n: i, cost: c, src: 'n' + i, at: i * 10 })); await put('moves', 'n' + i, { type: 'in', no: 'N' + i, partner: 'ncc', total: c * 50, at: i * 10, by: 'A', note: '', lines: [{ fab: 'f1', color: 'Đen', lot: 'L', lens: [50], qty: 50, price: c, cost: c, rolls: ['x' + i] }] }); }
+  await put('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: ['Đen'], price: 60000, cost: 50000 });
+} }));
+
+test('máy khác khôi phục rồi hủy hẳn phiếu cũ: máy đang sửa được báo và bỏ được phần đang sửa', () => shop(async (a, b) => {
+  await moSua(a); await b.waitForFunction(() => window.__kamy.VO.length === 1); await khoiPhuc(b, 'm1'); await ve(b, 'm1'); await b.waitForSelector('#sh .okb'); await huy(b, 'm1');
+  await a.waitForFunction(() => window.__kamy.VO[0] && !window.__kamy.VO[0].edit); await luuSua(a); await toast(a, /đã được khôi phục rồi hủy/);
+  await a.click('#sh2 [data-y]'); await a.waitForFunction(() => window.__kamy.EDITNO === ''); assert.equal(await a.evaluate(() => window.__kamy.RAW.MV.length), 0);
+}, { seed: CUOC, may: ['', ''] }));
+
 test('nhân viên có quyền hủy phiếu khôi phục được dù không có quyền bán; không có quyền hủy thì chỉ xem', async () => {
   const seed = LOAI['bán có thu tiền, cước trả ngay, hoa hồng ghi nợ'];
   await shop(async p => { const dau = await chup(p); await huy(p, 'm1'); await khoiPhuc(p, 'm1'); await ve(p, 'm1'); assert.deepEqual(await chup(p), dau); }, { seed, tk: { rights: ['d_view', 'd_cancel'] } });
@@ -196,11 +230,14 @@ test('server: khôi phục cần quyền hủy phiếu và mật mã; phiếu gh
     const set = (c, id, data) => ({ type: 'set', c, id, data }), del = (c, id) => ({ type: 'del', c, id });
     for (const o of [set('settings', 'shop', { name: 'S', ...bam }), set('moves', 'm1', BAN()), set('partners', 'kh', { kind: 'customer', name: 'K' })]) assert.equal(await g(ad, [o]), 200);
     const { cookie: ban } = await taoTk(s, ad, { username: 'nvban', rights: ['b_out', 'd_view'] }), { cookie: hs } = await taoTk(s, ad, { username: 'nvhuy', rights: ['d_view', 'd_cancel'] }), { cookie: ch } = await taoTk(s, ad, { username: 'chushop', role: 'owner' });
-    const V = { no: 'B1', type: 'out', m: BAN(), why: 'x', br: '', vAt: 1, vBy: 'a', py: [], ex: [] };
+    const V = { no: 'B1', type: 'out', m: BAN(), why: 'x', br: '', vAt: 1, vBy: 'a', py: [], ex: [], rl: [], ho: [] };
     for (const c of [ban, hs, ch]) assert.equal(await g(c, [set('voids', 'm1', V)]), 'permission-denied', 'không kèm lệnh hủy');
     await pin(hs); assert.equal(await g(hs, [del('moves', 'm1'), set('voids', 'm1', { ...V, m: BAN({ total: 1 }) })]), 'permission-denied', 'bản cất khác phiếu');
     assert.equal(await g(hs, [del('moves', 'm1'), set('voids', 'm1', { ...V, py: [{ id: 'bia', d: { dir: 'in', amount: 9e9, move: 'm1' } }] })]), 'permission-denied', 'khoản tiền không có thật');
-    assert.equal(await g(hs, [del('moves', 'm1'), set('voids', 'm1', V)]), 200);
+    for (const hong of [{ py: {} }, { ex: undefined }, { rl: 'x' }]) assert.equal(await g(hs, [del('moves', 'm1'), set('voids', 'm1', { ...V, ...hong })]), 'permission-denied', 'bản cất hỏng');
+    await g(ad, [set('payments', 'sot', { dir: 'in', amount: 5, move: 'm1', at: 1 })]); assert.equal(await g(hs, [del('moves', 'm1'), set('voids', 'm1', V)]), 'permission-denied', 'bỏ sót khoản tiền'); await g(ad, [del('payments', 'sot')]);
+    await g(ad, [set('voids', 'm1', { ...V, why: 'bản cũ còn sót sau khi khôi phục sao lưu' })]);
+    assert.equal(await g(hs, [del('moves', 'm1'), set('voids', 'm1', V)]), 200, 'bản cất cũ còn sót không chặn việc hủy phiếu đang có');
     for (const c of [hs, ch]) { await pin(c); assert.equal(await g(c, [del('voids', 'm1')]), 'permission-denied'); assert.equal(await g(c, [set('voids', 'm1', { ...V, why: 'y' })]), 'permission-denied'); }
     const back = [set('moves', 'm1', BAN()), del('voids', 'm1')];
     await pin(ban); assert.equal(await g(ban, back), 'permission-denied', 'không có quyền hủy phiếu');
@@ -212,6 +249,7 @@ test('server: khôi phục cần quyền hủy phiếu và mật mã; phiếu gh
     assert.equal(await g(hs2, [del('moves', 'm1'), set('voids', 'm1', { ...V, edit: 1 })]), 200);
     assert.equal(await g(ban, [set('voids', 'm1', { ...V, edit: 1, rep: 'B2', repId: 'm2', why: 'doi' })]), 'permission-denied');
     assert.equal(await g(ban, [set('voids', 'm1', { ...V, edit: 1, rep: 'B2', repId: 'm2' })]), 'permission-denied', 'không kèm phiếu thay');
+    assert.equal(await g(ch, [set('moves', 'm2', BAN({ type: 'adj', no: 'B2', edited: 'B1' })), set('voids', 'm1', { ...V, edit: 1, rep: 'B2', repId: 'm2' })]), 'permission-denied', 'phiếu thay khác loại');
     assert.equal(await g(ban, [set('moves', 'm2', BAN({ no: 'B2', edited: 'B1' })), set('voids', 'm1', { ...V, edit: 1, rep: 'B2', repId: 'm2' })]), 200);
     await pin(ch); assert.equal(await g(ch, back), 'permission-denied', 'đã thay bằng phiếu khác');
   } finally { await s.stop(); }

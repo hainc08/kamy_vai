@@ -138,7 +138,7 @@ Id = id phiếu. Không tham gia công thức nào.
 | m | Nguyên bản phiếu lúc hủy |
 | py, ex, rl, ho | `[{id, d}]`: nguyên bản khoản tiền, chi phí, cây vải (cây bị xóa; với `adj` là cây trước khi hủy), phần giữ hàng gắn với phiếu |
 | af | `[{id, left, lost}]`: chỉ `adj`, số mét cây ngay sau khi hủy |
-| co | `[{id, from, to}]`: chỉ `in`, giá vốn mẫu vải trước và sau khi hủy |
+| co | `[{id, from, to, nw}]`: chỉ `in`, giá vốn mẫu vải trước và sau khi hủy, `nw` = giờ của cây nhập gần nhất còn lại |
 | nm | `{id: tên}`: tên khách, NCC, mã vải lúc hủy, để báo khi đã bị xóa |
 | no, type, br, why, vAt, vBy | Số phiếu, loại, nơi lập, lý do, giờ, người hủy |
 | edit | 1 = hủy do bấm Sửa phiếu |

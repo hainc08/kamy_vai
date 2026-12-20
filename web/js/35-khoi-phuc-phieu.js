@@ -5,10 +5,12 @@ let VO=[];
 const EDWHY='Đang sửa, chưa lưu';
 const voidOf=id=>VO.find(v=>v.id===id);
 /* nơi lập phiếu; đơn chuyển hàng thì nơi nhận cũng xem được */
-const voidsHere=()=>VO.filter(v=>brOf(v)===BR||(v.type==='tr'&&(v.m?.to||'')===BR));
+/* phiếu đang có trong danh sách (khôi phục sao lưu dựng lại) thì bản cất cũ không hiện */
+const voidsHere=()=>VO.filter(v=>(brOf(v)===BR||(v.type==='tr'&&(v.m?.to||'')===BR))&&!RAW.MV.some(m=>m.id===v.id&&trSt(m)!=='cx'));
 const docsOf=(A)=>A.map(x=>({id:x.id,d:stripId(x)}));
 /* bản cất của phiếu sắp hủy; gọi trước khi đổi gì. o: {why, edit, rolls: [{id,…}], af, co} */
-function voidRec(id,m,o){const py=RAW.PY.filter(y=>y.move===id),ex=RAW.EX.filter(x=>x.move===id),ho=Object.entries(RAW.H).filter(([,h])=>h.move===id).map(([k,h])=>({...h,id:k})),nm={};
+/* m lấy từ RAW: bản trong MV ngay sau khi lưu có thể chưa gắn mã chi nhánh, server so thấy khác thì không nhận */
+function voidRec(id,m0,o){const m=RAW.MV.find(x=>x.id===id)||m0,py=RAW.PY.filter(y=>y.move===id),ex=RAW.EX.filter(x=>x.move===id),ho=Object.entries(RAW.H).filter(([,h])=>h.move===id).map(([k,h])=>({...h,id:k})),nm={};
  for(const p of new Set([m.partner,m.shipTo,...py.map(y=>y.partner),...ex.map(x=>x.partner)]))if(p&&RAW.PA[p])nm[p]=RAW.PA[p].name;
  for(const l of m.lines||[])if(F[l.fab])nm[l.fab]=F[l.fab].code;
  return{no:m.no,type:m.type,br:brOf(m),why:o.why||'',vAt:Date.now(),vBy:myName||'',...(o.edit?{edit:1}:{}),m:stripId(m),nm,py:docsOf(py),ex:docsOf(ex),rl:docsOf(o.rolls||[]),ho:docsOf(ho),...(o.af?{af:o.af}:{}),...(o.co?.length?{co:o.co}:{})}}
@@ -37,8 +39,9 @@ function voidPlan(v){const m=v.m,T=m.type,id=v.id,nm=T==='tr'?trFresh(m):m,bad=[
    if(!a||Math.abs(r.left-a.left)>EPS||JSON.stringify(r.lost||null)!==JSON.stringify(a.lost||null)){bad.push('Cây vải '+n+' đã thay đổi từ lúc hủy phiếu (lúc hủy '+qf(a?.left||0)+', nay '+qf(r.left)+' '+un(F[d.fab])+').');continue}
    const x={...stripId(r),left:d.left};delete x.lost;delete x.lostOld;if(d.lost)x.lost=d.lost;if(d.lostOld)x.lostOld=d.lostOld;W.push(['rolls/'+rid,x]);addQ(d.fab,d.color,d.left-r.left)}}
  else{for(const {id:rid,d} of v.rl){if(RAW.RL[rid]){bad.push('Cây vải '+lab(d.fab,d.color)+' của phiếu đang có trong kho.');continue}W.push(['rolls/'+rid,d]);addQ(d.fab,d.color,+d.left||0)}
-  /* giá vốn mẫu vải: chỉ trả lại khi từ lúc hủy chưa đổi và chưa nhập thêm */
-  for(const {id:f,from,to} of v.co||[]){const g=F[f];if(!g||(+g.cost||0)!==to)continue;const t=Math.max(0,...v.rl.filter(x=>x.d.fab===f).map(x=>+x.d.at||0));if(Object.values(RL).some(r=>r.fab===f&&!r.ret&&(+r.at||0)>t))continue;W.push(['fabrics/'+f,{...g,cost:from}])}}
+  /* giá vốn mẫu vải: chưa đổi gì từ lúc hủy thì trả đúng giá cũ; không thì theo cây nhập gần nhất sau khi khôi phục. Giá đã sửa tay thì giữ */
+  if(T==='in')for(const f of new Set(v.rl.map(x=>x.d.fab))){const g=F[f];if(!g)continue;const last=A=>A.filter(r=>r.fab===f&&!r.ret).sort((a,b)=>b.at-a.at)[0],now=Object.values(RL),a=last(now),b=last([...now,...v.rl.map(x=>x.d)]),c=(v.co||[]).find(x=>x.id===f),cur=+g.cost||0;
+   const to=c&&cur===c.to&&(+a?.at||0)===c.nw?c.from:cur===(a?+a.cost||0:c?c.to:cur)?+b?.cost||0:cur;if(to!==cur)W.push(['fabrics/'+f,{...g,cost:to}])}}
  for(const {id:h,d} of v.ho){const x=RAW.H[h];if(!x||x.status!=='open'){bad.push('Phần đặt cọc, giữ hàng của phiếu này không còn đang giữ.');continue}W.push(['holds/'+h,{...x,status:d.status,move:id,...(d.doneAt?{doneAt:d.doneAt}:{})}])}
  for(const {id:y,d} of v.py){const x=RAW.PY.find(z=>z.id===y);if(!d.hold){W.push(['payments/'+y,d]);continue}
   if(!x||x.move){bad.push('Khoản tiền cọc '+money(d.amount)+' của phiếu không còn.');continue}W.push(['payments/'+y,{...stripId(x),move:id}])}
@@ -76,10 +79,16 @@ async function voidBack(id,b){if(!need())return;let v=voidOf(id);if(!v)return vo
   slipView(id,{...P.nm,id},'Đã khôi phục phiếu '+v.no+(v.type==='tr'?', chờ '+brName(v.m.to||'')+' duyệt':''));later(render)}
  catch(er){busy(b,false);if(voidOf(id))voidView(id);else close();toast('Chưa khôi phục được: '+wErr(er),5000);later(render)}}
 /* ----- sửa phiếu: phiếu cũ nằm ở Đã hủy tới khi phiếu mới được lưu ----- */
+/* phiếu đang lưu (loại t) là bản sửa của phiếu cũ. Đang sửa phiếu bán mà lưu phiếu nhập khác thì không phải */
+const editOn=t=>!!EDITNO&&(!EDITT||EDITT===t);
+/* màn đang mở (bán: t='out', nhập: 'in' hoặc 'ret') có giữ phần đang sửa không */
+const editHere=t=>!!EDITNO&&(!EDITT||(EDITT==='out')===(t==='out'));
+/* bỏ dấu đang sửa khi màn đó được lưu, làm lại hoặc điền việc khác; phiếu cũ vẫn khôi phục được */
+function editEnd(t){if(!editHere(t))return;EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}
 /* phiếu cũ đã được khôi phục hoặc đã thay bằng phiếu khác: lưu nữa là tính hai lần */
-function editLost(){if(!EDITNO||!EDITID)return '';const v=voidOf(EDITID);if(v?.rep)return 'Phiếu '+EDITNO+' đã được thay bằng phiếu '+v.rep+', không lưu thêm nữa.';return !v&&RAW.MV.some(m=>m.id===EDITID)?'Phiếu '+EDITNO+' đã được khôi phục, không lưu thêm phiếu mới nữa.':''}
+function editLost(t){if(!editOn(t)||!EDITID)return '';const v=voidOf(EDITID);if(v&&!v.edit)return 'Phiếu '+EDITNO+' đã được khôi phục rồi hủy ở máy khác, không lưu bản sửa này nữa.';if(v?.rep)return 'Phiếu '+EDITNO+' đã được thay bằng phiếu '+v.rep+', không lưu thêm nữa.';return !v&&RAW.MV.some(m=>m.id===EDITID)?'Phiếu '+EDITNO+' đã được khôi phục, không lưu thêm phiếu mới nữa.':''}
 /* dùng trước khi lưu: báo, rồi cho bỏ phần đang sửa */
-function editStop(){const s=editLost();if(!s)return false;toast(s,6000);ask(esc(s)+' Bỏ phần đang sửa?','Bỏ phần đang sửa').then(y=>{if(y){editDrop();sheetDirty=false;close();later(render)}});return true}
+function editStop(t){const s=editLost(t);if(!s)return false;toast(s,6000);ask(esc(s)+' Bỏ phần đang sửa?','Bỏ phần đang sửa').then(y=>{if(y){editDrop();sheetDirty=false;close();later(render)}});return true}
 /* đi cùng gói với phiếu mới */
-function editDone(W,no,id){const v=EDITNO&&EDITID&&voidOf(EDITID);if(v&&!v.rep)W.push(db.doc('voids/'+EDITID).set({...stripId(v),rep:no,repId:id}))}
-function editDrop(){if(EDITT==='out'){SL=[newSL()];BP='';BLE=false;BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[]}
+function editDone(W,no,id,t){const v=editOn(t)&&EDITID&&voidOf(EDITID);if(v&&!v.rep)W.push(db.doc('voids/'+EDITID).set({...stripId(v),rep:no,repId:id}))}
+function editDrop(){if(EDITT==='out'){SL=[newSL()];BP='';BLE=false;BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}

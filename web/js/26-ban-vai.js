@@ -56,7 +56,7 @@ const SMOV='Tồn kho vừa thay đổi. Đóng lại, kiểm tra các dòng r�
 function renderBan(){if(isTr()&&(!BRS.length||trDest()===BR||(trDest()&&!BRS.some(b=>b.id===trDest()))))BP='';if(BP)BLE=false;partOpts($('#bpart'),'customer',BP,'— Chọn khách hàng —');{const o=new Option('Khách lẻ (không ghi tên)','@le');$('#bpart').insertBefore(o,$('#bpart').options[1]||null);if(BLE)$('#bpart').value='@le'}
  {const trO=LOCS().filter(l=>l.id!==BR);if(BRS.length&&trO.length){const g=document.createElement('optgroup');g.label='Chuyển hàng nội bộ (giá 0)';g.innerHTML=trO.map(l=>`<option value="@br:${esc(l.id||'main')}">🏪 Chuyển sang ${esc(l.name)}</option>`).join('');$('#bpart').appendChild(g);if(isTr())$('#bpart').value=BP}}
  bmodeR();try{trBanners()}catch(e){console.warn(e)}
- $('#v-ban').classList.toggle('tr',isTr());bxRender();const be=$('#bedit');be.hidden=!EDITNO;be.innerHTML=EDITNO?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.`:'';
+ $('#v-ban').classList.toggle('tr',isTr());bxRender();const be=$('#bedit');be.hidden=!editHere('out');be.innerHTML=editHere('out')?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.`:'';
  const b=BP?balance(BP):0;$('#bdebt').innerHTML=BP?(b>0?`Khách đang nợ <b class="pos">${money(b)}</b>`:b<0?`Shop đang giữ tiền dư của khách <b class="neg">${money(-b)}</b>`:'Khách không còn nợ.'):BLE?'Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn hoặc thêm khách.':'Chọn khách hàng. Khách không ghi tên thì chọn <b>Khách lẻ</b> (phải trả đủ tiền).';
  if(isTr())$('#bdebt').innerHTML=`<div class="trn">🚚 <b>Chuyển hàng từ ${esc(brName(BR))} sang ${esc(brName(trDest()))}</b>. Giá trị bằng 0: chỉ điền số lượng, không tính tiền hàng, không ghi nợ. Lưu phiếu thì hàng rời kho ở đây; ${esc(brName(trDest()))} duyệt nhận (sửa số nhận, trả về kho cây lỗi/hỏng), rồi ${esc(brName(BR))} xác nhận lần cuối thì kho ${esc(brName(trDest()))} mới cộng đúng số cây, số mét, giá vốn.</div>`;
  autoPrice();$('#blines').innerHTML=SL.map((l,i)=>{const f=F[l.fab],u=un(f);const cs=l.fab?freeColors(l.fab,i):[];if(l.fab&&l.color&&!cs.includes(l.color))cs.push(l.color);const more=l.fab&&l.color&&!SL.some((o,j)=>j>i&&o.fab===l.fab)?freeColors(l.fab,i).filter(c=>c!==l.color):[];
@@ -90,7 +90,7 @@ function bmodeR(){const m=$('#bmode');if(!m)return;m.hidden=!BRS.length;m.queryS
 $('#bmode').onclick=e=>{const b=e.target.closest('[data-bm]');if(!b)return;BCHK=false;if(b.dataset.bm==='tr'){if(isTr())return;const o=LOCS().filter(l=>l.id!==BR);if(!o.length)return toast('Chưa có chi nhánh. Thêm ở 🏪 Chi nhánh cửa hàng');BP='@br:'+(BR?'main':o[0].id);BX=newBX();BHOLD=''}else{if(!isTr())return;BP='';BLE=false}TRX=newTRX();renderBan()};
 $('#bpartn').onclick=()=>partnerForm('customer',null,id=>{BP=id;renderBan()});
 $('#badd').onclick=()=>{SL.push(newSL());renderBan()};
-$('#bclear').onclick=async()=>{if(SL.some(l=>l.fab)&&!await ask('Xóa hết các dòng đang bán?','Làm lại'))return;SL=[newSL()];BP='';BLE=false;BCHK=false;BHOLD='';renderBan()};
+$('#bclear').onclick=async()=>{if(SL.some(l=>l.fab)&&!await ask('Xóa hết các dòng đang bán?','Làm lại'))return;editEnd('out');SL=[newSL()];BP='';BLE=false;BCHK=false;BHOLD='';renderBan()};
 $('#bhold').onclick=()=>holdForm();
 $('#bholds').onclick=e=>{const r=e.target.closest('[data-hid]');if(r)holdView(r.dataset.hid)};
 $('#blines').addEventListener('input',e=>{const ln=e.target.closest('[data-i]'),k=e.target.dataset.k;
@@ -148,7 +148,7 @@ $('#bsave').onclick=()=>{if(isTr())return trSave();if(!need()||bMissStop())retur
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if('payall' in b.dataset){$('#bp-pay').value=Math.max(0,c.sub-mon($('#bp-disc').value)-(BHOLD&&H[BHOLD]?holdDep({id:BHOLD}):0)).toLocaleString('vi-VN');upd();return}
   if(b.dataset.m){meth=b.dataset.m;$$('#bp-m button').forEach(x=>x.classList.toggle('on',x===b));return}
-  if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;if(editStop())return;
+  if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;if(editStop('out'))return;
   const disc=mon($('#bp-disc').value),total=c.sub-disc;let pay=mon($('#bp-pay').value);if(total<0)return toast('Chiết khấu lớn hơn tiền hàng');
   const liq=lowCheck()>0;if(liq){const pv=$('#bp-pin')?.value||'';if(!await pinOk(pv)){toast(pv?'Sai mật mã thanh lý':'Bán dưới giá vốn: nhập mật mã thanh lý để lưu',4000);$('#bp-pin')?.focus();return}}
   if(pay>total)pay=total;
@@ -156,10 +156,11 @@ $('#bsave').onclick=()=>{if(isTr())return trSave();if(!need()||bMissStop())retur
   if(!sSame(c))return toast(SMOV,5000);
   busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=Date.now();
   try{const nim=pay>0?[...(BEDIT?.imgs||[]),...await pimgUp()]:[];if(!sSame(c)){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return toast(SMOV,5000)}
+   if(editLost('out')){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return editStop('out')}
    const mref=db.collection('moves').doc();const W=[];
    const lines=rows.map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.qty,price:mon(l.price),amt:o.amt,cost:o.cost,whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.qty,cost:+RL[x.roll].cost||0,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{}),...(x.book!=null?{book:x.book}:{})}))}));
-   const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),at,by:myName,...(liq?{liq:1}:{}),...(EDITNO?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};
-   W.push(mref.set(mv));editDone(W,mv.no,mref.id);
+   const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),at,by:myName,...(liq?{liq:1}:{}),...(editOn('out')?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};
+   W.push(mref.set(mv));editDone(W,mv.no,mref.id,'out');
    const dec2={};for(const l of lines)for(const x of l.cuts)dec2[x.roll]=(dec2[x.roll]||0)+(x.book??x.qty);const upd={};
    for(const [rid,q] of Object.entries(dec2)){const r=RL[rid];const nl=r2(Math.max(0,r.left-q));upd[rid]={...r,left:nl};W.push(db.doc('rolls/'+rid).set({...stripId(r),left:nl}))}
    let y=null;if(pay>0){const pr=db.collection('payments').doc();y={partner:BP||'',dir:'in',amount:pay,method:meth,move:mref.id,note:'Thu tiền phiếu '+mv.no,at,by:myName,id:pr.id,...(nim.length?{imgs:nim}:{})};W.push(pr.set(stripId(y)))}
@@ -169,7 +170,7 @@ $('#bsave').onclick=()=>{if(isTr())return trSave();if(!need()||bMissStop())retur
    const hid=BHOLD&&H[BHOLD]?BHOLD:'',hh=hid?{...H[hid],status:'done',move:mref.id,doneAt:at}:null,hy=hid?PY.filter(z=>z.hold===hid&&z.dir==='in'):[];if(hid)W.push(db.doc('holds/'+hid).set(hh));for(const z of hy)W.push(db.doc('payments/'+z.id).set({...stripId(z),move:mref.id}));
    await Promise.all(W);Object.assign(RL,upd);upd1(MV,{...mv,id:mref.id},1);if(y)upd1(PY,y);nx.forEach(z=>upd1(EX,z));ny.forEach(z=>upd1(PY,z));
    if(hid){H[hid]=hh;for(const z of hy)z.move=mref.id}BHOLD='';
-   SL=[newSL()];BP='';BLE=false;BX=newBX();EDITNO='';EDITID='';BEDIT=null;sheetDirty=false;slipView(mref.id,mv,(liq?'Đã lưu phiếu thanh lý ':'Đã lưu phiếu bán ')+mv.no);later(()=>{renderBan();window.scrollTo(0,0)})}
+   SL=[newSL()];BP='';BLE=false;BX=newBX();editEnd('out');sheetDirty=false;slipView(mref.id,mv,(liq?'Đã lưu phiếu thanh lý ':'Đã lưu phiếu bán ')+mv.no);later(()=>{renderBan();window.scrollTo(0,0)})}
   catch(er){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);toast('Chưa lưu được: '+wErr(er),5000)}}};
 
 /* ----- Chuyển hàng nội bộ: từ nơi đang xem sang cửa hàng chính hoặc chi nhánh khác. Giá 0, không doanh thu, không công nợ.
@@ -196,5 +197,5 @@ function trSave(){if(!need())return;const dest=trDest();if(dest===BR||(dest&&!BR
    shipWrite(W,TRX,sh,'Chi phí chuyển hàng sang '+dn+' phiếu '+mv.no,mref.id,at);
    await Promise.all(W);upd1(MV,{...mv,id:mref.id},1);
    logIt('tr','Chuyển hàng '+mv.no+' · '+sn+' → '+dn+' · '+lines.map(l=>(F[l.fab]?.code||'')+(l.color?' '+l.color:'')+' '+qf(l.qty)).join(', ')+(sh?' · chi phí '+money(sh):''),mref.id);
-   SL=[newSL()];BP='';TRX=newTRX();BX=newBX();sheetDirty=false;slipView(mref.id,{...mv,id:mref.id},'Đã lưu phiếu chuyển hàng '+mv.no+', chờ '+dn+' duyệt');later(()=>{renderBan();window.scrollTo(0,0)})}
+   editEnd('out');SL=[newSL()];BP='';TRX=newTRX();BX=newBX();sheetDirty=false;slipView(mref.id,{...mv,id:mref.id},'Đã lưu phiếu chuyển hàng '+mv.no+', chờ '+dn+' duyệt');later(()=>{renderBan();window.scrollTo(0,0)})}
   catch(er){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);toast('Chưa lưu được: '+wErr(er),5000)}}}

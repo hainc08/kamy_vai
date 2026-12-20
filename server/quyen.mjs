@@ -137,12 +137,16 @@ export function voidSteps(ops, db) {
     if (o.type === 'del') {
       if (!prev || prev.rep || mo?.type !== 'set' || (m && !(m.type === 'tr' && m.st === 'cx'))) continue;
       if (eq(mo.data, prev.m?.type === 'tr' ? trFresh(prev.m) : prev.m)) back.add(o.id);
-    } else if (!prev) {
-      if (!m || !(mo?.type === 'del' || (mo && trCancels(mo.data, m))) || !eq(v?.m, m) || v.rep) continue;
-      if (Object.entries(VOID_OF).every(([k, c]) => (v[k] || []).every((x) => db[c]?.[x?.id] && eq(x.d, db[c][x.id])))) keep.add(o.id);
-    } else if (prev.edit && !prev.rep && has(v?.rep) && sameExcept(v, prev, 'rep', 'repId')) {
+    } else if (m && (mo?.type === 'del' || (mo && trCancels(mo.data, m)))) {
+      // Phiếu đang có bị hủy: cất đè được lên bản cũ còn sót (khôi phục sao lưu dựng lại phiếu mà không xóa bản cất).
+      if (!eq(v?.m, m) || v.rep) continue;
+      if (!Object.entries(VOID_OF).every(([k, c]) => Array.isArray(v[k]) && v[k].every((x) => db[c]?.[x?.id] && eq(x.d, db[c][x.id])))) continue;
+      // Đủ mọi khoản tiền, chi phí của phiếu, không thêm khoản của phiếu khác.
+      if (['py', 'ex'].every((k) => v[k].every((x) => x.d.move === o.id) && v[k].length === Object.values(db[VOID_OF[k]] || {}).filter((d) => d?.move === o.id).length)) keep.add(o.id);
+    } else if (!prev) continue;
+    else if (prev.edit && !prev.rep && has(v?.rep) && sameExcept(v, prev, 'rep', 'repId')) {
       const n = v.repId !== o.id && move(v.repId);
-      if (n?.type === 'set' && !db.moves?.[v.repId] && n.data.no === v.rep && n.data.edited === prev.no) swap.add(o.id);
+      if (n?.type === 'set' && !db.moves?.[v.repId] && n.data.type === prev.type && n.data.no === v.rep && n.data.edited === prev.no) swap.add(o.id);
     }
   }
   return { keep, back, swap };
