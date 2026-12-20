@@ -119,7 +119,7 @@ Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, T
 
 ### 4.7. Báo cáo
 Xếp thành khung:
-1. **💼 Vốn, tiền**: 3 thẻ dọc: 💰 Tồn quỹ (tổng; ô tiền mặt | tài khoản; bổ sung, rút, đặt lại; lịch sử quỹ), 🏁 Vốn ban đầu (tiền + hàng kỳ trước | công nợ kỳ trước; bấm mở trung tâm số dư kỳ trước), 📊 Vốn thực tế (tiền, hàng, khách nợ; shop còn nợ; sau khi trừ công nợ; tăng/giảm so với vốn ban đầu; "Vốn thực tế tính thế nào").
+1. **💼 Vốn, tiền**: 3 thẻ dọc: 💰 Tồn quỹ (tổng; ô tiền mặt | tài khoản; bổ sung, rút, đặt lại; lịch sử quỹ gồm cả tiền thu, chi từ phiếu; chạy ngay từ phiếu đầu tiên, chưa nhập số dư đầu thì có dòng nhắc, [CR-013](change-requests/CR-013-ton-quy-tu-chay.md)), 🏁 Vốn ban đầu (tiền + hàng kỳ trước | công nợ kỳ trước; bấm mở trung tâm số dư kỳ trước), 📊 Vốn thực tế (tiền, hàng, khách nợ; shop còn nợ; sau khi trừ công nợ; tăng/giảm so với vốn ban đầu; "Vốn thực tế tính thế nào").
 2. **📈 Kết quả kinh doanh**: chọn thời gian; 4 ô doanh thu thuần, lãi gộp, chi phí, lợi nhuận ròng; bảng lãi lỗ chi tiết; 📏 Chênh lệch số mét khi bán.
 3. Dòng tiền, công nợ hiện tại (bấm mở sổ công nợ), hòa vốn, vải bán chạy, khách mua nhiều.
 4. **🔐 Chốt sổ cuối ngày**: số phiếu, tiền bán, số mét, khách nợ thêm, thu, chi (tiền mặt và CK riêng), tiền mặt đầu ngày, đếm két, khớp/dư/thiếu; Copy Zalo, PDF, Excel.

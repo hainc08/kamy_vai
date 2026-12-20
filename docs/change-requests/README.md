@@ -18,7 +18,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 - CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đợt 2 (việc cắt, đơn giao) chưa làm.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
-- CR-007 đến CR-014: khách đã chốt 20/12/2026, chưa code. Chờ chủ dự án báo bắt đầu.
+- CR-007 đến CR-012, CR-014: khách đã chốt, chủ dự án cho bắt đầu code 20/12/2026, đang làm lần lượt.
 - CR-015: chờ chủ dự án duyệt cách hiểu.
 - CR-016: khách đã chốt 20/12/2026, chưa code.
 
@@ -38,7 +38,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-010](CR-010-tong-ton-moi-noi.md) | 20/12/2026 | Từng mã hàng hiện tổng tồn ở cửa hàng chính và mọi chi nhánh | Đã chốt với khách, chưa code | chưa |
 | [CR-011](CR-011-canh-bao-trang-chu-huy-hai-ben.md) | 20/12/2026 | Đơn chuyển hàng chờ duyệt ở đầu trang chủ nơi nhận; nơi gửi hủy đơn phải được nơi nhận xác nhận | Đã chốt với khách, chưa code | chưa |
 | [CR-012](CR-012-ly-do-huy-phieu.md) | 20/12/2026 | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh | Đã chốt với khách, chưa code | chưa |
-| [CR-013](CR-013-ton-quy-tu-chay.md) | 20/12/2026 | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu | Đã chốt với khách, chưa code | chưa |
+| [CR-013](CR-013-ton-quy-tu-chay.md) | 20/12/2026 | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu | Đã có trên dev | đã |
 | [CR-014](CR-014-bao-cao-tong-hop-chi-nhanh.md) | 20/12/2026 | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi | Đã chốt với khách, chưa code | chưa |
 | [CR-015](CR-015-khoi-phuc-phieu-da-huy.md) | 20/12/2026 | Xem và khôi phục phiếu đã hủy; kho, tiền, công nợ về đúng như trước khi hủy | Mới, chờ duyệt | chưa |
 | [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md) | 20/12/2026 | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người | Đã chốt với khách, chưa code | chưa |

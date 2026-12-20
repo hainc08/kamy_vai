@@ -119,7 +119,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 `{partner, lines:[{fab, color, mode:'roll'|'cut', qty, sel:id[] (cây đã chọn), …}], until (hẹn lấy), note, status:'open'|'done'|'cancel', move? (phiếu bán khi lấy), doneAt?, cancelAt?, cancelBy?, dep? ('refund'|'keep'|'lose'), at, by, br}`
 
 ## 8. `funds`: tồn quỹ
-`{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), to? (số đặt lại), note, at, by, br}`
+`{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), moc?:1 (`open`: `at` là ngày chốt, tính quỹ từ ngày này), to? (số tiền thật lúc đặt), note, at, by, br}`
 
 ## 9. `closings`: chốt sổ cuối ngày
 Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
