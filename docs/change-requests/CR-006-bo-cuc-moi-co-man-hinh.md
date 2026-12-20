@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã sửa trên `redesign-dev`, chờ khách xem
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev (khách đã duyệt)
+- **Gộp qua dev**: đã (`b0d52f3`), 20/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -20,7 +20,7 @@
 | 3 | Nhánh | Làm trên `redesign-dev` tách từ `dev`. Gộp vào `dev` khi chủ dự án đồng ý | Không |
 | 4 | Thế nào là xong | Không trang nào cuộn ngang; nút và ô nhập trên điện thoại, tablet cao từ 44px; chữ trong ô nhập từ 16px; không có gì bị cắt, đè hay bị menu che; hộp nổi luôn cuộn hết được và bấm được nút Lưu, Đóng; hóa đơn in không đổi | Không |
 | 5 | Danh sách lỗi | Chủ dự án duyệt sửa hết 14 mục, gồm cả kích thước ô nhập và nút ở trang đăng nhập (`server/kamy-shim.js`) | Không |
-| 6 | Cho khách xem | Mở link Cloudflare tạm từ máy chủ dự án, chỉ dữ liệu giả. Gộp vào `dev` sau khi khách duyệt và chủ dự án đồng ý | Chờ khách |
+| 6 | Cho khách xem | Mở link Cloudflare tạm từ máy chủ dự án, chỉ dữ liệu giả. Khách duyệt, chủ dự án đồng ý gộp vào `dev` ngày 20/12/2026 | Không |
 
 ## Đã sửa
 
@@ -50,7 +50,7 @@
 |---|---|---|---|
 | spec (dev) | (commit tạo file này) | 19/12/2026 | |
 | redesign-dev | (commit "Bố cục cho điện thoại, tablet, máy tính") | 19/12/2026 | 230/230 test xanh; ảnh chụp giao diện chỉ đổi kích thước, vị trí ở chỗ đã sửa, golden số liệu không đổi |
-| dev | | | |
+| dev | `b0d52f3` | 20/12/2026 | Khách đã duyệt qua link xem thử |
 | prod | | | |
 
 ## Kiểm thử
