@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ trả lời câu hỏi; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -23,19 +23,22 @@ Cùng tin nhắn này còn [CR-013](CR-013-ton-quy-tu-chay.md).
 | # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
 | 1 | Báo cáo chi nhánh | Chỉ số của chi nhánh, đủ các khung như cửa hàng chính. Giữ như hiện nay, thêm hai phần sửa ở ý 5, 6 | Không |
-| 2 | Khung tổng hợp ở cửa hàng chính | Đầu trang Báo cáo của cửa hàng chính thêm khung **🏢 Toàn hệ thống**: các số tổng (doanh thu, lãi gộp, chi phí, lợi nhuận ròng, tồn quỹ, vốn hàng, khách nợ, shop nợ) | Không |
-| 3 | So từng nơi | Dưới số tổng là bảng ngắn, mỗi nơi một dòng và dòng Tổng. Trên điện thoại mỗi nơi là một thẻ gọn. Bấm tên nơi nào thì mở báo cáo đầy đủ của nơi đó | Không |
-| 4 | Các khung bên dưới | Các khung hiện có vẫn là số **riêng** của cửa hàng chính, ghi rõ tên nơi. Doanh thu, chi phí, lợi nhuận ở khung tổng hợp dùng chung bộ chọn thời gian; quỹ, hàng, công nợ là số hiện tại | Câu 1 |
+| 2 | Nút chọn ở cửa hàng chính | Đầu trang Báo cáo có nút **Tất cả** / **Chỉ cửa hàng chính**. Chọn bên nào thì mọi khung bên dưới (vốn và quỹ, lãi lỗ, dòng tiền, công nợ, hòa vốn, bán chạy, khách mua nhiều) tính theo bên đó, và ghi rõ đang xem phạm vi nào. Mở lên mặc định là **Tất cả**, app nhớ lựa chọn theo máy | Không |
+| 3 | Tổng luôn nổi bật | Trên cùng có khung **🏢 Toàn hệ thống**, số lớn, dễ thấy, **luôn hiện ở cả hai chế độ**: doanh thu, lợi nhuận ròng, tồn quỹ, vốn hàng. Dưới số tổng là bảng ngắn, mỗi nơi một dòng và dòng Tổng; trên điện thoại mỗi nơi là một thẻ gọn. Bấm tên nơi nào thì mở báo cáo đầy đủ của nơi đó | Không |
+| 4 | Thao tác khi xem Tất cả | Chế độ Tất cả chỉ để xem. Nhập, rút quỹ, sửa số dư kỳ trước, chốt sổ cuối ngày vẫn làm ở từng nơi; bấm vào thì app hỏi chọn nơi. Doanh thu, chi phí, lợi nhuận theo thời gian đang chọn; quỹ, hàng, công nợ là số hiện tại | Không |
 | 5 | Hàng đang chuyển | Khung tổng hợp có dòng **Hàng đang chuyển** tính theo giá vốn và cộng vào tổng, để tổng vốn không hụt. Cùng cách hiểu với CR-010 | Không |
 | 6 | Vốn do chuyển hàng nội bộ | Phần so sánh với vốn ban đầu của mỗi nơi tách riêng **Hàng nhận từ nơi khác** và **Hàng chuyển đi**, không tính là tăng hay giảm vốn. Ở tổng hợp hai phần này triệt tiêu nhau | Không |
 | 7 | Không cộng trùng | Phiếu chuyển hàng không phải doanh thu. Phí vận chuyển chỉ tính ở nơi gửi. Khách hoặc NCC có ở nhiều nơi thì công nợ cộng theo từng nơi | Không |
-| 8 | Ai được xem tổng hợp | Admin và chủ shop. Nhân viên có quyền xem báo cáo chỉ thấy báo cáo của nơi đang làm | Câu 2 |
+| 8 | Ai được xem tổng hợp | Thêm quyền **Xem báo cáo tổng hợp mọi nơi** ở mục phân quyền, chủ shop tự bật, tắt cho từng người. Mặc định tắt, kể cả nhân viên đang có quyền Xem báo cáo. Admin và chủ shop luôn xem được. Không có quyền thì không thấy nút Tất cả và khung tổng | Không |
 | 9 | Xuất file | PDF, Excel báo cáo của cửa hàng chính có thêm phần tổng hợp | Không |
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. Ở cửa hàng chính, trình bày thế nào? Đề xuất: **khung tổng hợp ở trên, số riêng của cửa hàng chính ở dưới**. Cách khác: một nút chuyển qua lại giữa "Tất cả" và "Chỉ cửa hàng chính".
-2. Nhân viên có được xem số tổng hợp không? Đề xuất: **chỉ chủ shop và admin**. Việc ẩn này ở giao diện, vì dữ liệu mọi nơi hiện vẫn gửi tới máy nhân viên. Chặn hẳn từ server là việc riêng, đang chờ chủ dự án quyết định.
+> Báo cáo ở cửa hàng chính: làm theo B, nhưng vẫn hiên thêm giá trị tổng ở đâu đó, dẽ nhìn nổi bậy chuyên nghiệp
+>
+> Ai được xem phần tổng hợp: để ở mục phân quyền tự chủ shop quyết định
+
+B: có nút chuyển qua lại giữa "Tất cả" và "Chỉ cửa hàng chính". Mặc định mở ở Tất cả và quyền mới mặc định tắt là đề xuất của bên làm.
 
 ## Ảnh hưởng
 
@@ -43,7 +46,9 @@ Cùng tin nhắn này còn [CR-013](CR-013-ton-quy-tu-chay.md).
 - Công thức: thêm hàm tính theo từng nơi và tổng hợp, có unit test trước. `pnl`, `balance` không đổi. Phần so với vốn ban đầu đổi theo ý 6
 - Golden master: số từng nơi giữ nguyên, trừ phần tăng giảm so với vốn ban đầu ở nơi có chuyển hàng. Ảnh chụp giao diện màn Báo cáo sẽ đổi
 - Mã cần sửa (dev): `web/js/10-cong-thuc.js`, `46-sua-so-luong-ton.js` (màn Báo cáo), `84-xuat-file-pdf-excel.js`, `66-huong-dan-su-dung.js`, `web/index.html`, `web/app.css`
-- Dữ liệu lưu: không đổi
+- Dữ liệu lưu: không đổi. Quyền mới lưu cùng chỗ với các quyền hiện có
+- Quyền: thêm khóa quyền mới ở `server/quyen.mjs`, `web/js/00-nen.js`, `86-nhan-vien-phan-quyen.js`; cập nhật spec mục 2.2 và `test/server/quyen.test.mjs`
+- Giới hạn đã biết: quyền này ẩn ở **giao diện**. Dữ liệu mọi nơi hiện vẫn gửi tới máy nhân viên, người rành kỹ thuật vẫn lấy ra được. Chặn hẳn từ server là việc riêng, đang chờ chủ dự án quyết định
 
 Làm sau CR-013, vì tổng quỹ chỉ đúng khi quỹ từng nơi đã đúng. Nên làm sau CR-010 và CR-011, vì dùng chung cách tính hàng đang chuyển.
 
@@ -51,7 +56,7 @@ Làm sau CR-013, vì tổng quỹ chỉ đúng khi quỹ từng nơi đã đúng
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời câu hỏi |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |
@@ -65,7 +70,10 @@ Test tự động cần có:
 3. Chuyển hàng giá vốn 400.000: tổng vốn không đổi ở cả ba lúc là trước khi chuyển, đang chờ duyệt, đã nhận.
 4. Sau khi nhận hàng, chi nhánh không hiện tăng vốn 400.000 và cửa hàng chính không hiện giảm.
 5. Phiếu chuyển không làm tăng doanh thu; phí vận chuyển chỉ tính một lần.
-6. Đang ở chi nhánh thì không có khung tổng hợp. Nhân viên không thấy khung này ở cửa hàng chính.
-7. Chưa có chi nhánh: báo cáo như cũ.
+6. Đang ở chi nhánh thì không có nút Tất cả và khung tổng.
+7. Nhân viên chưa được bật quyền: không thấy khung tổng. Chủ shop bật quyền: thấy ngay.
+8. Bấm qua lại Tất cả và Chỉ cửa hàng chính: khung tổng không đổi, các khung dưới đổi đúng phạm vi.
+9. Xuất PDF, Excel ra đúng phạm vi đang chọn, có phần tổng.
+10. Chưa có chi nhánh: báo cáo như cũ.
 
 Kiểm tay trên site dev: xem khung tổng hợp trên điện thoại, số không bị cắt.

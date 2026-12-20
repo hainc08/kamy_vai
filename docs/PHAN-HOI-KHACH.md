@@ -22,8 +22,8 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-012 | 20/12/2026 | Kho, Chi nhánh | Từng mã hàng hiện tổng tồn ở cửa hàng chính và mọi chi nhánh ([CR-010](change-requests/CR-010-tong-ton-moi-noi.md)) | sửa | chưa |
 | PH-013 | 20/12/2026 | Trang chủ, Chi nhánh | Đơn chuyển hàng chờ duyệt ở đầu trang chủ nơi nhận; nơi gửi hủy đơn phải được nơi nhận xác nhận ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)) | sửa | chưa |
 | PH-014 | 20/12/2026 | Phiếu, Nhật ký | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh ([CR-012](change-requests/CR-012-ly-do-huy-phieu.md)) | sửa | chưa |
-| PH-015 | 20/12/2026 | Báo cáo | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu ([CR-013](change-requests/CR-013-ton-quy-tu-chay.md)) | chờ chủ dự án chốt | chưa |
-| PH-016 | 20/12/2026 | Báo cáo, Chi nhánh | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi ([CR-014](change-requests/CR-014-bao-cao-tong-hop-chi-nhanh.md)) | chờ chủ dự án chốt | chưa |
+| PH-015 | 20/12/2026 | Báo cáo | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu ([CR-013](change-requests/CR-013-ton-quy-tu-chay.md)) | sửa | chưa |
+| PH-016 | 20/12/2026 | Báo cáo, Chi nhánh | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi ([CR-014](change-requests/CR-014-bao-cao-tong-hop-chi-nhanh.md)) | sửa | chưa |
 | PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | chờ chủ dự án chốt | chưa |
 
 ## Lỗi phát hiện khi viết test

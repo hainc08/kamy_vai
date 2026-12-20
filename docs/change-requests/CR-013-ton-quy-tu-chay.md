@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ trả lời câu hỏi; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -23,8 +23,9 @@ Dữ liệu giả, bán qua giao diện:
 | Khách X trả chuyển khoản 200.000 | Có 1.400.000 | Tài khoản 200.000, đúng |
 | Chi nhánh bán 600.000, xem ở cửa hàng chính | Không có | Không có, vì tiền thuộc quỹ chi nhánh |
 | Xem ở chi nhánh, quỹ chi nhánh chưa nhập | Có 600.000 | "Chưa nhập" |
+| Chi nhánh đã nhập quỹ 600.000, bán tiếp 600.000 rồi thu 250.000 của khách quen | Có đủ | 1.450.000, đúng |
 
-Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban đầu. Vấn đề là quỹ **không chạy** cho tới khi có người nhập số dư đầu, mà mỗi chi nhánh lại phải nhập riêng. Vốn thực tế vì thế cũng thiếu phần tiền đã thu. Chưa biết trường hợp cụ thể của khách là dòng nào trong bảng (câu 1).
+Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban đầu. Vấn đề là quỹ **không chạy** cho tới khi có người nhập số dư đầu, mà mỗi chi nhánh lại phải nhập riêng. Vốn thực tế vì thế cũng thiếu phần tiền đã thu. Khách xác nhận gặp ở **chi nhánh, bán thu tiền mặt**, khớp dòng "Xem ở chi nhánh, quỹ chi nhánh chưa nhập".
 
 Đọc mã còn thấy: tiền mặt và tài khoản dùng chung một mốc bắt đầu. Nếu chỉ nhập số dư tiền mặt thì các khoản chuyển khoản trước lúc đó cũng bị bỏ qua.
 
@@ -37,12 +38,15 @@ Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban 
 | 3 | Khi nhập số tiền đang có | Giữ như hiện nay: số nhập là tiền thật tại lúc đó, app cộng trừ tiếp từ đó, không cộng lại phiếu cũ | Không |
 | 4 | Tách mốc tiền mặt và tài khoản | Mỗi bên có mốc riêng. Nhập số dư tiền mặt không làm mất các khoản chuyển khoản trước đó | Không |
 | 5 | Thấy rõ tiền từ đâu | Lịch sử quỹ hiện cả các khoản thu, chi từ phiếu, không chỉ lần nhập và rút tay, để đối chiếu được | Không |
-| 6 | Tiền chi nhánh thu | Nằm ở quỹ chi nhánh. Cửa hàng chính xem qua bảng tổng hợp ở CR-014 | Câu 2 |
+| 6 | Tiền chi nhánh thu | Nằm ở quỹ chi nhánh. Cửa hàng chính xem qua báo cáo tổng hợp ở CR-014. Không làm thao tác nộp tiền về cửa hàng chính | Không |
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. Khách gặp lỗi ở nơi nào: cửa hàng chính hay chi nhánh? Trước đó đã nhập số tiền đang có vào ô Tồn quỹ chưa?
-2. Tiền chi nhánh thu có nộp về cửa hàng chính không? Nếu có, đề xuất thêm thao tác **Nộp tiền về cửa hàng chính**, trừ quỹ bên này và cộng quỹ bên kia trong một lần. Nếu khách cần thì tách thành CR riêng. Hiện nay phải rút ở một nơi rồi bổ sung ở nơi kia.
+> Phiếu bán thu tiền mà không thấy ở tồn quỹ: ở chi nhánh bán 1 đơn thu tiền mặt không hiện lên, kt nêu thiếu cập nhập đầy đủ
+>
+> Nút "Nộp tiền về cửa hàng chính": không cần , bên của hàng chính đã xem được ở báo cáo và kiểm soát rồi
+
+Đã kiểm lại ở chi nhánh: chưa nhập số dư quỹ thì bán 600.000 tiền mặt không hiện; nhập số dư rồi thì phiếu bán khách lẻ và phiếu khách quen trả một phần đều cộng đúng. Không thấy nguyên nhân khác. Sau khi sửa, tiền các phiếu cũ của chi nhánh chưa nhập số dư sẽ tự hiện đủ, không phải nhập lại phiếu.
 
 ## Tạm thời, khi chưa sửa
 
@@ -61,7 +65,7 @@ Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban 
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Đã tái hiện. Chờ trả lời câu hỏi |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |
@@ -75,6 +79,7 @@ Test tự động cần có:
 3. Thu chuyển khoản 200.000, rồi chỉ nhập số dư tiền mặt: tài khoản vẫn có 200.000.
 4. Trả NCC, chi phí, hoàn tiền khách, hủy phiếu: quỹ giảm hoặc trở về đúng số.
 5. Bán ghi nợ, chưa thu tiền: quỹ không đổi.
-6. Chi nhánh chưa nhập quỹ: quỹ chi nhánh chạy riêng, quỹ cửa hàng chính không đổi.
+6. Chi nhánh chưa nhập quỹ, bán 600.000 tiền mặt: quỹ chi nhánh hiện 600.000 ngay, vốn thực tế chi nhánh cộng 600.000, quỹ cửa hàng chính không đổi. Đây là trường hợp của khách.
+7. Chi nhánh thu một phần: bán 600.000, thu 250.000 thì quỹ cộng 250.000, khách nợ 350.000.
 
 Kiểm tay trên site dev: làm ca 1 và 2 ở cả cửa hàng chính và chi nhánh.
