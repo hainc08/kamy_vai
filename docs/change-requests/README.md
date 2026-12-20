@@ -20,7 +20,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
 - CR-007 đến CR-014: khách đã chốt 20/12/2026, chưa code. Chờ chủ dự án báo bắt đầu.
 - CR-015: chờ chủ dự án duyệt cách hiểu.
-- CR-016: chờ khách trả lời 3 câu hỏi.
+- CR-016: khách đã chốt 20/12/2026, chưa code.
 
 ## Danh sách
 
@@ -41,7 +41,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-013](CR-013-ton-quy-tu-chay.md) | 20/12/2026 | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu | Đã chốt với khách, chưa code | chưa |
 | [CR-014](CR-014-bao-cao-tong-hop-chi-nhanh.md) | 20/12/2026 | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi | Đã chốt với khách, chưa code | chưa |
 | [CR-015](CR-015-khoi-phuc-phieu-da-huy.md) | 20/12/2026 | Xem và khôi phục phiếu đã hủy; kho, tiền, công nợ về đúng như trước khi hủy | Mới, chờ duyệt | chưa |
-| [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md) | 20/12/2026 | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên | Mới, chờ khách trả lời | chưa |
+| [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md) | 20/12/2026 | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người | Đã chốt với khách, chưa code | chưa |
 
 ## Mẫu
 

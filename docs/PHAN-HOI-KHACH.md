@@ -25,7 +25,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-015 | 20/12/2026 | Báo cáo | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu ([CR-013](change-requests/CR-013-ton-quy-tu-chay.md)) | sửa | chưa |
 | PH-016 | 20/12/2026 | Báo cáo, Chi nhánh | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi ([CR-014](change-requests/CR-014-bao-cao-tong-hop-chi-nhanh.md)) | sửa | chưa |
 | PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | chờ chủ dự án chốt | chưa |
-| PH-018 | 20/12/2026 | Bán vải, Nhập vải, Công nợ | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên ([CR-016](change-requests/CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md)) | chờ khách chốt | chưa |
+| PH-018 | 20/12/2026 | Bán vải, Nhập vải, Công nợ | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người ([CR-016](change-requests/CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md)) | sửa | chưa |
 
 ## Lỗi phát hiện khi viết test
 
