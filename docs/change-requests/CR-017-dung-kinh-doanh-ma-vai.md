@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã duyệt 20/12/2026, đã cập nhật spec; đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev 20/12/2026
+- **Gộp qua dev**: đã (`3f02374`)
 
 ## Nguyên văn yêu cầu
 
@@ -57,7 +57,7 @@
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời |
 | spec (dev) | commit ghi trả lời | 20/12/2026 | `docs/01` mục 2.4, 4.1, 4.2, 4.9; `docs/03` mục 1 |
-| dev | | | |
+| dev | `3f02374` | 20/12/2026 | Test trong `test/features/dung-ma.test.mjs`; file mới `web/js/51-ma-dung-kinh-doanh.js` |
 | prod | | | |
 
 ## Kiểm thử
