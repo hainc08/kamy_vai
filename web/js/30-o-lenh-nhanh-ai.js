@@ -5,13 +5,16 @@ const findFab=t=>{const c=fabByCode(t);if(c||!codeKey(t))return c;for(const id i
 function findColor(fab,t,list){const cs=list||[...new Set([...(F[fab]?.colors||[]),...colorsWithStock(fab)])],n=norm(t);if(!n)return null;
  return cs.find(c=>norm(c)===n)||(cs.filter(c=>norm(c).startsWith(n)||n.startsWith(norm(c))).length===1?cs.find(c=>norm(c).startsWith(n)||n.startsWith(norm(c))):null)}
 function findPartner(name,kind){const n=norm(name).replace(/^(chi|anh|co|chu|em|ba|ong|xuong|cong ty|cty|shop|tiem)\s+/,'');if(!n)return null;const L=Object.entries(PA).filter(([,p])=>p.kind===kind);
- let h=L.find(([,p])=>norm(p.name)===norm(name)||norm(p.name)===n);if(h)return h[0];const sub=L.filter(([,p])=>norm(p.name).includes(n));return sub.length===1?sub[0][0]:null}
+ /* gõ có dấu mà tên đã lưu có dấu khác ("Hưng", "Hùng") thì là người khác; gõ không dấu thì khớp theo chữ, nhiều người cùng khớp thì không tự chọn */
+ const low=s=>String(s||'').normalize('NFC').toLowerCase().trim().replace(/\s+/g,' '),bare=s=>low(s)===norm(low(s)),w=low(name).split(' '),nd=w.slice(w.length-n.split(/\s+/).length).join(' ');
+ const same=L.find(([,p])=>nameKey(p.name)===nameKey(name));if(same)return same[0];const ok=p=>bare(nd)||bare(p.name)||low(p.name).includes(nd);
+ const one=A=>{const T=bare(nd)?[]:A.filter(([,p])=>low(p.name).includes(nd));if(T.length)A=T;return A.length===1?A[0][0]:null},h=L.filter(([,p])=>ok(p)&&(norm(p.name)===norm(name)||norm(p.name)===n));if(h.length)return one(h);return one(L.filter(([,p])=>ok(p)&&norm(p.name).includes(n)))}
 const STOP=/^(nhap|ban|xuat|cho|tu|cua|khach|hang|ncc|nha|cung|cap|tra|lai|voi|mua|lay|ve|kho|vai|giup|minh|toi|tao|phieu)$/;
 const numTok=t=>/\d/.test(t);
 function localParse(text,kind){const segs=text.split(/\s*[;\n]\s*|,\s+(?=[^\d\s])/).map(x=>x.trim()).filter(Boolean);if(!segs.length)return null;let partner='';const lines=[];
  for(let si=0;si<segs.length;si++){const toks=segs[si].split(/\s+/);let idx=-1;for(let i=0;i<toks.length;i++)if(findFab(toks[i])){idx=i;break}
   if(idx<0)return null;
-  if(idx>0){if(si>0)return null;const pre=toks.slice(0,idx).filter(t=>!STOP.test(norm(t)));if(pre.length)partner=pre.join(' ')}
+  if(idx>0){if(si>0)return null;const pre=toks.slice(0,idx).filter(t=>!STOP.test(norm(t)));if(pre.length)partner=pre.join(' ');if(kind==='out'&&(/^lẻ$/i.test(partner.normalize('NFC'))||(pre.length===1&&isLe(toks.slice(idx-2,idx).join(' ')))))partner='Khách lẻ'}
   let rest=toks.slice(idx+1),price=0;const gi=rest.findIndex(t=>/^(gia|@)$/.test(norm(t)));if(gi>=0){price=mon(rest[gi+1]||'');rest.splice(gi,2)}
   const ci=rest.findIndex(numTok);const color=(ci<0?rest:rest.slice(0,ci)).join(' ');const nums=ci<0?'':rest.slice(ci).join(' ');
   const l={code:toks[idx],color,price};
@@ -40,7 +43,7 @@ Lệnh: ${text||'(không gõ, chỉ đọc ảnh, file)'}${txt?'\n'+txt:''}`;
 function pickRolls(fab,color,n){return rollsOf(fab,color).sort((a,b)=>((Math.abs(b.left-b.len)<EPS)-(Math.abs(a.left-a.len)<EPS))||b.left-a.left).slice(0,n)}
 function applyCmd(kind,res){const msg=[],ret=kind==='in'&&NMODE==='ret';let added=0;
  const pk=kind==='out'||ret?'customer':'supplier';
- if(kind==='out'&&norm(res.partner)==='khach le'){BP='';BLE=true}else if(res.partner){const pid=findPartner(res.partner,pk);if(pid){if(kind==='out')BP=pid;else NP=pid}else msg.push(`Chưa có ${pk==='customer'?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="${kind==='out'?'b':'n'}">＋ Tạo ${pk==='customer'?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
+ if(kind==='out'&&isLe(res.partner)){BP='';BLE=true}else if(res.partner){const pid=findPartner(res.partner,pk);if(pid){if(kind==='out')BP=pid;else NP=pid}else msg.push(`Chưa có ${pk==='customer'?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="${kind==='out'?'b':'n'}">＋ Tạo ${pk==='customer'?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
  if(kind==='in'&&NL.length===1&&!NL[0].fab&&!NL[0].lens.trim())NL=[];if(kind==='out'&&SL.length===1&&!SL[0].fab)SL=[];
  for(const l of res.lines||[]){const fab=findFab(String(l.code||''));if(!fab){msg.push(`Không có mã vải <b>${esc(l.code)}</b>. Kiểm tra lại mã, hoặc tạo mẫu vải mới.`);continue}const f=F[fab];
   if(kind==='in'){const L=(l.lens||[]).map(Number).filter(x=>x>0);if(!L.length){msg.push(`${esc(f.code)}: chưa có số ${un(f)} từng cây.`);continue}

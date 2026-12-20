@@ -88,7 +88,7 @@ const HELP=[
 <ol><li>Vào trang NCC → <b>Trả vải lỗi</b> (hoặc thẻ vải → <b>Trả NCC</b>).</li><li>Chọn NCC, chọn mẫu vải. Tích cây cần trả. Trả một phần thì sửa số mét.</li>
 <li>Giá trừ nợ mặc định là giá vốn của cây, sửa được. Ghi lý do lỗi.</li><li>NCC trả tiền mặt ngay thì tích <b>NCC hoàn tiền ngay</b>. Không tích thì trừ vào nợ NCC.</li><li>Bấm <b>Lưu phiếu trả NCC</b>.</li></ol>`},
  {g:'Khách, tiền, chi phí',id:'kh',ic:'👥',t:'Khách hàng, NCC, người nhận phí',ok:()=>R('p_view'),b:`
-<ol><li>Vào <b>Khách, công nợ</b> → <b>+ Thêm mới</b>. Ghi tên, số điện thoại, địa chỉ.</li><li>Tab <b>Chi phí</b> là đơn vị vận chuyển, người nhận hoa hồng, các khoản phát sinh.</li>
+<ol><li>Vào <b>Khách, công nợ</b> → <b>+ Thêm mới</b>. Ghi tên, số điện thoại, địa chỉ. Tên không được trùng với ai ở bất kỳ nơi nào; trùng thì ghi thêm chữ hoặc số, ví dụ <b>Chị Lan 2</b>.</li><li>Tab <b>Chi phí</b> là đơn vị vận chuyển, người nhận hoa hồng, các khoản phát sinh.</li>
 <li>Bấm vào tên để xem: đang nợ bao nhiêu, lịch sử mua, trả.</li><li><b>Sao kê PDF, Excel</b>: gửi khách đối chiếu nợ.</li></ol>
 <h4>Tạo khách, NCC ngay tại chỗ</h4><ul><li>Ở <b>Nhập vải</b>, <b>Bán vải</b>: bấm <b>+ Mới</b> cạnh ô chọn NCC, khách.</li><li>Gõ lệnh cho AI mà tên chưa có, AI hiện nút <b>＋ Tạo khách “tên”</b> (hoặc <b>＋ Tạo NCC</b>): bấm là mở sẵn tên, lưu xong tự chọn vào phiếu đang làm.</li><li>Trong <b>📒 Sổ công nợ</b> có nút <b>+ Thêm khách</b>, <b>+ Thêm NCC</b>.</li></ul>`},
  {g:'Khách, tiền, chi phí',id:'socn',ic:'📒',t:'Sổ công nợ: danh sách nợ, chi tiết từng người',ok:()=>R('p_view'),b:`
@@ -126,6 +126,7 @@ const HELP=[
  {g:'Chủ shop',id:'cn',ic:'🏪',t:'Chi nhánh: kho, khách, công nợ riêng, chuyển hàng',ok:()=>1,b:`
 <ol><li>Thêm chi nhánh: <b>⚙</b> → <b>🏪 Chi nhánh</b> → <b>+ Thêm chi nhánh</b>, gõ tên, địa chỉ, số điện thoại (in trên phiếu).</li><li>Có chi nhánh thì trên cùng hiện thanh <b>🏬 Cửa hàng chính ▾</b>. Bấm để chuyển sang làm ở chi nhánh. Thanh màu vàng là đang ở chi nhánh.</li>
 <li>Ở mỗi nơi, kho, nhập, bán, khách, công nợ, phiếu, chi phí, tồn quỹ, báo cáo là <b>riêng</b>, giao diện như nhau. Mẫu vải (mã, màu, giá) dùng chung.</li>
+<li>Một người mua ở cả hai nơi: mỗi nơi một tên (<b>Chị Lan</b>, <b>Chị Lan CN1</b>), rồi mở trang người đó bấm <b>Nối với tên ở nơi khác</b>. Hai nơi xem được công nợ, các lần trả tiền của nhau, số nợ vẫn tính riêng.</li>
 <li>Tồn kho, nợ đầu kỳ của chi nhánh: chuyển sang chi nhánh rồi vào ⚙ → <b>📥 Số dư đầu kỳ</b>, hoặc Kho → cột <b>Tồn kỳ trước</b>, hoặc Khách, công nợ → <b>📥 Nhập … đầu kỳ</b>.</li></ol>
 <h4>Chuyển hàng sang chi nhánh</h4><ol><li>Vào <b>Bán vải</b>, ô khách chọn <b>🏪 tên chi nhánh</b> (nhóm <b>Chuyển hàng nội bộ (giá 0)</b>).</li><li>Chọn vải, cây như khi bán. Không có giá bán, chỉ có ô <b>Chi phí chuyển đi</b> và trả bằng gì.</li><li>Bấm <b>Tiếp tục: chuyển hàng</b> → kiểm lại → lưu. Hàng trừ ở nơi gửi, vào kho nơi nhận đúng từng cây, giữ nguyên giá vốn. Chi phí chuyển ghi vào chi phí của nơi gửi.</li><li>Chuyển nhầm: mở phiếu chuyển ở <b>Phiếu</b> → <b>Hủy phiếu</b> (nơi nhận chưa bán cây nào).</li><li>Chi nhánh chuyển về cửa hàng chính hoặc sang chi nhánh khác cũng làm y như vậy.</li></ol>
 <h4>Xem hàng ở mọi nơi</h4><p>Bấm vào mã vải ở <b>Kho</b>: bảng <b>🏪 Hàng ở các nơi</b> hiện từng màu, số mét, số cây ở cửa hàng chính và từng chi nhánh, có cột tổng.</p>`},

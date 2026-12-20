@@ -1,7 +1,7 @@
 // Quyền ghi của nhân viên kiểm ở server (server/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rightsOf, canWriteDoc, needsPin, slipLack, RIGHT_KEYS } from '../../server/quyen.mjs';
+import { rightsOf, canWriteDoc, needsPin, slipLack, dupName, RIGHT_KEYS } from '../../server/quyen.mjs';
 
 const ROLE = {
   viewer: [],
@@ -331,4 +331,24 @@ test('slipLack: phiếu nhập, bán, trả mới phải có tên và giá (CR-0
   assert.equal(slipLack('moves', { type: 'out', lines: l(0) }, { type: 'out', lines: l(0) }), '', 'phiếu cũ đã có thì không chặn (gắn ảnh)');
   for (const type of ['tr', 'open', 'adj']) assert.equal(slipLack('moves', { type, lines: l(0) }), '', type);
   assert.equal(slipLack('rolls', { type: 'in' }), '');
+});
+
+test('tên đối tác: trùng ở mọi nơi, mọi loại; giữ tên cũ thì được (CR-016)', () => {
+  const P = { a: { kind: 'customer', name: 'Chị Lan' }, b: { kind: 'customer', name: 'Chị Lan', br: 'cn1' }, c: { kind: 'supplier', name: 'Minh Phát' } };
+  assert.equal(dupName('m', { name: 'chị  lan.' }, undefined, P), true);
+  assert.equal(dupName('m', { name: 'Minh Phát', kind: 'customer' }, undefined, P), true);
+  assert.equal(dupName('m', { name: 'Chị Lản' }, undefined, P), false);
+  assert.equal(dupName('m', { name: 'Khách Lẻ' }, undefined, {}), true);
+  assert.equal(dupName('m', { name: 'Khách Lê' }, undefined, {}), false, 'tên người, không phải Khách lẻ');
+  assert.equal(dupName('b', { name: 'Chị Lan', ob: 1 }, P.b, P), false, 'tên trùng sẵn vẫn ghi được nợ');
+  assert.equal(dupName('b', { name: 'Minh Phát' }, P.b, P), true);
+});
+
+test('nối hai tên của cùng một người cần quyền sửa khách và xem công nợ (CR-016)', () => {
+  const cu = { kind: 'customer', name: 'A' }, noi = { ...cu, same: 'g' };
+  assert.equal(set(nv(['p_edit', 'p_view']), 'partners', 'k', noi, cu), true);
+  assert.equal(set(nv(['p_edit', 'p_view']), 'partners', 'k', cu, noi), true);
+  assert.equal(set(nv(['p_edit']), 'partners', 'k', noi, cu), false);
+  assert.equal(set(nv(['b_out', 'p_view']), 'partners', 'k', noi), false);
+  assert.equal(set(CHU, 'partners', 'k', noi, cu), true);
 });

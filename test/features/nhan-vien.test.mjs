@@ -77,3 +77,20 @@ test('nhân viên chỉ xem không thấy màn bán và không ghi được qua 
     assert.equal(st, 403); // trình duyệt ghi lỗi 403 này vào console: có chủ ý
   } finally { await t.done(); }
 });
+
+test('khung công nợ nơi khác: chỉ hiện khi có quyền xem công nợ; chỉ nối, bỏ nối được khi có thêm quyền sửa khách', async () => {
+  for (const [rights, khung, nut] of [[['p_edit'], 0, 0], [['p_view'], 1, 0], [['p_view', 'p_edit'], 1, 1]]) {
+    const t = await staffApp(rights);
+    try {
+      const ghi = async (c, id, data) => assert.equal((await api(t.s.url, '/api/set', { cookie: t.chu, body: { c, id, data } })).status, 200);
+      await ghi('settings', 'branches', { list: [{ id: 'cn1', name: 'Chi nhánh thử' }], at: 1 });
+      await ghi('partners', 'n1', { kind: 'customer', name: 'Cô Tư', same: 'g', at: 1 });
+      await ghi('partners', 'n2', { kind: 'customer', name: 'Cô Tư nhánh', same: 'g', br: 'cn1', ob: 5000, at: 1 });
+      await t.page.waitForFunction(() => window.__kamy.RAW.PA.n2 && window.__kamy.RAW.PA.n1);
+      await t.page.evaluate(() => window.__kamy.partnerView('n1'));
+      const dem = q => t.page.locator('#sh ' + q).count();
+      assert.deepEqual([await dem('.lkb'), await dem('[data-lkdel]'), await dem('[data-lkadd]')], [khung, nut, nut], rights.join());
+      assert.deepEqual(t.app.errors, []);
+    } finally { await t.done(); }
+  }
+});

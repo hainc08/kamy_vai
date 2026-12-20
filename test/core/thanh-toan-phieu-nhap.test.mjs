@@ -31,3 +31,10 @@ test('NCC tính theo tệ: khoản trả vận chuyển không làm lệch nợ 
   assert.equal(run(s).cnyBal('q'), 1000);
   assert.equal(run({ ...s, payments: { b: pay('xe', 50000, { ship: 1 }) } }).cnyBal('q'), 1000);
 });
+
+test('NCC tính theo tệ đứng ra chở hàng cho NCC khác: cước tăng nợ tệ, trả cước thì nợ tệ về như cũ', () => {
+  const s = S({ shipTo: 'q', ship: 700000 }); s.partners.q.obCny = 1000; s.partners.q.ob = 3500000;
+  assert.deepEqual([run(s).cnyBal('q'), run(s).balance('q')], [1200, 4200000]);
+  const tra = run({ ...s, payments: { b: pay('q', 700000, { ship: 1 }) } });
+  assert.deepEqual([tra.cnyBal('q'), tra.balance('q')], [1000, 3500000]);
+});

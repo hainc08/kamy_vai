@@ -7,7 +7,7 @@ const bkBack=pid=>BK&&BK.id===pid&&PA[pid]?debtBook(pid):partnerView(pid);
 function bookOf(id){const p=PA[id];if(!p)return null;const sup=isOwe(p.kind),svc=p.kind==='service',cy=isCny(p),r=cy?pRate(id):0;const L=[],P=[];
  const oc=cy?obCnyOf(p,r):0;if(+p.ob||oc)L.push({k:'ob',at:p.obAt||p.at||0,v:+p.ob||0,c:oc,neg:(+p.ob||0)<0});
  if(svc)for(const x of EX)if(x.partner===id)L.push({k:'ex',at:x.at,x,v:+x.amount||0,c:0});
- for(const m of MV){if(m.shipTo===id&&m.type==='in')L.push({k:'sh',at:m.at,m,v:+m.ship||0,c:0});if(m.partner!==id)continue;
+ for(const m of MV){if(m.shipTo===id&&m.type==='in')L.push({k:'sh',at:m.at,m,v:+m.ship||0,c:r>0?shipOf(m)/r:0});if(m.partner!==id)continue;
   if(sup){if(m.type==='in')L.push({k:'mv',at:m.at,m,v:(+m.total||0)-shipOf(m),c:cy?mvCny(m,r):0});else if(m.type==='rs')L.push({k:'mv',at:m.at,m,v:-(+m.total||0),c:cy?-mvCny(m,r):0,neg:1})}
   else{if(m.type==='out')L.push({k:'mv',at:m.at,m,v:+m.total||0,c:0});else if(m.type==='ret')L.push({k:'mv',at:m.at,m,v:-(+m.total||0),c:0,neg:1})}}
  for(const y of PY){if(y.partner!==id)continue;const a=+y.amount||0,pos=sup?y.dir!=='in':y.dir==='in';P.push({at:y.at,y,v:pos?a:-a,c:cy?(pos?1:-1)*yCny(y,r):0,neg:!pos})}
@@ -56,9 +56,9 @@ function debtBook(id){const B=bookOf(id);if(!B)return;const {p,sup,svc,cy}=B;if(
  <div class="row dbact">${R('p_pay')?(svc?'<button class="btn s" data-pay="out">Trả tiền</button>':sup?'<button class="btn s" data-pay="out">Trả tiền NCC</button>':'<button class="btn s" data-pay="in">Thu tiền khách</button>'):''}<button class="btn g s xp" data-stm>Sao kê PDF, Excel</button><button class="btn g s" data-pv>Trang đầy đủ</button></div>
  <div class="dbgrid"><section class="dbc"><div class="dbch">${svc?'🧾 Phát sinh':sup?'📦 Nhập hàng':'🧾 Mua hàng'}<small>${B.no} ${svc?'khoản':'đơn'}</small></div>${B.L.map(lcard).join('')||'<div class="hint">Chưa có.</div>'}</section>
  <section class="dbc pay"><div class="dbch">💵 Đã trả<small>${B.P.length} lần</small></div>${B.P.map(pcard).join('')||'<div class="hint">Chưa trả lần nào.</div>'}</section></div>
- <div class="dbf"><div><span>${svc?'Tổng phát sinh':sup?'Tổng tiền hàng':'Tổng mua'}</span>${T(B.cl,B.tl,B.tl<0)}</div><div><span>Đã trả</span>${T(B.cp,B.tp,B.tp<0)}</div><div class="dbr${!z&&!ng?' bad':''}"><span>${z?'Hết nợ':ng?(sup?'NCC đang giữ dư':'Shop giữ dư'):(sup?'Shop còn nợ':'Còn nợ')}</span>${T(B.cb,b,false)}</div></div>`);
+ <div class="dbf"><div><span>${svc?'Tổng phát sinh':sup?'Tổng tiền hàng':'Tổng mua'}</span>${T(B.cl,B.tl,B.tl<0)}</div><div><span>Đã trả</span>${T(B.cp,B.tp,B.tp<0)}</div><div class="dbr${!z&&!ng?' bad':''}"><span>${z?'Hết nợ':ng?(sup?'NCC đang giữ dư':'Shop giữ dư'):(sup?'Shop còn nợ':'Còn nợ')}</span>${T(B.cb,b,false)}</div></div>${linkBox(id)}`);
  $('#sh').oninput=null;$('#sh').onkeydown=null;
- $('#sh').onclick=e=>{const back=()=>debtBook(id);
+ $('#sh').onclick=e=>{const back=()=>debtBook(id);if(linkClick(e,id,back))return;
   const r=e.target.closest('[data-mid]');if(r){const m=MV.find(x=>x.id===r.dataset.mid);if(m){slipView(m.id,m);bkWrap(back)}return}
   const xr=e.target.closest('[data-exid]');if(xr){const x=EX.find(z=>z.id===xr.dataset.exid);if(x&&x.move&&MV.find(m=>m.id===x.move)){slipView(x.move);return bkWrap(back)}if(x&&R('e_edit'))return expForm(x.id,{back:id});return}
   const yr=e.target.closest('[data-yid]');if(yr){payView(yr.dataset.yid);return bkWrap(back)}

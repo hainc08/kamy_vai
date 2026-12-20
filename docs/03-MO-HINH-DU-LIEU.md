@@ -77,7 +77,8 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 | Trường | Kiểu | Ý nghĩa |
 |---|---|---|
 | kind | `customer` \| `supplier` \| `service` | Loại |
-| name, phone, addr, note | string | Thông tin |
+| name, phone, addr, note | string | Thông tin. `name` là duy nhất ở mọi nơi, mọi loại (CR-016); dữ liệu cũ có thể còn trùng |
+| same | string? | Mã nhóm của những tên là cùng một người ở các nơi khác nhau, cùng `kind`, mỗi nơi một tên (CR-016) |
 | role | `ship` \| `comm` \| `other` | Chỉ `service`: vận chuyển, hoa hồng, khác |
 | ob | number? | Nợ đầu kỳ (VND) |
 | obAt | number? | Ngày nợ đầu kỳ |

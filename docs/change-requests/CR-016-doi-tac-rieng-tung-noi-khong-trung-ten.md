@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã
 
 "Đối tác" trong CR này là khách hàng, nhà cung cấp (NCC) và người nhận chi phí (đơn vị vận chuyển, hoa hồng, khác).
 
@@ -87,8 +87,8 @@ Nên làm cùng [CR-009](CR-009-khong-trung-ma-hang.md), vì cùng cách kiểm 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 4.5; 02 mục 5; 03 mục 4; 04; 05 mục API |
+| dev | nhánh `feat/cr-009-016-khong-trung` | 20/12/2026 | Test: `test/core/ten-doi-tac.test.mjs`, `test/features/ten-doi-tac.test.mjs`, `nhan-vien.test.mjs`, `test/server/quyen.test.mjs`. Ca 15 (Toàn hệ thống) làm cùng CR-014. So tên bỏ hẳn khoảng trắng ("ChịLan" = "Chị Lan"). AI tìm tên phân biệt dấu khi người dùng gõ có dấu. Trước khi lên prod: đếm tên trùng trong dữ liệu thật |
 | prod | | | |
 
 ## Kiểm thử

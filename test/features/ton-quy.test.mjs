@@ -1,6 +1,7 @@
 // CR-013: bán thu tiền thì tồn quỹ hiện ngay, ở cửa hàng chính và chi nhánh, kể cả khi chưa nhập số dư đầu.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { startServer, api } from '../helpers/server.mjs';
 import { openApp } from '../helpers/app.mjs';
 
@@ -84,4 +85,22 @@ test('hủy phiếu bán: quỹ trở về như trước', () => shop(async ({ b
   await p.evaluate(async ([id, pays]) => { const { db } = window.__kamy; await db.doc('moves/' + id).delete(); for (const x of pays) await db.doc('payments/' + x).delete(); }, [id, pays]);
   await p.waitForFunction(() => window.__kamy.fundBal().cash === 0);
   assert.deepEqual(await quy(), [0, 0]);
+}));
+
+for (const [ten, quyCu, mong] of [
+  ['sửa số đã nhập bằng bản cũ', { kind: 'open', open: 1, amount: 10000000, to: 10000000 }, 12000000],
+  ['nhập sau khi đã bổ sung quỹ', { kind: 'add', amount: 5000000 }, 17000000],
+]) test('tiền dư tài khoản kỳ trước, ' + ten + ': không mất tiền đã có trong quỹ', () => shop(async ({ the, quy, p, put }) => {
+  const ngay = n => Date.now() - n * 864e5;
+  await put('settings', 'shop', { liqh: crypto.createHash('sha256').update('kv:2468').digest('hex') });
+  await put('funds', 'a', { acc: 'cash', kind: 'set', amount: 1000000, to: 1000000, at: ngay(5) });
+  await put('funds', 'b', { acc: 'bank', ...quyCu, at: ngay(3) });
+  await p.waitForFunction(() => window.__kamy.fundBal().bank > 0);
+  await the(''); await p.click('#rhero [data-obh]'); await p.click('#sh [data-oc]'); await p.waitForSelector('#c0-b');
+  await p.waitForFunction(() => document.activeElement?.id === 'c0-c');
+  await p.fill('#c0-b', '12.000.000'); await p.fill('#c0-d', await p.getAttribute('#c0-d', quyCu.open ? 'max' : 'value'));
+  await p.click('#sh [data-sv]');
+  if (quyCu.open) { await p.waitForSelector('#gt-p'); await p.fill('#gt-p', '2468'); await p.click('#sh2 [data-y]'); }
+  await p.waitForFunction(() => /Đã lưu/.test(document.querySelector('#toast').textContent));
+  assert.deepEqual(await quy(), [1000000, mong]);
 }));

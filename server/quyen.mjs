@@ -121,6 +121,8 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   }
   if (del) return any(w, DEL[c]);
   if (!any(w, SET[c])) return false;
+  // Nối với tên ở nơi khác (same) là cho hai nơi xem công nợ của nhau (CR-016).
+  if (c === 'partners' && (data?.same || '') !== (prev?.same || '') && !(w.rights.p_edit && w.rights.p_view)) return false;
   if (c === 'partners' && prev) {
     // Bán, nhập chỉ được tạo khách mới; sửa khách đã có cần p_edit, riêng nợ đầu kỳ cần p_pay.
     const skip = ['ob', 'obCny', 'obAt', 'obNote', ...(prev.phone ? [] : ['phone']),
@@ -138,6 +140,15 @@ export function dupCode(id, data, prev, fabrics) {
   const k = codeKey(data?.code);
   if (!k || (prev && codeKey(prev.code) === k)) return false;
   return Object.entries(fabrics || {}).some(([x, f]) => x !== id && codeKey(f?.code) === k);
+}
+
+const nameKey = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\s.\-_–—]+/g, ''); // như nameKey trong web/js/10-cong-thuc.js
+const isLe = (k) => /^kh[aá]chl[eẻ]$/.test(k); // như isLe trong web/js/10-cong-thuc.js
+/** Đối tác mới, hoặc đổi sang tên khác, mà tên đã có ở bất kỳ nơi nào, loại nào, hoặc là "Khách lẻ" (CR-016). */
+export function dupName(id, data, prev, partners) {
+  const k = nameKey(data?.name);
+  if (!k || (prev && nameKey(prev.name) === k)) return false;
+  return isLe(k) || Object.entries(partners || {}).some(([x, p]) => x !== id && nameKey(p?.name) === k);
 }
 
 /** Phiếu nhập, bán, trả MỚI thiếu tên ('partner') hay thiếu giá ('price') thì không nhận (CR-008); '' = đủ. Bán cho Khách lẻ không có tên. */
