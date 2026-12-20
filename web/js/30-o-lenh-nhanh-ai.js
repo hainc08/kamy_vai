@@ -1,7 +1,8 @@
 /* ================= Ô LỆNH NHANH + AI ================= */
 let sample=null,dict=null;
-const fabByCode=t=>{const n=codeKey(t);if(!n)return null;for(const id in F)if(codeKey(F[id].code)===n)return id;return null};
-const findFab=t=>{const c=fabByCode(t);if(c||!codeKey(t))return c;for(const id in F)if(F[id].name&&norm(F[id].name)===norm(t))return id;return null};
+/* mã trùng sẵn từ trước: ưu tiên mẫu đang kinh doanh (CR-017) */
+const fabByCode=t=>{const n=codeKey(t);if(!n)return null;const L=Object.keys(F).filter(id=>codeKey(F[id].code)===n);return L.find(id=>!F[id].off)||L[0]||null};
+const findFab=t=>{const c=fabByCode(t);if(c||!codeKey(t))return c;const L=Object.keys(F).filter(id=>F[id].name&&norm(F[id].name)===norm(t));return L.find(id=>!F[id].off)||(NMODE==='ret'&&L[0])||null};
 function findColor(fab,t,list){const cs=list||[...new Set([...(F[fab]?.colors||[]),...colorsWithStock(fab)])],n=norm(t);if(!n)return null;
  return cs.find(c=>norm(c)===n)||(cs.filter(c=>norm(c).startsWith(n)||n.startsWith(norm(c))).length===1?cs.find(c=>norm(c).startsWith(n)||n.startsWith(norm(c))):null)}
 function findPartner(name,kind){const n=norm(name).replace(/^(chi|anh|co|chu|em|ba|ong|xuong|cong ty|cty|shop|tiem)\s+/,'');if(!n)return null;const L=Object.entries(PA).filter(([,p])=>p.kind===kind);
@@ -29,7 +30,7 @@ const TIPL='Trong lúc chờ, gõ theo mẫu <b>K01 đen 50 48 52</b> (nhập) h
 function aiErr(e,what){const c=e?.code;return c==='rate_limited'?(e?.reason==='usage_limit'?'Tài khoản Claude đang dùng đã hết lượt AI tạm thời, sẽ dùng lại được sau ít giờ. ':'AI đang bận, bấm lại sau khoảng 1 phút. ')+TIPL
  :c==='not_granted'||c==='sampling_disabled'?'AI chưa được cho phép trên tài khoản này. '+TIPL:c==='session_expired'?'Phiên đăng nhập Claude đã hết, hãy đăng nhập lại.':c==='image_rejected'?'Ảnh không đọc được, chụp lại hoặc dùng ảnh khác.':c==='prompt_too_large'?'File quá dài, hãy gửi bớt trang.':c==='refused'?'AI từ chối đọc nội dung này, thử diễn đạt khác.':'AI chưa '+(what||'trả lời')+' được (đã tự thử lại). Bấm lại sau ít giây. '+TIPL}
 async function aiParse(text,kind,A=[]){const ret=kind==='in'&&NMODE==='ret';const {imgs,txt}=atSplit(A);
- const cat=Object.entries(F).map(([id,f])=>({code:f.code,name:f.name||'',unit:un(f),colors:kind==='out'?colorsWithStock(id).filter(Boolean):(f.colors||[])}));
+ const cat=Object.entries(F).filter(([,f])=>!f.off).map(([id,f])=>({code:f.code,name:f.name||'',unit:un(f),colors:kind==='out'?colorsWithStock(id).filter(Boolean):(f.colors||[])}));
  const pk=kind==='out'||ret?'customer':'supplier';const pl=Object.values(PA).filter(p=>p.kind===pk).map(p=>p.name).slice(0,400);
  const prompt=`Bạn đọc lệnh gõ hoặc nói của nhân viên một cửa hàng bán vải (tiếng Việt, có thể không dấu, viết tắt) và chuyển thành JSON để điền phiếu ${kind==='out'?'BÁN vải cho khách':ret?'KHÁCH TRẢ LẠI vải':'NHẬP vải từ nhà cung cấp'}.
 Danh mục mẫu vải (code là mã, colors là các màu ${kind==='out'?'đang còn hàng':'đã có'}): ${JSON.stringify(cat)}
@@ -45,7 +46,7 @@ function applyCmd(kind,res){const msg=[],ret=kind==='in'&&NMODE==='ret';let adde
  const pk=kind==='out'||ret?'customer':'supplier';
  if(kind==='out'&&isLe(res.partner)){BP='';BLE=true}else if(res.partner){const pid=findPartner(res.partner,pk);if(pid){if(kind==='out')BP=pid;else NP=pid}else msg.push(`Chưa có ${pk==='customer'?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="${kind==='out'?'b':'n'}">＋ Tạo ${pk==='customer'?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
  if(kind==='in'&&NL.length===1&&!NL[0].fab&&!NL[0].lens.trim())NL=[];if(kind==='out'&&SL.length===1&&!SL[0].fab)SL=[];
- for(const l of res.lines||[]){const fab=findFab(String(l.code||''));if(!fab){msg.push(`Không có mã vải <b>${esc(l.code)}</b>. Kiểm tra lại mã, hoặc tạo mẫu vải mới.`);continue}const f=F[fab];
+ for(const l of res.lines||[]){const fab=findFab(String(l.code||''));if(!fab){msg.push(`Không có mã vải <b>${esc(l.code)}</b>. Kiểm tra lại mã, hoặc tạo mẫu vải mới.`);continue}const f=F[fab];if(f.off){msg.push(esc(offMsg(f.code)));continue}
   if(kind==='in'){const L=(l.lens||[]).map(Number).filter(x=>x>0);if(!L.length){msg.push(`${esc(f.code)}: chưa có số ${un(f)} từng cây.`);continue}
    const c=findColor(fab,l.color||'')||String(l.color||'').trim();
    NL.push({fab,color:c,lot:'',lens:L.map(x=>String(r2(x)).replace('.',',')).join(' '),price:l.price||(ret?f.price:f.cost)||''});added++;if(c&&!(f.colors||[]).some(x=>norm(x)===norm(c)))msg.push(`${esc(f.code)}: màu <b>${esc(c)}</b> là màu mới, sẽ được thêm khi lưu.`)}
@@ -70,7 +71,7 @@ async function runCmd(kind){if(kind==='in')return runIn();const ta=$('#'+(kind==
 function fit(t){t.style.height='auto';t.style.height=Math.min(180,Math.max(52,t.scrollHeight+4))+'px';t.style.overflowY=t.scrollHeight>180?'auto':'hidden'}
 function sugRender(kind){const ta=$('#'+(kind==='in'?'n':'b')+'q'),el=$('#'+(kind==='in'?'n':'b')+'sug'),q=norm(ta.value);
  if(!q||/\d.*\s|\s.*\d/.test(ta.value.trim())&&q.split(/\s+/).length>2){el.innerHTML='';return}
- const ids=Object.keys(F).filter(id=>norm(F[id].code+' '+(F[id].name||'')+' '+(F[id].colors||[]).join(' ')).includes(q)||q.split(/\s+/).every(w=>norm(F[id].code+' '+(F[id].name||'')+' '+(F[id].colors||[]).join(' ')).includes(w))).slice(0,15);
+ const ids=(kind==='in'&&NMODE==='ret'?Object.keys(F):fabLive()).filter(id=>norm(F[id].code+' '+(F[id].name||'')+' '+(F[id].colors||[]).join(' ')).includes(q)||q.split(/\s+/).every(w=>norm(F[id].code+' '+(F[id].name||'')+' '+(F[id].colors||[]).join(' ')).includes(w))).slice(0,15);
  if(kind==='in')el.innerHTML=ids.map(id=>`<button class="chip" data-af="${esc(id)}">+ ${esc(fabName(id))}</button>`).join('')||'<span class="hint" style="margin:0">Không có mẫu vải nào khớp. Bấm Enter để nhờ AI đọc lệnh.</span>';
  else{const ch=[];for(const id of ids)for(const c of colorsWithStock(id)){const rs=rollsOf(id,c);ch.push(`<button class="chip" data-af="${esc(id)}" data-ac="${esc(c)}">+ ${esc(F[id].code)} ${esc(c)} · ${rs.length} cây · ${qf(recsOf(id,c).reduce((a,r)=>a+r.left,0))} ${un(F[id])}</button>`)}
   el.innerHTML=ch.slice(0,20).join('')||'<span class="hint" style="margin:0">Không có vải còn hàng khớp. Bấm Enter để nhờ AI đọc lệnh.</span>'}}

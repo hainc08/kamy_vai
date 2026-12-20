@@ -11,7 +11,7 @@ const HELP=[
 <li><b>⚙</b> (góc trên phải): thông tin cửa hàng, mật mã, sao lưu.</li><li><b>?</b> : mở hướng dẫn này.</li></ul>
 <div class="tip">💡 Gõ số tiền nhanh: <b>85k</b> = 85.000 đ, <b>1tr2</b> = 1.200.000 đ, <b>2tr</b> = 2.000.000 đ.</div>`},
  {g:'Bắt đầu',id:'pin',ic:'🔒',t:'Mật mã chung là gì',ok:()=>1,b:`
-<p>Shop có <b>một mật mã chung</b> do admin đặt. Phải nhập mật mã khi:</p><ul><li>Sửa phiếu, hủy phiếu, khôi phục phiếu đã hủy.</li><li>Xóa bất cứ thứ gì (mẫu vải, khách, khoản tiền, chi phí, ảnh chứng từ).</li><li>Bán thấp hơn giá vốn (thanh lý).</li><li>Khôi phục hoặc xóa toàn bộ dữ liệu.</li></ul>
+<p>Shop có <b>một mật mã chung</b> do admin đặt. Phải nhập mật mã khi:</p><ul><li>Sửa phiếu, hủy phiếu, khôi phục phiếu đã hủy.</li><li>Dừng kinh doanh hoặc mở lại một mã vải.</li><li>Xóa bất cứ thứ gì (khách, khoản tiền, chi phí, ảnh chứng từ).</li><li>Bán thấp hơn giá vốn (thanh lý).</li><li>Khôi phục hoặc xóa toàn bộ dữ liệu.</li></ul>
 <p>Nhập sai thì phần mềm không cho làm. Mọi việc trên đều được ghi vào <b>Nhật ký</b>.</p>
 <div class="tip">🔑 Quên mật mã: báo admin đặt lại (admin bấm <b>Quên mật mã?</b> trong ⚙).</div>`},
  {g:'Việc hằng ngày',id:'kho',ic:'📦',t:'Xem kho vải, tìm vải',ok:()=>1,b:`
@@ -69,7 +69,8 @@ const HELP=[
 <li>Bấm <b>Chốt sổ</b>. Có thể <b>Copy gửi Zalo</b> cho chủ, hoặc xuất PDF, Excel.</li></ol>`},
  {g:'Kho, kiểm hàng',id:'mau',ic:'🏷️',t:'Thêm, sửa mẫu vải',ok:()=>R('k_edit'),b:`
 <ol><li>Ở Kho bấm <b>+ Thêm mẫu vải</b>.</li><li>Điền mã vải, tên, chất liệu, khổ, đơn vị bán, giá nhập, giá bán, các màu, mức báo sắp hết.</li><li>Bấm <b>Lưu mẫu vải</b>.</li>
-<li>Sửa: bấm thẻ vải → <b>Sửa thông tin</b>. Xóa: chỉ xóa được khi đã hết hàng, cần mật mã.</li></ol>
+<li>Sửa: bấm thẻ vải → <b>Sửa thông tin</b>. Mã đã có phiếu hoặc cây vải thì không đổi được mã.</li></ol>
+<h4>Dừng kinh doanh một mã</h4><ol><li>Mã phải hết hàng ở mọi nơi. Bấm thẻ vải → <b>Dừng kinh doanh mã này</b>, nhập mật mã. Mẫu vải không xóa được.</li><li>Tìm lại ở <b>⚙ Cài đặt</b> → <b>🗂 Mã dừng kinh doanh</b>. Bấm <b>Kinh doanh lại</b> để mở.</li><li>Khách trả vải của mã đã dừng: nhận như thường, mã tự kinh doanh lại.</li></ol>
 <div class="tip">💡 Khi nhập vải với mã mới, phần mềm tự tạo mẫu vải, không cần thêm trước.</div>`},
  {g:'Kho, kiểm hàng',id:'kiem',ic:'📏',t:'Kiểm kê, đo lại cây vải',ok:()=>R('k_edit'),b:`
 <h4>Kiểm cả mẫu vải</h4><ol><li>Ở Kho bấm <b>Kiểm kê</b> (hoặc trong thẻ vải).</li><li>Bỏ tích cây <b>không còn</b>. Cây còn thì gõ số <b>đo thực tế</b>.</li><li>Cây lệch nhiều báo đỏ. Chọn lý do. Bấm lưu.</li></ol>

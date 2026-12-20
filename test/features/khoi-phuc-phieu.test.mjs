@@ -15,7 +15,7 @@ const BAN = (o = {}) => ({ type: 'out', no: 'B1', partner: 'kh', sub: 3000000, d
 async function shop(fn, { seed = async () => {}, may = [''], fixture, choPhep = /^$/, tk = { role: 'owner' } } = {}) {
   const s = await startServer(fixture ? { seedDir: FIXTURE_DIR } : {}), apps = [], ad = await admin(s);
   const put = async (c, id, data) => assert.equal((await api(s.url, '/api/set', { cookie: ad, body: { c, id, data } })).status, 200, c + '/' + id);
-  const bo = async (c, id) => assert.equal((await api(s.url, '/api/delete', { cookie: ad, body: { c, id } })).status, 200);
+  const bo = async (c, id) => assert.equal((await api(s.url, '/api/delete', { cookie: ad, body: { c, id, raw: true } })).status, 200); // raw: bỏ được cả mẫu vải (CR-017)
   try {
     const { cookie } = await taoTk(s, ad, { username: 'nguoithu', ...tk });
     if (fixture) { const cu = (await import('node:fs')).readFileSync(FIXTURE_DIR + '/settings.json', 'utf8'); await put('settings', 'shop', { ...JSON.parse(cu).shop, ...bam }); } else {

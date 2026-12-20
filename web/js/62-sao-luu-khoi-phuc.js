@@ -21,6 +21,8 @@ async function bkRestore(file){if(!isOwn)return toast('Chỉ admin khôi phục 
   if(!n)return toast('File này không phải file sao lưu của app');
   if(!await gate(`Khôi phục <b>${n}</b> dòng dữ liệu từ file <b>${esc(file.name)}</b>? Dữ liệu cùng mã sẽ bị ghi đè bằng bản trong file.`,'Khôi phục'))return;
   toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v,{raw:1}));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
+  /* file ghi mã đã dừng mà kho hiện tại vẫn còn hàng của mã đó: mở lại để hàng không bị ẩn */
+  await zz(50);await Promise.all(Object.keys(F).filter(id=>F[id].off&&offWhy(id).length).map(id=>{const {off,offBy,...d}=F[id];return db.doc('fabrics/'+id).set(d,{raw:1})}));
   logIt('restore',file.name+' · '+n+' dòng');toast('Đã khôi phục '+n+' dòng dữ liệu',4500);close();later(render)}catch(e){toast('Không đọc được file sao lưu: '+(e?.message||'lỗi'),5000)}}
 async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa được toàn bộ dữ liệu');
  if(!await gate('Xóa <b>toàn bộ dữ liệu</b>: mẫu vải, cây vải, phiếu, khách, NCC, thu chi, chi phí, tồn quỹ, giữ hàng, chốt sổ, phiếu đã hủy, nhật ký thao tác'+(BRS.length?', ở cửa hàng chính và mọi chi nhánh':'')+'.','Tiếp tục'))return;
@@ -35,7 +37,7 @@ async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa đư�
    close();toast('Đã xóa sạch '+r.n+' dòng dữ liệu.',5000);later(render)}catch(er){b.textContent=lb;busy(b,false);toast('Xóa chưa xong: '+wErr(er)+'. Bấm xóa lại để xóa nốt.',6000);later(render)}}}
 /* xóa từng dòng, mỗi lúc 3 dòng, gặp giới hạn tốc độ thì chờ rồi thử lại; xóa xong đọc lại máy chủ, còn sót thì xóa tiếp */
 const zz=ms=>new Promise(r=>setTimeout(r,ms));
-async function delOne(path){for(let k=0;;k++){try{await db.doc(path).delete();return}catch(e){const c=e?.code;if(k>=7||c==='invalid_argument'||c==='revoked'||c==='not_granted'||c==='capability_disabled')throw e;await zz(Math.min(8000,400*2**k)+Math.random()*300)}}}
+async function delOne(path){for(let k=0;;k++){try{await db.doc(path).delete({raw:1});return}catch(e){const c=e?.code;if(k>=7||c==='invalid_argument'||c==='revoked'||c==='not_granted'||c==='capability_disabled')throw e;await zz(Math.min(8000,400*2**k)+Math.random()*300)}}}
 async function wipeIds(){const D=await bkData();const ids=[];for(const c of BKC)for(const id of Object.keys(D[c]||{}))ids.push(c+'/'+id);if(D.settings.costs)ids.push('settings/costs');return {ids,bad:D.bad.length}}
 async function wipeRun(prog){let n=0;
  for(let pass=0;pass<6;pass++){const {ids,bad}=await wipeIds();if(!ids.length&&!bad)return {n,left:0};if(!ids.length){await zz(2000);continue}

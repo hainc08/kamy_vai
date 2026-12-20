@@ -191,6 +191,7 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (del) return any(w, DEL[c]);
   if (!any(w, SET[c])) return false;
   // Nối với tên ở nơi khác (same) là cho hai nơi xem công nợ của nhau (CR-016).
+  if (c === 'fabrics' && offMoved(data, prev)) return w.rights.k_edit;
   if (c === 'partners' && (data?.same || '') !== (prev?.same || '') && !(w.rights.p_edit && w.rights.p_view)) return false;
   if (c === 'partners' && prev) {
     // Bán, nhập chỉ được tạo khách mới; sửa khách đã có cần p_edit, riêng nợ đầu kỳ cần p_pay.
@@ -200,6 +201,43 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   }
   if (c === 'partners' && (num(data?.ob) !== num(prev?.ob) || num(data?.obCny) !== num(prev?.obCny))) return w.rights.p_pay;
   return true;
+}
+
+/* ---------- dừng kinh doanh mã vải (CR-017) ---------- */
+/** Dừng hoặc mở lại kinh doanh: trường `off` (lúc dừng) đổi. */
+const offMoved = (data, prev) => (data?.off || 0) !== (prev?.off || 0);
+const hasFab = (id) => (x) => (x?.lines || []).some((l) => l?.fab === id);
+/** Mã đã phát sinh: có cây vải, phiếu, phần giữ hàng, kể cả phiếu đã hủy. Giống fabUsed trong web/js/51-ma-dung-kinh-doanh.js */
+export function fabUsed(id, db) {
+  const on = hasFab(id), all = (c) => Object.values(db[c] || {});
+  return all('rolls').some((r) => r?.fab === id) || all('moves').some(on) || all('holds').some(on) || all('voids').some((v) => on(v?.m));
+}
+/** Mã còn hàng ở một nơi nào đó, đang chuyển, hoặc khách đang giữ. Giống offWhy trong web/js/51-ma-dung-kinh-doanh.js */
+export function fabBusy(id, db) {
+  const on = hasFab(id), all = (c) => Object.values(db[c] || {});
+  return all('rolls').some((r) => r?.fab === id && num(r.left) > EPS) || all('moves').some((m) => trOpen(m) && on(m)) || all('holds').some((h) => h?.status === 'open' && on(h));
+}
+/**
+ * Luật mã vải của một gói. `db` = dữ liệu trước gói, `post` = sau gói, `back` = id phiếu đang khôi phục.
+ * Trả { error } khi phải từ chối, hoặc { open: [id mã đã dừng nay có hàng trở lại, phải tự mở] }.
+ */
+export function fabRules(ops, db, post, back) {
+  const stay = new Set(); // mã đã dừng mà gói này có đụng tới hàng
+  const isOff = (id) => !!post.fabrics?.[id]?.off;
+  for (const o of ops) {
+    const prev = db[o.c]?.[o.id], data = post[o.c]?.[o.id];
+    if (o.c === 'fabrics') {
+      if (o.type === 'del') { if (prev) return { error: 'fab-del' }; continue; }
+      if (prev && String(data?.code ?? '') !== String(prev.code ?? '') && (fabUsed(o.id, db) || fabUsed(o.id, post))) return { error: 'fab-lock' };
+      if (data?.off && !prev?.off && fabBusy(o.id, post)) return { error: 'fab-stock' };
+    }
+    // Phiếu nhập, đầu kỳ, chuyển hàng, giữ hàng lập mới không được dùng mã đã dừng; khôi phục phiếu cũ thì được.
+    const fresh = o.type === 'set' && !prev && (o.c === 'moves' ? !back.has(o.id) && ['in', 'open', 'tr'].includes(data?.type) : o.c === 'holds' && data?.status === 'open');
+    if (fresh && (data.lines || []).some((l) => isOff(l?.fab))) return { error: 'fab-off' };
+    if (o.c === 'rolls' && isOff(data?.fab)) stay.add(data.fab);
+    if (o.c === 'moves' || o.c === 'holds') for (const l of data?.lines || []) if (isOff(l?.fab)) stay.add(l.fab);
+  }
+  return { open: [...stay].filter((id) => fabBusy(id, post)) };
 }
 
 const bare = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -235,7 +273,7 @@ export function slipLack(c, data, prev) {
 export function needsPin(c, data, prev, del, rolls) {
   const imgsCut = () => (prev?.imgs || []).some((x) => !(Array.isArray(data?.imgs) && data.imgs.some((y) => same(x, y))));
   switch (c) {
-    case 'fabrics': return !!del;
+    case 'fabrics': return !!del || offMoved(data, prev);
     case 'funds': return !!del;
     // Dòng tồn kỳ trước chưa bán: giao diện đưa về 0 không hỏi mật mã (web/js/20-kho.js).
     case 'rolls': return !!del && !(prev?.open && prev.bulk && near(prev.left, prev.len));

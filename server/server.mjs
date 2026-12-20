@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh.mjs";
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
-import { rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
+import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
 import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -147,6 +147,7 @@ function inTurn(fn) {
   turn = p.catch(() => {});
   return p;
 }
+const FAB_TABLES = new Set(["fabrics", "rolls", "moves", "holds"]);
 async function applyOps(u, ops, origin) {
   const w = rightsOf(db, u), pin = w.admin || pinUntil.get(u.uid) > Date.now();
   const now = new Map(), list = []; // now: bản ghi sau các lệnh đứng trước trong gói
@@ -174,6 +175,23 @@ async function applyOps(u, ops, origin) {
     if (!del && c === "settings" && id === "shop" && data.liqh === undefined && prev?.liqh) data = { ...data, liqh: prev.liqh };
     now.set(key, data);
     list.push({ type: o.type, c, id, data });
+  }
+  // Mã vải (CR-017): xét trên dữ liệu sau cả gói. Admin khôi phục sao lưu, xóa toàn bộ (raw) thì ghi đúng như gửi lên.
+  const chk = w.admin ? ops.filter((o) => !o.raw) : ops;
+  if (chk.some((o) => FAB_TABLES.has(o.c))) {
+    const post = { ...db };
+    for (const { c, id } of list) {
+      if (post[c] === db[c]) post[c] = { ...db[c] };
+      const v = now.get(c + "/" + id);
+      if (v === undefined) delete post[c][id]; else post[c][id] = v;
+    }
+    const { error, open } = fabRules(chk, db, post, back);
+    if (error) return { status: 409, error };
+    // Hàng quay về mã đã dừng: tự kinh doanh lại, cùng gói, không cần thêm quyền hay mật mã.
+    for (const id of open) {
+      const { off, offBy, ...f } = post.fabrics[id];
+      list.push({ type: "set", c: "fabrics", id, data: f }, { type: "set", c: "logs", id: newId(), data: { act: "fabopen", what: `Mã ${f.code}${f.name ? " " + f.name : ""} tự kinh doanh lại vì có hàng trở về`, ref: id, at: Date.now(), by: u.name } });
+    }
   }
   return commit(u, list, origin);
 }

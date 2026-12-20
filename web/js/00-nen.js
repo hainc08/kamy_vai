@@ -54,6 +54,8 @@ const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
 let RT=rOf(RK);const R=k=>!!RT[k];
 const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),nhanvien:full&&!!db}[v]??true);
 let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
+/* mã đang kinh doanh; mã đã dừng (off, CR-017) chỉ còn ở ⚙ Cài đặt và phiếu cũ */
+const fabLive=()=>Object.keys(F).filter(id=>!F[id].off);
 /* ---------- chi nhánh: mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ riêng; mẫu vải dùng chung.
    Dữ liệu gốc nằm ở RAW, các biến RL, MV, PA, PY, EX, H, FU, COSTS chỉ chứa phần của nơi đang xem (BR, '' = cửa hàng chính).
    Bản ghi mới tự gắn br của nơi đang xem; bản ghi cũ giữ nguyên br khi sửa. ---------- */
