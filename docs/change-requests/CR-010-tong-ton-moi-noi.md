@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã, 20/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -49,8 +49,8 @@ Cùng tin nhắn này còn [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md), 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 4.1; 02 mục 2 |
+| dev | nhánh `feat/cr-010-tong-ton` | 20/12/2026 | Test: `test/core/ton-moi-noi.test.mjs`, `test/features/ton-moi-noi.test.mjs`. Dòng tổng chỉ ghi nơi còn hàng. Ảnh chụp giao diện trang Kho đổi: mỗi mã thêm một dòng |
 | prod | | | |
 
 ## Kiểm thử

@@ -68,9 +68,10 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
 - Tìm vải (mã, tên, màu); lọc Tất cả / Còn hàng / Sắp hết / Hết hàng.
 - Bảng kho theo mã + màu: **Theo cây** (số cây + số mét), **📦 Tồn kỳ trước** (cột cam; bấm để nhập/sửa tổng mét + giá vốn; cho nhiều màu một lần; gõ 0 để bỏ; cột tự ẩn khi đã bán hết), **Tổng còn**.
+- Có chi nhánh thì mỗi mã có thêm dòng **tổng mọi nơi**: số còn ở từng nơi, hàng đang chuyển, Tổng ([CR-010](change-requests/CR-010-tong-ton-moi-noi.md)). Hết hàng, Sắp hết vẫn tính theo nơi đang làm.
 - Ô lệnh AI (gõ, nói, đính kèm) + hàng 📌 lệnh ghim (lưu theo máy).
 - Nút **📥 Số dư kỳ trước** (mở trung tâm số dư kỳ trước, xem 4.9).
-- **Thẻ mẫu vải** (fabView): mã, tên, giá bán, số cây, số mét từng màu, giá vốn trung bình; danh sách từng cây (lô, số thứ tự, số mét còn, giá vốn, mất số); giá vốn **từng đợt nhập**; bảng "🏪 Hàng ở các nơi" khi có chi nhánh; nút Sửa thông tin, Kiểm kê, Kiểm 1 cây, Trả NCC, 📦 Tồn kỳ trước, **✏️ Sửa số lượng tồn kho**.
+- **Thẻ mẫu vải** (fabView): mã, tên, giá bán, số cây, số mét từng màu, giá vốn trung bình; danh sách từng cây (lô, số thứ tự, số mét còn, giá vốn, mất số); giá vốn **từng đợt nhập**; ô **tổng mọi nơi** và bảng "🏪 Hàng ở các nơi" (có cột Đang chuyển) khi có chi nhánh, chỉ số lượng, không có giá vốn nơi khác; nút Sửa thông tin, Kiểm kê, Kiểm 1 cây, Trả NCC, 📦 Tồn kỳ trước, **✏️ Sửa số lượng tồn kho**.
 - **Thêm, sửa mẫu vải**: mã, tên, chất liệu, khổ, đơn vị (m, yd, kg), giá nhập, giá bán, các màu, mức báo sắp hết, ảnh. Xóa chỉ khi hết hàng, cần PIN.
 - **Mã vải không trùng** ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)): mỗi mã một mẫu, dùng chung mọi nơi. So mã bỏ qua hoa thường, dấu, khoảng trắng, chấm, gạch (`K01` = `k-01`). Áp dụng ở Kho, Nhập vải, AI điền nhanh, số dư kỳ trước; server từ chối cả gói nếu hai máy cùng tạo một mã. Mẫu đã trùng từ trước không bị gộp, vẫn sửa được thông tin khác; khôi phục sao lưu (admin) không kiểm trùng.
 - **Kiểm kê**: cả mẫu (bỏ tích cây không còn, gõ số đo thực tế, chọn lý do) hoặc 1 cây (số đo mới / cây đã hết). Sinh phiếu kiểm kho (`adj`).

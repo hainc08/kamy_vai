@@ -23,6 +23,7 @@ Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = s�
 - Mỗi **cây** là một bản ghi `rolls`: `len` (số mét lúc vào), `left` (còn lại), `cost` (giá vốn 1 đơn vị), `lot`, `n` (số thứ tự trong lô), `src` (phiếu tạo ra cây).
 - **Tồn kỳ trước**: bản ghi `rolls` có `bulk:1`, `n:0`, là tổng số mét không chia cây; bán dần theo mét, lấy bản ghi cũ trước (`bulksOf` sắp theo `at`).
 - Tồn của mã + màu = Σ `left` các bản ghi `left > 0.0001` (`stockOf`). Giá trị tồn = Σ `left × cost`.
+- **Tổng mọi nơi** của một mã (`stockAll`, CR-010) = Σ tồn ở cửa hàng chính và mọi chi nhánh + hàng đang chuyển. Đang chuyển = Σ `cuts.qty` các phiếu `tr` chưa xong (`wait`, `recv`, `rej`, `ask`). Chỉ để xem: không vào giá trị tồn, vốn, lãi lỗ của nơi nào.
 - Giá vốn trung bình mẫu vải = Σ(left × cost) / Σ left (`costInfo`). Giá vốn từng đợt nhập = Σ(len × cost) / Σ len theo phiếu nguồn.
 - Sắp hết: tổng còn > 0 và ≤ `fabrics.min`.
 - Bán cắt lẻ: app chọn **cây ngắn nhất đủ dài**; bán nguyên cây: tích từng cây; chọn nhanh N cây ưu tiên cây còn nguyên, dài nhất (`pickRolls`).
