@@ -47,7 +47,7 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền. Ai cũng xem được tồn kho. Đổi quyền áp dụng ngay trên máy nhân viên; đổi vai thì máy đó tự tải lại app.
 
 ### 2.4. Mật mã chung (PIN)
-Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy, khôi phục phiếu (kể cả yêu cầu hủy đơn chuyển hàng); xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
+Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy, khôi phục phiếu (kể cả yêu cầu hủy đơn chuyển hàng); xóa bất cứ thứ gì; dừng hoặc mở lại kinh doanh một mã vải; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
 
 > Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: admin đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Chủ shop, nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chỉ admin không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
 
@@ -73,7 +73,8 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 - Ô lệnh AI (gõ, nói, đính kèm) + hàng 📌 lệnh ghim (lưu theo máy).
 - Nút **📥 Số dư kỳ trước** (mở trung tâm số dư kỳ trước, xem 4.9).
 - **Thẻ mẫu vải** (fabView): mã, tên, giá bán, số cây, số mét từng màu, giá vốn trung bình; danh sách từng cây (lô, số thứ tự, số mét còn, giá vốn, mất số); giá vốn **từng đợt nhập**; ô **tổng mọi nơi** và bảng "🏪 Hàng ở các nơi" (có cột Đang chuyển) khi có chi nhánh, chỉ số lượng, không có giá vốn nơi khác; nút Sửa thông tin, Kiểm kê, Kiểm 1 cây, Trả NCC, 📦 Tồn kỳ trước, **✏️ Sửa số lượng tồn kho**.
-- **Thêm, sửa mẫu vải**: mã, tên, chất liệu, khổ, đơn vị (m, yd, kg), giá nhập, giá bán, các màu, mức báo sắp hết, ảnh. Xóa chỉ khi hết hàng, cần PIN.
+- **Thêm, sửa mẫu vải**: mã, tên, chất liệu, khổ, đơn vị (m, yd, kg), giá nhập, giá bán, các màu, mức báo sắp hết, ảnh. Mã đã có phiếu, cây vải hoặc phần giữ hàng (kể cả phiếu đã hủy) thì khóa, không sửa được; không có nút xóa mẫu vải, server cũng từ chối ([CR-017](change-requests/CR-017-dung-kinh-doanh-ma-vai.md)).
+- **Dừng kinh doanh mã này** (k_edit, cần PIN): chỉ khi hết hàng ở mọi nơi, không còn hàng đang chuyển, không còn phần khách đang giữ; chưa đủ thì báo còn bao nhiêu, ở đâu. Mã đã dừng không còn ở Kho, các ô chọn mã, gợi ý AI, file tồn kho; phiếu cũ, báo cáo, công nợ không đổi. Riêng phiếu Khách trả vẫn chọn được mã đã dừng. Hàng quay về (khách trả, hủy phiếu bán, khôi phục phiếu nhập) thì mã tự kinh doanh lại và app báo.
 - **Mã vải không trùng** ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)): mỗi mã một mẫu, dùng chung mọi nơi. So mã bỏ qua hoa thường, dấu, khoảng trắng, chấm, gạch (`K01` = `k-01`). Áp dụng ở Kho, Nhập vải, AI điền nhanh, số dư kỳ trước; server từ chối cả gói nếu hai máy cùng tạo một mã. Mẫu đã trùng từ trước không bị gộp, vẫn sửa được thông tin khác; khôi phục sao lưu (admin) không kiểm trùng.
 - **Kiểm kê**: cả mẫu (bỏ tích cây không còn, gõ số đo thực tế, chọn lý do) hoặc 1 cây (số đo mới / cây đã hết). Sinh phiếu kiểm kho (`adj`).
 - **Cây mất tem / mất số**: đánh dấu mất số (cây hiện đỏ, vẫn bán được), sau ghi số đo, app gợi ý cây mất số có số cũ gần nhất; lệch ghi phiếu kiểm kho.
@@ -82,7 +83,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ### 4.2. Nhập vải
 Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ trang NCC/thẻ vải).
 - Khung **AI điền nhanh** (gõ, nói, 📎 ảnh tem, phiếu giao hàng, PDF, Excel).
-- Gõ (hoặc AI đọc ra) mã đã có: hiện khung "Mã K01 đã có" kèm tên, ảnh, tồn; phải bấm **Nhập thêm vào mã này** hoặc **Đổi mã khác** mới lưu được. Mở từ nút Nhập thêm ở thẻ mẫu vải và phiếu khách trả thì không hỏi ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)).
+- Gõ (hoặc AI đọc ra) mã đã có: hiện khung "Mã K01 đã có" kèm tên, ảnh, tồn; phải bấm **Nhập thêm vào mã này** hoặc **Đổi mã khác** mới lưu được. Mở từ nút Nhập thêm ở thẻ mẫu vải và phiếu khách trả thì không hỏi ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)). Mã đã dừng kinh doanh: báo rõ, không cho nhập tới khi mở lại (CR-017).
 - Mỗi khối mẫu vải: mã (mã mới tự tạo mẫu), tên, ảnh, đơn vị Yard/Mét/Kg; mỗi màu gõ số từng cây (`50 48 52` = 3 cây).
 - Giá 1 đơn vị bằng VND, hoặc **tệ + tỷ giá**; **cước**: số kg × giá 1 kg (hoặc gõ thẳng). Giá vốn 1 mét tự tính, đã gồm cước. Yard tự đổi ra mét (hệ số mặc định 0,9144, sửa được).
 - "+ Thêm mẫu vải khác vào phiếu". Chọn NCC (+ Mới), số tiền đã trả ngay (Chưa trả / Trả đủ / số), tiền mặt hay chuyển khoản, ngày nhập, ghi chú.
@@ -161,6 +162,7 @@ Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính
 - **Phiếu bán vải** ([CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)):
   - **Ngôn ngữ phiếu bán**: Tiếng Việt (mặc định), English, 中文. Đổi chữ in sẵn trên phiếu bán gửi khách: tên phiếu, nhãn cột, các dòng tổng, chi tiết cây, chữ ký, đơn vị (tiếng Trung: 米, 公斤, 码), tiền ghi "VND". Áp cho xem phiếu, PDF, Excel, Copy gửi Zalo. Không dịch dữ liệu người dùng gõ (tên vải, màu, tên khách, ghi chú, dòng cuối hóa đơn), không đổi phiếu nhập/trả/chuyển/kiểm kho và màn hình thao tác. Lưu trong `settings/shop.saleLang`, dùng chung mọi máy.
   - **Cỡ chữ màn Bán vải và phiếu bán**: thanh kéo 70–160% (mặc định 100%). Phóng màn Bán vải, khung xem phiếu bán (bảng rộng thì cuộn ngang trong phiếu) và chữ trên PDF phiếu bán (trang hẹp lại rồi in phóng to, vẫn khổ A4). Lưu trong `settings/shop.saleFs` (0,7–1,6), dùng chung mọi máy.
+- **🗂 Mã dừng kinh doanh** (CR-017): mã, tên, ảnh, ngày dừng, người dừng, có ô tìm; dùng chung mọi nơi. Bấm vào xem thông tin mẫu và các phiếu cũ của mã ở mọi nơi; nút **Kinh doanh lại** (k_edit, cần PIN).
 - **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu).
 - **📥 Số dư đầu kỳ**: ngày chốt; tồn kho đầu kỳ từ Excel mẫu (mã, tên, đơn vị, màu, số mét từng cây hoặc `10x50`, giá vốn, giá bán; cột "Tồn kỳ trước" cho tổng không chia cây) hoặc ảnh sổ (AI đọc); công nợ đầu kỳ từ Excel mẫu (loại Khách/NCC/Chi phí, tên, SĐT, số nợ, ngày, ghi chú; NCC có tệ + tỷ giá).
 - **📥 Số dư kỳ trước** (trung tâm): 💵 tiền mặt kỳ trước, 🏦 tài khoản kỳ trước, 📦 hàng tồn kho kỳ trước, 👥 khách nợ, 🏭 nợ NCC, 🚚 chi phí còn nợ → Vốn ban đầu.

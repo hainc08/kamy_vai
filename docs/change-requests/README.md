@@ -20,7 +20,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
 - CR-014: đã lên dev 20/12/2026.
 - CR-015: đã lên dev 20/12/2026.
-- CR-017: chờ khách trả lời 3 câu và chủ dự án duyệt cách hiểu.
+- CR-017: đã duyệt 20/12/2026, đang làm.
 - CR-009, CR-010, CR-011, CR-012, CR-016: đã lên dev 20/12/2026; phần tổng nợ toàn hệ thống của CR-016 làm cùng CR-014, cũng đã lên dev.
 
 ## Danh sách
@@ -43,7 +43,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-014](CR-014-bao-cao-tong-hop-chi-nhanh.md) | 20/12/2026 | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi | Đã có trên dev | đã |
 | [CR-015](CR-015-khoi-phuc-phieu-da-huy.md) | 20/12/2026 | Xem và khôi phục phiếu đã hủy; kho, tiền, công nợ về đúng như trước khi hủy | Đã có trên dev | đã |
 | [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md) | 20/12/2026 | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người | Đã có trên dev | đã |
-| [CR-017](CR-017-dung-kinh-doanh-ma-vai.md) | 20/12/2026 | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt | Mới, chờ khách trả lời | chưa |
+| [CR-017](CR-017-dung-kinh-doanh-ma-vai.md) | 20/12/2026 | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt | Đã cập nhật spec, đang làm | chưa |
 
 ## Mẫu
 

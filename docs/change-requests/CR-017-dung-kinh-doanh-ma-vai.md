@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ khách trả lời 3 câu hỏi và chủ dự án duyệt cách hiểu; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã duyệt 20/12/2026, đã cập nhật spec; đang làm
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -19,17 +19,23 @@
 
 | # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
-| 1 | Không đổi mã | Khi sửa mẫu vải, ô **Mã vải** bị khóa. Tên, chất liệu, khổ, giá, màu, ảnh, ghi chú vẫn sửa được | Câu A |
+| 1 | Không đổi mã | Khi sửa mẫu vải, ô **Mã vải** bị khóa. Tên, chất liệu, khổ, giá, màu, ảnh, ghi chú vẫn sửa được. Mã chưa có phiếu, cây vải, phần giữ hàng nào (kể cả phiếu đã hủy) thì còn sửa được | Không (câu A: đồng ý) |
 | 2 | Không xóa mã | Bỏ nút **Xóa mẫu vải**, thay bằng **Dừng kinh doanh mã này**. Server cũng từ chối đổi mã và xóa mẫu vải. Riêng admin xóa toàn bộ dữ liệu vẫn như cũ | Không |
 | 3 | Dừng khi số lượng về 0 | Chỉ dừng được khi mã hết hàng ở cửa hàng chính và **mọi chi nhánh**, không còn hàng đang chuyển, không còn phần khách đang giữ hoặc đặt cọc. Chưa đủ thì ghi rõ còn bao nhiêu, ở đâu | Không |
 | 4 | Xác nhận dừng | Cần quyền Kho vải và mật mã chung, như xóa mẫu vải hiện nay. Nhật ký ghi người và giờ | Không |
 | 5 | Mã đã dừng | Không còn ở danh sách Kho, ô chọn mã khi bán, nhập, trả hàng, và gợi ý của AI. Phiếu cũ, báo cáo, công nợ vẫn hiện đủ mã, tên và không đổi số nào | Không |
 | 6 | Danh sách trong Cài đặt | ⚙ Cài đặt thêm mục **Mã dừng kinh doanh**: mã, tên, ảnh, ngày dừng, người dừng; có ô tìm. Bấm vào xem thông tin mẫu, các đợt nhập và phiếu cũ. Dùng chung cho mọi nơi | Không |
-| 7 | Kinh doanh lại | Trong mục đó có nút **Kinh doanh lại** (cùng quyền và mật mã) | Câu B |
+| 7 | Kinh doanh lại | Trong mục đó có nút **Kinh doanh lại** (cùng quyền và mật mã) | Không (câu B: đồng ý) |
 | 8 | Nhập lại đúng mã đã dừng | Không tạo mã trùng (CR-009). App báo "Mã K01 đã dừng kinh doanh" và không cho nhập cho tới khi mở lại | Không |
-| 9 | Hàng quay về mã đã dừng | Xảy ra khi khách trả vải, khi hủy phiếu bán cũ, hoặc khi khôi phục phiếu nhập cũ | Câu C |
+| 9 | Hàng quay về mã đã dừng | Xảy ra khi khách trả vải, khi hủy phiếu bán cũ, hoặc khi khôi phục phiếu nhập cũ. Vẫn nhận hàng, mã tự kinh doanh lại, app báo rõ chứ không hỏi lại, không cần mật mã hay quyền Kho vải; nhật ký ghi lại | Không (câu C) |
 
-## Câu hỏi cho khách
+## Trả lời của khách (20/12/2026)
+
+> A Chưa có phiếu gì , sl nào phát sinh thì được phép đã nói ở phần trên rồi,
+> B dừng được thì mở được
+> C đã cho phép mở lại rồi thì không cần hỏi lại nữa
+
+## Câu hỏi đã gửi khách
 
 - **A. Gõ sai mã lúc mới tạo, chưa có phiếu hay cây vải nào thì có được sửa không?** Đề xuất: được sửa cho tới khi mã có phiếu hoặc cây vải đầu tiên, sau đó khóa hẳn. Nếu khóa ngay từ đầu thì mã gõ sai sẽ nằm mãi trong mục Mã dừng kinh doanh.
 - **B. Mã đã dừng có được kinh doanh lại không?** Đề xuất: được, cần mật mã.
@@ -50,7 +56,7 @@
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời |
-| spec (dev) | | | |
+| spec (dev) | commit ghi trả lời | 20/12/2026 | `docs/01` mục 2.4, 4.1, 4.2, 4.9; `docs/03` mục 1 |
 | dev | | | |
 | prod | | | |
 
@@ -63,7 +69,7 @@ Test tự động cần có:
 3. Còn hàng ở chi nhánh, đang chuyển, hoặc khách đang giữ: không dừng được, báo đúng nơi và số lượng.
 4. Hết hàng: dừng được; mã biến khỏi Kho và các ô chọn, có trong Cài đặt; báo cáo, công nợ, phiếu cũ không đổi.
 5. Nhập đúng mã đã dừng: bị chặn và báo rõ.
-6. Kinh doanh lại, và hàng quay về mã đã dừng: theo câu trả lời B, C.
+6. Kinh doanh lại, và hàng quay về mã đã dừng: mở lại bằng mật mã; khách trả hàng, hủy phiếu bán cũ, khôi phục phiếu nhập cũ thì mã tự mở.
 7. Một máy bấm dừng trong lúc máy khác vừa nhập thêm hàng: không dừng.
 
 Kiểm tay trên site dev: dừng một mã hết hàng, tìm lại trong Cài đặt, mở phiếu bán cũ của mã đó.

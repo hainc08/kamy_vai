@@ -24,6 +24,9 @@ Quy ước chung:
 | note | string | Ghi chú |
 | imgs | string[] | Ảnh vải |
 | at | number | Lúc tạo |
+| off, offBy | number, string | Lúc dừng kinh doanh và người dừng (CR-017). Không có = đang kinh doanh. Server tự bỏ khi mã có hàng trở lại |
+
+Không xóa mẫu vải, không đổi `code` khi đã có phiếu hoặc cây vải (server từ chối; trừ admin khôi phục sao lưu, xóa toàn bộ).
 
 ## 2. `rolls`: từng cây vải và tồn kỳ trước
 | Trường | Kiểu | Ý nghĩa |
@@ -128,7 +131,7 @@ Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
 `{date, opening, expected, counted, diff, note, sum:{out, nOut, inC, inT, outC, outT, debt}, at, by, br}`
 
 ## 10. `logs`: nhật ký
-`{act, what, ref, at, by, why?}`. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, back (khôi phục phiếu), account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
+`{act, what, ref, at, by, why?}`. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, back (khôi phục phiếu), fabstop, fabopen (dừng, mở lại mã vải), account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
 
 ## 10b. `voids`: phiếu đã hủy (CR-015)
 Id = id phiếu. Không tham gia công thức nào.
