@@ -46,8 +46,9 @@ const HOPNOI = {
   'phiếu bán': phieu('out'), 'phiếu nhập': phieu('in'),
   'số dư kỳ trước': async () => { await p.evaluate(() => window.__kamy.obView()); await yen(); },
   'lương': async () => { await man('khach'); await bam('#kcostb'); await bam('#esal'); await p.evaluate(() => { const i = document.querySelector('[data-stk=sal]'); i.value = '6000000000'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await yen(); },
-  'chi tiết công nợ': async () => { await man('baocao'); await bam('#rdebt>div'); await bam('.dlr'); },
-  'sổ công nợ': async () => { await man('baocao'); await bam('#rdebt>div'); },
+  'chi tiết công nợ': async () => { await man('baocao'); await bam('#rdebt>div'); await bam('#sh [data-at=""]'); await bam('.dlr'); },
+  'sổ công nợ': async () => { await man('baocao'); await bam('#rdebt>div'); await bam('#sh [data-at=""]'); },
+  'chọn nơi': async () => { await man('baocao'); await bam('#rclose'); },
   'chi phí cố định': async () => { await man('khach'); await bam('#kcostb'); await bam('#efix'); },
 };
 

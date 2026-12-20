@@ -134,13 +134,13 @@ function slipsSpec(){const lab=PERS.find(x=>x[0]===DP)?.[1]||'';const tl=DT==='l
   :[when(x.at),x.y.dir==='in'?'Thu tiền':'Chi tiền','',pName(x.y.partner),(METHOD[x.y.method]||'')+(x.y.note?' · '+x.y.note:''),+x.y.amount||0,'','']);
  return{file:slug('danh-sach-phieu-'+tl+'-'+lab)+'-'+fstamp(),title:'DANH SÁCH PHIẾU',sub:tl+' · '+lab,sections:[{cols:[{t:'Thời gian'},{t:'Loại'},{t:'Số phiếu'},{t:'Khách, NCC'},{t:'Nội dung'},{t:'Tổng tiền',ty:'money'},{t:'Đã trả',ty:'money'},{t:'Đã trả cước',ty:'money'}],rows}],oneSheet:1}}
 /* ---- mẫu: báo cáo ---- */
-function reportSpec(){const [a,z]=rng(RP),P=pnl(a,z),C=R('k_cost'),lab=PERS.find(x=>x[0]===RP)?.[1]||'';
+function reportSpec(){const [a,z]=rng(RP),all=repAll(),P=repAt(()=>pnlR(a,z)),C=R('k_cost'),lab=PERS.find(x=>x[0]===RP)?.[1]||'';
  const pl=C?[['Tiền bán vải ('+P.nOut+' phiếu)',P.sales],...(P.disc?[['Trừ chiết khấu',-P.disc]]:[]),...(P.retv?[['Trừ hàng khách trả',-P.retv]]:[]),['Doanh thu thuần',P.rev],['Giá vốn vải đã bán',-P.cogs],['Lãi gộp',P.gp],...(P.sLoss?[['Hao hụt khi bán (đo thiếu so với sổ)',-P.sLoss]]:[]),...(P.sGain?[['Dư vải khi bán (đo dư so với sổ)',P.sGain]]:[]),...(Math.abs(P.loss)>=1?[['Hao hụt kiểm kê',-Math.round(P.loss)]]:[]),...Object.entries(ECAT).filter(([k])=>P.ex[k]).map(([k,l])=>[l,-P.ex[k]]),['LỢI NHUẬN RÒNG',Math.round(P.np)]]:[['Doanh thu thuần',P.rev]];
- const exl=EX.filter(e=>e.at>=a&&e.at<z).sort((x,y)=>x.at-y.at).map(e=>[fdate(e.at),ECAT[e.cat]||'Khác',e.note||'',e.partner&&PA[e.partner]?PA[e.partner].name:'',+e.amount||0]);
+ const exl=repAt(()=>EX.filter(e=>e.at>=a&&e.at<z)).sort((x,y)=>x.at-y.at).map(e=>[fdate(e.at),...(all?[brName(brOf(e))]:[]),ECAT[e.cat]||'Khác',e.note||'',e.partner&&RAW.PA[e.partner]?RAW.PA[e.partner].name:'',+e.amount||0]);
  const tf=Object.entries(P.byF).sort((x,y)=>y[1].amt-x[1].amt).map(([id,x])=>[fabName(id),r2(x.q),un(F[id]),Math.round(x.amt),...(C?[Math.round(x.amt-x.cost)]:[])]);
- let kd=0,sd=0,xd=0;for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b>0){p.kind==='supplier'?sd+=b:p.kind==='service'?xd+=b:kd+=b}}
- return{file:slug('bao-cao-'+lab)+'-'+fstamp(),title:'BÁO CÁO KINH DOANH',sub:lab+' · lập lúc '+when(Date.now()),
-  sections:[{h:'Kết quả kinh doanh',cols:[{t:'Khoản mục'},{t:'Số tiền',ty:'money'}],rows:pl},
+ const {kd,sd,xd}=repAt(debtSum);
+ return{file:slug('bao-cao-'+(BRS.length?repName()+'-':'')+lab)+'-'+fstamp(),title:'BÁO CÁO KINH DOANH',sub:(BRS.length?repName()+' · ':'')+lab+' · lập lúc '+when(Date.now()),
+  sections:[...(canAll()?[allSection(a,z)]:[]),{h:'Kết quả kinh doanh',cols:[{t:'Khoản mục'},{t:'Số tiền',ty:'money'}],rows:pl},
    {h:'Vải bán ra',cols:[{t:'Vải'},{t:'Số lượng',ty:'qty'},{t:'ĐVT'},{t:'Doanh thu',ty:'money'},...(C?[{t:'Lãi gộp',ty:'money'}]:[])],rows:tf},
-   {h:'Chi phí cửa hàng',cols:[{t:'Ngày'},{t:'Loại'},{t:'Nội dung'},{t:'Trả cho'},{t:'Số tiền',ty:'money'}],rows:exl,foot:['','Tổng','','',P.exT]},
+   {h:'Chi phí cửa hàng',cols:[{t:'Ngày'},...(all?[{t:'Nơi'}]:[]),{t:'Loại'},{t:'Nội dung'},{t:'Trả cho'},{t:'Số tiền',ty:'money'}],rows:exl,foot:[...(all?['']:[]),'','Tổng','','',P.exT]},
    {h:'Công nợ hiện tại',cols:[{t:'Khoản'},{t:'Số tiền',ty:'money'}],rows:[['Khách đang nợ shop',kd],['Shop đang nợ nhà cung cấp',sd],['Shop đang nợ phí vận chuyển, hoa hồng',xd]]}]}}

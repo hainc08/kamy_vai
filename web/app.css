@@ -332,3 +332,12 @@ table.it,.it thead,.it tbody{display:block}
 @media(max-width:380px){header{gap:6px}header h1{font-size:18px}header .ib{width:44px;height:44px}}
 /* điện thoại nằm ngang, đang bật bàn phím */
 @media(max-height:480px){.shbar{padding-top:4px;padding-bottom:4px}#ov .shx{padding-top:12px}#ov .shw{max-height:100%}}
+/* báo cáo toàn hệ thống (CR-014) */
+#rall{border:2px solid #4338ca;background:linear-gradient(#eef2ff,var(--bg) 190px)}#rall .rsh>span{font-size:19px;color:#312e81}
+.rag,.rar{display:grid;gap:8px}.rag{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:0 0 10px}.rag>span{background:#312e81;color:#fff;border-radius:14px;padding:11px 12px;min-width:0}
+.rag small,.rar small{display:block;font-size:12.5px;line-height:1.3}.rag b{display:block;font-size:min(25px,calc(178px/(.6*var(--n))));line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}.rag b.neg{color:#fecaca}
+.rar{grid-template-columns:1.3fr repeat(4,1fr);align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)}.rar>span{min-width:0;text-align:right}.rar small{color:var(--mut)}.rar b{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}.rar b.neg{color:var(--bad)}
+.rar button{border:0;background:none;color:#3730a3;font:inherit;font-weight:700;text-align:left;min-height:44px;padding:4px;cursor:pointer;min-width:0}.rar em{font-style:normal;padding:4px}.rar.go>span{grid-column:-2}.rar.tot{border-bottom:0;border-top:2px solid #4338ca}.rar strong{padding:4px}.rar.tot b{font-weight:800}
+#rscope{margin-top:8px;margin-bottom:4px}.rsh>span[data-sc]::after{content:' · ' attr(data-sc);font-weight:600;font-size:13px;color:var(--mut)}
+@media(max-width:1199px){.rar{grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:14px;padding:6px 10px 10px;margin:0 0 8px;background:var(--bg)}.rar>button,.rar>strong{grid-column:1/-1}.rar>span{text-align:left}.rar.go{align-items:center}.rar.tot{border:2px solid #4338ca}.rag{grid-template-columns:1fr 1fr}.rag b{font-size:25px}}
+@media(max-width:900px){.rar{grid-template-columns:1fr 1fr}.rag b{font-size:min(22px,calc((50vw - 64px)/(.6*var(--n))))}.rar b{white-space:nowrap;font-size:min(16px,calc((50vw - 56px)/(.6*var(--n))))}#rscope{display:grid;grid-template-columns:1fr 1fr;width:100%}}

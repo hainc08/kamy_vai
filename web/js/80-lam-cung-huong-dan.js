@@ -97,13 +97,13 @@ const TOURS=[
   ['#ff-colors','Gõ các màu, cách nhau dấu phẩy.',1],
   ['#sh [data-sv]','Bấm "Lưu mẫu vải".']]},
  {id:'docs',h:'docs',t:'Xuất ảnh chứng từ chuyển khoản',ok:()=>R('r_view')||R('p_pay'),go:vw('baocao'),s:[
-  ['#rdocs','Bấm "📷 Chứng từ CK".'],
+  ['#rdocs','Bấm "📷 Chứng từ CK". Đang xem báo cáo Tất cả thì chọn nơi.'],
   ['#dc-p','Chọn kỳ (tháng này, tháng trước…).'],
   ['#dc-c','Chọn hạng mục (hoặc để tất cả).'],
   ['#sh [data-pdf]','Bấm "📄 PDF gom ảnh chứng từ" để lưu file nộp thuế.'],
   ['#sh [data-xl]','Cần danh sách thì bấm "📊 Excel danh sách".',1]]},
  {id:'chot',h:'chot',t:'Chốt sổ cuối ngày',ok:()=>R('p_pay')||R('r_view'),go:vw('baocao'),s:[
-  ['#rclose','Bấm "Chốt sổ cuối ngày".'],
+  ['#rclose','Bấm "Chốt sổ cuối ngày". Đang xem báo cáo Tất cả thì chọn nơi cần chốt.'],
   ['#cd-o','Kiểm tra tiền mặt đầu ngày.'],
   ['#cd-c','Đếm tiền mặt trong két, gõ số thực tế.'],
   ['#cd-n','Ghi chú nếu có (ví dụ đã nộp cho chủ).',1],
