@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã
 
 ## Nguyên văn yêu cầu
 
@@ -48,8 +48,8 @@ A: được nhập, app báo mã đã có và phải bấm xác nhận "Nhập t
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 4.1, 4.2; 03 mục 1; 04; 05 mục API |
+| dev | nhánh `feat/cr-009-016-khong-trung` | 20/12/2026 | Test: `test/features/khong-trung-ma.test.mjs` (đủ 6 ca). Khách trả hàng không hỏi xác nhận vì luôn là mã có sẵn. Trước khi lên prod: đếm mã trùng trong dữ liệu thật |
 | prod | | | |
 
 ## Kiểm thử

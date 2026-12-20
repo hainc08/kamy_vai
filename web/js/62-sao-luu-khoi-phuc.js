@@ -20,7 +20,7 @@ async function bkRestore(file){if(!isOwn)return toast('Chỉ admin khôi phục 
   for(const c of [...BKC,'settings']){const ws=wb.Sheets[c];if(!ws)continue;const rows=X.utils.sheet_to_json(ws,{header:1}).slice(1).filter(r=>r[0]&&r[1]);D[c]=rows.map(r=>[String(r[0]),JSON.parse(r[1])]);n+=rows.length}
   if(!n)return toast('File này không phải file sao lưu của app');
   if(!await gate(`Khôi phục <b>${n}</b> dòng dữ liệu từ file <b>${esc(file.name)}</b>? Dữ liệu cùng mã sẽ bị ghi đè bằng bản trong file.`,'Khôi phục'))return;
-  toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
+  toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v,{raw:1}));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
   logIt('restore',file.name+' · '+n+' dòng');toast('Đã khôi phục '+n+' dòng dữ liệu',4500);close();later(render)}catch(e){toast('Không đọc được file sao lưu: '+(e?.message||'lỗi'),5000)}}
 async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa được toàn bộ dữ liệu');
  if(!await gate('Xóa <b>toàn bộ dữ liệu</b>: mẫu vải, cây vải, phiếu, khách, NCC, thu chi, chi phí, tồn quỹ, giữ hàng, chốt sổ, nhật ký thao tác'+(BRS.length?', ở cửa hàng chính và mọi chi nhánh':'')+'.','Tiếp tục'))return;

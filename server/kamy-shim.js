@@ -135,11 +135,11 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
-  async function write(type, c, id, data) {
+  async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
-    const o = { type, c, id, data: type === "set" ? clone(data) : undefined }, key = keyOf(o);
+    const o = { type, c, id, data: type === "set" ? clone(data) : undefined, raw }, key = keyOf(o);
     o.after = last.get(key); // ghi nối tiếp lệnh trước của chính máy này
     if (!o.after) { o.base = verOf(key); real.set(key, cache[c] && cache[c][id]); }
     last.set(key, o);
@@ -160,7 +160,7 @@
       const r = await fetch("/api/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }),
+        body: JSON.stringify({ ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, raw: o.raw, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }),
       }).catch(() => null);
       const b = r ? await r.json().catch(() => ({})) : {};
       if (r && r.ok) v = b.v; else code = b.error || "unavailable";
@@ -181,7 +181,7 @@
   function docRef(c, id) {
     return {
       id, path: c + "/" + id,
-      set: (data) => write("set", c, id, data),
+      set: (data, opt) => write("set", c, id, data, opt && opt.raw ? true : undefined), // raw: khôi phục sao lưu, không kiểm trùng (chỉ admin)
       delete: () => write("del", c, id),
       get: async () => { await loadedP; return docSnap(c, id); },
       onSnapshot: (cb, ecb) => listen({ c, id, cb, ecb }),

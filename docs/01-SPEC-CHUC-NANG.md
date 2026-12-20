@@ -71,6 +71,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 - Nút **📥 Số dư kỳ trước** (mở trung tâm số dư kỳ trước, xem 4.9).
 - **Thẻ mẫu vải** (fabView): mã, tên, giá bán, số cây, số mét từng màu, giá vốn trung bình; danh sách từng cây (lô, số thứ tự, số mét còn, giá vốn, mất số); giá vốn **từng đợt nhập**; bảng "🏪 Hàng ở các nơi" khi có chi nhánh; nút Sửa thông tin, Kiểm kê, Kiểm 1 cây, Trả NCC, 📦 Tồn kỳ trước, **✏️ Sửa số lượng tồn kho**.
 - **Thêm, sửa mẫu vải**: mã, tên, chất liệu, khổ, đơn vị (m, yd, kg), giá nhập, giá bán, các màu, mức báo sắp hết, ảnh. Xóa chỉ khi hết hàng, cần PIN.
+- **Mã vải không trùng** ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)): mỗi mã một mẫu, dùng chung mọi nơi. So mã bỏ qua hoa thường, dấu, khoảng trắng, chấm, gạch (`K01` = `k-01`). Áp dụng ở Kho, Nhập vải, AI điền nhanh, số dư kỳ trước; server từ chối cả gói nếu hai máy cùng tạo một mã. Mẫu đã trùng từ trước không bị gộp, vẫn sửa được thông tin khác; khôi phục sao lưu (admin) không kiểm trùng.
 - **Kiểm kê**: cả mẫu (bỏ tích cây không còn, gõ số đo thực tế, chọn lý do) hoặc 1 cây (số đo mới / cây đã hết). Sinh phiếu kiểm kho (`adj`).
 - **Cây mất tem / mất số**: đánh dấu mất số (cây hiện đỏ, vẫn bán được), sau ghi số đo, app gợi ý cây mất số có số cũ gần nhất; lệch ghi phiếu kiểm kho.
 - **✏️ Sửa số lượng tồn kho**: chọn Tăng/Giảm, số mét từng màu (tăng thì gõ giá vốn), chọn lý do: "Phát sinh thêm hàng tồn kho đầu kỳ" (vào Vốn ban đầu, không vào lãi lỗ, cần PIN) hoặc "Phát sinh bình thường" (vào lãi lỗ). Có phiếu ghi lại, hủy phiếu là trả về số cũ.
@@ -78,6 +79,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ### 4.2. Nhập vải
 Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ trang NCC/thẻ vải).
 - Khung **AI điền nhanh** (gõ, nói, 📎 ảnh tem, phiếu giao hàng, PDF, Excel).
+- Gõ (hoặc AI đọc ra) mã đã có: hiện khung "Mã K01 đã có" kèm tên, ảnh, tồn; phải bấm **Nhập thêm vào mã này** hoặc **Đổi mã khác** mới lưu được. Mở từ nút Nhập thêm ở thẻ mẫu vải và phiếu khách trả thì không hỏi ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)).
 - Mỗi khối mẫu vải: mã (mã mới tự tạo mẫu), tên, ảnh, đơn vị Yard/Mét/Kg; mỗi màu gõ số từng cây (`50 48 52` = 3 cây).
 - Giá 1 đơn vị bằng VND, hoặc **tệ + tỷ giá**; **cước**: số kg × giá 1 kg (hoặc gõ thẳng). Giá vốn 1 mét tự tính, đã gồm cước. Yard tự đổi ra mét (hệ số mặc định 0,9144, sửa được).
 - "+ Thêm mẫu vải khác vào phiếu". Chọn NCC (+ Mới), số tiền đã trả ngay (Chưa trả / Trả đủ / số), tiền mặt hay chuyển khoản, ngày nhập, ghi chú.

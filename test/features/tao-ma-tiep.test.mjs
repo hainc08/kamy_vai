@@ -30,8 +30,9 @@ async function fillBlock({ code, name, color = 'Đen', len = '50', price = '4500
   // chờ app vẽ lại khối theo mã vừa gõ (gõ tiếp khi đang vẽ lại làm app báo lỗi innerHTML)
   await p.waitForFunction(code => {
     const old = Object.values(window.__kamy.F).some(f => f.code === code);
-    return document.querySelector('#nblocks').innerText.includes(old ? 'Mã có sẵn' : 'Mã mới');
+    return document.querySelector('#nblocks').innerText.includes(old ? (document.querySelector('#nblocks .fbdup') ? 'đã có' : 'Mã có sẵn') : 'Mã mới');
   }, code);
+  if (await p.locator('#nblocks [data-bok="0"]').count()) await p.click('#nblocks [data-bok="0"]'); // nhập thêm vào mã đã có (CR-009)
   if (name) await p.fill('#bn-0', name);
   await p.click('[data-bu="0|m"]');
   if (await p.locator('[data-bcur="0|vnd"]').count()) await p.click('[data-bcur="0|vnd"]');

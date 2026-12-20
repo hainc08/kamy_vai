@@ -30,7 +30,7 @@ Mỗi mã + màu là một dòng. Ghi "10 cây x 50m" thì lens là mười số
 Trả về đúng JSON: {"items":[{"kind":"customer" nếu là khách nợ shop, "supplier" nếu là nhà cung cấp shop đang nợ, "service" nếu là phí shop còn nợ (xe chở hàng, giao hàng, hoa hồng, cò),"name":"tên","phone":"số điện thoại hoặc rỗng","amount":số tiền nợ (số đ, 0 nếu sổ ghi bằng tệ),"cny":số nợ bằng tệ (nhân dân tệ, ¥, 元) nếu sổ ghi tệ, không có thì 0,"rate":tỷ giá đ/tệ nếu có, không có thì 0,"date":"dd/mm/yyyy hoặc rỗng","note":"ghi chú ngắn"}]}
 "12tr5" = 12500000, "800k" = 800000. Không bịa dòng không có.${txt?'\n'+txt:''}`;
  const r=await aiJSON(prompt,imgs.length?{modelTier:'default',images:imgs.map(a=>a.blob)}:{modelTier:'default'});return Array.isArray(r?.items)?r.items:[]}
-function obFabOf(code){const c=String(code||'').trim().toUpperCase();return Object.keys(F).find(id=>String(F[id].code||'').toUpperCase()===c)}
+function obFabOf(code){return fabByCode(code)}
 function obPartOf(name,kind){const n=norm(name);return Object.keys(PA).find(id=>PA[id].kind===kind&&norm(PA[id].name)===n)}
 function obSPrev(){const box=$('#ob-sp');if(!box)return;if(!OBS){box.innerHTML='';$('#ob-ss').hidden=true;return}
  const L=OBS.filter(x=>x.code&&(x.lens.length||x.bulk>0));const nR=L.reduce((a,x)=>a+x.lens.length,0),nB=L.filter(x=>x.bulk>0).length,val=L.reduce((a,x)=>a+(x.lens.reduce((b,y)=>b+y,0)+(x.bulk||0))*(x.cost||0),0);

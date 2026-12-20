@@ -117,6 +117,7 @@ test('sửa khoản tiền: hỏi mật mã lúc lưu, không hỏi trước khi
 }, async (a) => {
   await a.evaluate(() => window.__kamy.payView('p1'));
   await a.click('#sh [data-ed]');
+  await a.waitForFunction(() => document.activeElement?.id === 'py-a'); // form tự đặt con trỏ sau 50 ms; gõ sớm hơn thì mật mã rơi vào ô tiền
   await a.fill('#py-a', '200000', { timeout: 3000 });
   await a.click('#sh [data-sv]');
   await a.fill('#gt-p', PIN);
