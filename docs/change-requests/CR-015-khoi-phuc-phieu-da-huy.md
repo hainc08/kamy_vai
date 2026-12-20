@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án), khi trả lời câu hỏi của [CR-012](CR-012-ly-do-huy-phieu.md)
-- **Trạng thái**: mới, chờ chủ dự án duyệt cách hiểu; chưa sửa spec tổng, chưa code
+- **Trạng thái**: chủ dự án đã duyệt cách hiểu 20/12/2026; đã cập nhật spec; đang làm
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -35,7 +35,7 @@
 |---|---|
 | Bán, thanh lý, trả NCC, chuyển hàng | Các cây của phiếu còn đủ số mét. Phiếu bán từ hàng đặt cọc thì cọc phải còn đang giữ |
 | Nhập, khách trả, đầu kỳ | Mẫu vải còn. Tạo lại đúng các cây cũ, giá vốn cũ |
-| Kiểm kho, sửa tồn | Số mét của cây chưa đổi từ lúc hủy |
+| Kiểm kho, sửa tồn | Số mét của cây chưa đổi từ lúc hủy. Hủy phiếu kiểm kho chỉ bỏ **phần chênh** của phiếu (LT-003), không đặt lại số cũ |
 | Giữ hàng, đặt cọc | Chưa làm trong CR này. Hủy giữ có xử lý tiền cọc riêng, muốn giữ lại thì lập mới |
 
 ## Ảnh hưởng
@@ -51,12 +51,18 @@
 
 Làm sau CR-011 và CR-012. Đây là phần rủi ro nhất đợt này vì đụng cả kho, tiền và công nợ, nên cần review riêng trước khi gộp.
 
+## Cách làm
+
+- Bảng `voids`, mã = mã phiếu. Ghi trong cùng gói với lệnh hủy; khôi phục thì xóa bản ghi này trong cùng gói với các bản ghi được dựng lại.
+- Server chỉ nhận bản cất khi nó giống hệt phiếu, khoản tiền, chi phí, cây vải đang bị xóa; chỉ cho dựng lại phiếu giống hệt bản đã cất. Không ai tự thêm, sửa hay xóa bản đã hủy. Máy có admin đăng nhập được miễn kiểm này, như các bảng khác.
+- Khôi phục làm ở đúng nơi đã lập phiếu; đơn chuyển hàng ở nơi gửi. Nơi nhận xem được, không khôi phục.
+
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ duyệt |
-| spec (dev) | | | |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Đã duyệt 20/12/2026 |
+| spec (dev) | commit "CR-015: spec" | 20/12/2026 | docs 01, 02, 03 |
 | dev | | | |
 | prod | | | |
 

@@ -5,7 +5,7 @@
 Quy ước chung:
 - `at`: thời điểm (mili giây, `Date.now()`). `by`: tên người làm (`user.me().name`).
 - Tiền: số nguyên VND. Số mét: số thực 2 chữ số.
-- `br`: mã chi nhánh; rỗng hoặc không có = cửa hàng chính. Có ở các collection: `rolls, moves, partners, payments, expenses, holds, closings, funds` và `settings/costs.items[]`. `fabrics` dùng chung, không có `br`.
+- `br`: mã chi nhánh; rỗng hoặc không có = cửa hàng chính. Có ở các collection: `rolls, moves, partners, payments, expenses, holds, closings, funds, voids` và `settings/costs.items[]`. `fabrics` dùng chung, không có `br`.
 - `imgs`: mảng id ảnh (từ `assets.upload`), hiển thị qua `/_blob/<id>`.
 - App luôn **ghi đè cả bản ghi** (`set`), không cập nhật từng trường.
 
@@ -128,7 +128,21 @@ Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
 `{date, opening, expected, counted, diff, note, sum:{out, nOut, inC, inT, outC, outT, debt}, at, by, br}`
 
 ## 10. `logs`: nhật ký
-`{act, what, ref, at, by, why?}`. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
+`{act, what, ref, at, by, why?}`. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, back (khôi phục phiếu), account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
+
+## 10b. `voids`: phiếu đã hủy (CR-015)
+Id = id phiếu. Không tham gia công thức nào.
+
+| Trường | Ý nghĩa |
+|---|---|
+| m | Nguyên bản phiếu lúc hủy |
+| py, ex, rl, ho | `[{id, d}]`: nguyên bản khoản tiền, chi phí, cây vải (cây bị xóa; với `adj` là cây trước khi hủy), phần giữ hàng gắn với phiếu |
+| af | `[{id, left, lost}]`: chỉ `adj`, số mét cây ngay sau khi hủy |
+| co | `[{id, from, to}]`: chỉ `in`, giá vốn mẫu vải trước và sau khi hủy |
+| nm | `{id: tên}`: tên khách, NCC, mã vải lúc hủy, để báo khi đã bị xóa |
+| no, type, br, why, vAt, vBy | Số phiếu, loại, nơi lập, lý do, giờ, người hủy |
+| edit | 1 = hủy do bấm Sửa phiếu |
+| rep, repId | Số và id phiếu mới đã thay (chỉ khi `edit`); có thì không khôi phục được |
 
 ## 11. Nhân viên, quyền
 - Tài khoản (tên, email, vai, khóa, mật khẩu đã băm) nằm ở bảng riêng `accounts` ([06](06-THIET-KE-DB.md)), không gửi xuống trình duyệt cùng dữ liệu cửa hàng.
@@ -146,7 +160,7 @@ Key quyền: xem tài liệu 01 mục 2.2.
 - IndexedDB `kamyvai-nhac` (bài hát người dùng tự thêm).
 
 ## 14. Sao lưu (file Excel)
-Mỗi collection trong `fabrics, rolls, moves, partners, payments, expenses, holds, closings, funds, logs` là một trang tính, cột `id` và `data` (JSON của bản ghi); trang `settings` (shop, costs, branches); trang `thong-tin`. Không gồm ảnh (chỉ id ảnh), không gồm `staff, members, invites`.
+Mỗi collection trong `fabrics, rolls, moves, partners, payments, expenses, holds, closings, funds, logs, voids` là một trang tính, cột `id` và `data` (JSON của bản ghi); trang `settings` (shop, costs, branches); trang `thong-tin`. Không gồm ảnh (chỉ id ảnh), không gồm `staff, members, invites`.
 
 ## 15. Gợi ý chỉ mục, truy vấn
 App đọc **toàn bộ** mỗi collection (onSnapshot không lọc), chỉ `moves` và `logs` sắp `at` giảm dần; lọc chi nhánh làm ở trình duyệt. Khi dữ liệu lớn (vài chục nghìn phiếu), cân nhắc: chỉ mục `at` cho `moves`, `logs`; đổi sang tải theo khoảng thời gian (cần sửa app).

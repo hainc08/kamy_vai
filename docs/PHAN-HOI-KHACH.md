@@ -24,7 +24,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-014 | 20/12/2026 | Phiếu, Nhật ký | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh ([CR-012](change-requests/CR-012-ly-do-huy-phieu.md)) | sửa | 01 mục 4.3, 4.4, 4.6; 03 mục 10 |
 | PH-015 | 20/12/2026 | Báo cáo | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu ([CR-013](change-requests/CR-013-ton-quy-tu-chay.md)) | sửa | 01 mục 4.7; 02 mục 6, 8 |
 | PH-016 | 20/12/2026 | Báo cáo, Chi nhánh | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi ([CR-014](change-requests/CR-014-bao-cao-tong-hop-chi-nhanh.md)). Số "so với vốn ban đầu" đổi ở nơi có chuyển hàng: không tính hàng chuyển giữa các nơi là tăng giảm. Ảnh chụp giao diện chuẩn đổi ở màn Báo cáo | sửa | 01 mục 2.2, 4.7, 5; 02 mục 8, 8.1 |
-| PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | chờ chủ dự án chốt | chưa |
+| PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | đã duyệt 20/12/2026, đang làm | chưa |
 | PH-018 | 20/12/2026 | Bán vải, Nhập vải, Công nợ | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người ([CR-016](change-requests/CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md)). Ảnh chụp giao diện chuẩn đổi: nhãn "trùng tên" ở hai khách "Anh Minh" của dữ liệu mẫu | sửa | 01 mục 4.5; 02 mục 5; 03 mục 4 |
 
 ## Lỗi phát hiện khi viết test
@@ -35,5 +35,6 @@ Test mô tả hành vi **hiện có** của app. Test nào lộ ra hành vi sai 
 |---|---|---|---|---|---|
 | LT-001 | 18/12/2026 | Trả hàng cho nhà cung cấp | Trả lại 1 cây 55 m: tiền trừ nợ NCC tính theo giá vốn 1 m đã làm tròn (55 × 46.143 = 2.537.865 đ), còn phiếu nhập phân bổ cho đúng cây đó 2.537.857 đ. Lệch 8 đ do làm tròn. Ghi nhận khi dựng dữ liệu mẫu, xem [kịch bản](../test/fixtures/shop-basic/KICH-BAN.md) bước 10. | Không có `test.todo`: golden master khóa số hiện tại | Chờ chủ dự án: chấp nhận lệch làm tròn hay sửa công thức |
 | LT-002 | 18/12/2026 | Bán vải, nhân viên không có quyền "Sửa giá bán" | Ô giá bị khóa và chỉ tự điền giá **lần trước bán cho đúng khách đó**; giá niêm yết của mẫu chỉ hiện làm gợi ý. Khách mới hoặc mẫu chưa bán cho khách đó thì nhân viên vai "Bán hàng" không lưu được phiếu ("Chưa điền giá bán"). Ghi nhận khi viết `test/features/nhan-vien.test.mjs`. | Test bán dùng khách đã có lần mua trước | Đã sửa trong CR-004: không có quyền sửa giá thì tự điền giá niêm yết cho khách mới, khách lẻ |
+| LT-003 | 20/12/2026 | Hủy phiếu kiểm kho | Hủy đặt lại cây về số trước khi kiểm, nên số đã bán sau lúc kiểm được cộng lại vào kho. Ví dụ kiểm 50 → 47 m, bán 10 m, hủy phiếu kiểm: ra 50 m thay vì 40 m | `test/features/khoi-phuc-phieu.test.mjs` | Sửa trong CR-015: chỉ bỏ phần chênh; ra số âm thì không cho hủy |
 
 Kế hoạch 1 (18/12/2026): mọi test của 2 tính năng mới (tạo mã liên tục, nhớ giá theo khách) đều đạt, không có lỗi.

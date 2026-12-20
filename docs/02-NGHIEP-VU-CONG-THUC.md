@@ -17,6 +17,7 @@ Ký hiệu: `RL` = các bản ghi `rolls` của nơi đang xem, `MV` = `moves`, 
 
 Số phiếu = tiền tố + `YYMMDD-HHMMSS` (giờ lưu) (`slipNo`).
 Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = số phiếu cũ). Hủy phiếu trả lại kho, xóa các khoản tiền, chi phí gắn với phiếu. Đơn chuyển hàng hủy lúc chưa xong: phiếu giữ lại ở trạng thái `cx`, chi phí vận chuyển gắn với phiếu cũng bị xóa (CR-011).
+Phiếu bị hủy được cất nguyên ở bảng `voids` (CR-015), **không tham gia phép tính nào**. Khôi phục dựng lại đúng các bản ghi cũ, nên tồn, giá vốn, công nợ, quỹ, vốn, lãi lỗ về như chưa từng hủy.
 
 ## 2. Tồn kho
 
@@ -24,6 +25,8 @@ Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = s�
 - **Tồn kỳ trước**: bản ghi `rolls` có `bulk:1`, `n:0`, là tổng số mét không chia cây; bán dần theo mét, lấy bản ghi cũ trước (`bulksOf` sắp theo `at`).
 - Tồn của mã + màu = Σ `left` các bản ghi `left > 0.0001` (`stockOf`). Giá trị tồn = Σ `left × cost`.
 - **Tổng mọi nơi** của một mã (`stockAll`, CR-010) = Σ tồn ở cửa hàng chính và mọi chi nhánh + hàng đang chuyển. Đang chuyển = Σ `cuts.qty` các phiếu `tr` chưa xong (`wait`, `recv`, `rej`, `ask`). Chỉ để xem: không vào giá trị tồn, vốn, lãi lỗ của nơi nào.
+- Hủy phiếu kiểm kho: `left` trừ lại phần chênh của phiếu (`left + from − to`), không đặt về `from`, để số đã bán sau lúc kiểm không bị cộng lại (LT-003). Ra số âm thì không cho hủy. Khôi phục: cộng lại phần chênh, chỉ khi `left` chưa đổi từ lúc hủy.
+- Hủy phiếu nhập: `fabrics.cost` về giá của cây nhập gần nhất còn lại. Khôi phục: trả lại giá cũ nếu từ lúc hủy giá chưa đổi và chưa nhập thêm.
 - Giá vốn trung bình mẫu vải = Σ(left × cost) / Σ left (`costInfo`). Giá vốn từng đợt nhập = Σ(len × cost) / Σ len theo phiếu nguồn.
 - Sắp hết: tổng còn > 0 và ≤ `fabrics.min`.
 - Bán cắt lẻ: app chọn **cây ngắn nhất đủ dài**; bán nguyên cây: tích từng cây; chọn nhanh N cây ưu tiên cây còn nguyên, dài nhất (`pickRolls`).

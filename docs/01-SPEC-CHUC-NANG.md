@@ -47,7 +47,7 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền. Ai cũng xem được tồn kho. Đổi quyền áp dụng ngay trên máy nhân viên; đổi vai thì máy đó tự tải lại app.
 
 ### 2.4. Mật mã chung (PIN)
-Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy phiếu (kể cả yêu cầu hủy đơn chuyển hàng); xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
+Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy, khôi phục phiếu (kể cả yêu cầu hủy đơn chuyển hàng); xóa bất cứ thứ gì; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
 
 > Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: admin đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Chủ shop, nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chỉ admin không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
 
@@ -123,7 +123,14 @@ Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu**
 - AI gặp tên chưa có: nút **＋ Tạo khách "tên"** / **＋ Tạo NCC**.
 
 ### 4.6. Phiếu
-Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); phiếu nhập ghi riêng nợ tiền vải và nợ cước; xuất PDF/Excel; **Nhật ký** (ai hủy kèm lý do, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
+Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, Thanh lý, Kiểm kho, Thu chi, Đầu kỳ, Chuyển kho), thời gian, tìm (số phiếu, khách, mã vải); phiếu nhập ghi riêng nợ tiền vải và nợ cước; xuất PDF/Excel; **Nhật ký** (ai hủy kèm lý do, khôi phục, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu…).
+
+**Đã hủy** ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)): mục lọc riêng, xếp theo giờ hủy: số phiếu, loại, khách hoặc NCC, số tiền, lý do, người và giờ hủy. Bấm vào xem đủ nội dung cũ, các thay đổi sẽ xảy ra ở kho, công nợ, quỹ, và nút **Khôi phục phiếu** (quyền Hủy phiếu + PIN).
+- Phiếu trở lại đúng số, ngày, nội dung, khoản tiền, chi phí cũ, rồi rời mục Đã hủy. Trọn gói: thiếu một điều kiện thì báo rõ thiếu gì và không ghi gì.
+- Điều kiện: khách, NCC, mẫu vải còn; cây của phiếu bán, trả NCC, chuyển hàng còn đủ số mét; phiếu bán từ hàng cọc thì cọc còn đang giữ; phiếu kiểm kho thì số mét cây chưa đổi từ lúc hủy.
+- Đơn chuyển hàng: chỉ nơi gửi khôi phục, đơn về bước chờ nơi nhận duyệt với số đã gửi, hàng lại rời kho nơi gửi.
+- Bấm **Sửa phiếu** mà chưa lưu: phiếu cũ nằm ở đây với lý do "Đang sửa, chưa lưu", khôi phục được (phần đang sửa trên máy đó được bỏ). Đã lưu phiếu mới: ghi "Đã thay bằng phiếu …", chỉ xem.
+- Phiếu thuộc ngày đã chốt sổ: cảnh báo nên chốt lại ngày đó. Phiếu hủy trước khi có tính năng này không có ở đây. Giữ hàng đã hủy không khôi phục được.
 
 ### 4.7. Báo cáo
 Xếp thành khung:
@@ -176,6 +183,7 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 - Xem phiếu chuyển hiện trạng thái và nút làm bước tiếp theo; danh sách phiếu có nhãn trạng thái.
 - **Nơi gửi hủy đơn chưa xong** (CR-011): chỉ là **yêu cầu hủy** (`ask`; quyền hủy phiếu, PIN, lý do). Đơn bị khóa, tồn và tiền chưa đổi. Nơi nhận bấm khung đỏ, trả lời **Đồng ý hủy** (hàng về nơi gửi, phiếu ghi Đã hủy và vẫn nằm trong danh sách) hoặc **Không hủy, giữ đơn** (đơn về bước đang làm dở, nơi gửi được báo kèm ghi chú). Nơi gửi **rút lại** được trong lúc chờ.
 - Hủy đơn chuyển, dù bên nào hủy: bỏ chi phí vận chuyển ghi kèm, cả phần đã trả và ghi nợ; app nhắc tự ghi lại ở Chi phí cửa hàng nếu xe đã chạy.
+- Đơn chuyển đã hủy khôi phục được ở nơi gửi (mục 4.6), đi lại từ bước chờ duyệt.
 - Phiếu đã xong hủy như cũ, không cần bên kia đồng ý: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
 
 ## 5. Xuất file
