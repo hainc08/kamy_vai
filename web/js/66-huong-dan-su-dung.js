@@ -11,7 +11,7 @@ const HELP=[
 <li><b>⚙</b> (góc trên phải): thông tin cửa hàng, mật mã, sao lưu.</li><li><b>?</b> : mở hướng dẫn này.</li></ul>
 <div class="tip">💡 Gõ số tiền nhanh: <b>85k</b> = 85.000 đ, <b>1tr2</b> = 1.200.000 đ, <b>2tr</b> = 2.000.000 đ.</div>`},
  {g:'Bắt đầu',id:'pin',ic:'🔒',t:'Mật mã chung là gì',ok:()=>1,b:`
-<p>Shop có <b>một mật mã chung</b> do admin đặt. Phải nhập mật mã khi:</p><ul><li>Sửa phiếu, hủy phiếu.</li><li>Xóa bất cứ thứ gì (mẫu vải, khách, khoản tiền, chi phí, ảnh chứng từ).</li><li>Bán thấp hơn giá vốn (thanh lý).</li><li>Khôi phục hoặc xóa toàn bộ dữ liệu.</li></ul>
+<p>Shop có <b>một mật mã chung</b> do admin đặt. Phải nhập mật mã khi:</p><ul><li>Sửa phiếu, hủy phiếu, khôi phục phiếu đã hủy.</li><li>Xóa bất cứ thứ gì (mẫu vải, khách, khoản tiền, chi phí, ảnh chứng từ).</li><li>Bán thấp hơn giá vốn (thanh lý).</li><li>Khôi phục hoặc xóa toàn bộ dữ liệu.</li></ul>
 <p>Nhập sai thì phần mềm không cho làm. Mọi việc trên đều được ghi vào <b>Nhật ký</b>.</p>
 <div class="tip">🔑 Quên mật mã: báo admin đặt lại (admin bấm <b>Quên mật mã?</b> trong ⚙).</div>`},
  {g:'Việc hằng ngày',id:'kho',ic:'📦',t:'Xem kho vải, tìm vải',ok:()=>1,b:`
@@ -53,7 +53,7 @@ const HELP=[
 <li>Khách không lấy: bấm đơn → <b>Hủy giữ hàng</b> (cần mật mã) → chọn trả lại cọc, giữ cọc lần sau, hoặc khách bỏ cọc.</li></ol>`},
  {g:'Việc hằng ngày',id:'slip',ic:'🧾',t:'Sau khi lưu phiếu: gửi, in, sửa, hủy',ok:()=>1,b:`
 <ol><li>Lưu xong, hóa đơn hiện ngay với dấu ✓.</li><li><b>Copy gửi Zalo</b>: dán vào Zalo cho khách.</li><li><b>📄 PDF</b> để in hoặc gửi. <b>📊 Excel</b> để lưu trữ.</li>
-<li><b>Sửa phiếu</b> (cần mật mã): phiếu cũ hủy, mở lại phiếu điền sẵn, sửa rồi lưu.</li><li><b>Hủy phiếu</b> (cần mật mã và lý do): vải trả lại kho, tiền và công nợ tự tính lại.</li>
+<li><b>Sửa phiếu</b> (cần mật mã): phiếu cũ hủy, mở lại phiếu điền sẵn, sửa rồi lưu.</li><li><b>Hủy phiếu</b> (cần mật mã và lý do): vải trả lại kho, tiền và công nợ tự tính lại.</li><li><b>Khôi phục phiếu đã hủy</b>: vào <b>Phiếu</b> → <b>Đã hủy</b>, bấm phiếu, xem các thay đổi ở kho, công nợ, quỹ rồi bấm <b>Khôi phục phiếu</b> (cần mật mã). Cây vải đã bán cho người khác thì không khôi phục được, máy ghi rõ thiếu gì.</li>
 <li>Xem lại phiếu cũ: vào <b>Phiếu</b>, bấm vào phiếu.</li><li><b>📷 Thêm ảnh vào hóa đơn cũ</b>: mở phiếu, kéo xuống ô <b>Ảnh hóa đơn, chứng từ của phiếu</b>, bấm <b>＋</b> chọn ảnh. Bấm ✕ trên ảnh để xóa (cần mật mã). Sửa phiếu vẫn giữ ảnh.</li></ol>`},
  {g:'Việc hằng ngày',id:'thu',ic:'💵',t:'Thu nợ khách, trả nợ NCC',ok:()=>R('p_pay'),b:`
 <ol><li>Vào <b>Khách, công nợ</b>. Chọn tab <b>Khách hàng</b>, <b>Nhà cung cấp</b> hoặc <b>Chi phí</b>.</li><li>Tích ô <b>Chỉ hiện người còn nợ</b> để lọc. Bấm vào tên.</li>
@@ -151,7 +151,7 @@ const HELP=[
 <h4>Nghe nhạc</h4><ol><li>Thẻ <b>Thư viện nhạc</b>: bấm <b>+ Thêm bài hát</b>, chọn file nhạc trong máy. Bấm <b>▶</b> để phát, <b>Phát tất cả</b> để phát lần lượt.</li><li>Nhạc phát ở thanh dưới, vẫn chạy khi bạn nhập, bán vải. Bấm <b>✕</b> để tắt.</li><li>Thẻ <b>Tìm YouTube</b>: gõ tên bài, bấm <b>Mở trên YouTube</b>.</li></ol>
 <h4>Ứng dụng nhanh (nút 4 ô vuông)</h4><ol><li>Bấm nút <b>4 ô vuông</b>.</li><li>Ô <b>Máy tính</b>: tính tiền nhanh, có nút đổi <b>Yard → mét</b>, <b>Mét → yard</b>, <b>📋 Chép kết quả</b>. Bấm một dòng trong <b>Đã tính</b> để dùng lại số đó.</li><li>Bấm Gmail, Zalo, Facebook, Messenger, Google Sheets, Excel, Google Drive hoặc Google Docs để mở ngay.</li><li>Muốn gửi phiếu cho khách: lưu <b>📄 PDF</b> ở phiếu trước, rồi mở Zalo ở đây và gửi file.</li></ol>`},
  {g:'Hỏi đáp',id:'faq',ic:'🙋',t:'Câu hỏi thường gặp',ok:()=>1,b:`
-<dl><dt>Lỡ lưu sai phiếu?</dt><dd>Mở phiếu → <b>Sửa phiếu</b> hoặc <b>Hủy phiếu</b> (cần mật mã). Kho, nợ, báo cáo tự tính lại.</dd>
+<dl><dt>Lỡ lưu sai phiếu?</dt><dd>Mở phiếu → <b>Sửa phiếu</b> hoặc <b>Hủy phiếu</b> (cần mật mã). Kho, nợ, báo cáo tự tính lại. Hủy nhầm thì vào <b>Phiếu</b> → <b>Đã hủy</b> để khôi phục.</dd>
 <dt>Bấm nút không thấy gì?</dt><dd>Có thể bạn chưa được cấp quyền. Hỏi chủ shop.</dd>
 <dt>Không lưu được file PDF, Excel?</dt><dd>Mở phần mềm trên trình duyệt (Chrome, Safari) qua link claude.ai rồi thử lại.</dd>
 <dt>AI không hiểu lệnh?</dt><dd>Gõ theo mẫu <code>K01 đen 12,5</code>. Hoặc dùng <b>Nhờ AI khác</b> khi AI bận.</dd>

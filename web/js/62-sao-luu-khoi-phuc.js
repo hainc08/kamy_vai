@@ -1,5 +1,5 @@
 /* ================= SAO LƯU, KHÔI PHỤC, XÓA TOÀN BỘ, QUÊN MẬT MÃ ================= */
-const BKC=['fabrics','rolls','moves','partners','payments','expenses','holds','closings','funds','logs'];
+const BKC=['fabrics','rolls','moves','partners','payments','expenses','holds','closings','funds','logs','voids'];
 /* đọc đủ 1 bảng từ máy chủ: bỏ qua bản tạm lưu trên máy (fromCache), vì bản tạm có thể thiếu dòng */
 function bkOne(c){return new Promise(res=>{let done=false,last=null,un=null,tm=0;const fin=(s,ok)=>{if(done)return;done=true;clearTimeout(tm);const r={};(s?.docs||[]).forEach(d=>r[d.id]=d.data());res({r,ok});setTimeout(()=>{try{typeof un==='function'&&un()}catch{}},0)};
  tm=setTimeout(()=>fin(last,false),15000);
@@ -23,7 +23,7 @@ async function bkRestore(file){if(!isOwn)return toast('Chỉ admin khôi phục 
   toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v,{raw:1}));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
   logIt('restore',file.name+' · '+n+' dòng');toast('Đã khôi phục '+n+' dòng dữ liệu',4500);close();later(render)}catch(e){toast('Không đọc được file sao lưu: '+(e?.message||'lỗi'),5000)}}
 async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa được toàn bộ dữ liệu');
- if(!await gate('Xóa <b>toàn bộ dữ liệu</b>: mẫu vải, cây vải, phiếu, khách, NCC, thu chi, chi phí, tồn quỹ, giữ hàng, chốt sổ, nhật ký thao tác'+(BRS.length?', ở cửa hàng chính và mọi chi nhánh':'')+'.','Tiếp tục'))return;
+ if(!await gate('Xóa <b>toàn bộ dữ liệu</b>: mẫu vải, cây vải, phiếu, khách, NCC, thu chi, chi phí, tồn quỹ, giữ hàng, chốt sổ, phiếu đã hủy, nhật ký thao tác'+(BRS.length?', ở cửa hàng chính và mọi chi nhánh':'')+'.','Tiếp tục'))return;
  sheet(`<h2 style="color:#dc2626">Xóa toàn bộ dữ liệu</h2><p>Gõ đúng chữ <b>XOA HET</b> rồi bấm <b>Xóa hết</b>.</p>
  <input id="wp-t" class="in" placeholder="Gõ XOA HET" autocomplete="off" style="text-transform:uppercase"><p class="hint">Giữ lại: thông tin cửa hàng, mật mã, tài khoản, danh sách chi nhánh. Muốn giữ bản sao dữ liệu thì bấm <b>Lưu file sao lưu</b> trước (không bắt buộc), sau này khôi phục được từ file đó.</p>
  <div class="row" style="margin-top:12px"><button class="btn r" data-go>🗑 Xóa hết</button><button class="btn g" data-bk>💾 Lưu file sao lưu</button><button class="btn back" data-x>Quay lại</button></div>`);
@@ -31,7 +31,7 @@ async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa đư�
   if(norm($('#wp-t').value).replace(/\s+/g,' ').trim()!=='xoa het')return toast('Gõ đúng chữ XOA HET để xác nhận');
   busy(b,true);const lb=b.textContent;try{const r=await wipeRun(k=>{b.textContent='Đang xóa… '+k+' dòng'});b.textContent=lb;wipeLocal();
    if(r.left){busy(b,false);logIt('wipe','Xóa toàn bộ dữ liệu · '+r.n+' dòng, còn '+r.left+' dòng chưa xóa được');toast('Đã xóa '+r.n+' dòng, còn '+r.left+' dòng chưa xóa được. Bấm "Xóa hết" lần nữa để xóa nốt.',7000);later(render);return}
-   F={};RL={};MV=[];PA={};PY=[];EX=[];H={};CL={};COSTS={items:[]};LOGS=[];FU=[];COSTA={items:[]};Object.assign(RAW,{RL:{},MV:[],PA:{},PY:[],EX:[],H:{},FU:[]});
+   F={};RL={};MV=[];PA={};PY=[];EX=[];H={};CL={};COSTS={items:[]};LOGS=[];VO=[];FU=[];COSTA={items:[]};Object.assign(RAW,{RL:{},MV:[],PA:{},PY:[],EX:[],H:{},FU:[]});
    close();toast('Đã xóa sạch '+r.n+' dòng dữ liệu.',5000);later(render)}catch(er){b.textContent=lb;busy(b,false);toast('Xóa chưa xong: '+wErr(er)+'. Bấm xóa lại để xóa nốt.',6000);later(render)}}}
 /* xóa từng dòng, mỗi lúc 3 dòng, gặp giới hạn tốc độ thì chờ rồi thử lại; xóa xong đọc lại máy chủ, còn sót thì xóa tiếp */
 const zz=ms=>new Promise(r=>setTimeout(r,ms));
@@ -42,7 +42,7 @@ async function wipeRun(prog){let n=0;
   let i=0;const work=async()=>{while(i<ids.length){const p=ids[i++];await delOne(p);n++;prog(n)}};await Promise.all([work(),work(),work()]);await zz(600)}
  const {ids,bad}=await wipeIds();return {n,left:ids.length||(bad?1:0)}}
 /* xóa các phiếu đang soạn dở (nháp) trên máy này */
-function wipeLocal(){try{NB=[newNB()];SL=[newSL()];BX=newBX();NP='';BP='';BLE=false;NCHK=BCHK=false;NPAY='';NMETH='cash';NSHIP='';NSPAY='';NSMETH='cash';NDATE='';NNOTE='';EDITNO='';BEDIT=null;BHOLD='';OBS=null;OBD=null;PIMG=[]}catch{}
+function wipeLocal(){try{NB=[newNB()];SL=[newSL()];BX=newBX();NP='';BP='';BLE=false;NCHK=BCHK=false;NPAY='';NMETH='cash';NSHIP='';NSPAY='';NSMETH='cash';NDATE='';NNOTE='';EDITNO='';EDITID='';BEDIT=null;BHOLD='';OBS=null;OBD=null;PIMG=[]}catch{}
  try{for(const k of Object.keys(localStorage))if(k.startsWith('kv_draft_'))localStorage.removeItem(k)}catch{}DLAST=''}
 function pinReset(){if(!isOwn)return toast('Chỉ admin mới đặt lại được mật mã');
  sheet(`<h2>Quên mật mã</h2><p>Bạn đang đăng nhập bằng <b>tài khoản admin</b>, nên được đặt lại mật mã chung mà không cần mật mã cũ.<br>Mật mã này dùng cho thanh lý, sửa, hủy phiếu, xóa và xóa toàn bộ dữ liệu.</p>
