@@ -76,3 +76,19 @@ test('phí vận chuyển của đơn chuyển chỉ tính một lần, ở nơi
   assert.deepEqual(S.L.map(x => x.np), [-50000, 0, 0]); assert.deepEqual([S.T.rev, S.T.np], [0, -50000]);
   const F = sach(k.sumPlaces(() => k.cashFlow(0, Infinity))); assert.equal(F.exPaid, 50000);
 });
+
+test('làm tròn: khung tổng và bảng lãi lỗ ra cùng một số, lãi gộp trừ chi phí bằng lợi nhuận', () => {
+  const tra = o => ({ type: 'ret', total: 0, at: 5, lines: [{ fab: 'f', qty: 1.5, cost: 33333 }], ...o });
+  const k = mo({ moves: { x: tra({}), y: tra({ br: 'a' }) } });
+  const P = sach(k.sumPlaces(() => k.pnlR(0, Infinity))), S = sach(k.repPlaces(0, Infinity));
+  assert.equal(P.np, S.T.np); assert.equal(P.gp, P.np); assert.equal(P.rev - P.cogs, P.gp);
+});
+
+test('chuyển số mét lẻ: không hiện tăng giảm vốn 1 đồng', () => {
+  const dau = { d: { type: 'open', at: 1, lines: [{ fab: 'f', qty: 100, cost: 33333 }] } };
+  for (const st of ['wait', 'done', undefined]) {
+    const m = CK(st, 10.5); m.lines[0].cuts[0].cost = 33333;
+    const k = mo({ rolls: { r1: cay(89.5, { cost: 33333 }), ...(st === 'wait' ? {} : { r2: cay(10.5, { cost: 33333, br: 'a' }) }) }, moves: { ...dau, m } });
+    assert.deepEqual(sach(['', 'a'].map(b => k.atPlace(b, () => k.capGap().d))), [0, 0], String(st));
+  }
+});

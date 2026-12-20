@@ -113,9 +113,13 @@ function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inB
 const trVal=m=>(m.lines||[]).reduce((a,l)=>a+(l.cuts||[]).reduce((b,c)=>b+(+c.qty||0)*(+c.cost||0),0),0);
 const goVal=()=>Math.round(RAW.MV.reduce((a,m)=>a+(trGoing(m)?trVal(m):0),0));
 /* nơi đang xem so với vốn ban đầu: in = hàng nhận từ nơi khác, out = hàng chuyển đi (cả đang chuyển), d = tăng giảm thật, không tính hai khoản đó */
-function capGap(){let i=0,o=0;for(const m of MV)if(m.type==='tr'&&m.st!=='cx'){const v=trVal(m);if(inBr(m))o+=v;else if(!trGoing(m))i+=v}i=Math.round(i);o=Math.round(o);return{in:i,out:o,d:realCap().net-capInfo().tot-i+o}}
+function capGap(){let i=0,o=0;for(const m of MV)if(m.type==='tr'&&m.st!=='cx'){const v=trVal(m);if(inBr(m))o+=v;else if(!trGoing(m))i+=v}
+ /* cộng hàng chuyển vào vốn hàng trước rồi mới làm tròn, để số mét lẻ không sinh chênh 1 đồng */
+ let sv=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);const V=realCap();return{in:Math.round(i),out:Math.round(o),d:V.net-V.sv+Math.round(sv-i+o)-capInfo().tot}}
+/* lãi lỗ để hiện và xuất file: làm tròn giá vốn, hao hụt của từng nơi trước, nên cộng các nơi và cộng từng dòng đều khớp */
+function pnlR(a,z){const P=pnl(a,z);P.cogs=Math.round(P.cogs);P.loss=Math.round(P.loss);P.gp=P.rev-P.cogs;P.np=Math.round(P.gp-P.loss-P.sLoss+P.sGain-P.exT);for(const x of P.sd)x.br=BR;return P}
 /* mỗi nơi một dòng và dòng tổng; vốn hàng ở dòng tổng gồm hàng đang chuyển (go) */
-function repPlaces(a,z){const L=LOCS().map(l=>atPlace(l.id,()=>{const P=pnl(a,z),V=realCap();return{id:l.id,name:l.name,rev:P.rev,np:Math.round(P.np),nOut:P.nOut,fund:V.cash+V.bank,sv:V.sv}})),go=goVal(),T={rev:0,np:0,nOut:0,fund:0,sv:go};
+function repPlaces(a,z){const L=LOCS().map(l=>atPlace(l.id,()=>{const P=pnlR(a,z),V=realCap();return{id:l.id,name:l.name,rev:P.rev,np:P.np,nOut:P.nOut,fund:V.cash+V.bank,sv:V.sv}})),go=goVal(),T={rev:0,np:0,nOut:0,fund:0,sv:go};
  for(const x of L)for(const k in T)T[k]+=x[k];return{L,go,T}}
 /* công nợ hiện tại: khách nợ (kd, nk người), nợ NCC, nợ phí; cny, cnyV = phần NCC tính theo tệ */
 function debtSum(){const D={kd:0,nk:0,sd:0,xd:0,cny:0,cnyV:0};for(const [id,p] of Object.entries(PA)){const b=balance(id);if(isCny(p)){const c=cnyBal(id);if(c>0){D.cny+=c;D.cnyV+=Math.max(0,b)}}if(b<=0)continue;if(p.kind==='supplier')D.sd+=b;else if(p.kind==='service')D.xd+=b;else{D.kd+=b;D.nk++}}return D}

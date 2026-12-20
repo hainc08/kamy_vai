@@ -131,6 +131,7 @@ Hòa vốn tổng = Σ chi phí cố định / (Σ lãi gộp / Σ doanh thu thu
 ```
 - Phiếu chuyển không phải doanh thu; chi phí vận chuyển chỉ có ở nơi gửi, nên không cộng trùng.
 - Công nợ cộng theo từng tên ở từng nơi. Hai tên nối với nhau (CR-016) vẫn là hai khoản nợ riêng, mỗi khoản tính một lần.
+- Màn Báo cáo và file xuất làm tròn giá vốn, hao hụt ở từng nơi trước khi cộng (`pnlR`), nên tổng luôn bằng đúng các dòng cộng lại.
 - Khách dư tiền (nợ âm) ở nơi này không bù cho khách nợ ở nơi khác.
 
 ## 9. Lãi lỗ theo kỳ (`pnl(a,z)`)

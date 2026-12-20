@@ -128,3 +128,40 @@ test('quyền r_all: mặc định tắt dù có quyền xem báo cáo; bật th
     for (const a of apps) assert.deepEqual(a.errors, []);
   } finally { for (const a of apps) await a.close(); await s.stop(); }
 });
+
+test('tên chi nhánh có mã HTML chỉ hiện thành chữ; chênh lệch số mét ghi nơi, xếp theo ngày', async () => {
+  const { s } = await nen(true); let app;
+  try {
+    const put = (c, id, data) => api(s.url, '/api/set', { body: { c, id, data } });
+    await put('settings', 'branches', { list: [{ id: 'a', name: 'A <img src=x onerror=window.__xss=1>' }], at: 1 });
+    const do1 = (id, t, o) => put('moves', id, { type: 'out', no: id, partner: 'x', sub: 1, total: 1, disc: 0, at: t, lines: [{ fab: 'f', color: 'Đen', qty: 9, price: 1, cost: 1, cuts: [{ roll: 'r1', qty: 9, book: 10, cost: 1000 }] }], ...o });
+    await do1('SD1', now - 3, {}); await do1('SD2', now - 2, { br: 'a', partner: 'y' }); await do1('SD3', now - 1, {});
+    app = await openApp(s.url); const p = app.page; await p.click('#nav [data-v="baocao"]');
+    await p.waitForFunction(() => /SD1/.test(document.querySelector('#rpl').textContent));
+    assert.equal(await p.locator('#v-baocao img').count(), 0); assert.equal(await p.evaluate(() => window.__xss), undefined);
+    const t = await p.locator('#rpl .sdb tbody tr').allTextContents();
+    assert.deepEqual(t.map(x => x.match(/SD\d/)[0]), ['SD3', 'SD2', 'SD1']); assert.match(t[1], /A </); assert.match(t[0], /Cửa hàng chính/);
+    assert.deepEqual(app.errors, []);
+  } finally { await app?.close(); await s.stop(); }
+});
+
+test('số hàng tỷ không bị cắt, không đè nhau ở mọi cỡ màn hình', async () => {
+  const { s } = await nen(true); let app;
+  try {
+    for (const [id, o] of [['B1', {}], ['B2', { br: 'a' }]]) {
+      const r = { partner: '', sub: 12345678900, disc: 0, total: 12345678900, at: now, ...o };
+      await api(s.url, '/api/set', { body: { c: 'moves', id, data: { type: 'out', no: id, ...r, partner: o.br ? 'y' : 'x', lines: [{ fab: 'f', color: 'Đen', qty: 1, price: 12345678900, cost: 1, cuts: [] }] } } });
+      await api(s.url, '/api/set', { body: { c: 'payments', id, data: { dir: 'in', amount: 12345678900, method: 'cash', at: now, partner: o.br ? 'y' : 'x', move: id, ...o } } });
+    }
+    app = await openApp(s.url); const p = app.page; await p.click('#nav [data-v="baocao"]');
+    await p.waitForFunction(() => /24\.69/.test(document.querySelector('#rallb').textContent));
+    for (const width of [320, 360, 390, 701, 768, 900, 1024, 1100, 1199, 1200, 1280, 1920]) {
+      await p.setViewportSize({ width, height: 800 });
+      const loi = await p.evaluate(() => [...document.querySelectorAll('#rallb b')].filter(b => {
+        const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), c = b.parentElement, o = c.getBoundingClientRect(), st = getComputedStyle(c);
+        return t.right > o.right - parseFloat(st.paddingRight) + 1 || t.left < o.left - 1 || t.height > parseFloat(getComputedStyle(b).fontSize) * 2;
+      }).map(b => b.textContent));
+      assert.deepEqual(loi, [], 'rộng ' + width);
+    }
+  } finally { await app?.close(); await s.stop(); }
+});
