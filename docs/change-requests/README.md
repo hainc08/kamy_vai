@@ -18,7 +18,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 - CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đợt 2 (việc cắt, đơn giao) chưa làm.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
-- CR-007 đến CR-012: mới lập CR, chưa code. Chờ khách, chủ dự án trả lời câu hỏi trong từng CR và báo bắt đầu.
+- CR-007 đến CR-014: mới lập CR, chưa code. Chờ khách, chủ dự án trả lời câu hỏi trong từng CR và báo bắt đầu.
 
 ## Danh sách
 
@@ -36,6 +36,8 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-010](CR-010-tong-ton-moi-noi.md) | 20/12/2026 | Từng mã hàng hiện tổng tồn ở cửa hàng chính và mọi chi nhánh | Mới, chờ duyệt | chưa |
 | [CR-011](CR-011-canh-bao-trang-chu-huy-hai-ben.md) | 20/12/2026 | Đơn chuyển hàng chờ duyệt ở đầu trang chủ nơi nhận; nơi gửi hủy đơn phải được nơi nhận xác nhận | Mới, chờ trả lời câu hỏi | chưa |
 | [CR-012](CR-012-ly-do-huy-phieu.md) | 20/12/2026 | Hủy phiếu phải ghi lý do, ở cửa hàng chính và mọi chi nhánh | Mới, chờ trả lời câu hỏi | chưa |
+| [CR-013](CR-013-ton-quy-tu-chay.md) | 20/12/2026 | Tiền bán hàng hiện ngay ở tồn quỹ, kể cả khi chưa nhập số dư đầu | Mới, chờ trả lời câu hỏi | chưa |
+| [CR-014](CR-014-bao-cao-tong-hop-chi-nhanh.md) | 20/12/2026 | Báo cáo riêng từng chi nhánh; cửa hàng chính có thêm khung tổng hợp mọi nơi | Mới, chờ trả lời câu hỏi | chưa |
 
 ## Mẫu
 

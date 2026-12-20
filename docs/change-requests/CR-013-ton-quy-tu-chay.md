@@ -1,0 +1,80 @@
+# CR-013: Tiền bán hàng phải hiện ngay ở tồn quỹ
+
+- **Ngày nhận**: 20/12/2026
+- **Người yêu cầu**: khách (qua chủ dự án)
+- **Trạng thái**: mới, chờ trả lời câu hỏi; chưa sửa spec tổng, chưa code
+- **Gộp qua dev**: chưa
+
+## Nguyên văn yêu cầu
+
+> Ở phần báo cáo đã phản ánh báo cáo đúng chưa sao phiếu bán đi thu tiền khách về rồi không thể hiện lên tồn quỹ
+
+Phần còn lại của tin nhắn, về báo cáo chi nhánh và tổng hợp, nằm ở [CR-014](CR-014-bao-cao-tong-hop-chi-nhanh.md).
+
+## Hiện trạng, đã chạy thử ngày 20/12/2026
+
+Dữ liệu giả, bán qua giao diện:
+
+| Trường hợp | Dòng tiền trong kỳ | Tồn quỹ |
+|---|---|---|
+| Bán 600.000 tiền mặt, **chưa nhập số dư quỹ** | Có 600.000 | "Chưa nhập", **không hiện tiền vừa thu** |
+| Sau đó đặt quỹ tiền mặt 1.000.000 | Có 600.000 | 1.000.000. Phiếu bán trước không cộng thêm, vì số vừa nhập được coi là tiền đang có thật |
+| Bán tiếp 600.000 tiền mặt | Có 1.200.000 | 1.600.000, đúng |
+| Khách X trả chuyển khoản 200.000 | Có 1.400.000 | Tài khoản 200.000, đúng |
+| Chi nhánh bán 600.000, xem ở cửa hàng chính | Không có | Không có, vì tiền thuộc quỹ chi nhánh |
+| Xem ở chi nhánh, quỹ chi nhánh chưa nhập | Có 600.000 | "Chưa nhập" |
+
+Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban đầu. Vấn đề là quỹ **không chạy** cho tới khi có người nhập số dư đầu, mà mỗi chi nhánh lại phải nhập riêng. Vốn thực tế vì thế cũng thiếu phần tiền đã thu. Chưa biết trường hợp cụ thể của khách là dòng nào trong bảng (câu 1).
+
+Đọc mã còn thấy: tiền mặt và tài khoản dùng chung một mốc bắt đầu. Nếu chỉ nhập số dư tiền mặt thì các khoản chuyển khoản trước lúc đó cũng bị bỏ qua.
+
+## Các ý và quyết định
+
+| # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
+|---|---|---|---|
+| 1 | Quỹ tự chạy | Chưa nhập số dư đầu thì quỹ tính từ 0: cộng mọi khoản thu, trừ mọi khoản chi từ phiếu đầu tiên. Áp dụng cho cửa hàng chính và từng chi nhánh | Không |
+| 2 | Nhắc nhập số dư đầu | Thẻ Tồn quỹ ghi rõ "Chưa nhập số dư đầu, số này chỉ gồm tiền thu, chi trong app", kèm nút nhập. Quỹ có thể âm nếu đã chi nhiều hơn thu | Không |
+| 3 | Khi nhập số tiền đang có | Giữ như hiện nay: số nhập là tiền thật tại lúc đó, app cộng trừ tiếp từ đó, không cộng lại phiếu cũ | Không |
+| 4 | Tách mốc tiền mặt và tài khoản | Mỗi bên có mốc riêng. Nhập số dư tiền mặt không làm mất các khoản chuyển khoản trước đó | Không |
+| 5 | Thấy rõ tiền từ đâu | Lịch sử quỹ hiện cả các khoản thu, chi từ phiếu, không chỉ lần nhập và rút tay, để đối chiếu được | Không |
+| 6 | Tiền chi nhánh thu | Nằm ở quỹ chi nhánh. Cửa hàng chính xem qua bảng tổng hợp ở CR-014 | Câu 2 |
+
+## Câu hỏi cần chốt
+
+1. Khách gặp lỗi ở nơi nào: cửa hàng chính hay chi nhánh? Trước đó đã nhập số tiền đang có vào ô Tồn quỹ chưa?
+2. Tiền chi nhánh thu có nộp về cửa hàng chính không? Nếu có, đề xuất thêm thao tác **Nộp tiền về cửa hàng chính**, trừ quỹ bên này và cộng quỹ bên kia trong một lần. Nếu khách cần thì tách thành CR riêng. Hiện nay phải rút ở một nơi rồi bổ sung ở nơi kia.
+
+## Tạm thời, khi chưa sửa
+
+Ở **từng nơi**, vào Báo cáo, bấm ô Tiền mặt và ô Tài khoản, chọn "Đặt lại theo số thực tế", nhập số tiền đang có. Sau đó tiền bán tự cộng vào.
+
+## Ảnh hưởng
+
+- Spec tổng: `docs/01-SPEC-CHUC-NANG.md` mục 4.7; `docs/02-NGHIEP-VU-CONG-THUC.md` mục 6, 8
+- Công thức: **đổi** `fundBal`, kéo theo `realCap`. Viết unit test trước
+- Golden master: số sẽ đổi ở bộ dữ liệu chưa nhập quỹ, và nơi có khoản chuyển khoản trước mốc. Cập nhật có chủ ý, ghi từng số đổi
+- Cửa hàng đang dùng: số tồn quỹ có thể đổi ngay sau khi lên bản mới. Cần so số trước và sau trên bản sao dữ liệu thật trước khi đưa lên bản thật
+- Mã cần sửa (dev): `web/js/10-cong-thuc.js`, `44-so-du-ky-truoc.js`, `46-sua-so-luong-ton.js`, `58-chot-so-cuoi-ngay.js`, `84-xuat-file-pdf-excel.js`, `66-huong-dan-su-dung.js`
+- Dữ liệu lưu, quyền: không đổi
+
+## Tiến độ
+
+| Nhánh | Commit | Ngày | Ghi chú |
+|---|---|---|---|
+| CR (dev) | commit thêm CR này | 20/12/2026 | Đã tái hiện. Chờ trả lời câu hỏi |
+| spec (dev) | | | |
+| dev | | | |
+| prod | | | |
+
+## Kiểm thử
+
+Test tự động cần có:
+
+1. Chưa nhập quỹ, bán 600.000 tiền mặt: tiền mặt 600.000, có dòng nhắc nhập số dư đầu.
+2. Bán 600.000, rồi đặt tiền mặt 1.000.000: quỹ 1.000.000. Bán tiếp 600.000: 1.600.000.
+3. Thu chuyển khoản 200.000, rồi chỉ nhập số dư tiền mặt: tài khoản vẫn có 200.000.
+4. Trả NCC, chi phí, hoàn tiền khách, hủy phiếu: quỹ giảm hoặc trở về đúng số.
+5. Bán ghi nợ, chưa thu tiền: quỹ không đổi.
+6. Chi nhánh chưa nhập quỹ: quỹ chi nhánh chạy riêng, quỹ cửa hàng chính không đổi.
+
+Kiểm tay trên site dev: làm ca 1 và 2 ở cả cửa hàng chính và chi nhánh.
