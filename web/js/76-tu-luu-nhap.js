@@ -6,13 +6,13 @@ function dHas(){const nq=$('#nq')?.value.trim(),bq=$('#bq')?.value.trim();
  const bOn=SL.some(l=>l.fab||l.qty||l.price)||!!BP||!!BHOLD||!!EDITNO||BX.ship.on||BX.comm.on;return nOn||bOn||!!nq||!!bq}
 function dSave(){if(!DRS)return;try{if(!dHas()){if(DLAST!==''){localStorage.removeItem(dKey());DLAST=''}return}
  const rp=(k,v)=>v instanceof Blob||k==='nf'||k==='url'?undefined:v;
- const o={v:cur(),y:Math.round(scrollY),n:{NMODE,NP,NB,NPAY,NMETH,NDATE,NNOTE,NSHIP,NSPAY,NSMETH},b:{BP,SL,BX,EDITNO,BEDIT,BHOLD,EDITIMG},q:{nq:$('#nq')?.value||'',bq:$('#bq')?.value||''}};
+ const o={v:cur(),y:Math.round(scrollY),n:{NMODE,NP,NB,NPAY,NMETH,NDATE,NNOTE,NSHIP,NSPAY,NSMETH},b:{BP,BLE,SL,BX,EDITNO,BEDIT,BHOLD,EDITIMG},q:{nq:$('#nq')?.value||'',bq:$('#bq')?.value||''}};
  const j=JSON.stringify(o,rp);if(j===DLAST)return;DLAST=j;localStorage.setItem(dKey(),JSON.stringify({at:Date.now(),d:j}))}catch{}}
 function dRestore(){DRS=1;let r=null;try{r=JSON.parse(localStorage.getItem(dKey())||'null')}catch{}if(!r||Date.now()-r.at>48*3600e3)return;
  let o;try{o=JSON.parse(r.d)}catch{return}
  try{const n=o.n||{},b=o.b||{};
   if(Array.isArray(n.NB)&&n.NB.length){NMODE=n.NMODE||'in';NP=n.NP||'';NB=n.NB.map(l=>({...newNB(),...l,nf:[]}));NPAY=n.NPAY||'';NMETH=n.NMETH||'cash';NDATE=n.NDATE||'';NNOTE=n.NNOTE||'';NSHIP=n.NSHIP||'';NSPAY=n.NSPAY||'';NSMETH=n.NSMETH||'cash'}
-  if(Array.isArray(b.SL)&&b.SL.length){BP=b.BP||'';SL=b.SL.map(l=>({...newSL(),...l}));BX=b.BX||newBX();EDITNO=b.EDITNO||'';EDITIMG=Array.isArray(b.EDITIMG)?b.EDITIMG:[];BEDIT=b.BEDIT||null;BHOLD=b.BHOLD||''}
+  if(Array.isArray(b.SL)&&b.SL.length){BP=b.BP||'';BLE=!!b.BLE&&!BP;SL=b.SL.map(l=>({...newSL(),...l}));BX=b.BX||newBX();EDITNO=b.EDITNO||'';EDITIMG=Array.isArray(b.EDITIMG)?b.EDITIMG:[];BEDIT=b.BEDIT||null;BHOLD=b.BHOLD||''}
   const q=o.q||{};if($('#nq')&&q.nq){$('#nq').value=q.nq;fit($('#nq'))}if($('#bq')&&q.bq){$('#bq').value=q.bq;fit($('#bq'))}
   DLAST=r.d;
   if(o.v&&o.v!==cur()&&viewOk(o.v))show(o.v);else render();

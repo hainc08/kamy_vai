@@ -82,6 +82,7 @@ for (const [ten, mode] of [['chuyển hàng', 'tr'], ['bán nguyên cây', 'sale
   await a.click('#nav [data-v="ban"]');
   if (mode === 'tr') await a.click('#bmode [data-bm="tr"]');
   await a.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Đen', mode: 'roll', qty: '', roll: '', sel: ['r1'], price: '60000' }]; window.__kamy.renderBan(); });
+  if (mode === 'sale') await a.selectOption('#bpart', '@le');
   await a.click('#bsave');
   await a.waitForSelector('#sh [data-sv]');
   await put('rolls', 'r1', { fab: 'f1', color: 'Đen', lot: 'L1', n: 1, len: 50, left: 20, cost: 40000, unit: 'm', at: 1 });
