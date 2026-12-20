@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã
 
 ## Nguyên văn yêu cầu
 
@@ -48,6 +48,12 @@ Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban 
 
 Đã kiểm lại ở chi nhánh: chưa nhập số dư quỹ thì bán 600.000 tiền mặt không hiện; nhập số dư rồi thì phiếu bán khách lẻ và phiếu khách quen trả một phần đều cộng đúng. Không thấy nguyên nhân khác. Sau khi sửa, tiền các phiếu cũ của chi nhánh chưa nhập số dư sẽ tự hiện đủ, không phải nhập lại phiếu.
 
+## Quyết định khi làm
+
+- Nhập số tiền thật lần đầu khi app đã có tiền thu, chi: Vốn ban đầu chỉ cộng **phần chênh** giữa số thật và số app đang tính. Trước đây cộng cả số thật, nên tiền lãi đã thu bị tính thành vốn ban đầu. Ví dụ bán thu 600.000, đếm két đúng 600.000 thì vốn ban đầu không đổi.
+- Tiền dư kỳ trước: ngày chốt gợi ý là ngày có khoản thu, chi đầu tiên, không phải hôm nay, để không mất tiền đã thu.
+- Bản ghi quỹ cũ giữ nguyên kết quả, kể cả lần đặt lại tài khoản chỉ lưu phần chênh. Số chỉ đổi ở quỹ chưa có số dư đầu.
+
 ## Tạm thời, khi chưa sửa
 
 Ở **từng nơi**, vào Báo cáo, bấm ô Tiền mặt và ô Tài khoản, chọn "Đặt lại theo số thực tế", nhập số tiền đang có. Sau đó tiền bán tự cộng vào.
@@ -66,8 +72,8 @@ Kết luận: công thức cộng tiền đúng khi quỹ đã có số dư ban 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 4.7; 02 mục 6, 8; 03 mục 8 |
+| dev | nhánh `feat/cr-013-ton-quy` | 20/12/2026 | Test: `test/core/ton-quy.test.mjs`, `test/features/ton-quy.test.mjs`. Golden: chi nhánh mẫu chưa nhập quỹ có tiền mặt 0 → 1.600.000, vốn thực tế 1.845.720 → 3.445.720 |
 | prod | | | |
 
 ## Kiểm thử

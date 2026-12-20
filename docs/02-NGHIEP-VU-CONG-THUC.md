@@ -82,12 +82,17 @@ Ghi chú:
 ## 6. Tồn quỹ (`fundBal`)
 
 - `funds`: các lần nhập số dư, bổ sung (`add`), rút (`out`, số âm), đặt lại (`set`, số = chênh lệch), tiền dư kỳ trước (`open:1`). Tài khoản `acc`: `cash` | `bank`.
-- `t0` = thời điểm bản ghi quỹ sớm nhất.
+- Mỗi quỹ có **mốc riêng** `t0[acc]` (CR-013): bản ghi sớm nhất của quỹ đó trong số các lần đặt số tiền thật (`set`) và tiền dư kỳ trước có ngày chốt (`open` có `moc:1`; bản ghi `open` cũ không có `moc` chỉ là mốc khi nó là bản ghi quỹ sớm nhất của nơi đó). Bổ sung, rút không tạo mốc.
+- Chưa có mốc: tính từ 0, từ phiếu đầu tiên. Quỹ có thể âm.
 ```
-quỹ[acc] = Σ funds.amount theo acc
+số đầu   = funds.to nếu mốc là 'set' (tiền thật lúc đó), funds.amount nếu mốc là 'open', 0 nếu chưa có mốc
+quỹ[acc] = số đầu
+         + Σ funds.amount khác của acc (at ≥ t0)
          + Σ payments (at ≥ t0, method ≠ 'none'): dir 'in' cộng, dir 'out' trừ   (transfer → bank, còn lại → cash)
          − Σ expenses (at ≥ t0, không có partner, không gắn hold, method ≠ 'none')
 ```
+- Đặt số tiền thật lưu `amount` = số thật − số app đang tính, kể cả lần đầu. Lần đầu có ghi chú "Số dư ban đầu", phần `amount` này vào Vốn ban đầu: tiền shop đã thu trong app không bị tính thành vốn ban đầu.
+- `fundLines()` trả từng dòng tiền của quỹ, dùng cho Lịch sử quỹ; dòng trước mốc có `on: 0`, không cộng.
 Chi phí có `partner` không trừ quỹ ngay; chỉ trừ khi trả (payments).
 
 ## 7. Vốn ban đầu (`capInfo`)
@@ -103,7 +108,7 @@ Không đổi theo thời gian chọn; chỉ đổi khi sửa số dư kỳ trư
 ```
 hàng   = Σ left × cost mọi cây còn hàng
 kd     = Σ nợ dương của khách
-quỹ    = tiền mặt + tài khoản (0 nếu chưa bật tồn quỹ)
+quỹ    = tiền mặt + tài khoản (luôn tính, kể cả khi chưa nhập số dư đầu)
 Chưa trừ công nợ   = hàng + kd + quỹ
 sd, xd = Σ nợ dương của NCC (sổ VND), của đơn vị chi phí
 Sau khi trừ công nợ = Chưa trừ − sd − xd

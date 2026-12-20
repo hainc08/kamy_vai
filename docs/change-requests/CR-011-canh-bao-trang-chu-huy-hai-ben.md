@@ -40,7 +40,7 @@ Trạng thái phiếu chuyển thêm một bước: đang chờ hủy. Phiếu n
 >
 > Phí vận chuyển của đơn bị hủy: Bỏ phí chưa giao, nếu có phát sinh tự điền chi phí sau
 
-Cách hiểu câu đầu: không cần bên kia đồng ý, **không phải** là không cho hủy đơn đã hoàn tất. Đơn **chưa** hoàn tất vẫn phải được bên kia xác nhận, theo yêu cầu gốc.
+Cách hiểu câu đầu (chủ dự án xác nhận 20/12/2026): không cần bên kia đồng ý, **không phải** là không cho hủy đơn đã hoàn tất. Đơn **chưa** hoàn tất vẫn phải được bên kia xác nhận, theo yêu cầu gốc.
 
 ## Ảnh hưởng
 

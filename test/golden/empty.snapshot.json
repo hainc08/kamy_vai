@@ -5,7 +5,10 @@
   "fund": {
    "cash": 0,
    "bank": 0,
-   "t0": null,
+   "t0": {
+    "cash": null,
+    "bank": null
+   },
    "on": false
   },
   "cap": {

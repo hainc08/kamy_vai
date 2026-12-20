@@ -1,9 +1,9 @@
 /* ================= SỐ DƯ KỲ TRƯỚC, VỐN BAN ĐẦU ================= */
-function cash0Form(back){if(!canFund())return toast('Bạn chưa được cấp quyền thu chi');const C0=cash0(),F0=fundBal(),wh=BRS.length?' · '+esc(brName(BR)):'';const today=ymd(Date.now());
+function cash0Form(back){if(!canFund())return toast('Bạn chưa được cấp quyền thu chi');const C0=cash0(),F0=fundBal(),wh=BRS.length?' · '+esc(brName(BR)):'';const today=ymd(Date.now()),noT=['cash','bank'].filter(a=>F0.t0[a]==null),first=Math.min(Date.now(),...fundLines().filter(l=>l.k!=='fu'&&noT.includes(l.acc)).map(l=>l.at));
  sheet(`<h2>💵 Tiền dư kỳ trước${wh}</h2><p class="hint" style="margin:4px 0 10px">Số tiền mặt và tiền trong tài khoản còn lại từ kỳ trước, lúc bắt đầu dùng app. Số này được cộng vào <b>Vốn ban đầu</b> và làm số dư đầu của tồn quỹ.</p>
  <label class="f" for="c0-c">💵 Tiền mặt kỳ trước (đ)</label><input id="c0-c" class="in big" inputmode="numeric" value="${C0.cash?C0.cash.toLocaleString('vi-VN'):''}" placeholder="VD: 15tr">
  <label class="f" for="c0-b">🏦 Tiền tài khoản kỳ trước (đ)</label><input id="c0-b" class="in big" inputmode="numeric" value="${C0.bank?C0.bank.toLocaleString('vi-VN'):''}" placeholder="VD: 120tr">
- ${F0.on?'':`<label class="f" for="c0-d">Ngày chốt số dư</label><input id="c0-d" class="in" type="date" value="${today}" max="${today}"><p class="hint" style="margin:4px 0 0">Tiền khách trả, tiền chi từ ngày này trở đi được tự cộng, trừ vào quỹ.</p>`}
+ ${!noT.length?'':`<label class="f" for="c0-d">Ngày chốt số dư</label><input id="c0-d" class="in" type="date" value="${ymd(first)}" max="${today}"><p class="hint" style="margin:4px 0 0">Tiền khách trả, tiền chi từ ngày này trở đi được tự cộng, trừ vào quỹ.</p>`}
  ${C0.cash||C0.bank?'<p class="hint">Sửa số đã có cần mật mã. Quỹ hiện tại được cộng, trừ đúng phần chênh lệch.</p>':''}
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu</button><button class="btn back" data-x>Quay lại</button></div>`);setTimeout(()=>$('#c0-c')?.focus(),50);
  $('#sh').oninput=()=>{sheetDirty=true};
@@ -11,8 +11,8 @@ function cash0Form(back){if(!canFund())return toast('Bạn chưa được cấp 
   if(!('sv' in d)||!need())return;const rc=$('#c0-c').value.trim(),rb=$('#c0-b').value.trim(),vc=rc?mon(rc):0,vb=rb?mon(rb):0;if(vc<0||vb<0)return toast('Số tiền không hợp lệ');
   const dc=vc-C0.cash,db2=vb-C0.bank;if(Math.abs(dc)<1&&Math.abs(db2)<1){sheetDirty=false;return back?back():close()}
   if(((Math.abs(dc)>=1&&C0.cash)||(Math.abs(db2)>=1&&C0.bank))&&!await gate('Sửa tiền dư kỳ trước đã nhập? Vốn ban đầu và tồn quỹ đổi theo.','Sửa'))return;
-  const dv=$('#c0-d')?.value,at0=!F0.on&&dv?Math.min(Date.now(),new Date(dv+'T00:00').getTime()):Date.now();
-  busy(b,true);try{const W=[],R0=[];for(const [acc,dd,v] of [['cash',dc,vc],['bank',db2,vb]]){if(Math.abs(dd)<1)continue;const ref=db.collection('funds').doc(),rec={acc,amount:Math.round(dd),kind:'open',open:1,note:'Tiền dư kỳ trước',at:at0,by:myName,to:v};W.push(ref.set(rec));R0.push({...rec,br:BR,id:ref.id})}
+  const dv=$('#c0-d')?.value,at0=dv?Math.min(Date.now(),new Date(dv+'T00:00').getTime()):0;
+  busy(b,true);try{const W=[],R0=[];for(const [acc,dd,v] of [['cash',dc,vc],['bank',db2,vb]]){if(Math.abs(dd)<1)continue;const ref=db.collection('funds').doc(),rec={acc,amount:Math.round(dd),kind:'open',open:1,note:'Tiền dư kỳ trước',at:noT.includes(acc)&&at0?at0:Date.now(),by:myName,to:v,...(noT.includes(acc)?{moc:1}:{})};W.push(ref.set(rec));R0.push({...rec,br:BR,id:ref.id})}
    await Promise.all(W);for(const x of R0)upd1(FU,x);logIt('fund','Tiền dư kỳ trước: tiền mặt '+money(vc)+', tài khoản '+money(vb),'');sheetDirty=false;toast('Đã lưu tiền dư kỳ trước');back?back():close();later(render)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
 /* Màn gom mọi số dư kỳ trước: tiền mặt, tài khoản, hàng tồn, nợ khách, nợ NCC, chi phí còn nợ → Vốn ban đầu */
 function obHub(){if(!(full||canFund()||canBulk()||R('p_pay')))return toast('Bạn chưa được cấp quyền nhập số dư kỳ trước');const C=capInfo(),wh=BRS.length?' · '+esc(brName(BR)):'',seeC=R('k_cost');
@@ -20,8 +20,8 @@ function obHub(){if(!(full||canFund()||canBulk()||R('p_pay')))return toast('Bạ
  sheet(`<div class="dbtop"><h2>📥 Số dư kỳ trước${wh}</h2><button class="btn back s" data-x>Đóng</button></div>
  <p class="hint" style="margin:0 0 10px">Nhập những gì còn lại từ kỳ trước. Tất cả cộng lại thành <b>Vốn ban đầu</b>, số này giữ nguyên, chỉ đổi khi bạn sửa hoặc bổ sung ở đây. Bấm từng dòng để nhập, sửa, bổ sung.</p>
  <div class="obl">
- ${row('💵','Tiền mặt kỳ trước',C.cash?'đã nhập':'chưa nhập',C.cash,'data-oc')}
- ${row('🏦','Tiền tài khoản kỳ trước',C.bank?'đã nhập':'chưa nhập',C.bank,'data-oc')}
+ ${row('💵','Tiền mặt kỳ trước',C.cash?'đã nhập':'chưa nhập',C.cash,'data-oc',C.cash<0)}
+ ${row('🏦','Tiền tài khoản kỳ trước',C.bank?'đã nhập':'chưa nhập',C.bank,'data-oc',C.bank<0)}
  ${row('📦','Hàng tồn kho kỳ trước',`${C.n} phiếu DK, theo giá vốn${C.adj?' (đã gồm phần điều chỉnh đầu kỳ)':''}`,C.st,'data-ost')}
  ${row('👥','Khách nợ kỳ trước',C.nk+' khách',C.kc,'data-oq="customer"')}
  ${row('🏭','Nợ nhà cung cấp kỳ trước',C.ns+' NCC',C.sc,'data-oq="supplier"',1)}
