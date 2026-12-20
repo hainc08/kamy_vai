@@ -47,7 +47,7 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 - Phiếu: `sub` = Σ amt; `total = sub − disc`; `cost` = Σ cost dòng.
 - Bán dưới giá vốn (bất kỳ dòng nào giá < giá vốn) → cần PIN, phiếu có `liq:1` (Thanh lý).
 - Khách lẻ (không chọn khách) phải trả đủ.
-- Tiền khách đưa ghi thành `payments` (`dir:'in'`, `move` = id phiếu). Đã trả của phiếu = Σ payments gắn phiếu, không tính khoản gắn chi phí (`paidOf`).
+- Tiền khách đưa ghi thành `payments` (`dir:'in'`, `move` = id phiếu). Đã trả của phiếu = Σ payments gắn phiếu, không tính khoản gắn chi phí và khoản trả cước của phiếu nhập (`paidOf`).
 - Phí vận chuyển, hoa hồng của phiếu bán ghi thành `expenses` (cat `ship` / `comm`, `move` = id phiếu, `partner` = người nhận). Trả ngay thì thêm `payments` `dir:'out'` với `exp` = id chi phí.
 
 ## 5. Công nợ (`balance`)
@@ -69,6 +69,7 @@ nợ = ob
 ```
 Ghi chú:
 - Cước phiếu nhập có thể ghi nợ cho người khác (`moves.shipTo`, `moves.ship`): NCC chỉ nợ phần tiền vải; người nhận cước nợ phần cước. Giá vốn hàng vẫn gồm cước.
+- Trả ngay cho bên vận chuyển trên phiếu nhập: `payments` `dir:'out'`, `partner` = `shipTo`, `move` = id phiếu, `ship:1`. Đã trả cước của phiếu = `paidShip`; còn nợ tiền vải = `total − cước − paidOf`, còn nợ cước = `cước − paidShip` (CR-007).
 - **Quá hạn**: khách có nợ > 0, tính ngược từ phiếu bán mới nhất tới khi đủ số nợ; ngày phiếu cũ nhất trong đó (hoặc ngày nợ đầu kỳ) cách hôm nay > `settings/shop.dueDays` (mặc định 30) là quá hạn (`dueInfo`).
 
 ### 5.1. NCC tính theo tệ (`cnyBal`)

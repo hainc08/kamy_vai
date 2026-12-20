@@ -14,7 +14,7 @@ export const CORE_FILES = ['00-nen.js', '10-cong-thuc.js'];
 // của trình duyệt mới mở: chưa chọn khách (BP, 26-ban-vai.js), chưa giữ hàng (H, 56), chưa chốt sổ (CL, 58),
 // localStorage trống (LSG, 24-nhap-vai.js).
 const STUBS = `let BP='',H={},CL={};const LSG=k=>'';\n`;
-const NAMES = ['stockOf', 'balance', 'cnyBal', 'pnl', 'fundBal', 'fundLines', 'realCap', 'capInfo', 'cash0', 'daySum', 'dkey', 'stNet', 'lastSale', 'paidOf', 'scope'];
+const NAMES = ['stockOf', 'balance', 'cnyBal', 'pnl', 'fundBal', 'fundLines', 'realCap', 'capInfo', 'cash0', 'daySum', 'dkey', 'stNet', 'lastSale', 'paidOf', 'paidShip', 'scope'];
 
 const EXPORT = `;globalThis.__core = {
   set(s) {

@@ -17,7 +17,7 @@ function renderPartners(){if(!R('p_view')&&costOk())PK='cost';if(PK==='cost'&&!c
 $('#plist').onclick=e=>{const r=e.target.closest('[data-pid]');if(r)partnerView(r.dataset.pid)};
 $('#kob').onclick=()=>obQuick(PK);
 function partnerView(id){const p=PA[id];if(!p)return;const sup=isOwe(p.kind),svc=p.kind==='service',b=balance(id),cy=isCny(p),cr=cy?pRate(id):0,cb=cy?cnyBal(id):0;
- const ev=[...MV.filter(m=>m.partner===id).map(m=>({at:m.at,m})),...MV.filter(m=>m.shipTo===id&&m.type==='in').map(m=>({at:m.at,sm:m})),...EX.filter(x=>x.partner===id).map(x=>({at:x.at,x})),...PY.filter(y=>y.partner===id&&(!y.move||svc)).map(y=>({at:y.at,y})),...(+p.ob?[{at:p.obAt||p.at||0,ob:+p.ob}]:[])].sort((a,b)=>b.at-a.at);
+ const ev=[...MV.filter(m=>m.partner===id).map(m=>({at:m.at,m})),...MV.filter(m=>m.shipTo===id&&m.type==='in').map(m=>({at:m.at,sm:m})),...EX.filter(x=>x.partner===id).map(x=>({at:x.at,x})),...PY.filter(y=>y.partner===id&&(!y.move||svc||y.ship)).map(y=>({at:y.at,y})),...(+p.ob?[{at:p.obAt||p.at||0,ob:+p.ob}]:[])].sort((a,b)=>b.at-a.at);
  let spent=0;for(const x of EX)if(x.partner===id)spent+=+x.amount||0;for(const m of MV)spent+=m.shipTo===id?shipOf(m):0;
  let bought=0;for(const m of MV)if(m.partner===id&&m.type==='out')bought+=+m.total||0;
  sheet(`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(p.name)}</h2><div class="hint" style="margin:4px 0">${esc([svc?(SROLE[p.role]||SROLE.other):sup?'Nhà cung cấp':'Khách hàng',p.phone,p.addr,p.note].filter(Boolean).join(' · '))}</div></div><button class="btn back s" data-x>Đóng</button></div>
