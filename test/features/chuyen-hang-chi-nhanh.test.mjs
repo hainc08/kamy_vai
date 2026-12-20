@@ -80,9 +80,9 @@ test('chuyển hàng: nhận thiếu, trả cây lỗi, chốt xong tồn hai n�
   assert.deepEqual(ship.map(x => [x.amount, x.partner]), [[150000, 'vc1']]);
   assert.equal(await p.evaluate(() => window.__kamy.RAW.PY.length), 0, 'ghi nợ thì không có khoản trả');
 
-  await u.go(CN, 'nhap');
-  assert.match(await p.innerText('#trn-nhap .red'), /Có 1 đơn chuyển hàng mới cần duyệt \(từ Cửa hàng chính\)/);
-  await p.click('#trn-nhap .red');
+  await u.go(CN, 'kho');
+  assert.match(await p.innerText('#trn-kho .red'), /Có 1 đơn chuyển hàng mới cần duyệt[\s\S]*từ Cửa hàng chính/);
+  await p.click('#trn-kho .red');
   await p.fill('#sh [data-rq="0|0"]', '45');
   await p.click('#sh [data-bad="0|1"]');
   await p.waitForSelector('#sh [data-bad="0|1"].on');
@@ -93,7 +93,7 @@ test('chuyển hàng: nhận thiếu, trả cây lỗi, chốt xong tồn hai n�
   m = await u.tr();
   assert.deepEqual([m.st, m.lines[0].cuts[0].rq, m.lines[0].cuts[1].bad, m.recvNote, m.br || ''], ['recv', 45, 1, 'Cây 2 bị ố', '']);
   assert.equal(await u.stock(CN), 0, 'chưa chốt thì chưa vào kho');
-  await p.waitForSelector('#trn-nhap .red', { state: 'detached' });
+  await p.waitForSelector('#trn-kho .red', { state: 'detached' });
 
   await u.go('', 'kho');
   assert.equal(await p.isVisible('#trn-kho .hot'), true, 'khung cam ở trang chủ');
@@ -112,10 +112,10 @@ test('chi nhánh hủy đơn: nơi gửi xác nhận thì toàn bộ hàng về 
   await u.go('', 'ban');
   await u.send(['r2']);
   assert.equal(await u.stock(''), 50);
-  await u.go(CN, 'nhap');
-  await p.click('#trn-nhap .red');
+  await u.go(CN, 'kho');
+  await p.click('#trn-kho .red');
   await p.click('#sh [data-rej]');
-  await p.click('#sh2 button:not(.back):not(.g)'); await u.closed();
+  await p.fill('#gt-w', 'Không đặt hàng này'); await p.click('#sh2 [data-y]'); await u.closed();
   assert.equal((await u.tr()).st, 'rej');
   await u.go('', 'kho');
   await p.click('#trn-kho .hot');
@@ -133,8 +133,8 @@ test('chi nhánh trả hàng lỗi về cửa hàng chính', () => shop(async (p
   const txt = await u.send(['rb'], () => p.selectOption('#trw', 'loi'));
   assert.match(txt, /Lý do trả: Hàng lỗi/);
   assert.deepEqual([(await u.tr()).why, await u.stock(CN)], ['loi', 0]);
-  await u.go('', 'nhap');
-  await p.click('#trn-nhap .red');
+  await u.go('', 'kho');
+  await p.click('#trn-kho .red');
   assert.match(await p.innerText('#sh'), /Lý do trả: Hàng lỗi/);
   await p.click('#sh [data-ok]'); await u.closed();
   await u.go(CN, 'kho');
@@ -157,8 +157,8 @@ test('nhân viên bán hàng và thủ kho làm được cả luồng, người 
     const ub = ui(ban), uk = ui(kho);
     await ban.click('#nav [data-v="ban"]');
     await ub.send(['r1']);
-    await kho.click('#nav [data-v="nhap"]');
-    await kho.click('#trn-nhap .red');
+    await kho.click('#nav [data-v="kho"]');
+    await kho.click('#trn-kho .red');
     await kho.click('#sh [data-ok]'); await uk.closed();
     await ban.click('#nav [data-v="kho"]');
     await ban.click('#trn-kho .hot');

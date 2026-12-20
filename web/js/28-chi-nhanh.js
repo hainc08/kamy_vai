@@ -1,7 +1,11 @@
 /* ================= CHI NHÁNH ================= */
 /* Bấm mã vải: số lượng, màu ở mọi nơi (cửa hàng chính và các chi nhánh) */
+/* dòng ngắn dưới mỗi mã ở danh sách Kho: nơi nào còn hàng thì ghi, cộng hàng đang chuyển */
+const allLocLine=(s,u)=>s&&s.q>EPS?`<div class="alq">🏪 ${LOCS().filter(l=>s.at[l.id]).map(l=>esc(l.name)+' '+qf(s.at[l.id].q)+' '+u+' · ').join('')}${s.go>EPS?'Đang chuyển '+qf(s.go)+' '+u+' · ':''}<b>Tổng ${qf(s.q)} ${u}</b></div>`:'';
 function allLocHTML(fab){if(!BRS.length)return '';const f=F[fab]||{},u=un(f),L=LOCS(),T={},cols=new Set(f.colors||[]);
  for(const r of Object.values(RAW.RL)){if(r.fab!==fab||!(r.left>EPS))continue;const l=brOf(r),c=r.color||'—';cols.add(c);const k=l+'|'+c;T[k]=T[k]||{q:0,n:0};T[k].q+=r.left;if(!r.bulk)T[k].n++}
+ /* hàng đang chuyển (CR-010) là một cột như một nơi */
+ const go=stockAll()[fab]?.goBy||{};if(Object.keys(go).length){L.push({id:'\u0000go',name:'Đang chuyển'});for(const c in go){cols.add(c);T['\u0000go|'+c]={q:go[c],n:0}}}
  const C=[...cols].filter(c=>L.some(l=>T[l.id+'|'+c]));if(!C.length)return `<h3 style="margin-top:14px">Hàng ở các nơi</h3><div class="hint">Mã này đang hết hàng ở mọi nơi.</div>`;
  const cell=x=>x?`${qf(r2(x.q))} ${u}${x.n?`<small style="display:block;color:var(--mut)">${x.n} cây</small>`:''}`:'<span style="color:var(--mut)">–</span>';
  const tot=(fn)=>{let q=0,n=0;for(const x of fn)if(x){q+=x.q;n+=x.n}return q||n?{q,n}:null};
@@ -18,7 +22,7 @@ function brView(){const L=LOCS();
  sheet(`<h2>🏪 Chi nhánh</h2><p class="hint">Mỗi chi nhánh có kho, nhập, bán, khách, công nợ, phiếu, tồn quỹ riêng, giao diện như cửa hàng chính. Bấm tên để chuyển sang làm ở nơi đó. Phiếu đang làm dở chưa lưu sẽ bị bỏ khi đổi nơi.</p>
  ${L.map(l=>`<div class="brl"><button class="btn ${l.id===BR?'':'g'}" data-go="${esc(l.id)}" style="text-align:left">${l.id?'🏪':'🏬'} ${esc(l.name)}${l.id===BR?' · đang làm ở đây':''}${l.addr?`<small style="display:block;font-weight:500">${esc(l.addr)}</small>`:''}<small style="display:block;font-weight:500">${esc(locStock(l.id))}</small></button>${l.id&&full?`<button class="btn g s" data-ed="${esc(l.id)}">Sửa</button>`:'<span></span>'}</div>`).join('')}
  ${full?'<div class="row" style="margin-top:12px"><button class="btn" data-add>+ Thêm chi nhánh</button></div>':''}
- <div class="note" style="margin-top:12px"><b>Chuyển hàng sang chi nhánh, trả hàng về cửa hàng:</b> vào <b>Bán vải</b>, bấm <b>🚚 Chuyển hàng đi chi nhánh</b> (ở chi nhánh: <b>↩ Trả hàng, chuyển hàng</b>), chọn nơi nhận, chỉ điền số lượng. Nơi nhận duyệt ở màn Nhập vải (khung đỏ), nơi gửi xác nhận lần cuối ở trang chủ (khung cam) thì tồn kho mới cập nhật. Bấm mã vải để xem tồn từng màu ở mọi nơi. <b>Tồn kho, nợ đầu kỳ của chi nhánh:</b> chuyển sang chi nhánh rồi vào ⚙ → 📥 Số dư đầu kỳ, hoặc Kho → Tồn kỳ trước, hoặc Khách, công nợ → 📥 Nhập … đầu kỳ.</div>
+ <div class="note" style="margin-top:12px"><b>Chuyển hàng sang chi nhánh, trả hàng về cửa hàng:</b> vào <b>Bán vải</b>, bấm <b>🚚 Chuyển hàng đi chi nhánh</b> (ở chi nhánh: <b>↩ Trả hàng, chuyển hàng</b>), chọn nơi nhận, chỉ điền số lượng. Nơi nhận duyệt ở đầu trang chủ (khung đỏ), nơi gửi xác nhận lần cuối ở trang chủ (khung cam) thì tồn kho mới cập nhật. Bấm mã vải để xem tồn từng màu ở mọi nơi. <b>Tồn kho, nợ đầu kỳ của chi nhánh:</b> chuyển sang chi nhánh rồi vào ⚙ → 📥 Số dư đầu kỳ, hoặc Kho → Tồn kỳ trước, hoặc Khách, công nợ → 📥 Nhập … đầu kỳ.</div>
  <div class="row" style="margin-top:14px"><button class="btn back" data-x>Đóng</button></div>`);
  $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('x' in d)return close();if('go' in d)return brSet(d.go);if('add' in d)return brForm();if(d.ed)return brForm(d.ed)}}
 function brForm(id){if(!full)return toast('Chỉ chủ shop thêm, sửa chi nhánh');const o=BRS.find(b=>b.id===id)||{};

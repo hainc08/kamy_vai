@@ -28,21 +28,20 @@ async function haiMay(brA, brB, seed, fn, choPhep = /^$/) {
 }
 const ton = p => p.evaluate(() => Object.values(window.__kamy.RAW.RL).reduce((a, r) => { a[r.br || ''] = (a[r.br || ''] || 0) + r.left; return a; }, {}));
 const st = (p, s) => p.waitForFunction(s => (window.__kamy.RAW.MV.find(m => m.id === 'ck')?.st || 'mất') === s, s);
-const huy = async (p) => { await p.click('#sh [data-cancel]'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); };
+const huy = async (p) => { await p.click('#sh [data-cancel]'); await p.fill('#gt-w', 'Nhập sai'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); };
 const thay = (p, re) => p.waitForFunction(s => new RegExp(s).test(document.querySelector('#toast')?.innerText || ''), re.source);
 const mo = (p) => p.evaluate(() => window.__kamy.slipView('ck'));
 const dangDi = async (put) => { await put('rolls', 'r1', { fab: 'f1', color: 'Đen', lot: 'L1', n: 1, len: 50, left: 0, cost: 40000, unit: 'm', at: 1 }); };
 
-test('nơi gửi hủy phiếu khi nơi nhận đang mở hộp duyệt: phiếu không sống lại', () => haiMay('', CN, async put => { await dangDi(put); await put('moves', 'ck', CK()); }, async (gui, nhan) => {
-  await nhan.click('#nav [data-v="nhap"]');
-  await nhan.click('#trn-nhap .red');
+test('nơi gửi xin hủy phiếu khi nơi nhận đang mở hộp duyệt: không duyệt nhận được nữa', () => haiMay('', CN, async put => { await dangDi(put); await put('moves', 'ck', CK()); }, async (gui, nhan) => {
+  await nhan.click('#trn-kho .red');
   await nhan.waitForSelector('#sh [data-ok]');
   await mo(gui); await huy(gui);
-  await st(nhan, 'mất');
+  await st(nhan, 'ask');
   await nhan.click('#sh [data-ok]');
   await thay(nhan, /máy khác/);
-  assert.equal(await nhan.evaluate(() => window.__kamy.RAW.MV.length), 0);
-  assert.deepEqual(await ton(nhan), { '': 80 });
+  assert.equal(await nhan.evaluate(() => window.__kamy.RAW.MV[0].st), 'ask');
+  assert.deepEqual(await ton(nhan), { '': 30 });
 }));
 
 test('hai máy cùng mở hộp chốt đơn: hàng chỉ vào kho nơi nhận một lần', () => haiMay('', '', async put => { await dangDi(put); await put('moves', 'ck', NHAN()); }, async (a, b) => {

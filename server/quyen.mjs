@@ -51,7 +51,11 @@ function sameExcept(a, b, ...skip) {
 }
 
 // Duyệt đơn chuyển hàng (CR-002): phiếu tr đổi trạng thái tại chỗ, chỉ các trường của bước đó được đổi.
-const TR_NEXT = { wait: ['recv', 'rej'], recv: ['done'], rej: ['cx'] };
+// CR-011: nơi gửi hủy đơn đang làm dở thì chỉ là yêu cầu (ask, nhớ bước cũ ở `was`), nơi nhận trả lời: cx hoặc về bước cũ.
+const TR_NEXT = { wait: ['recv', 'rej'], recv: ['done'], rej: ['cx'], ask: ['cx'] };
+const TR_ASK = ['st', 'was', 'askAt', 'askBy', 'askWhy', 'noAt', 'noBy', 'noNote'];
+const trOpen = (m) => m?.type === 'tr' && !!TR_NEXT[m.st];
+const has = (v) => !!String(v || '').trim();
 const TR_RIGHT = ['b_out', 'n_in'];
 const EPS = 0.005;
 const near = (a, b) => Math.abs(num(a) - num(b)) <= EPS;
@@ -78,10 +82,20 @@ function openEdit(data, prev, rolls) {
 }
 const openDel = (prev, rolls) => prev?.type === 'open' && prev.lines?.length === 1 && freeLine(prev.lines[0], rolls);
 
+/** Nơi gửi yêu cầu hủy đơn đang làm dở: cần quyền hủy phiếu, mật mã và lý do. */
+const trAsk = (data, prev) => prev?.type === 'tr' && ['wait', 'recv'].includes(prev.st) && data?.st === 'ask'
+  && data.was === prev.st && has(data.askWhy) && sameExcept(data, prev, ...TR_ASK);
+/** Không đồng ý hủy, hoặc nơi gửi rút lại yêu cầu: phiếu về đúng bước cũ. */
+const trBackStep = (data, prev) => prev?.type === 'tr' && prev.st === 'ask' && data?.st === prev.was && data.was === undefined && sameExcept(data, prev, ...TR_ASK);
+/** Đơn chuyển được chốt là đã hủy: phí vận chuyển ghi kèm được xóa cùng gói (không cần quyền hủy phiếu hay mật mã). */
+export const trCancels = (data, prev) => data?.st === 'cx' && trStep(data, prev);
+
 function trStep(data, prev) {
+  if (trBackStep(data, prev)) return true;
   if (prev?.type !== 'tr' || data?.type !== 'tr' || !TR_NEXT[prev.st]?.includes(data.st)) return false;
   if (prev.st === 'wait') {
-    if (!sameExcept(data, prev, 'st', 'lines', 'recvAt', 'recvBy', 'recvNote')) return false;
+    if (!sameExcept(data, prev, 'st', 'lines', 'recvAt', 'recvBy', 'recvNote', 'rejWhy')) return false;
+    if (data.st === 'rej' && !has(data.rejWhy)) return false;
     return cutsOk(prev, data, [], (x, y) => sameExcept(x, y, 'rq', 'bad')
       && (data.st === 'rej' || (Number.isFinite(y.rq) && y.rq >= 0 && y.rq <= num(x.qty) + EPS)));
   }
@@ -102,6 +116,13 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa
   // PIN chỉ admin đặt. Từ chối cả khi gửi đúng mã băm đang dùng, để không ai dò được PIN qua đây.
   if (c === 'settings' && id === 'shop' && (del || data?.liqh !== undefined)) return false;
+  // Đơn chuyển đang làm dở: chỉ đi từng bước, không ai xóa thẳng hay nhảy bước (CR-011).
+  if (c === 'moves' && trOpen(prev)) {
+    if (del) return false;
+    if (sameExcept(data, prev, 'imgs')) return any(w, IMGS);
+    if (trAsk(data, prev)) return any(w, ['d_cancel']);
+    return trStep(data, prev) && any(w, trBackStep(data, prev) ? [...TR_RIGHT, 'd_cancel'] : TR_RIGHT);
+  }
   if (w.owner) return true;
   if (c === 'members') return id === w.uid;
   if (c === 'settings') {
@@ -115,7 +136,6 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
     if (!prev) return any(w, MOVE[data?.type]) && (data.type !== 'tr' || data.st === 'wait');
     if (sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
     if (openEdit(data, prev, rolls)) return any(w, MOVE.open);
-    if (trStep(data, prev)) return any(w, TR_RIGHT);
     // Ghi đè phiếu đã có = hủy phiếu cũ rồi lập phiếu mới: cần quyền hủy và quyền của cả hai loại.
     return any(w, ['d_cancel']) && any(w, MOVE[prev.type]) && any(w, MOVE[data?.type]);
   }

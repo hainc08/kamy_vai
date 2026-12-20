@@ -11,6 +11,12 @@ const isBulkCut=x=>!!(x.bulk||RL[x.roll]?.bulk);
 const cutsLab=(cuts,p)=>{const c=cuts||[],nc=c.filter(x=>!isBulkCut(x)).length,hb=c.some(isBulkCut);const t=nc>1||c.some(x=>x.whole&&!isBulkCut(x))?nc+' cây'+(hb?' + tồn kỳ trước':''):hb?'từ tồn kỳ trước':'';return t?(p?' ('+t+')':' · '+t):''};
 function stockOf(fab){const by={};let n=0,q=0,v=0,ln=0,lq=0,bq=0;for(const r of Object.values(RL)){if(r.fab!==fab||r.left<=EPS)continue;const c=r.color||'—';by[c]=by[c]||{n:0,q:0};if(r.bulk){by[c].bq=(by[c].bq||0)+r.left;bq+=r.left}else{by[c].n++;n++}by[c].q+=r.left;q+=r.left;v+=r.left*(+r.cost||0);if(r.lost){ln++;lq+=r.left;by[c].ln=(by[c].ln||0)+1}}
  for(const c of F[fab]?.colors||[])if(!by[c])by[c]={n:0,q:0};return{by,n,q:r2(q),v,ln,lq:r2(lq),bq:r2(bq)}}
+/* Tồn mọi nơi (CR-010), mã nào có hàng mới có: {at:{nơi:{q,n}}, go: số đang chuyển, goBy:{màu:số}, q: tổng gồm đang chuyển, n: số cây trong kho}. Chỉ để xem, không có giá vốn */
+const trGoing=m=>m.type==='tr'&&['wait','recv','rej','ask'].includes(m.st);
+function stockAll(){const A={},L=new Set(LOCS().map(l=>l.id)),of=f=>A[f]=A[f]||{at:{},go:0,goBy:{},q:0,n:0};
+ for(const r of Object.values(RAW.RL)){const b=brOf(r);if(!(r.left>EPS)||!L.has(b))continue;const s=of(r.fab),x=s.at[b]=s.at[b]||{q:0,n:0};x.q+=r.left;s.q+=r.left;if(!r.bulk){x.n++;s.n++}}
+ for(const m of RAW.MV)if(trGoing(m))for(const l of m.lines||[])for(const c of l.cuts||[]){const s=of(l.fab),q=+c.qty||0,k=l.color||'—';s.go+=q;s.q+=q;s.goBy[k]=(s.goBy[k]||0)+q}
+ for(const s of Object.values(A)){s.q=r2(s.q);s.go=r2(s.go);for(const x of Object.values(s.at))x.q=r2(x.q)}return A}
 function costInfo(fab){const G={};let q=0,v=0;
  for(const [id,r] of Object.entries(RL)){if(r.fab!==fab)continue;const k=r.src||('lot:'+(r.lot||''));const g=(G[k]=G[k]||{src:r.src,at:r.at,lot:r.lot,ret:r.ret,cost:0,n:0,len:0,ln:0,left:0,lv:0});
   g.len+=+r.len||0;g.cost+=(+r.len||0)*(+r.cost||0);g.n++;if(r.left>EPS){g.ln++;g.left+=r.left;g.lv+=r.left*(+r.cost||0);q+=r.left;v+=r.left*(+r.cost||0)}if(r.at<g.at)g.at=r.at}

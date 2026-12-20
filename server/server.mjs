@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh.mjs";
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
-import { rightsOf, canWriteDoc, needsPin, slipLack, dupCode, dupName } from "./quyen.mjs";
+import { rightsOf, canWriteDoc, needsPin, trCancels, slipLack, dupCode, dupName } from "./quyen.mjs";
 import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -150,19 +150,22 @@ function inTurn(fn) {
 async function applyOps(u, ops, origin) {
   const w = rightsOf(db, u), pin = w.admin || pinUntil.get(u.uid) > Date.now();
   const now = new Map(), list = []; // now: bản ghi sau các lệnh đứng trước trong gói
+  // Đơn chuyển được chốt hủy trong gói này: phí vận chuyển ghi kèm (cùng move) được xóa theo, như một phần của bước chốt.
+  const trDrop = new Set(ops.filter((o) => o.c === "moves" && o.type !== "del" && trCancels(o.data, db.moves?.[o.id])).map((o) => o.id));
   for (const o of ops) {
     const { c, id } = o, key = c + "/" + id, del = o.type === "del";
     if (o.base !== undefined && !now.has(key) && o.base !== verOf(key)) return { status: 409, error: "conflict" };
     const prev = now.has(key) ? now.get(key) : db[c]?.[id];
     let data = del ? undefined : o.data;
-    if (!canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    const free = del && w.member && trDrop.has(prev?.move) && (c === "expenses" || (c === "payments" && prev.exp));
+    if (!free && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
     // Admin không bị chặn: khôi phục sao lưu ghi lại cả phiếu cũ thiếu tên, thiếu giá.
     if (!w.admin && !del && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
     // Bản ghi của bảng c như sẽ có sau các lệnh đứng trước trong gói (hai mẫu cùng mã trong một gói cũng là trùng).
     const seen = () => { const t = { ...db[c] }; for (const [k, v] of now) if (k.startsWith(c + "/")) { if (v === undefined) delete t[k.slice(c.length + 1)]; else t[k.slice(c.length + 1)] = v; } return t; };
     if (c === "fabrics" && !del && !(o.raw && w.admin) && dupCode(id, data, prev, seen())) return { status: 409, error: "dup-code" };
     if (c === "partners" && !del && !(o.raw && w.admin) && dupName(id, data, prev, seen())) return { status: 409, error: "dup-name" };
-    if (!pin && needsPin(c, data, prev, del, db.rolls)) return { status: 403, error: "pin-required" };
+    if (!pin && !free && needsPin(c, data, prev, del, db.rolls)) return { status: 403, error: "pin-required" };
     // Trình duyệt không có mã băm PIN nên lưu thông tin cửa hàng thiếu trường này: giữ mã cũ.
     if (!del && c === "settings" && id === "shop" && data.liqh === undefined && prev?.liqh) data = { ...data, liqh: prev.liqh };
     now.set(key, data);

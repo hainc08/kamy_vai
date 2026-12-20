@@ -267,9 +267,9 @@ const ghiDe = (w, moi, cu) => set(w, 'moves', 'ck', moi, cu) && !needsPin('moves
 test('CR-002: duyệt nhận, hủy đơn, chốt đơn không cần quyền hủy hay PIN', () => {
   for (const r of [ROLE.sales, ['n_in']]) {
     assert.equal(ghiDe(nv(r), nhan(45), CK), true, 'nhận ' + r);
-    assert.equal(ghiDe(nv(r), { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: 'sai hàng' }, CK), true, 'hủy đơn ' + r);
+    assert.equal(ghiDe(nv(r), { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: '', rejWhy: 'sai hàng' }, CK), true, 'hủy đơn ' + r);
     assert.equal(ghiDe(nv(r), chot(nhan(45), 45), nhan(45)), true, 'chốt ' + r);
-    const tuChoi = { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: '' };
+    const tuChoi = { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: '', rejWhy: 'sai hàng' };
     assert.equal(ghiDe(nv(r), chot(tuChoi, 0, 'cx'), tuChoi), true, 'chốt đơn bị hủy ' + r);
   }
   assert.equal(ghiDe(nv(ROLE.viewer), nhan(45), CK), false, 'chỉ xem');
@@ -288,6 +288,36 @@ test('CR-002: không lợi dụng bước duyệt để sửa phiếu', () => {
   assert.equal(ghiDe(w, chot(nhan(45, { bad: 1 }), 45), nhan(45, { bad: 1 })), false, 'cây lỗi không vào kho nơi nhận');
   const xong = chot(nhan(45), 45);
   assert.equal(ghiDe(w, { ...xong, st: 'wait' }, xong), false, 'mở lại đơn đã xong');
+});
+
+// ---------- CR-011: đơn đang làm dở muốn hủy phải được bên kia xác nhận ----------
+const XIN = (cu, them = {}) => ({ ...cu, st: 'ask', was: cu.st, askAt: 4, askBy: 'A', askWhy: 'gửi nhầm', ...them });
+test('CR-011: yêu cầu hủy cần quyền hủy, mật mã và lý do; trả lời, rút lại thì không', () => {
+  const huy = nv(['d_cancel']), nhanVien = nv(['n_in']);
+  for (const cu of [CK, nhan(45)]) {
+    const xin = XIN(cu);
+    assert.equal(set(huy, 'moves', 'ck', xin, cu), true); assert.equal(needsPin('moves', xin, cu, false), true);
+    assert.equal(set(nhanVien, 'moves', 'ck', xin, cu), false, 'không có quyền hủy phiếu');
+    assert.equal(set(huy, 'moves', 'ck', XIN(cu, { askWhy: ' ' }), cu), false, 'thiếu lý do');
+    assert.equal(set(huy, 'moves', 'ck', XIN(cu, { was: 'done' }), cu), false, 'sai bước cũ');
+    assert.equal(set(huy, 'moves', 'ck', XIN(cu, { ship: 0 }), cu), false, 'đổi phiếu kèm theo');
+    assert.equal(ghiDe(nhanVien, { ...cu, askAt: 4, askBy: 'A', askWhy: 'gửi nhầm', noAt: 5, noBy: 'B', noNote: '' }, xin), true, 'không đồng ý');
+    assert.equal(ghiDe(huy, cu, xin), true, 'rút lại');
+    assert.equal(ghiDe(nhanVien, chot(xin, 0, 'cx'), xin), true, 'đồng ý');
+    assert.equal(ghiDe(nhanVien, chot(xin, 45, 'done'), xin), false, 'đang chờ hủy thì không chốt được');
+  }
+  assert.equal(ghiDe(nhanVien, nhan(45), XIN(CK)), false, 'đang chờ hủy thì không duyệt nhận được');
+  assert.equal(ghiDe(nhanVien, { ...CK, st: 'rej', recvAt: 2, recvBy: 'B', recvNote: '' }, CK), false, 'nơi nhận hủy mà không ghi lý do');
+});
+
+test('CR-011: không ai xóa thẳng hay nhảy bước đơn chuyển đang làm dở, kể cả chủ shop', () => {
+  for (const cu of [CK, nhan(45), XIN(CK), { ...CK, st: 'rej' }]) for (const w of [CHU, nv(RIGHT_KEYS)]) {
+    assert.equal(del(w, 'moves', 'ck', cu), false, cu.st);
+    assert.equal(set(w, 'moves', 'ck', { ...cu, st: 'done' }, cu), false, cu.st);
+    assert.equal(set(w, 'moves', 'ck', { ...cu, imgs: ['a'] }, cu), true, 'thêm ảnh');
+  }
+  assert.equal(del(CHU, 'moves', 'ck', chot(nhan(45), 45)), true, 'đơn đã xong');
+  assert.equal(del(CHU, 'moves', 'ck', { ...CK, st: undefined }), true, 'phiếu cũ trước CR-002');
 });
 
 // ---------- review kế hoạch 4 ----------
