@@ -137,7 +137,7 @@ test('admin tự đổi mật khẩu phải gõ mật khẩu cũ; máy đang dù
 
 test('đổi quyền có hiệu lực ngay; đổi vai lấy quyền mẫu của vai mới', () => shop(async (s, ad, chu) => {
   const nv = await taoTk(s, chu, { username: 'banhang' });
-  const ghi = (type) => api(s.url, '/api/set', { cookie: nv.cookie, body: { c: 'moves', id: 'm' + type, data: { type } } });
+  const ghi = (type) => api(s.url, '/api/set', { cookie: nv.cookie, body: { c: 'moves', id: 'm' + type, data: { type, partner: 'x' } } });
   assert.deepEqual([(await ghi('out')).status, (await ghi('in')).status], [200, 403]);
   await tk(s, chu, '/' + nv.uid, { role: 'stock' });
   assert.deepEqual([(await me(s, nv.cookie)).json.role, (await ghi('in')).status], ['stock', 200]);

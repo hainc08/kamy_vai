@@ -103,6 +103,7 @@ describe('tạo mã tiếp khi nhập vải', () => {
 
   test('chọn Không: về Kho vải', async () => {
     await goNhap();
+    await p.selectOption('#npart', NCC);
     await fillBlock({ code: 'T03', name: 'Vải test 3' });
     await save();
     assert.equal(await hasAsk(), true);
@@ -112,6 +113,7 @@ describe('tạo mã tiếp khi nhập vải', () => {
 
   test('chỉ nhập mã có sẵn: không hỏi', async () => {
     await goNhap();
+    await p.selectOption('#npart', NCC);
     await fillBlock({ code: 'T01', len: '40' });
     await save();
     assert.equal(await hasAsk(), false);

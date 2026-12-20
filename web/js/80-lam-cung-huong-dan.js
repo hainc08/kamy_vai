@@ -2,7 +2,7 @@
 const vw=v=>()=>show(v),kind=k=>()=>{show('khach');$(`#kkind [data-k=${k}]`)?.click()};
 const TOURS=[
  {id:'ban',h:'ban',t:'Bán vải cho khách',ok:()=>R('b_out'),go:vw('ban'),s:[
-  ['#bpart','Chọn khách hàng (hoặc bấm tên khách ở dòng "Khách mua gần đây"). Khách lẻ thì để nguyên.',1],
+  ['#bpart','Chọn khách hàng (hoặc bấm tên khách ở dòng "Khách mua gần đây"). Khách không ghi tên thì chọn Khách lẻ.',1],
   ['#bx','Có phí vận chuyển hay hoa hồng (cò) thì tích vào đây, chọn tên và gõ tiền (hoa hồng app tự nhân theo số mét).',1],
   ['#blines [data-k=fab]','Chọn mẫu vải (hoặc bấm mã ở dòng mã gợi ý).'],
   ['#blines [data-k=color]','Chọn màu vải.'],

@@ -1,7 +1,7 @@
 // Quyền ghi của nhân viên kiểm ở server (server/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rightsOf, canWriteDoc, needsPin, RIGHT_KEYS } from '../../server/quyen.mjs';
+import { rightsOf, canWriteDoc, needsPin, slipLack, RIGHT_KEYS } from '../../server/quyen.mjs';
 
 const ROLE = {
   viewer: [],
@@ -317,4 +317,18 @@ test('người thu chi nhập nợ đầu kỳ theo tệ cho NCC chưa có loạ
   assert.equal(set(nv(['p_pay']), 'partners', 'n1', moi, n), true);
   assert.equal(set(nv(['p_pay']), 'partners', 'n1', { ...moi, rate: 1 }, { ...n, cur: 'cny', rate: 3600 }), false, 'đổi tỷ giá đã có');
   assert.equal(set(nv(['b_out']), 'partners', 'n1', { ...n, cur: 'cny' }, n), false);
+});
+
+test('slipLack: phiếu nhập, bán, trả mới phải có tên và giá (CR-008)', () => {
+  const l = price => [{ price }];
+  const du = { in: { partner: 'n', lines: l(5), buy: [{ vnd: 5 }] }, ret: { partner: 'k', lines: l(5) }, rs: { partner: 'n', lines: l(5) }, out: { partner: '', lines: l(5) } };
+  for (const [type, m] of Object.entries(du)) {
+    assert.equal(slipLack('moves', { type, ...m }), '', type);
+    assert.equal(slipLack('moves', { type, ...m, lines: l(0) }), 'price', type);
+    if (type !== 'out') assert.equal(slipLack('moves', { type, ...m, partner: '' }), 'partner', type);
+  }
+  assert.equal(slipLack('moves', { type: 'in', partner: 'n', lines: l(5), buy: [{ vnd: 0, ship: 5 }] }), 'price', 'chỉ có cước, không có giá vải');
+  assert.equal(slipLack('moves', { type: 'out', lines: l(0) }, { type: 'out', lines: l(0) }), '', 'phiếu cũ đã có thì không chặn (gắn ảnh)');
+  for (const type of ['tr', 'open', 'adj']) assert.equal(slipLack('moves', { type, lines: l(0) }), '', type);
+  assert.equal(slipLack('rolls', { type: 'in' }), '');
 });

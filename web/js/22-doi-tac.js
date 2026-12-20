@@ -1,4 +1,11 @@
 /* ================= ĐỐI TÁC (chọn, thêm nhanh) ================= */
+/* Danh sách điểm còn thiếu của phiếu (CR-008): L=[{t: câu báo, s: ô cần điền, f: chỗ gần nhất khi ô đang thu gọn}], bấm dòng nào tới ô đó */
+function missDraw(box,L,root){root.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));box.hidden=!L.length;
+ box.innerHTML=L.length?`<b>Còn thiếu ${L.length} điểm, điền đủ mới lưu được:</b>${L.map((x,i)=>`<button type="button" data-ms="${i}">${esc(x.t)}</button>`).join('')}`:'';
+ const el=x=>root.querySelector(x.s)||(x.f&&root.querySelector(x.f));L.forEach(x=>el(x)?.classList.add('miss'));
+ box.onclick=e=>{const b=e.target.closest('[data-ms]');if(!b)return;const x=el(L[+b.dataset.ms]);if(!x)return;x.scrollIntoView({block:'center'});x.focus?.({preventScroll:true})}}
+/* chi phí phát sinh: trống cả tên và tiền thì thôi, có một thì phải đủ hai */
+function missFee(nm,pid,amt,sP,sA){if(amt>0&&!pid)return[{t:`${nm} ${money(amt)}: chưa chọn ${/hoa hồng/i.test(nm)?'người nhận':'đơn vị vận chuyển'}`,s:sP}];if(pid&&!(amt>0))return[{t:`${nm.replace(/^(Phí|Chi phí) vận chuyển/,'Vận chuyển')} của ${pName(pid)}: chưa có số tiền`,s:sA}];return[]}
 function partOpts(sel,kind,val,blank){const L=Object.entries(PA).filter(([,p])=>p.kind===kind).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'vi'));
  sel.innerHTML=`<option value="">${esc(blank)}</option>`+L.map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)}${p.phone?' · '+esc(p.phone):''}</option>`).join('');sel.value=PA[val]?val:''}
 function partnerForm(kind,id,after,role0){const p=id?PA[id]:{kind,role:role0||'ship'};let role=p.role||'ship';let cur=(p.kind||kind)==='supplier'&&isCny(p)?'cny':'vnd';const rt0=id?pRate(id):mon(LSG('rate'));

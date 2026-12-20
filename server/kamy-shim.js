@@ -135,7 +135,7 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data) {
     if (!loaded) await loadedP;

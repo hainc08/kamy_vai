@@ -79,7 +79,7 @@ async function editSlip(id,m){if(!need())return;const T=m.type;
  const spays=PY.filter(y=>y.move===id&&y.ship),pays=PY.filter(y=>y.move===id&&!y.exp&&!y.ship),paid=pays.reduce((a,y)=>a+(+y.amount||0),0),meth=pays[0]?.method||'cash',xs=EX.filter(x=>x.move===id).map(x=>({...x,paid:PY.some(y=>y.exp===x.id)}));
  if(!await cancelSlip(id,m,true))return;
  EDITNO=m.no;EDITIMG=Array.isArray(m.imgs)?m.imgs.slice():[];
- if(T==='out'){BP=m.partner&&PA[m.partner]?m.partner:'';
+ if(T==='out'){BP=m.partner&&PA[m.partner]?m.partner:'';BLE=!m.partner;
   SL=(m.lines||[]).filter(l=>F[l.fab]).map(l=>{const rc=(l.cuts||[]).filter(c=>!isBulkCut(c)),bqv=r2((l.cuts||[]).filter(isBulkCut).reduce((a,c)=>a+(+c.qty||0),0));return {fab:l.fab,color:l.color||'',mode:l.whole?'roll':'cut',qty:l.whole?'':String(l.qty).replace('.',','),roll:'',sel:l.whole?rc.map(c=>c.roll).filter(r=>RL[r]):[],act:l.whole?Object.fromEntries(rc.filter(c=>c.book!=null).map(c=>[c.roll,String(c.qty).replace('.',',')])):{},...(l.whole&&bqv>0?{bon:true,bq:String(bqv).replace('.',',')}:{}),price:String(l.price||'')}});if(!SL.length)SL=[newSL()];
   BX=newBX();for(const x of xs){if(x.cat==='ship'){BX.ship={on:true,pid:x.partner||'',amt:String(x.amount),paid:!x.partner||x.paid}}if(x.cat==='comm'){BX.comm={on:true,pid:x.partner||'',rate:String(x.rate||''),paid:!x.partner||x.paid}}}
   BEDIT={disc:+m.disc||0,pay:paid,meth,note:m.note||'',imgs:pays.flatMap(y=>Array.isArray(y.imgs)?y.imgs:[])};close();show('ban');renderBan()}

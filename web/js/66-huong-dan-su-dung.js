@@ -36,9 +36,9 @@ const HELP=[
 <li>Nhập theo Yard: phần mềm tự đổi ra <b>mét chính phẩm</b> (1 y = 0,9144 m, sửa được).</li><li>Muốn nhập nhiều mẫu: bấm <b>+ Thêm mẫu vải khác vào phiếu</b>.</li>
 <li>Chọn <b>Nhà cung cấp</b> (chưa có thì bấm <b>+ Mới</b>). Ghi số tiền <b>đã trả ngay</b>: <b>Chưa trả</b>, <b>Trả đủ</b> hoặc gõ số. Cước của đơn vị vận chuyển khác thì có thêm ô <b>Trả bên vận chuyển</b> riêng. Chọn tiền mặt hay chuyển khoản. Chọn ngày nhập.</li>
 <li>Bấm <b>Tiếp tục: kiểm tra, lưu</b>. Xem lại bảng, bấm <b>Lưu</b>.</li></ol>
-<div class="tip">💡 Phần chưa trả tự cộng vào <b>nợ NCC</b>. Không chọn NCC thì coi như đã trả đủ.</div>`},
+<div class="tip">💡 Phần chưa trả tự cộng vào <b>nợ NCC</b>. Phiếu phải có <b>nhà cung cấp</b> và <b>giá</b>; thiếu gì phần mềm hiện danh sách, bấm dòng nào tới ô đó.</div>`},
  {g:'Việc hằng ngày',id:'ban',ic:'✂️',t:'Bán vải cho khách',ok:()=>R('b_out'),b:`
-<ol><li>Bấm <b>Bán vải</b>.</li><li>Chọn <b>Khách hàng</b>. Khách lẻ thì để "Khách lẻ" (phải trả đủ). Khách mới bấm <b>+ Mới</b>.</li>
+<ol><li>Bấm <b>Bán vải</b>.</li><li>Chọn <b>Khách hàng</b>. Khách không ghi tên thì chọn <b>Khách lẻ</b> (phải trả đủ). Khách mới bấm <b>+ Mới</b>.</li>
 <li>Thêm vải: gõ lệnh vào ô (xem mục AI), hoặc chọn <b>Mẫu vải</b> → <b>Màu</b>. Bán nhiều màu của một mã: chọn mã, tích các màu trong khung <b>Chọn một hoặc nhiều màu</b> rồi bấm <b>✓ Thêm … màu vào phiếu</b>. Màu đã có trong phiếu không hiện lại. Cần thêm màu sau thì bấm <b>+ Thêm màu khác của …</b>.</li>
 <li>Mặc định là <b>Bán nguyên cây</b>: tích từng cây, xong bấm <b>✓ Xong, thu gọn</b>. Bán cắt lẻ thì bấm <b>Cắt lẻ</b> rồi gõ số mét, phần mềm tự chọn cây ngắn nhất đủ dài. Đo lại cây thấy khác số ghi lúc nhập thì sửa ở ô <b>Số m thực tế từng cây</b>: khách trả theo số thực tế, phần thiếu vào <b>hao hụt</b>, phần dư vào <b>lợi nhuận phát sinh</b>. Xem chi tiết ở <b>Báo cáo → 📏 Chênh lệch số mét khi bán</b>.</li>
 <li>Gõ <b>Giá bán</b>. Ô giá để trống, chỉ có giá gợi ý mờ. <b>Chưa gõ giá thì không lưu được.</b></li><li>Thêm dòng khác: <b>+ Thêm dòng vải</b>.</li>

@@ -131,6 +131,14 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   return true;
 }
 
+/** Phiếu nhập, bán, trả MỚI thiếu tên ('partner') hay thiếu giá ('price') thì không nhận (CR-008); '' = đủ. Bán cho Khách lẻ không có tên. */
+export function slipLack(c, data, prev) {
+  if (c !== 'moves' || prev || !['in', 'out', 'ret', 'rs'].includes(data?.type)) return '';
+  if (data.type !== 'out' && !data.partner) return 'partner';
+  const free = (data.lines || []).some((l) => !(num(l?.price) > 0)) || (data.buy || []).some((b) => !(num(b?.vnd) > 0));
+  return free ? 'price' : '';
+}
+
 /**
  * Lệnh ghi cần vừa nhập PIN (giao diện hỏi PIN trước các thao tác này). Chỉ admin không bị server đòi PIN.
  * Chỉ gồm những lệnh server nhận ra được từ bản ghi; xem bảng ở kế hoạch 3, Task 3.

@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã
 
 ## Nguyên văn yêu cầu
 
@@ -67,8 +67,8 @@ Nên làm sau CR-007, vì cả hai cùng sửa phần cuối màn Nhập vải.
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
-| spec (dev) | | | |
-| dev | | | |
+| spec (dev) | cùng commit với code | 20/12/2026 | 01 mục 4.2, 4.3, 4.11; 02 mục 4; 05 mục API |
+| dev | nhánh `feat/cr-008-du-thong-tin` | 20/12/2026 | Test: `test/features/du-thong-tin-phieu.test.mjs`, `test/server/quyen.test.mjs`. Server chặn chủ shop và nhân viên, không chặn admin (để khôi phục sao lưu). Phí đã tích mà trống cả tên và tiền thì coi như không có |
 | prod | | | |
 
 ## Kiểm thử

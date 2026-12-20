@@ -23,6 +23,7 @@ async function shop(run) {
     const ban = async (br, roll, { pid = '', pay } = {}) => {
       await go(br, 'ban');
       await p.evaluate(({ roll, pid }) => { const k = window.__kamy; k.BP = pid; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'roll', qty: '', roll: '', sel: [roll], price: '60.000' }]; k.renderBan(); }, { roll, pid });
+      if (!pid) await p.selectOption('#bpart', '@le');
       await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]');
       if (pay) await p.fill('#bp-pay', pay);
       await p.click('#bp-m [data-m="cash"]'); await p.click('#sh [data-sv]');

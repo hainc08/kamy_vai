@@ -76,7 +76,7 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
   assert.equal(await q.isVisible('#nav [data-v="nhanvien"]'), false, 'nhân viên không thấy mục Tài khoản');
   for (const khach of [Y, '']) {
     await q.click('#nav [data-v="ban"]');
-    await q.selectOption('#bpart', khach);
+    await q.selectOption('#bpart', khach || '@le');
     const ln = () => q.locator('#blines .ln').first();
     await ln().locator('select[data-k="fab"]').selectOption(A);
     await ln().locator('select[data-k="color"]').selectOption('Đen');
@@ -104,7 +104,7 @@ test('không có giá niêm yết thì nhắc báo chủ shop', () => shop(async
   await ln().locator('[data-mode="cut"]').click();
   await ln().locator('input[data-k="qty"]').fill('2');
   await q.click('#bsave');
-  await toast(q, /A01 Đen chưa có giá bán.*chủ shop/);
+  assert.match(await q.innerText('#bmiss'), /A01 Đen: chưa có giá bán, báo chủ shop đặt giá/);
 }));
 
 test('bấm vào một người: thấy đúng quyền đang gán, đổi thông tin, vai, quyền tại chỗ', () => shop(async (s, { mo, chu, ad }) => {

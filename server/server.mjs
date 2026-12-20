@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh.mjs";
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
-import { rightsOf, canWriteDoc, needsPin } from "./quyen.mjs";
+import { rightsOf, canWriteDoc, needsPin, slipLack } from "./quyen.mjs";
 import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -156,6 +156,8 @@ async function applyOps(u, ops, origin) {
     const prev = now.has(key) ? now.get(key) : db[c]?.[id];
     let data = del ? undefined : o.data;
     if (!canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    // Admin không bị chặn: khôi phục sao lưu ghi lại cả phiếu cũ thiếu tên, thiếu giá.
+    if (!w.admin && !del && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
     if (!pin && needsPin(c, data, prev, del, db.rolls)) return { status: 403, error: "pin-required" };
     // Trình duyệt không có mã băm PIN nên lưu thông tin cửa hàng thiếu trường này: giữ mã cũ.
     if (!del && c === "settings" && id === "shop" && data.liqh === undefined && prev?.liqh) data = { ...data, liqh: prev.liqh };

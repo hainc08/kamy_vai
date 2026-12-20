@@ -83,6 +83,8 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 
 Quyền ghi: admin ghi mọi bảng; chủ shop cũng vậy, trừ mã PIN (`settings/shop.liqh`), xóa `settings/shop`, sửa hay xóa `logs`. Không ai ghi thẳng `staff`, `invites`: quyền chỉ đổi qua `/api/accounts`. Nhân viên ghi theo **quyền chi tiết** (`staff/<uid>.rights`), kiểm ở server bằng `server/quyen.mjs`: ghi một bảng khi có ít nhất một quyền mà giao diện dùng để ghi bảng đó (`moves` xét theo `type`; đổi nợ đầu kỳ cần `p_pay`; `settings/shop` cần `a_shop`, `settings/costs` cần `e_edit`; `settings` khác chỉ chủ shop, admin). `members` chỉ bản ghi của chính mình; `logs` mọi thành viên thêm được, không ai là nhân viên sửa được. Phiếu chuyển hàng mới phải ở bước `wait`. Phiếu tồn kỳ trước chỉ sửa tại chỗ được dòng không chia cây và chưa bán. Quyền đọc lại mỗi lần ghi: thu hồi là có hiệu lực ngay. Gửi `liqh` mà không phải admin luôn bị từ chối, kể cả khi đúng mã, để không dò được PIN. `KAMY_AUTH=none` biến mọi người thành admin `Demo`.
 
+**Phiếu thiếu tên, giá**: phiếu `in`, `out`, `ret`, `rs` mới của chủ shop, nhân viên mà thiếu tên hoặc giá thì 400 `incomplete`, cả gói không ghi (`slipLack` trong `server/quyen.mjs`, CR-008).
+
 **PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của chủ shop, nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chỉ admin không bị server đòi PIN (giao diện vẫn hỏi).
 
 ## MySQL

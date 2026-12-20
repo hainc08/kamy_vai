@@ -46,7 +46,8 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 - Dòng bán: `amt = qty × price`; `cost` = Σ(qty_cắt × cost_cây).
 - Phiếu: `sub` = Σ amt; `total = sub − disc`; `cost` = Σ cost dòng.
 - Bán dưới giá vốn (bất kỳ dòng nào giá < giá vốn) → cần PIN, phiếu có `liq:1` (Thanh lý).
-- Khách lẻ (không chọn khách) phải trả đủ.
+- Khách lẻ (`partner` rỗng, người bán tự chọn) phải trả đủ.
+- Phiếu mới `in`, `ret`, `rs` phải có `partner`; `in`, `out`, `ret`, `rs` phải có giá mọi dòng lớn hơn 0 (`in`: tiền vải từng khối, chưa kể cước, lớn hơn 0). Server cũng kiểm (`slipLack`), trừ admin, để khôi phục được sao lưu cũ (CR-008). Phiếu nhập cũ không ghi NCC giữ nguyên, vẫn coi như đã trả đủ.
 - Tiền khách đưa ghi thành `payments` (`dir:'in'`, `move` = id phiếu). Đã trả của phiếu = Σ payments gắn phiếu, không tính khoản gắn chi phí và khoản trả cước của phiếu nhập (`paidOf`).
 - Phí vận chuyển, hoa hồng của phiếu bán ghi thành `expenses` (cat `ship` / `comm`, `move` = id phiếu, `partner` = người nhận). Trả ngay thì thêm `payments` `dir:'out'` với `exp` = id chi phí.
 
