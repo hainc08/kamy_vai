@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ chủ dự án duyệt; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -22,17 +22,18 @@ Cùng tin nhắn này còn [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md), 
 | # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
 | 1 | Tổng ở trang một mã hàng | Đầu trang hiện **tồn nơi đang làm** và **tổng mọi nơi**, số cây và số mét. Xem từ nơi nào thì tổng cũng như nhau. Giữ bảng từng màu, từng nơi | Không |
-| 2 | Tổng ở danh sách Kho | Mỗi thẻ mã vải thêm một dòng ngắn, ví dụ: `Cửa hàng chính 320 m · Chi nhánh A 80 m · Tổng 400 m`. Các số cũ của nơi đang làm giữ nguyên | Câu 1 |
+| 2 | Tổng ở danh sách Kho | Mỗi thẻ mã vải thêm một dòng ngắn, ví dụ: `Cửa hàng chính 320 m · Chi nhánh A 80 m · Tổng 400 m`. Các số cũ của nơi đang làm giữ nguyên | Không |
 | 3 | "Cả 2 nơi" | Tính cửa hàng chính và **mọi** chi nhánh, không chỉ hai nơi | Không |
-| 4 | Hàng đang chuyển | Hiện riêng **Đang chuyển** và cộng vào tổng, để tổng không hụt trong lúc chờ duyệt. Đơn chốt hoặc hủy thì phần này về 0 | Câu 2 |
+| 4 | Hàng đang chuyển | Hiện riêng **Đang chuyển** và cộng vào tổng, để tổng không hụt trong lúc chờ duyệt. Đơn chốt hoặc hủy thì phần này về 0 | Không |
 | 5 | Hết hàng ở nơi đang làm nhưng nơi khác còn | Vẫn ghi Hết hàng cho nơi đang làm, kèm số còn ở nơi khác. Cảnh báo Sắp hết vẫn tính theo nơi đang làm | Không |
 | 6 | Bán hàng | Chỉ bán được hàng của nơi đang làm, như hiện nay. Tổng chỉ để xem | Không |
 | 7 | Giá vốn | Phần tổng chỉ có số lượng, không hiện giá vốn của nơi khác | Không |
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. Có cần dòng tổng ngay ở danh sách Kho không, hay chỉ trong trang từng mã? Đề xuất: **cả hai**.
-2. Hàng đang chuyển có tính vào tổng không? Đề xuất: **có**, ghi rõ thành phần riêng.
+> Hàng đang chuyển vẫn tính vào tổng tồn và ghi riêng: Làm theo đê xuất
+
+Ý 2 (hiện tổng ở cả danh sách Kho và trang từng mã) không hỏi khách, làm theo đề xuất đã báo chủ dự án.
 
 ## Ảnh hưởng
 
@@ -47,7 +48,7 @@ Cùng tin nhắn này còn [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md), 
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ duyệt |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |

@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ chủ dự án trả lời câu hỏi; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -32,23 +32,25 @@ App chỉ báo **từng lỗi một**. Vận chuyển khi bán và khi chuyển 
 
 | # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
-| 1 | Nhập từ NCC | Bắt buộc có tên NCC và giá lớn hơn 0 cho từng mẫu vải. Bỏ cách "không ghi NCC thì coi như đã trả đủ" | Câu 1 |
-| 2 | Bán cho khách | Bắt buộc có giá và khách | **Câu 2** (Khách lẻ) |
+| 1 | Nhập từ NCC | Bắt buộc có tên NCC và giá lớn hơn 0 cho từng mẫu vải, kể cả hàng mẫu, hàng tặng. Bỏ cách "không ghi NCC thì coi như đã trả đủ" | Không |
+| 2 | Bán cho khách | Bắt buộc có giá và khách. Giữ lựa chọn **Khách lẻ**, không chọn sẵn, người bán phải tự chọn. Khách lẻ phải trả đủ, không ghi nợ | Không |
 | 3 | Khách trả lại, trả NCC | Bắt buộc có tên và giá. Trả NCC: bỏ trống giá vẫn lấy giá vốn hiện sẵn, nhưng giá vốn bằng 0 thì phải điền | Không |
 | 4 | Chuyển hàng giữa các nơi | Bắt buộc nơi nhận và số lượng. **Không** đòi giá hay tên khách, vì chuyển nội bộ giá 0 đã chốt ở CR-002 | Không |
 | 5 | Chi phí phát sinh: cước nhập, vận chuyển, hoa hồng, chi phí chuyển hàng | Trống cả tên và tiền: cho lưu. Có một trong hai: phải đủ cả hai, kể cả khi trả ngay. Cước nhập chọn "gộp vào nợ NCC" thì tên chính là NCC vải | Không |
 | 6 | Báo các điểm còn thiếu | Bấm tiếp tục mà thiếu: hiện **một danh sách đủ mọi điểm thiếu**, ví dụ "Mã K01: chưa có giá", "Cước 500.000 đ: chưa chọn đơn vị vận chuyển". Bấm vào dòng nào thì đến đúng ô đó, ô thiếu viền đỏ. Chưa đủ thì không tới bước xác nhận | Không |
-| 7 | Mặc định chưa thanh toán | Mọi ô tiền trả để trống. Không điền là chưa trả và ghi nợ. Vận chuyển khi bán và khi chuyển hàng đổi mặc định từ trả ngay sang **ghi nợ** | Câu 2 (Khách lẻ) |
+| 7 | Mặc định chưa thanh toán | Mọi ô tiền trả để trống. Không điền là chưa trả và ghi nợ. Vận chuyển khi bán và khi chuyển hàng đổi mặc định từ trả ngay sang **ghi nợ**. Ngoại lệ duy nhất: Khách lẻ phải trả đủ | Không |
 | 8 | AI điền nhanh, sửa phiếu | Cũng phải qua kiểm tra này. Phiếu cũ thiếu thông tin vẫn xem, in được; khi sửa thì phải bổ sung mới lưu được | Không |
 | 9 | Nhân viên không được sửa giá | Mẫu chưa có giá thì danh sách thiếu ghi rõ "báo chủ shop đặt giá" | Không |
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. Hàng nhập không có giá, như hàng mẫu hay hàng tặng: có cần cho lưu giá 0 không? Đề xuất: **không**, luôn đòi giá.
-2. Khách lẻ mua tại quầy thì làm thế nào?
-   - **A (đề xuất)**: giữ lựa chọn "Khách lẻ", nhưng người bán phải tự chọn chứ không chọn sẵn. Khách lẻ vẫn phải trả đủ, vì không có tên thì không theo dõi nợ được. Đây là ngoại lệ duy nhất của quy tắc mặc định chưa thanh toán.
-   - **B**: bỏ Khách lẻ, mọi phiếu bán đều phải có tên khách.
-3. Nhập tồn đầu kỳ và tồn kỳ trước có áp dụng không? Đề xuất: **không**, vì đây là số dư cũ, không phải phiếu mua bán. Thiếu giá vốn thì vẫn hỏi lại như hiện nay.
+> Khách lẻ: 1 a , đống ý
+>
+> Chi phí phát sinh, bỏ trống cả hai thì lưu được, điền một thì phải đủ hai: Đúng ý
+>
+> Giá 0 không cho nhập
+
+Nhập tồn đầu kỳ và tồn kỳ trước **không** áp dụng quy tắc này, vì là số dư cũ, không phải phiếu mua bán. Điểm này không hỏi khách, làm theo đề xuất đã báo chủ dự án.
 
 ## Ảnh hưởng
 
@@ -64,7 +66,7 @@ Nên làm sau CR-007, vì cả hai cùng sửa phần cuối màn Nhập vải.
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời câu 1 đến 3 |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |
@@ -79,7 +81,7 @@ Test tự động cần có:
 4. Trống cả tên và tiền chi phí: lưu được.
 5. Không điền tiền trả: cả phiếu ghi nợ, không sinh khoản tiền nào.
 6. Chuyển hàng giữa các nơi giá 0 vẫn lưu được.
-7. Khách lẻ theo phương án được chốt.
+7. Chưa chọn khách: bị chặn. Chọn Khách lẻ và trả đủ: lưu được. Khách lẻ trả thiếu: bị chặn.
 8. Sửa phiếu cũ thiếu tên: xem được, lưu lại thì bị yêu cầu bổ sung.
 
 Kiểm tay trên site dev: làm ca 1 trên điện thoại, bấm từng dòng thiếu xem có tới đúng ô không.

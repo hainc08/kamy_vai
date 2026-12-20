@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ chủ dự án trả lời câu hỏi; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -23,17 +23,16 @@ Cùng tin nhắn này còn [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md), 
 | # | Ý | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
 | 1 | Không tạo hai mẫu cùng mã | Mỗi mã chỉ có một mẫu vải, dùng chung cho cửa hàng chính và mọi chi nhánh. So mã bỏ qua hoa thường, dấu, khoảng trắng, chấm, gạch, áp dụng giống nhau ở mọi chỗ tạo mã: Kho, Nhập vải, AI điền nhanh, nhập tồn đầu kỳ | Không |
-| 2 | Nhập thêm hàng cho mã đã có | Đề xuất: vẫn được, nhưng phải cố ý. Gõ mã đã có thì hiện "Mã K01 đã có", kèm tên, ảnh, tồn hiện tại và hai nút **Nhập thêm vào mã này** / **Đổi mã khác**. Chưa chọn thì không lưu được. Vào từ nút "Nhập thêm" ở thẻ vải thì coi như đã chọn | **Câu 1** |
+| 2 | Nhập thêm hàng cho mã đã có | Được, nhưng phải cố ý. Gõ mã đã có thì hiện "Mã K01 đã có", kèm tên, ảnh, tồn hiện tại và hai nút **Nhập thêm vào mã này** / **Đổi mã khác**. Chưa chọn thì không lưu được. Vào từ nút "Nhập thêm" ở thẻ vải thì coi như đã chọn | Không |
 | 3 | Gõ trùng tên mẫu | Ô Mã vải chỉ so theo mã, không tự đổi sang mẫu có tên trùng | Không |
 | 4 | Hai máy tạo cùng lúc | Server từ chối mẫu mới có mã đã tồn tại; app báo mã vừa được máy khác tạo, không lưu phiếu dở dang | Không |
-| 5 | Mã trùng có sẵn | Không tự gộp. Trước khi làm, đếm các mã trùng trong dữ liệu và báo lại. Vẫn sửa được thông tin khác của mẫu đang bị trùng | Câu 2, nếu có |
+| 5 | Mã trùng có sẵn | Không tự gộp. Trước khi làm, đếm các mã trùng trong dữ liệu và báo lại. Vẫn sửa được thông tin khác của mẫu đang bị trùng | Chỉ hỏi khi tìm thấy |
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. "Không cho phép nhập trùng" là cách nào?
-   - **A (đề xuất)**: không tạo mẫu mới trùng mã; nhập thêm hàng cho mã cũ thì phải bấm xác nhận.
-   - **B**: mỗi mã chỉ nhập một lần, lô sau phải dùng mã khác. Cách này làm mất chức năng "Nhập thêm" và việc theo dõi giá vốn nhiều đợt của một mã.
-2. Nếu dữ liệu thật đã có mã trùng thì gộp hay đổi tên? Chỉ hỏi khi tìm thấy.
+> Nhập thêm lô mới của mã hàng đã có: Chọn A
+
+A: được nhập, app báo mã đã có và phải bấm xác nhận "Nhập thêm vào mã này".
 
 ## Ảnh hưởng
 
@@ -48,14 +47,14 @@ Cùng tin nhắn này còn [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md), 
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời câu 1 |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |
 
 ## Kiểm thử
 
-Test tự động cần có (theo cách A):
+Test tự động cần có:
 
 1. Có `K01`, thêm mẫu `k-01` ở Kho: bị chặn.
 2. Gõ `K01` ở Nhập vải: hiện thông tin mã cũ, chưa chọn thì không lưu được; bấm Nhập thêm thì hàng cộng vào mã cũ, số mẫu vải không tăng.

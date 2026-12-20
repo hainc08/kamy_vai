@@ -2,9 +2,9 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ trả lời câu hỏi; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
-- **Thay đổi so với**: [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) ý 6 (chỗ đặt khung đỏ) và ý 9 (nơi gửi tự hủy đơn)
+- **Thay đổi so với**: [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) ý 6 (chỗ đặt khung đỏ) và ý 9 (nơi gửi tự hủy đơn, chi phí vận chuyển của đơn bị hủy)
 
 ## Nguyên văn yêu cầu
 
@@ -29,15 +29,18 @@ Phần còn lại của tin nhắn, về ghi chú lý do hủy, nằm ở [CR-01
 | 5 | Trong lúc chờ xác nhận hủy | Đơn bị khóa: không duyệt nhận, không chốt được. Hàng vẫn tính là đang chuyển. Nơi gửi **rút lại yêu cầu** được nếu bấm nhầm | Không |
 | 6 | Kết quả | Đồng ý: hàng về lại kho nơi gửi, phiếu ghi **Đã hủy** và vẫn giữ trong danh sách. Không đồng ý: đơn trở lại bước đang làm dở, nơi gửi được báo kèm ghi chú | Không |
 | 7 | Nơi nhận hủy đơn | Giữ như CR-002: chờ nơi gửi xác nhận | Không |
-| 8 | Hủy đơn đã hoàn tất | Hiện nay bên nào cũng hủy được ngay bằng mật mã nếu hàng chưa bán. Đề xuất: cũng phải được bên kia đồng ý. Lúc đồng ý, app kiểm lại hàng còn nguyên không; đã bán hoặc chuyển tiếp thì không hủy được | Câu 1 |
-| 9 | Chi phí vận chuyển của đơn bị hủy | Đề xuất: lúc yêu cầu hủy, nơi gửi chọn **Giữ chi phí** (xe đã chạy) hoặc **Bỏ chi phí** (chưa giao), chọn sẵn Giữ. Nơi nhận hủy thì chi phí vẫn giữ, theo CR-002 | Câu 2 |
+| 8 | Hủy đơn đã hoàn tất | **Không** cần bên kia đồng ý. Giữ như hiện nay: cần quyền hủy phiếu và mật mã, và chỉ khi hàng ở nơi nhận chưa bán, chưa chuyển tiếp, chưa kiểm kho. Phải ghi lý do (CR-012) | Không |
+| 9 | Chi phí vận chuyển của đơn bị hủy | Hủy đơn thì **bỏ** chi phí vận chuyển ghi kèm, cả khoản đã trả và khoản ghi nợ. Xe đã chạy, có phát sinh thì người dùng tự ghi lại ở Chi phí cửa hàng; app nhắc việc này lúc hủy xong. Áp dụng như nhau dù nơi gửi hay nơi nhận hủy, thay cho CR-002 ý 9 (trước đây nơi nhận hủy thì giữ chi phí) | Không |
 
 Trạng thái phiếu chuyển thêm một bước: đang chờ hủy. Phiếu nhớ trạng thái trước đó để quay lại khi bên kia không đồng ý.
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. Đơn đã hoàn tất mà muốn hủy thì có cần bên kia đồng ý không? Đề xuất: **có**.
-2. Hủy đơn thì chi phí vận chuyển xử lý thế nào? Đề xuất: **cho nơi gửi chọn** giữ hoặc bỏ.
+> Đơn chuyển hàng đã hoàn tất mà muốn hủy, có cần bên kia đồng ý: không cần
+>
+> Phí vận chuyển của đơn bị hủy: Bỏ phí chưa giao, nếu có phát sinh tự điền chi phí sau
+
+Cách hiểu câu đầu: không cần bên kia đồng ý, **không phải** là không cho hủy đơn đã hoàn tất. Đơn **chưa** hoàn tất vẫn phải được bên kia xác nhận, theo yêu cầu gốc.
 
 ## Ảnh hưởng
 
@@ -52,7 +55,7 @@ Trạng thái phiếu chuyển thêm một bước: đang chờ hủy. Phiếu n
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời câu hỏi |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |
@@ -63,10 +66,10 @@ Test tự động cần có:
 
 1. Cửa hàng chính chuyển hàng: trang chủ chi nhánh có khung đỏ trên cùng, bấm vào mở đúng đơn; màn Nhập vải không còn khung này.
 2. Nơi gửi yêu cầu hủy: tồn hai nơi chưa đổi, đơn không duyệt nhận được.
-3. Chi nhánh đồng ý: hàng về đủ kho nơi gửi, phiếu Đã hủy, chi phí theo lựa chọn giữ hoặc bỏ.
+3. Chi nhánh đồng ý: hàng về đủ kho nơi gửi, phiếu Đã hủy, chi phí vận chuyển bị bỏ, nợ đơn vị vận chuyển và quỹ về như trước. Nơi nhận tự hủy đơn cũng vậy.
 4. Chi nhánh không đồng ý, hoặc nơi gửi rút lại: đơn về đúng bước trước đó và làm tiếp được.
 5. Hai máy cùng xử lý một đơn: máy sau được báo đơn đã đổi, hàng không cộng hai lần.
-6. Hủy đơn đã hoàn tất mà hàng đã bán một phần: bị từ chối.
+6. Hủy đơn đã hoàn tất: hàng còn nguyên thì hủy được ngay; hàng đã bán một phần thì bị từ chối.
 7. Server từ chối xóa thẳng phiếu đang chờ và từ chối nhảy bước.
 
 Kiểm tay trên site dev: hai máy, một ở cửa hàng chính, một ở chi nhánh, làm ca 1 đến 4.

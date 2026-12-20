@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ chủ dự án duyệt; chưa sửa spec tổng, chưa code
+- **Trạng thái**: đã chốt với khách, chờ chủ dự án báo bắt đầu; chưa sửa spec tổng, chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -25,15 +25,16 @@ Cùng tin nhắn này còn [CR-008](CR-008-bat-buoc-du-thong-tin-phieu.md), [CR-
 | 1 | Hai ô thanh toán | Khi phiếu có cước và cước ghi cho đơn vị khác NCC vải: hiện hai khung **Trả bên bán vải** và **Trả bên vận chuyển**. Mỗi khung có số phải trả, ô số tiền trả, nút Chưa trả / Trả đủ, tiền mặt hoặc chuyển khoản, và số còn nợ | Không |
 | 2 | Chỉ có một bên nhận tiền | Không có cước, hoặc cước gộp vào NCC vải: giữ một ô như hiện nay | Không |
 | 3 | Mặc định chưa thanh toán | Cả hai ô để trống. Để trống là chưa trả, ghi nợ toàn bộ. Điền một phần thì phần còn lại ghi nợ | Không |
-| 4 | Trả nhiều hơn số phải trả | Với bên vận chuyển: chặn khi số trả lớn hơn tiền cước. Với NCC vải: giữ như hiện nay, vì phần dư đang được trừ vào nợ cũ | Câu 1 |
+| 4 | Trả nhiều hơn số phải trả | Với bên vận chuyển: chặn khi số trả lớn hơn tiền cước. Với NCC vải: **cảnh báo trước khi xác nhận**, ghi rõ số dư và nợ cũ còn lại sau khi trừ. Người dùng vẫn xác nhận thì phần dư trừ vào nợ cũ | Không |
 | 5 | Ghi sổ | Mỗi bên một khoản tiền riêng, cùng gắn với phiếu nhập. Trả NCC chỉ giảm nợ NCC, trả vận chuyển chỉ giảm nợ đơn vị vận chuyển. Tồn quỹ giảm bằng tổng hai khoản | Không |
 | 6 | Xem, sửa, hủy phiếu | Bước kiểm tra, hóa đơn, PDF, Excel, danh sách phiếu và sổ công nợ ghi riêng đã trả và còn nợ của từng bên. Sửa phiếu điền lại đúng hai ô. Hủy phiếu bỏ cả hai khoản | Không |
-| 7 | "Tạo mã tiếp" | Hiện phiếu mới giữ lại số tiền đã trả của phiếu trước. Đề xuất để trống cả hai ô, theo ý 3, tránh ghi trả hai lần | Câu 2 |
+| 7 | "Tạo mã tiếp" | Phiếu mới để trống cả hai ô tiền trả, theo ý 3, tránh ghi trả hai lần. Đổi một phần CR-001 ý 1 | Không |
 
-## Câu hỏi cần chốt
+## Trả lời của khách (20/12/2026)
 
-1. Trả NCC vải nhiều hơn tiền phiếu thì có tiếp tục trừ vào nợ cũ không? Đề xuất: **có**, như hiện nay.
-2. Khi tạo mã tiếp, số tiền đã trả có về trống không? Đề xuất: **có**. Việc này đổi một phần CR-001 ý 1.
+> Trả nhà cung cấp nhiều hơn tiền của phiếu: Cảnh báo trước khi xác nhận , nếu vẫn nhập thì là theo đê xuất
+
+Ý 7 (tạo mã tiếp) không hỏi khách, làm theo đề xuất đã báo chủ dự án.
 
 ## Ảnh hưởng
 
@@ -48,7 +49,7 @@ Cùng tin nhắn này còn [CR-008](CR-008-bat-buoc-du-thong-tin-phieu.md), [CR-
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ duyệt |
+| CR (dev) | commit thêm CR này | 20/12/2026 | Khách đã trả lời |
 | spec (dev) | | | |
 | dev | | | |
 | prod | | | |
@@ -63,5 +64,6 @@ Test tự động cần có:
 4. Cước gộp vào NCC: một ô thanh toán, số như trước.
 5. NCC tính theo tệ: nợ ¥ không bị khoản trả vận chuyển làm lệch.
 6. Sửa rồi lưu lại, và hủy phiếu: công nợ và quỹ đúng ở cả hai bên.
+7. Trả NCC nhiều hơn tiền phiếu: có cảnh báo; quay lại thì không ghi gì, xác nhận thì phần dư trừ vào nợ cũ.
 
 Kiểm tay trên site dev: làm ca 2 trên điện thoại, xem hóa đơn và PDF.
