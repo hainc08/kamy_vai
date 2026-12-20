@@ -135,7 +135,7 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
@@ -182,7 +182,7 @@
     return {
       id, path: c + "/" + id,
       set: (data, opt) => write("set", c, id, data, opt && opt.raw ? true : undefined), // raw: khôi phục sao lưu, không kiểm trùng (chỉ admin)
-      delete: () => write("del", c, id),
+      delete: (opt) => write("del", c, id, undefined, opt && opt.raw ? true : undefined), // raw: xóa toàn bộ dữ liệu (chỉ admin)
       get: async () => { await loadedP; return docSnap(c, id); },
       onSnapshot: (cb, ecb) => listen({ c, id, cb, ecb }),
     };

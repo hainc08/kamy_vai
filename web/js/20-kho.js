@@ -4,7 +4,7 @@ $('#kf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;KF=b.data
 $('#kq').addEventListener('input',()=>{KCODES=null;$('#kmsg').hidden=true;renderKho()});
 $('#kkp').addEventListener('click',e=>{if(e.target.closest('[data-od]')){PK='customer';$$('#kkind button').forEach(x=>x.classList.toggle('on',x.dataset.k==='customer'));$('#pdebt').checked=true;show('khach')}if(e.target.closest('[data-hd]'))show('ban')});
 function renderKho(){try{trBanners()}catch(e){console.warn(e)}const HB=new Set(),AL=BRS.length?stockAll():null;for(const r of Object.values(RL))if(r.bulk)HB.add(r.fab);$('#fob').hidden=!(full||canFund()||canBulk());
- const ids=Object.keys(F).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
+ const ids=fabLive().sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
  let tn=0,tv=0,low=0,out=0;const tq={};
  const S={};let lsn=0;for(const id of ids){const s=S[id]=stockOf(id);tn+=s.n;tv+=s.v;lsn+=s.ln;tq[un(F[id])]=(tq[un(F[id])]||0)+s.q;if(s.q<=EPS)out++;else if(isLow(F[id],s))low++}
  setH($('#kkp'),`<div><b>${ids.length}</b><span>mẫu vải</span></div><div><b>${tn}</b><span>cây, cuộn đang còn</span></div><div><b>${Object.entries(tq).filter(([,q])=>q>EPS).map(([u,q])=>qf(q)+' '+u).join(' · ')||'0'}</b><span>tổng số đang tồn</span></div>${R('k_cost')?`<div><b>${money(tv)}</b><span>tiền vốn nằm trong kho</span></div>`:''}${lsn?`<div class="bad"><b>${lsn}</b><span>cây mất số mét, cần đo lại</span></div>`:''}${R('p_view')?(()=>{const n=Object.keys(PA).filter(id=>dueInfo(id)?.over).length;return n?`<div class="bad" data-od style="cursor:pointer"><b>${n}</b><span>khách nợ quá hạn, bấm để xem</span></div>`:''})():''}${(()=>{const n=holdsOpen().length;return n&&R('b_out')?`<div data-hd style="cursor:pointer"><b>${n}</b><span>đơn đang giữ hàng</span></div>`:''})()}${low?`<div class="bad"><b>${low}</b><span>mẫu sắp hết</span></div>`:''}${out?`<div class="bad"><b>${out}</b><span>mẫu đã hết</span></div>`:''}`);
@@ -25,7 +25,7 @@ $('#fnew').onclick=()=>fabForm();
 $('#fkk').onclick=()=>fabCount();$('#fob').onclick=()=>obHub();
 $('#kxp').onclick=()=>xpAsk('báo cáo tồn kho',khoSpec);
 
-function fabView(id){const f=F[id];if(!f)return;const s=stockOf(id),u=un(f);
+function fabView(id){const f=F[id];if(!f)return;if(f.off)return offView(id);const s=stockOf(id),u=un(f);
  const cs=Object.keys(s.by).sort((a,b)=>s.by[b].q-s.by[a].q);
  sheet(`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(f.code)} ${esc(f.name||'')}</h2><div class="hint" style="margin:4px 0">${esc([f.comp,f.width?'khổ '+f.width:'','đơn vị: '+u].filter(Boolean).join(' · '))}</div></div><button class="btn back s" data-x>Đóng</button></div>
  ${fabImgs(f).length?`<div class="strip">${fabImgs(f).map(x=>`<img src="${blobUrl(x)}" alt="" loading="lazy">`).join('')}</div>`:''}
@@ -41,7 +41,7 @@ function fabView(id){const f=F[id];if(!f)return;const s=stockOf(id),u=un(f);
  <div class="row">${R('b_out')?'<button class="btn" data-sell>Bán mẫu này</button>':''}${R('n_in')?'<button class="btn g" data-buy>Nhập thêm</button><button class="btn g" data-rs>Trả NCC</button>':''}${R('k_edit')?'<button class="btn g" data-edit>Sửa thông tin</button><button class="btn g" data-kk>Kiểm kê</button>':''}${canBulk()?'<button class="btn g" data-bulkt>📦 Nhập tồn kỳ trước nhiều màu</button>':''}${R('k_edit')||canBulk()?'<button class="btn g" data-qadj>✏️ Sửa số lượng tồn kho</button>':''}</div>
  ${cs.map(c=>{const cc=c==='—'?'':c,list=rollsOf(id,cc),bq=bulkQ(id,cc);
   return `<h3>${esc(c)} <span style="font-weight:500;font-size:14px;color:var(--mut)">· ${s.by[c].n} cây · ${qf(r2(s.by[c].q-bq))} ${u}${bq>EPS?` · <b style="color:#b45309">📦 kỳ trước ${qf(bq)} ${u}</b> · tổng ${qf(s.by[c].q)} ${u}`:''}</span></h3>${bq>EPS?`<div class="rl bk"><div>📦 <b>Tồn kỳ trước</b> (không chia cây)<br><small>bán dần theo số ${u}${R('k_cost')?' · vốn '+money(Math.round(bulksOf(id,cc).reduce((a,r)=>a+r.left*(+r.cost||0),0)/bq))+'/'+u:''}</small></div><div class="q">${qf(bq)} ${u}<small style="display:block;font-weight:500;color:#92400e">${estR(bq,f)}</small></div>${canBulk()?`<button class="btn g s" data-bulk="${esc(cc)}">Sửa</button>`:'<span></span>'}</div>`:''}${list.map(r=>`<div class="rl${r.lost?' lost':''}"><div>${esc(rollLab(r))}<br><small>nhập ${day(r.at)}${r.ret?' · khách trả':''} · dài ban đầu ${qf(r.len)} ${u}${R('k_cost')&&r.cost?' · vốn '+money(r.cost)+'/'+u:''}${r.lostOld?' · đã ướm lại từ số cũ '+qf(r.lostOld.left)+' '+u:''}</small>${r.lost?`<div class="lostn">⚠ Mất số mét${r.lost.note?': '+esc(r.lost.note):''}. Đo lại rồi bấm "Ghi số đo".</div>`:''}</div><div class="q">${r.lost?'~':''}${qf(r.left)} ${u}</div>${R('k_edit')?(r.lost?`<button class="btn s" data-meas="${esc(r.id)}">Ghi số đo</button>`:`<button class="btn g s" data-adj="${esc(r.id)}">Kiểm</button>`):'<span></span>'}</div>`).join('')||(bq>EPS?'':'<div class="hint">Hết hàng màu này.</div>')}`}).join('')}
- ${R('k_edit')?'<div class="row" style="margin-top:18px"><button class="btn r s" data-del>Xóa mẫu vải</button></div>':''}`);
+ ${R('k_edit')?'<div class="row" style="margin-top:18px"><button class="btn r s" data-stop>Dừng kinh doanh mã này</button></div>':''}`);
  $('#sh').onclick=async e=>{const tr=e.target.closest('tr[data-mid]');if(tr){const m=MV.find(x=>x.id===tr.dataset.mid);if(m)return slipView(m.id,m)}const b=e.target.closest('button');if(!b)return;
   if('x' in b.dataset)return close();
   if('sell' in b.dataset){close();show('ban');if(!SL.some(l=>l.fab===id)){if(SL.length===1&&!SL[0].fab)SL=[];SL.push(newSL(id))}renderBan();return}
@@ -53,12 +53,11 @@ function fabView(id){const f=F[id];if(!f)return;const s=stockOf(id),u=un(f);
   if(b.dataset.meas)return rollMeasure(b.dataset.meas);
   if('rs' in b.dataset)return rsForm('',id);
   if('kk' in b.dataset)return fabCount(id);
-  if('del' in b.dataset){if(Object.values(RAW.RL).some(r=>r.fab===id&&r.left>EPS))return toast('Mẫu này còn hàng'+(BRS.length?' ở cửa hàng hoặc chi nhánh':' trong kho')+', chưa xóa được.');
-   if(!await gate(`Xóa mẫu vải <b>${esc(f.code)}</b>? Các phiếu cũ vẫn giữ.`,'Xóa'))return;try{await db.doc('fabrics/'+id).delete();logIt('del','Mẫu vải '+f.code,id);close();toast('Đã xóa mẫu vải')}catch(er){toast('Chưa xóa được: '+wErr(er))}}}}
+  if('stop' in b.dataset)return fabStop(id)}}
 
-function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit||'m';
+function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit||'m';const lock=!!id&&fabUsed(id);
  sheet(`<h2>${id?'Sửa mẫu vải':'Thêm mẫu vải mới'}</h2>
- <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-code">Mã vải</label><input id="ff-code" class="in" style="text-transform:uppercase" value="${esc(f.code||'')}" placeholder="VD: K01"></div>
+ <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-code">Mã vải</label><input id="ff-code" class="in" style="text-transform:uppercase" value="${esc(f.code||'')}" placeholder="VD: K01"${lock?' readonly':''}>${lock?'<div class="hint" style="margin:4px 2px">Mã đã có phiếu hoặc cây vải nên không đổi được.</div>':''}</div>
  <div style="flex:2;min-width:180px"><label class="f" for="ff-name">Tên vải</label><input id="ff-name" class="in" value="${esc(f.name||'')}" placeholder="VD: Kate Ý, Lụa satin, Kaki thun"></div></div>
  <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-comp">Chất liệu</label><input id="ff-comp" class="in" value="${esc(f.comp||'')}" placeholder="VD: 65% cotton"></div>
  <div style="flex:1;min-width:140px"><label class="f" for="ff-width">Khổ vải</label><input id="ff-width" class="in" value="${esc(f.width||'')}" placeholder="VD: 1m6"></div></div>
@@ -75,9 +74,10 @@ function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit
   if('x' in b.dataset)return id?fabView(id):close();
   if(!('sv' in b.dataset)||!need())return;
   const code=$('#ff-code').value.trim().toUpperCase();if(!code)return toast('Cần có mã vải');
-  if((!id||codeKey(f.code)!==codeKey(code))&&Object.entries(F).some(([k,x])=>k!==id&&codeKey(x.code)===codeKey(code)))return toast('Mã '+code+' đã có rồi');
+  if(id&&F[id]?.off)return toast(offMsg(f.code),5000);if(id&&code!==String(f.code).toUpperCase()&&fabUsed(id))return toast('Mã '+f.code+' đã có phiếu hoặc cây vải, không đổi được mã',4500);
+  if((!id||codeKey(f.code)!==codeKey(code))&&Object.entries(F).some(([k,x])=>k!==id&&codeKey(x.code)===codeKey(code)))return toast(F[fabByCode(code)]?.off?offMsg(F[fabByCode(code)].code):'Mã '+code+' đã có rồi',5000);
   const colors=[...new Set($('#ff-colors').value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean))];
-  const d={code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};
+  const d={code:lock?f.code:code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};
   b.disabled=true;try{const ref=id?db.doc('fabrics/'+id):db.collection('fabrics').doc();await ref.set(d);F[ref.id]=d;sheetDirty=false;toast('Đã lưu mẫu '+code);if(after){close();after(ref.id)}else fabView(ref.id);render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}}}
 
 function rollAdj(rid){const r=RL[rid];if(!r)return;const f=F[r.fab],u=un(f);
@@ -199,7 +199,7 @@ function rollMeasure(rid){const r0=RL[rid];if(!r0)return;const f=F[r0.fab],u=un(
 
 /* ----- Kiểm kê vải (như KamyHome): bỏ tích cây không còn, đo cây còn, xem chênh lệch số lượng và tiền, lý do, lưu phiếu kiểm kho ----- */
 function fabCount(f0){if(!R('k_edit'))return toast('Bạn chưa có quyền kiểm kê');
- const L=Object.keys(F).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));if(!L.length)return toast('Chưa có mẫu vải nào');
+ const L=fabLive().sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));if(!L.length)return toast('Chưa có mẫu vải nào');
  let f=f0&&F[f0]?f0:(L.find(id=>recsOf(id).length)||L[0]),fc='';const V={};const tol0=LSG('ktol')||'2';
  const RSall=()=>recsOf(f).sort((a,b)=>String(a.color).localeCompare(String(b.color),'vi')||String(a.lot||'').localeCompare(String(b.lot||''))||(a.n||0)-(b.n||0));
  const body=()=>{const u=un(F[f]),all=RSall(),cols=[...new Set(all.map(r=>r.color||''))],RS=all.filter(r=>fc===''||r.color===fc);

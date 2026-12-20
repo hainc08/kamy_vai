@@ -47,7 +47,7 @@ function voidPlan(v){const m=v.m,T=m.type,id=v.id,nm=T==='tr'?trFresh(m):m,bad=[
   if(!x||x.move){bad.push('Khoản tiền cọc '+money(d.amount)+' của phiếu không còn.');continue}W.push(['payments/'+y,{...stripId(x),move:id}])}
  for(const {id:x,d} of v.ex)W.push(['expenses/'+x,d]);
  W.push(['moves/'+id,nm],['voids/'+id,null]);
- if(!bad.length){for(const {f,c,q} of Object.values(Q))if(Math.abs(q)>EPS)eff.push('Kho '+(q<0?'trừ ':'cộng ')+qf(Math.abs(r2(q)))+' '+un(F[f])+' '+lab(f,c));
+ if(!bad.length){const offs=offOf(Object.values(Q).filter(x=>x.q>EPS).map(x=>x.f));if(offs.length)eff.push(offSoon(offs));for(const {f,c,q} of Object.values(Q))if(Math.abs(q)>EPS)eff.push('Kho '+(q<0?'trừ ':'cộng ')+qf(Math.abs(r2(q)))+' '+un(F[f])+' '+lab(f,c));
   const P=[...new Set([m.partner,m.shipTo,...v.py.map(y=>y.d.partner),...v.ex.map(x=>x.d.partner)])].filter(p=>p&&PA[p]),see=()=>({n:P.map(p=>[balance(p),cnyBal(p)]),q:fundBal()}),a=see(),b=voidSim(v,nm,see);
   P.forEach((p,i)=>{const d=Math.round(b.n[i][0]-a.n[i][0]),c=r2((b.n[i][1]||0)-(a.n[i][1]||0)),w=isOwe(PA[p].kind)?'shop nợ':'nợ';if(Math.abs(d)>0||Math.abs(c)>EPS)eff.push(PA[p].name+': '+((d||c)>0?w+' thêm ':'bớt '+w+' ')+money(Math.abs(d))+(Math.abs(c)>EPS?' ('+cnyF(Math.abs(c))+')':''))});
   for(const [k,n] of [['cash','tiền mặt'],['bank','tài khoản']]){const d=Math.round(b.q[k]-a.q[k]);if(d)eff.push('Quỹ '+n+(d>0?' cộng ':' trừ ')+money(Math.abs(d)))}}

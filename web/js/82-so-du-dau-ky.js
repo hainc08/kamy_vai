@@ -56,6 +56,7 @@ async function obLoad(which,fs){const msg=$('#ob-'+which+'m');msg.hidden=false;m
   if(which==='s')OBS=rows;else OBD=rows;msg.hidden=true;which==='s'?obSPrev():obDPrev()}
  catch(e){msg.className='note';msg.innerHTML=e?.code?esc(aiErr(e,'đọc file').replace(/<[^>]+>/g,'')):'Không đọc được file: '+esc(e?.message||'lỗi')}}
 async function obSaveStock(btn){if(!need())return;const L=(OBS||[]).filter(x=>x.code&&(x.lens.length||x.bulk>0));if(!L.length)return;
+ {const offs=offOf(L.map(x=>obFabOf(x.code)));if(offs.length)return toast('Mã '+offs.join(', ')+' đã dừng kinh doanh. Mở lại ở ⚙ Cài đặt › Mã dừng kinh doanh rồi nhập.',6000)}
  const at=obDate($('#ob-d').value?$('#ob-d').value.split('-').reverse().join('/'):'',Date.now());const old=MV.filter(m=>m.type==='open');
  if(old.length&&!await ask(`Đã có ${old.length} phiếu tồn đầu kỳ (${old.map(m=>m.no).join(', ')}). Nhập thêm phiếu nữa?`,'Nhập thêm',false))return;
  busy(btn,true);try{const W=[],mref=db.collection('moves').doc(),lines=[],K=dec(defK())||0.9144;let total=0,nR=0,nF=0,nB=0;

@@ -22,7 +22,7 @@ let NB=[newNB()];NB[0].code='';
 function setNMode(m){if(m!==NMODE){NMODE=m;NP='';NPAY='';NSHIP='';NSPAY='';NCHK=false;NB.forEach(b=>{if(b.fab&&F[b.fab])b.price=m==='ret'?String(F[b.fab].price||''):''})}
  $('#v-nhap').dataset.m=m;$$('#nmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 $('#nmode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){setNMode(b.dataset.m);renderNhap()}};
-function fabOpts(val){const ids=Object.keys(F).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
+function fabOpts(val){const ids=Object.keys(F).filter(id=>!F[id].off||id===val).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
  return `<option value="">— Chọn mẫu vải —</option>`+ids.map(id=>`<option value="${esc(id)}"${id===val?' selected':''}>${esc(fabName(id))}</option>`).join('')}
 const rlQ=c=>c.rl.map(dec).filter(x=>x>0).map(r2);
 function shipAuto(b){return Math.round(dec(b.kg)*mon(b.kgp))}
@@ -37,13 +37,13 @@ function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==
  $('#ntitle').textContent=ret?'Khách trả lại vải':'Nhập vải · tạo mã vải';$('#npartl').textContent=ret?'Khách trả hàng, hoàn tiền':'Nhà cung cấp, thanh toán';
  partOpts($('#npart'),ret?'customer':'supplier',NP,ret?'— Chọn khách —':'— Chọn nhà cung cấp —');
  $('#nai').hidden=!sample&&!NAT.length&&false;
- $('#fabcodes').innerHTML=Object.values(F).map(f=>`<option value="${esc(f.code)}">${esc(f.name||'')}</option>`).join('');
+ $('#fabcodes').innerHTML=Object.values(F).filter(f=>ret||!f.off).map(f=>`<option value="${esc(f.code)}">${esc(f.name||'')}</option>`).join('');
  $('#nblocks').innerHTML=NB.map((b,i)=>{const f=b.fab&&F[b.fab],u=USH[b.unit]||'m',s=f?stockOf(b.fab):null;
   const sugC=[...new Set([...(f?.colors||[]),...Object.values(F).flatMap(x=>x.colors||[])])].filter(c=>!b.cols.some(x=>norm(x.color)===norm(c))).slice(0,16);
   return `<div class="fblk" data-b="${i}">
   <div class="fbcode"><div class="row" style="justify-content:space-between;align-items:center"><b class="fbh">Mẫu vải ${NB.length>1?i+1:''}</b>${NB.length>1?`<button class="ib sm" data-brm="${i}" aria-label="Bỏ mẫu vải này">✕</button>`:''}</div>
    <label class="f" for="bc-${i}">Mã vải</label><input class="in big" id="bc-${i}" data-bk="code" list="fabcodes" value="${esc(b.code)}" placeholder="Gõ mã có sẵn, hoặc mã mới VD: VAI03" autocomplete="off">
-   ${f&&!b.ok&&!ret?`<div class="fbdup">${fabImgs(f)[0]?`<img src="${blobUrl(fabImgs(f)[0])}" alt="">`:''}<div><b>Mã ${esc(f.code)} đã có</b><br>${esc(f.name||'Chưa ghi tên')} · đang còn ${s.n} cây · ${qf(s.q)} ${un(f)}</div><div class="row"><button class="btn s" data-bok="${i}">Nhập thêm vào mã này</button><button class="btn g s" data-bno="${i}">Đổi mã khác</button></div></div>`:''}<div class="hint" style="margin:4px 2px 0"${f&&!b.ok&&!ret?' hidden':''}>${f?`Mã có sẵn · đang còn <b>${s.n}</b> cây · <b>${qf(s.q)}</b> ${un(f)}`:b.code.trim()?'<b style="color:var(--sc)">Mã mới</b>, sẽ tạo mẫu vải khi lưu phiếu.':'Chọn mã có sẵn trong danh sách gợi ý, hoặc gõ mã mới.'}</div>
+   ${f?.off&&!ret?`<div class="fbdup"><div><b>Mã ${esc(f.code)} đã dừng kinh doanh</b><br>Mở lại thì mới nhập được.</div><div class="row">${R('k_edit')?`<button class="btn s" data-bop="${i}">Kinh doanh lại</button>`:''}<button class="btn g s" data-bno="${i}">Đổi mã khác</button></div></div>`:f&&!b.ok&&!ret?`<div class="fbdup">${fabImgs(f)[0]?`<img src="${blobUrl(fabImgs(f)[0])}" alt="">`:''}<div><b>Mã ${esc(f.code)} đã có</b><br>${esc(f.name||'Chưa ghi tên')} · đang còn ${s.n} cây · ${qf(s.q)} ${un(f)}</div><div class="row"><button class="btn s" data-bok="${i}">Nhập thêm vào mã này</button><button class="btn g s" data-bno="${i}">Đổi mã khác</button></div></div>`:''}<div class="hint" style="margin:4px 2px 0"${f&&(!b.ok||f.off)&&!ret?' hidden':''}>${f?`${f.off?'<b>Mã đang dừng kinh doanh</b>, lưu phiếu thì tự kinh doanh lại':'Mã có sẵn'} · đang còn <b>${s.n}</b> cây · <b>${qf(s.q)}</b> ${un(f)}`:b.code.trim()?'<b style="color:var(--sc)">Mã mới</b>, sẽ tạo mẫu vải khi lưu phiếu.':'Chọn mã có sẵn trong danh sách gợi ý, hoặc gõ mã mới.'}</div>
    <label class="f" for="bn-${i}">Tên vải</label><input class="in" id="bn-${i}" data-bk="name" value="${esc(b.name)}" placeholder="VD: Kaki thun, lụa satin, bò 12oz"${f?' readonly':''}>
    <label class="f">Ảnh vải</label><div class="fbimgs">${[...(f?fabImgs(f):[]).map(x=>`<img src="${blobUrl(x)}" alt="">`),...b.imgs.map((x,k)=>`<span class="th"><img src="${blobUrl(x)}" alt=""><button data-bir="${i}|${k}" aria-label="Bỏ ảnh">✕</button></span>`),...b.nf.map((x,k)=>`<span class="th"><img src="${URL.createObjectURL(x)}" alt=""><button data-bnr="${i}|${k}" aria-label="Bỏ ảnh">✕</button></span>`)].join('')}</div>
    <label class="btn g s" style="display:inline-flex;cursor:pointer">📷 Gắn ảnh<input type="file" data-bimg="${i}" accept="image/*" multiple hidden></label>
@@ -74,7 +74,7 @@ function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==
  NB.forEach((b,i)=>bSum(i));nPayUI();nTot();const ne=$('#nedit');ne.hidden=!editHere('in');ne.innerHTML=editHere('in')?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.`:'';nMissUI()}
 /* các điểm còn thiếu của phiếu nhập, khách trả (CR-008) */
 function nMiss(){const ret=NMODE==='ret',M=[],blks=NB.map((b,i)=>({b,i,c:bCalc(b)})).filter(x=>!blkEmpty(x.b));if(!blks.length)M.push({t:'Chưa có mẫu vải nào',s:'#bc-0'});
- for(const {b,i,c} of blks){const n=b.code.trim()?'Mã '+b.code.trim():'Mẫu vải '+(i+1);if(!b.code.trim())M.push({t:n+': chưa có mã',s:'#bc-'+i});if(b.fab&&!b.ok&&!ret)M.push({t:n+' đã có: chọn Nhập thêm vào mã này, hoặc đổi mã khác',s:`[data-bok="${i}"]`});
+ for(const {b,i,c} of blks){const n=b.code.trim()?'Mã '+b.code.trim():'Mẫu vải '+(i+1);if(!b.code.trim())M.push({t:n+': chưa có mã',s:'#bc-'+i});if(F[b.fab]?.off&&!ret)M.push({t:n+' đã dừng kinh doanh: mở lại hoặc đổi mã khác',s:`[data-bno="${i}"]`});else if(b.fab&&!b.ok&&!ret)M.push({t:n+' đã có: chọn Nhập thêm vào mã này, hoặc đổi mã khác',s:`[data-bok="${i}"]`});
   if(!c.n)M.push({t:`${n}: chưa ghi số ${USH[b.unit]||'m'} từng cây`,s:`[data-fr="${i}|0|0"]`,f:`[data-b="${i}"]`});
   if(b.cols.filter(x=>rlQ(x).length).length>1)b.cols.forEach((x,j)=>{if(rlQ(x).length&&!x.color.trim())M.push({t:n+': có màu chưa ghi tên',s:`[data-fc="${i}|${j}"]`,f:`[data-b="${i}"]`})});
   if(!ret&&b.cur==='cny'){if(!(dec(b.cny)>0))M.push({t:n+': chưa có giá (tệ)',s:'#by-'+i});if(!(mon(b.rate)>0))M.push({t:n+': chưa có tỷ giá (đ/tệ)',s:'#br-'+i})}
@@ -143,6 +143,7 @@ $('#nblocks').addEventListener('change',e=>{const t=e.target,d=t.dataset,bl=t.cl
 $('#nblocks').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,bl=t.closest('[data-b]');if(!bl)return;const i=+bl.dataset.b,b=NB[i];
  if(d.ffold||d.funfold){const j=+(d.ffold||d.funfold).split('|')[1];b.cols[j].fold=!!d.ffold;renderNhap();if(d.ffold)setTimeout(()=>{const x=$(`#nblocks [data-b="${i}"] .fcol:nth-of-type(${j+1})`)||$(`#nblocks [data-b="${i}"]`);x?.scrollIntoView({block:'center',behavior:'smooth'})},30);return}
  if(d.fcadd!=null){for(const c of b.cols)if(rlQ(c).length&&c.color.trim())c.fold=true}
+ if(d.bop!=null){const id=NB[i].fab;return fabOpen(id).then(ok=>ok&&renderNhap())}
  if(d.bok!=null){b.ok=true;return renderNhap()}
  if(d.bno!=null){setCode(i,'');renderNhap();$('#bc-'+i)?.focus();return}
  if(d.brm!=null){NB.splice(i,1);if(!NB.length)NB=[newNB()];return renderNhap()}
@@ -164,6 +165,7 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
   {const cs=(b.cols||[]).filter(x=>(x.rl||[]).some(v=>String(v||'').trim())).map(x=>norm(x.color||''));const d=cs.find((x,j)=>cs.indexOf(x)!==j);if(d!=null)return toast('Mã '+b.code+' có màu "'+((b.cols||[]).find(x=>norm(x.color||'')===d)?.color||'không màu')+'" ghi 2 lần, gộp số cây vào một dòng',4500)}}
  for(const {b,c} of blks){if(conv(b)&&!(KFAC(b)>0))return toast('Mã '+b.code+': hệ số quy đổi chưa đúng')}
  const total=blks.reduce((a,x)=>a+x.c.amt,0),newF=blks.filter(x=>!x.b.fab).length,shipT=ret?0:blks.reduce((a,x)=>a+x.c.ship,0),shipTo=nShipX()?NSHIP:'',spay=shipTo?mon(NSPAY):0,pay=mon(NPAY);
+ const offs=offOf(blks.map(x=>x.b.fab)); /* khách trả: hàng về thì server tự mở mã */
  if(pay<0||spay<0)return toast('Số tiền không hợp lệ');
  if(spay>shipT)return toast('Trả bên vận chuyển '+money(spay)+' nhiều hơn tiền cước '+money(shipT)+'. Sửa lại số tiền trả.',5000);
  const at=NDATE&&NDATE!==ymd()?new Date(NDATE+'T12:00:00').getTime():Date.now();if(!(at>0))return toast('Ngày không hợp lệ');
@@ -175,7 +177,7 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
  ${blks.some(x=>x.c.ship)?`<div class="sum"><span>Trong đó cước</span><b>${money(blks.reduce((a,x)=>a+x.c.ship,0))}${shipTo?' · của '+esc(pName(shipTo)):''}</b></div>`:''}
  <div class="sum"><span>Tổng tiền</span><b class="big">${money(total)}</b>${blks.some(x=>x.b.cur==='cny'&&x.c.rt>0)?`<span>${blks.every(x=>x.b.cur==='cny'&&x.c.rt>0)?'Theo tệ':'Phần giá tệ'}</span><b>${cnyF(blks.reduce((a,x)=>a+(x.b.cur==='cny'?x.c.cyT:0),0))}</b>`:''}</div>
  ${shipTo?payL(pName(NP),own,pay,NMETH)+payL(pName(shipTo),shipT,spay,NSMETH):`<div class="sum"><span>${ret?'Hoàn tiền ngay':'Đã trả ngay'}</span><b>${money(pay)}${pay?' · '+(NMETH==='cash'?'tiền mặt':'chuyển khoản'):''}</b></div>`}
- ${NNOTE.trim()?`<p>Ghi chú: ${esc(NNOTE.trim())}</p>`:''}
+ ${offs.length?`<div class="note">${esc(offSoon(offs))}</div>`:''}${NNOTE.trim()?`<p>Ghi chú: ${esc(NNOTE.trim())}</p>`:''}
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu phiếu</button><button class="btn back" data-x>Quay lại sửa</button></div>`);
  const meth=NMETH,smeth=NSMETH;
  $('#sh').onclick=async e=>{const bt=e.target.closest('button');if(!bt)return;
@@ -198,7 +200,7 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
    let y=null;if(pay>0&&NP){const pr=db.collection('payments').doc();y={partner:NP,dir:'out',amount:pay,method:meth,move:mref.id,note:(ret?'Hoàn tiền phiếu ':'Trả tiền phiếu ')+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(y)))}
    let ys=null;if(spay>0){const pr=db.collection('payments').doc();ys={partner:shipTo,dir:'out',amount:spay,method:smeth,move:mref.id,ship:1,note:'Trả cước phiếu '+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(ys)))}
    await Promise.all(W);upd1(MV,{...mv,id:mref.id},1);if(y)upd1(PY,y);if(ys)upd1(PY,ys);
-   const nR=lines.reduce((a,l)=>a+l.lens.length,0),okMsg=ret?'Đã lưu phiếu khách trả, vải đã cộng lại vào kho':'Đã nhập '+nR+' cây vải vào kho';
+   const nR=lines.reduce((a,l)=>a+l.lens.length,0),okMsg=ret?'Đã lưu phiếu khách trả, vải đã cộng lại vào kho'+offBack(offs):'Đã nhập '+nR+' cây vải vào kho';
    /* phiếu nhập có tạo mã mới: hỏi có tạo mã tiếp không; giữ thông tin phiếu vừa lưu, chỉ bỏ mã vải và ảnh */
    const nBlk=ret?[]:blks.filter(x=>!x.b.fab).map(({b})=>({...JSON.parse(JSON.stringify({...b,nf:[]})),fab:'',code:'',imgs:[],nf:[]}));
    const keep={NP,NNOTE,NSHIP,NDATE,NMETH,NSMETH};
@@ -265,7 +267,7 @@ async function runIn(){const ta=$('#nq'),text=ta.value.trim(),box=$('#nmsg');if(
  if(!sample){box.hidden=false;box.className='note';box.innerHTML='Chưa hiểu lệnh. Gõ theo mẫu: <b>K01 đen 50 48 52</b>. Máy này chưa dùng được AI để đọc câu tự do, ảnh hay file.';return}
  const go=$('#nago');go.disabled=true;go.textContent='AI đang đọc…';box.hidden=false;box.className='note';box.textContent='AI đang đọc'+(NAT.length?' '+NAT.length+' file':'')+'…';
  const ret=NMODE==='ret',imgs=NAT.filter(a=>a.kind==='img'),txt=NAT.filter(a=>a.kind!=='img').map(a=>`[File ${a.name}]\n${a.text||''}`).join('\n').slice(0,50000);
- const cat=Object.values(F).map(f=>({code:f.code,name:f.name||'',unit:un(f),colors:f.colors||[]})).slice(0,300);
+ const cat=Object.values(F).filter(f=>ret||!f.off).map(f=>({code:f.code,name:f.name||'',unit:un(f),colors:f.colors||[]})).slice(0,300);
  const pl=Object.values(PA).filter(p=>p.kind===(ret?'customer':'supplier')).map(p=>p.name).slice(0,300);
  const prompt=`Bạn đọc thông tin vải ${ret?'KHÁCH TRẢ LẠI':'NHẬP VỀ'} một cửa hàng bán vải (tiếng Việt hoặc tiếng Trung; từ ảnh tem cây vải, phiếu giao hàng, bảng kê, file Excel/PDF, hoặc lời gõ, lời nói). Trả về đúng JSON:
 {"partner":"tên ${ret?'khách':'nhà cung cấp'} nếu có, hoặc rỗng","fabrics":[{"code":"mã vải (dùng đúng mã trong danh mục nếu là vải đã có; nếu vải mới thì lấy mã trên tem/phiếu, không có thì để rỗng)","name":"tên loại vải","unit":"yd hoặc m hoặc kg","price":giá nhập 1 đơn vị bằng đồng hoặc null,"cny":giá nhập 1 đơn vị bằng tệ (nhân dân tệ, ¥, 元) hoặc null,"rate":tỷ giá đồng/tệ nếu có hoặc null,"kg":tổng số kg hàng để tính cước hoặc null,"kgp":giá cước 1 kg bằng đồng hoặc null,"ship":tổng tiền cước bằng đồng hoặc null,"sale":giá bán 1 đơn vị bằng đồng hoặc null,"lot":"số lô nếu có","colors":[{"color":"tên màu tiếng Việt","rolls":[số yard/mét/kg của từng cây]}],"fabricPhotos":[số thứ tự ảnh (từ 0) là ảnh chụp mặt vải thật, không phải tem hay phiếu]}],"unknown":["chỗ không đọc được"],"message":"ghi chú ngắn bằng tiếng Việt về chỗ không chắc"}

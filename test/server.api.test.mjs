@@ -143,10 +143,10 @@ test('data không phải object bị từ chối', () => withServer({ env: { KAM
 }));
 
 test('xóa bản ghi', () => withServer({ env: { KAMY_AUTH: 'none' } }, async s => {
-  assert.equal((await set(s, null, 'fabrics', 'f1', { code: 'K01' })).status, 200);
-  const r = await api(s.url, '/api/delete', { body: { c: 'fabrics', id: 'f1' } });
+  assert.equal((await set(s, null, 'holds', 'f1', { status: 'open' })).status, 200);
+  const r = await api(s.url, '/api/delete', { body: { c: 'holds', id: 'f1' } });
   assert.equal(r.status, 200);
-  const saved = JSON.parse(fs.readFileSync(path.join(s.dataDir, 'db', 'fabrics.json'), 'utf8'));
+  const saved = JSON.parse(fs.readFileSync(path.join(s.dataDir, 'db', 'holds.json'), 'utf8'));
   assert.equal('f1' in saved, false);
 }));
 

@@ -23,11 +23,11 @@
 | 2 | Không xóa mã | Bỏ nút **Xóa mẫu vải**, thay bằng **Dừng kinh doanh mã này**. Server cũng từ chối đổi mã và xóa mẫu vải. Riêng admin xóa toàn bộ dữ liệu vẫn như cũ | Không |
 | 3 | Dừng khi số lượng về 0 | Chỉ dừng được khi mã hết hàng ở cửa hàng chính và **mọi chi nhánh**, không còn hàng đang chuyển, không còn phần khách đang giữ hoặc đặt cọc. Chưa đủ thì ghi rõ còn bao nhiêu, ở đâu | Không |
 | 4 | Xác nhận dừng | Cần quyền Kho vải và mật mã chung, như xóa mẫu vải hiện nay. Nhật ký ghi người và giờ | Không |
-| 5 | Mã đã dừng | Không còn ở danh sách Kho, ô chọn mã khi bán, nhập, trả hàng, và gợi ý của AI. Phiếu cũ, báo cáo, công nợ vẫn hiện đủ mã, tên và không đổi số nào | Không |
+| 5 | Mã đã dừng | Không còn ở danh sách Kho, ô chọn mã khi bán, nhập, chuyển, giữ hàng, và gợi ý của AI. Riêng phiếu Khách trả vẫn chọn được (dòng 9). Phiếu cũ, báo cáo, công nợ vẫn hiện đủ mã, tên và không đổi số nào | Không |
 | 6 | Danh sách trong Cài đặt | ⚙ Cài đặt thêm mục **Mã dừng kinh doanh**: mã, tên, ảnh, ngày dừng, người dừng; có ô tìm. Bấm vào xem thông tin mẫu, các đợt nhập và phiếu cũ. Dùng chung cho mọi nơi | Không |
 | 7 | Kinh doanh lại | Trong mục đó có nút **Kinh doanh lại** (cùng quyền và mật mã) | Không (câu B: đồng ý) |
 | 8 | Nhập lại đúng mã đã dừng | Không tạo mã trùng (CR-009). App báo "Mã K01 đã dừng kinh doanh" và không cho nhập cho tới khi mở lại | Không |
-| 9 | Hàng quay về mã đã dừng | Xảy ra khi khách trả vải, khi hủy phiếu bán cũ, hoặc khi khôi phục phiếu nhập cũ. Vẫn nhận hàng, mã tự kinh doanh lại, app báo rõ chứ không hỏi lại, không cần mật mã hay quyền Kho vải; nhật ký ghi lại | Không (câu C) |
+| 9 | Hàng quay về mã đã dừng | Xảy ra khi khách trả vải, khi hủy phiếu bán cũ, hoặc khi khôi phục phiếu nhập cũ. Vẫn nhận hàng, mã tự kinh doanh lại, app báo rõ chứ không hỏi lại, không cần mật mã hay quyền Kho vải; nhật ký ghi lại. Sửa phiếu bán cũ cũng vậy: phiếu cũ trả hàng về kho nên mã mở lại, lưu xong hết hàng thì muốn dừng phải bấm lại | Không (câu C) |
 
 ## Trả lời của khách (20/12/2026)
 

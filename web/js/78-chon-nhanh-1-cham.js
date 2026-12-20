@@ -1,9 +1,9 @@
 /* ================= CHỌN NHANH 1 CHẠM ================= */
 function qkParts(type,kind){const o=[];for(const m of MV){if(m.type!==type||!m.partner||!PA[m.partner]||PA[m.partner].kind!==kind||o.includes(m.partner))continue;o.push(m.partner);if(o.length>=6)break}return o}
-function qkFabs(type,pid,inStock){const o=[],add=f=>{if(f&&F[f]&&!o.includes(f)&&(!inStock||recsOf(f).length))o.push(f)};
+function qkFabs(type,pid,inStock){const o=[],add=f=>{if(f&&F[f]&&!(type==='in'&&F[f].off)&&!o.includes(f)&&(!inStock||recsOf(f).length))o.push(f)};
  if(pid)for(const m of MV)if(m.type===type&&m.partner===pid)(m.lines||[]).forEach(l=>add(l.fab));
  for(const m of MV){if(o.length>=8)break;if(m.type===type)(m.lines||[]).forEach(l=>add(l.fab))}
- if(o.length<4)Object.keys(F).sort((a,b)=>(F[a].code||'').localeCompare(F[b].code||'')).forEach(add);return o.slice(0,8)}
+ if(o.length<4)fabLive().sort((a,b)=>(F[a].code||'').localeCompare(F[b].code||'')).forEach(add);return o.slice(0,8)}
 function qkHTML(lab,items){return items.length?`<span class="qkl">${lab}</span>${items.join('')}`:''}
 function qkBan(){const ps=qkParts('out','customer').filter(x=>x!==BP);$('#bqp').innerHTML=qkHTML('Khách mua gần đây:',ps.map(x=>`<button class="chip" data-qp="${esc(x)}">👤 ${esc(PA[x].name)}</button>`));
  const fs=qkFabs('out',BP,true),on=new Set(SL.map(l=>l.fab));$('#bquick').innerHTML=qkHTML(BP?'Mã khách này hay mua:':'Mã bán nhiều gần đây:',fs.map(f=>`<button class="chip${on.has(f)?' on':''}" data-qf="${esc(f)}"><b>${esc(F[f].code)}</b> ${esc((F[f].name||'').slice(0,14))}</button>`))}

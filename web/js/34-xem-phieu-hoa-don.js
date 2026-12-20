@@ -68,7 +68,9 @@ async function cancelSlip(id,m,silent){if(!need())return false;
  if(trDoing(m))return trAskCancel(id,m);
  /* RAW: khoản tiền của phiếu chuyển có thể thuộc chi nhánh khác nơi đang xem */
  const pays=RAW.PY.filter(y=>y.move===id);
- const why=silent||await gate(`Hủy phiếu <b>${esc(m.no)}</b>? ${m.type==='tr'?'Hàng trở về '+esc(brName(brOf(m)))+', bỏ khỏi kho '+esc(brName(m.to||''))+'. Chi phí chuyển đi ghi kèm cũng bị xóa.':m.type==='out'||m.type==='rs'?'Vải sẽ được cộng lại vào kho.':m.type==='adj'?'Bỏ phần chênh của lần kiểm này khỏi cây vải.':'Các cây vải của phiếu này sẽ bị bỏ khỏi kho.'}${pays.length?' Khoản tiền '+money(pays.reduce((a,y)=>a+(+y.amount||0),0))+' ghi kèm phiếu cũng bị xóa.':''}`,'Hủy phiếu',{why:'Lý do hủy phiếu'});if(!why)return false;
+ /* hàng quay về mã đã dừng kinh doanh: server tự mở lại mã (CR-017) */
+ const offs=offSlip(m);
+ const why=silent||await gate(`Hủy phiếu <b>${esc(m.no)}</b>? ${m.type==='tr'?'Hàng trở về '+esc(brName(brOf(m)))+', bỏ khỏi kho '+esc(brName(m.to||''))+'. Chi phí chuyển đi ghi kèm cũng bị xóa.':m.type==='out'||m.type==='rs'?'Vải sẽ được cộng lại vào kho.':m.type==='adj'?'Bỏ phần chênh của lần kiểm này khỏi cây vải.':'Các cây vải của phiếu này sẽ bị bỏ khỏi kho.'}${pays.length?' Khoản tiền '+money(pays.reduce((a,y)=>a+(+y.amount||0),0))+' ghi kèm phiếu cũng bị xóa.':''}${offs.length?' <b>'+esc(offSoon(offs))+'</b>':''}`,'Hủy phiếu',{why:'Lý do hủy phiếu'});if(!why)return false;
  m=MV.find(x=>x.id===id);if(!m||trSt(m)+JSON.stringify(m.lines)!==ver)return moved();if(stuck())return toast(stuck(),5000),false;
  const cb=$('#sh [data-cancel]');busy(cb,true);busy($('#sh [data-edit]'),true);
  const xs=RAW.EX.filter(x=>x.move===id),kept={why:silent?EDWHY:why,edit:silent};
@@ -80,13 +82,13 @@ async function cancelSlip(id,m,silent){if(!need())return false;
   /* giá vốn mẫu vải về giá của cây nhập gần nhất còn lại, cùng gói với lệnh hủy */
   if(m.type==='in'){kept.co=[];for(const fab of new Set((m.lines||[]).map(l=>l.fab))){const f=F[fab];if(!f)continue;const last=Object.values(RL).filter(r=>r.fab===fab&&!r.ret).sort((a,b)=>b.at-a.at)[0];const nc=last?(+last.cost||0):(+f.cost||0);if(nc!==+f.cost){const nf={...f,cost:nc};kept.co.push({id:fab,from:+f.cost||0,to:nc,nw:+last?.at||0});F[fab]=nf;W.push(db.doc('fabrics/'+fab).set(nf))}}}
   W.push(voidPut(id,m,kept));await Promise.all(W);MV=MV.filter(x=>x.id!==id);PY=PY.filter(y=>y.move!==id);EX=EX.filter(x=>x.move!==id);
-  if(!silent){close();toast('Đã hủy phiếu '+m.no+(m.type==='tr'?trShipGone(xs):''),m.type==='tr'&&xs.length?7000:undefined)}later(render);return true}catch(er){busy(cb,false);busy($('#sh [data-edit]'),false);toast('Chưa hủy được: '+wErr(er),5000);return false}}
+  if(!silent){close();toast('Đã hủy phiếu '+m.no+(m.type==='tr'?trShipGone(xs):'')+offBack(offs),(m.type==='tr'&&xs.length)||offs.length?7000:undefined)}later(render);return true}catch(er){busy(cb,false);busy($('#sh [data-edit]'),false);toast('Chưa hủy được: '+wErr(er),5000);return false}}
 /* Sửa phiếu = mở lại phiếu điền sẵn; phiếu cũ được hủy (trả kho, xóa tiền, phí kèm theo), lưu lại thành phiếu mới */
 /* EDITID = id phiếu cũ, EDITT = loại phiếu đang sửa */
 let EDITNO='',EDITID='',EDITT='',BEDIT=null;var EDITIMG=[];
 async function editSlip(id,m){if(!need())return;const T=m.type;
- if(T==='out'&&!R('b_out'))return;if(T==='in'&&!R('n_in'))return;if(T==='ret'&&!R('n_ret'))return;
- if(!await gate(`Sửa phiếu <b>${esc(m.no)}</b>? Phiếu cũ sẽ được hủy (tồn kho, công nợ, phí tự trả lại như trước khi lập phiếu), rồi mở lại phiếu với đầy đủ thông tin để bạn sửa. Sửa xong nhớ bấm lưu; bỏ dở thì khôi phục phiếu cũ ở <b>Phiếu › Đã hủy</b>.`,'Mở để sửa'))return;logIt('edit',(m.liq?'Thanh lý':TYP[m.type])+' '+m.no+' · '+pName(m.partner,m.type)+(m.total?' · '+money(m.total):''),id);
+ if(T==='out'&&!R('b_out'))return;if(T==='in'&&!R('n_in'))return;if(T==='ret'&&!R('n_ret'))return;const offs=offSlip(m);
+ if(!await gate(`Sửa phiếu <b>${esc(m.no)}</b>? Phiếu cũ sẽ được hủy (tồn kho, công nợ, phí tự trả lại như trước khi lập phiếu), rồi mở lại phiếu với đầy đủ thông tin để bạn sửa. Sửa xong nhớ bấm lưu; bỏ dở thì khôi phục phiếu cũ ở <b>Phiếu › Đã hủy</b>.${offs.length?' <b>'+esc(offSoon(offs))+'</b>':''}`,'Mở để sửa'))return;logIt('edit',(m.liq?'Thanh lý':TYP[m.type])+' '+m.no+' · '+pName(m.partner,m.type)+(m.total?' · '+money(m.total):''),id);
  const spays=PY.filter(y=>y.move===id&&y.ship),pays=PY.filter(y=>y.move===id&&!y.exp&&!y.ship),paid=pays.reduce((a,y)=>a+(+y.amount||0),0),meth=pays[0]?.method||'cash',xs=EX.filter(x=>x.move===id).map(x=>({...x,paid:PY.some(y=>y.exp===x.id)}));
  if(!await cancelSlip(id,m,true))return;
  EDITNO=m.no;EDITID=id;EDITT=T;EDITIMG=Array.isArray(m.imgs)?m.imgs.slice():[];
@@ -103,4 +105,4 @@ async function editSlip(id,m){if(!need())return;const T=m.type;
     b.lot=l.lot&&l.lot!==day(m.at)?l.lot:'';G[l.fab]=b}
    b.cols.push({color:l.color||'',rl:(l.yd||l.lens||[]).map(x=>String(x).replace('.',','))})}
   NB=Object.values(G);if(!NB.length)NB=[newNB()];close();show('nhap');renderNhap()}
- toast('Đã mở lại phiếu '+m.no+' để sửa. Sửa xong bấm lưu.',4500)}
+ toast('Đã mở lại phiếu '+m.no+' để sửa. Sửa xong bấm lưu'+(offs.length?offBack(offs)+', bán hết thì dừng lại nếu cần.':'.'),offs.length?7000:4500)}
