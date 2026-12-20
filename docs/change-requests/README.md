@@ -29,7 +29,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-003](CR-003-sua-bo-cuc-bi-lech.md) | 19/12/2026 | Sửa bố cục trang bị xô lệch trên máy tính và điện thoại | Đã có trên dev | đã (`7e96f42`) |
 | [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | 19/12/2026 | Tài khoản đăng nhập bằng tên, phân quyền Admin, Chủ shop, 4 vai member; việc cắt, đơn giao | Đợt 1 đã lên dev; đợt 2 chưa làm | đợt 1 |
 | [CR-005](CR-005-man-tai-khoan-giong-kamy-home.md) | 19/12/2026 | Màn Tài khoản trình bày giống app kamy-home: nhóm theo vai trò, chi tiết hai cột, lưu từng khối | Đã có trên dev | đã |
-| [CR-006](CR-006-bo-cuc-moi-co-man-hinh.md) | 19/12/2026 | Sửa bố cục để app dùng tốt trên điện thoại, tablet, máy tính; giữ nguyên cách bày hiện tại | Mới, làm trên `redesign-dev` | chưa |
+| [CR-006](CR-006-bo-cuc-moi-co-man-hinh.md) | 19/12/2026 | Sửa bố cục để app dùng tốt trên điện thoại, tablet, máy tính; giữ nguyên cách bày hiện tại | Đã sửa trên `redesign-dev`, chờ khách xem | chưa |
 
 ## Mẫu
 

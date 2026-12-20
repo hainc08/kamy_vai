@@ -47,6 +47,7 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `web/js/10-cong-thuc.js` | Công thức: `stockOf`, `balance`, `cnyBal`, `pnl`, `fundBal`, `realCap`, `capInfo`, `cash0`, `stNet`, `daySum`, `dkey`, `lastSale`, `paidOf`. Không đụng DOM |
 | `web/js/12-nen-giao-dien.js` | Hộp thoại, điều hướng, khoảng thời gian |
 | `web/js/20-kho.js` … `88-ket-noi-du-lieu.js` | Từng khu theo dấu `/* ===== … ===== */` của file cũ |
+| `web/js/90-vua-chu.js` | Thu nhỏ chữ của ô tổng hợp khi số quá dài (CR-006) |
 
 **Vì sao ghép thành một khối mà chưa dùng ES module:** khối script cũ dựa vào việc mọi hàm thấy nhau và thấy chung biến `let`. Ghép nguyên văn giữ đúng ngữ nghĩa đó, nên golden master và ảnh chụp giao diện khớp 100% mà không sửa một dòng logic. Đổi sang module làm dần, từng màn, khi có test.
 
