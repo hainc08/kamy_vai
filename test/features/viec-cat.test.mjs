@@ -109,3 +109,27 @@ test('sao lưu có việc cắt; tạo tài khoản Nhân viên cắt không có
   await p.evaluate(() => document.querySelector('#nav [data-v="nhanvien"]').click()); await p.click('#tkb [data-new]'); await p.selectOption('#tk-role', 'cutter');
   assert.match(await p.innerText('#sh'), /việc cắt của mình/); assert.equal(await p.locator('#sh [data-rk]').count(), 0);
 }));
+
+test('sửa địa chỉ khi máy khác vừa đổi người cắt: không kéo việc về người cũ; đổi người trong đơn rồi thì trang đơn vẫn tự cập nhật', () => shop(async ({ p, a, b, chu, giao, s, don, cat, viec, go }) => {
+  await don('d1', { cut: { to: a.uid } }); await go(); await p.click('#dv-open [data-dvo="d1"]'); await p.click('#sh [data-dvb="edit"]'); await p.waitForSelector('#v-ban.dv');
+  await cat('d1', 'assign', { to: b.uid }, chu.cookie); await cat('d1', 'start', {}, b.cookie); await p.waitForFunction(() => window.__kamy.RAW.CJ.d1.st === 'doing');
+  await p.fill('#dvx [data-dv="addr"]', 'Số 5 đường Thử'); await p.click('#bsave'); await p.waitForSelector('#v-bangiao.on'); await p.waitForFunction(() => window.__kamy.RAW.DL.d1.addr === 'Số 5 đường Thử');
+  assert.deepEqual([(await viec()).d1.who, (await viec()).d1.st], [b.uid, 'doing']);
+  await p.click('#dv-open [data-dvo="d1"]'); await p.selectOption('#sh [data-cts]', a.uid); await p.waitForFunction((u) => window.__kamy.RAW.CJ.d1.who === u, a.uid); await co(p, /Chờ cắt/);
+  await cat('d1', 'done', {}, chu.cookie); assert.equal((await api(s.url, '/api/deliv/d1', { cookie: giao.cookie, body: { act: 'sent', real: [[10]] } })).status, 200);
+  await co(p, /Chờ xác nhận/);
+}));
+
+test('sửa phiếu chốt từ đơn: không hỏi người cắt; sửa phiếu cắt từ tồn kỳ trước: giữ đúng chỗ lấy, việc cắt không làm lại', () => shop(async ({ p, a, don, put, cat, chu, viec, go }) => {
+  const sua = async () => { await p.click('#sh [data-edit]'); await p.waitForSelector('#sh2 #gt-p'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); await p.waitForSelector('#v-ban.on'); await p.waitForFunction(() => window.__kamy.SL[0]?.fab === 'f1'); };
+  const luu = async () => { await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]'); };
+  await don('d1', { cut: { to: a.uid } }); await go(); await p.click('#dv-open [data-dvo="d1"]'); await p.click('#sh [data-dvb="close"]'); await p.waitForSelector('#v-ban.dvc');
+  await p.evaluate(() => { window.__kamy.SL[0].price = '70000'; window.__kamy.renderBan(); }); await luu(); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+  await sua(); await luu(); assert.equal(await p.locator('#sh [data-ctw]').count(), 0); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); assert.deepEqual(Object.keys(await viec()), ['d1']); await p.click('#sh [data-x]');
+  await put('rolls', 'kt', { fab: 'f1', color: 'Đen', lot: 'Tồn kỳ trước', n: 0, bulk: 1, len: 100, left: 100, cost: 40000, unit: 'm', at: 9 }); await p.waitForFunction(() => window.__kamy.RAW.RL.kt);
+  await p.click('#nav [data-v="ban"]'); await p.selectOption('#bpart', 'kh'); await p.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '20', roll: 'kt', sel: [], price: '70000' }]; window.__kamy.renderBan(); });
+  await luu(); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); await p.waitForFunction(() => Object.keys(window.__kamy.RAW.CJ).length === 2);
+  const id = Object.keys(await viec()).find((k) => k !== 'd1'); await cat(id, 'done', {}, chu.cookie); await co(p, /Đã cắt/);
+  await sua(); assert.equal(await p.evaluate(() => window.__kamy.SL[0].roll), 'kt'); await luu(); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); await p.waitForFunction(() => Object.keys(window.__kamy.RAW.CJ).length === 3);
+  const moi = Object.keys(await viec()).find((k) => k !== 'd1' && k !== id); assert.equal((await viec())[moi].st, 'done');
+}));

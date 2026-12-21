@@ -35,7 +35,7 @@ async function dvStart(M,fill){if(!need())return;if(SL.some(l=>l.fab)&&!await as
 const dvAmt=d=>d.ship?d.ship.toLocaleString('vi-VN'):'';
 /* báo hàng mới, hoặc sửa đơn chờ giao */
 function dvEdit(id){if(!R('b_out'))return;const d=id&&RAW.DL[id];if(!d)return dvStart({m:'new',id:'',no:'',n:0,x:dvNew()});if(d.st!=='wait')return dvView(id);
- return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||'',cutTo:RAW.CJ[id]?.who||'',cutNote:RAW.CJ[id]?.note||''}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;const p=(dvBr(d)?BRS.find(b=>b.id===d.dest):RAW.PA[d.partner])||{};DVM.pre={phone:p.phone||'',addr:p.addr||''};TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
+ return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||'',cutTo:RAW.CJ[id]?.who||'',cutNote:RAW.CJ[id]?.note||'',cut0:[RAW.CJ[id]?.who||'',RAW.CJ[id]?.note||'']}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;const p=(dvBr(d)?BRS.find(b=>b.id===d.dest):RAW.PA[d.partner])||{};DVM.pre={phone:p.phone||'',addr:p.addr||''};TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
 /* chủ shop chốt: điền sẵn số người giao đã nhập (chưa giao thì số báo), giá theo lần bán trước */
 function dvClose(id){const d=RAW.DL[id];if(!full||!d||!['wait','sent'].includes(d.st))return dvView(id);
  return dvStart({m:'close',id,no:d.no,n:(d.hist||[]).length,x:dvNew()},()=>{
@@ -62,7 +62,7 @@ $('#dvn').onclick=async e=>{if(!e.target.closest('[data-dvq]')||!await ask('Bỏ
 async function dvSave(){if(!need()||dvStop()||bMissStop())return;const c=sCalc(),er=c.res.find(o=>o.err);if(er)return toast(er.err,5000);
  const lines=SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0).map(({l,o})=>({fab:l.fab,color:l.color||'',whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.book??x.qty,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{})}))}));
  const old=DVM.id?RAW.DL[DVM.id]:null,x=DVM.x,b=$('#bsave'),ref=old?db.doc('deliv/'+DVM.id):db.collection('deliv').doc();
- const d={...(old||{}),lines,shipTo:TRX.pid||'',ship:mon(TRX.amt),phone:x.phone,addr:x.addr,note:x.note,who:x.who,st:'wait',...(ctNeed(c)?{cut:{to:x.cutTo,note:x.cutNote}}:{})};delete d.partner;delete d.dest;if(isTr())d.dest=trDest();else d.partner=BP;
+ const d={...(old||{}),lines,shipTo:TRX.pid||'',ship:mon(TRX.amt),phone:x.phone,addr:x.addr,note:x.note,who:x.who,st:'wait',...(ctNeed(c)?{cut:x.cut0?{...(x.cutTo!==x.cut0[0]?{to:x.cutTo}:{}),...(x.cutNote!==x.cut0[1]?{note:x.cutNote}:{})}:{to:x.cutTo,note:x.cutNote}}:{})};delete d.partner;delete d.dest;if(isTr())d.dest=trDest();else d.partner=BP;
  busy(b,true);DVBUSY=true;try{await ref.set(d);dvEnd();toast(old?'Đã sửa đơn '+old.no:'Đã báo hàng. Đơn nằm ở Phiếu giao hàng',4500);DVT='open';show('bangiao')}
  catch(e){toast('Chưa lưu được: '+dvErr(e),6000)}finally{busy(b,false);DVBUSY=false}}
 const dvErr=e=>/^(giao|cat)-/.test(e?.code||'')?e.message:wErr(e);

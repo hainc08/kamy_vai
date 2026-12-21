@@ -169,3 +169,18 @@ test('nhân viên cắt không hủy được đơn mình lập hồi còn bán 
   assert.equal((await ops([{ type: 'set', c: 'moves', id: 'm1', data: { ...db('moves').m1, cut: { note: 'Sai' } } }], kho.cookie)).status, 403);
   assert.equal(viec('m1').note, 'Cắt thẳng');
 }));
+
+test('đơn, phiếu có từ trước khi có người cắt: sửa mà phần cắt không đổi thì không sinh việc, trừ khi chủ shop chọn người cắt', async () => {
+  await shop(async ({ s, ad, chu, ok, ops, phieu, ban1, don, db, viec }) => {
+    ok(await ban1('m1', [LE(5)])); ok(await ban1('m2', [LE(6)], { no: 2 })); ok(await don('d1', [LE()], {}, chu.cookie)); ok(await don('d2', [LE(2)], {}, chu.cookie));
+    const a = await taoTk(s, ad, { username: 'cat1', role: 'cutter' });
+    const sua = async (cu, moi, lines, cut) => { const m = db('moves')[cu], v = { m, type: 'out', no: m.no, py: [], ex: [], rl: [], ho: [], at: 1, edit: 1 };
+      ok(await ops([{ type: 'del', c: 'moves', id: cu }, { type: 'set', c: 'voids', id: cu, data: v }], ad));
+      ok(await ops([{ type: 'set', c: 'moves', id: moi, data: { ...phieu(lines, { no: moi, edited: m.no }), ...(cut ? { cut } : {}) } }, { type: 'set', c: 'voids', id: cu, data: { ...v, rep: moi, repId: moi } }], ad)); };
+    await sua('m1', 'm1b', [LE(5)], { to: '', note: '' }); assert.equal(viec('m1b'), undefined);
+    await sua('m1b', 'm1c', [LE(4)]); assert.equal(viec('m1c').st, 'wait', 'đổi số mét thì phải cắt');
+    await sua('m2', 'm2b', [LE(6)], { to: a.uid }); assert.equal(viec('m2b').who, a.uid);
+    ok(await don('d1', [LE()], { addr: 'mới', cut: { to: '', note: '' } }, chu.cookie)); assert.equal(viec('d1'), undefined);
+    ok(await don('d2', [LE(2)], { cut: { to: a.uid } }, chu.cookie)); assert.equal(viec('d2').who, a.uid);
+  }, { crew: false });
+});

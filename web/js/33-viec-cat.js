@@ -9,7 +9,8 @@ const ctNeed=c=>full&&CCREW.length>0&&!dvCls()&&c.res.some(o=>(o.cuts||[]).some(
 const ctSel=(v,at)=>`<select class="in" ${at}><option value="">— Chưa giao cho ai —</option>${CCREW.map(c=>`<option value="${esc(c.uid)}"${c.uid===v?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
 const ctForm=(p,who,note)=>`<div data-ctf><label class="f" for="${p}-cw">Người cắt</label>${ctSel(who,`id="${p}-cw" data-ctw data-dv="cutTo"`)}<label class="f" for="${p}-cn">Dặn người cắt</label><input id="${p}-cn" class="in" data-ctn data-dv="cutNote" maxlength="200" value="${esc(note)}" placeholder="VD: cắt thẳng canh, gấp đôi"></div>`;
 /* hộp Tính tiền, Chuyển hàng; phiếu đang sửa thì chọn sẵn người cũ */
-const ctAsk=c=>{if(!ctNeed(c))return '';const j=(EDITID&&RAW.CJ[EDITID])||{};return ctForm('bp',j.who||'',j.note||'')};
+/* phiếu chốt từ đơn bàn giao: hàng đã cắt, đã giao theo đơn, không hỏi nữa */
+const ctAsk=c=>{if(!ctNeed(c)||(EDITID&&Object.values(RAW.DL).some(d=>d.move&&dvSlip(d).ids.includes(EDITID))))return '';const j=(EDITID&&RAW.CJ[EDITID])||{};return ctForm('bp',j.who||'',j.note||'')};
 const ctPick=()=>{const w=$('#sh [data-ctw]');return w?{cut:{to:w.value,note:$('#sh [data-ctn]').value}}:{}};
 /* nhắc trước khi hủy, sửa phiếu hoặc đơn */
 const ctWarn=id=>{const s=RAW.CJ[id]?.st;return s==='doing'?' <b>Vải đang cắt dở.</b>':s==='done'?' <b>Vải đã cắt xong.</b>':''};
@@ -19,8 +20,8 @@ function ctIn(id){const j=RAW.CJ[id];if(!j||!CTS[j.st])return '';const o=ctOpen(
  return `<h3>Cắt vải ${ctTag(id)}</h3><div class="dvk">${kv('Phải cắt',esc(dvTxt(dvSum(j),'a')))}${full&&o?'':kv('Người cắt',esc(j.whoName||(o?'Chưa giao cho ai':'')))}${kv('Dặn người cắt',esc(j.note))}${kv('Người cắt ghi',esc(j.say||''))}${j.startAt?kv('Bắt đầu',when(j.startAt)):''}${j.endAt?kv('Xong',when(j.endAt)):''}</div>
  ${full&&o?`<label class="f">Người cắt${ctSel(j.who,'data-cts')}</label><button class="btn g s" data-cta="done">✓ Đã cắt xong</button>`:''}${full&&j.st==='done'&&!gone?'<button class="btn g s" data-cta="reopen">Mở lại việc cắt</button>':''}`}
 async function ctAct(id,act,args,el){const j=RAW.CJ[id];if(!j||!need())return;busy(el,true);
- try{await claude.cut(id,act,{...args,from:(j.hist||[]).length});toast(act==='assign'?'Đã đổi người cắt':act==='done'?'Đã ghi là cắt xong':'Đã mở lại việc cắt')}
- catch(er){toast('Chưa làm được: '+dvErr(er),6000)}finally{busy(el,false);ctDraw()}}
+ try{await claude.cut(id,act,{...args,from:(j.hist||[]).length});sheetDirty=false;dvGot();toast(act==='assign'?'Đã đổi người cắt':act==='done'?'Đã ghi là cắt xong':'Đã mở lại việc cắt')}
+ catch(er){toast('Chưa làm được: '+dvErr(er),6000)}finally{if(act==='assign')sheetDirty=false;busy(el,false);ctDraw()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cta]');if(b)ctAct(b.closest('[data-ctb]').dataset.ctb,b.dataset.cta,{},b)});
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-cts]'))ctAct(e.target.closest('[data-ctb]').dataset.ctb,'assign',{to:e.target.value},e.target)});
 const ctDraw=()=>$$('[data-ctb]').forEach(x=>{x.innerHTML=ctIn(x.dataset.ctb)});

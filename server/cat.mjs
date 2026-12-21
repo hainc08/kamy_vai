@@ -13,7 +13,9 @@ const nameOf = (c, uid) => (uid && Object.hasOwn(c.crew, uid) ? c.crew[uid] : ""
 export const cutOpen = (j) => ["wait", "doing"].includes(j?.st);
 /** Phần phải cắt của các dòng hàng: mọi phần không lấy cả cây. */
 export const cutLines = (lines) => (lines || []).map((l) => ({ fab: l.fab, color: l.color || "", cuts: (l.cuts || []).filter((x) => !x.whole).map((x) => ({ roll: x.roll, qty: x.qty })) })).filter((l) => l.cuts.length);
-export const sameCut = (a, b) => JSON.stringify(cutLines(a)) === JSON.stringify(cutLines(b));
+/** Từng phần phải cắt, không kể cách chia và thứ tự dòng: mở lại đơn để sửa thì mỗi cây thành một dòng. */
+const pieces = (lines) => cutLines(lines).flatMap((l) => l.cuts.map((x) => JSON.stringify([l.fab, l.color, x.roll, x.qty]))).sort().join();
+export const sameCut = (a, b) => pieces(a) === pieces(b);
 
 /**
  * Việc cắt của một đơn hoặc phiếu vừa lập hay vừa sửa. Trả {} khi không phải ghi gì.
@@ -22,11 +24,12 @@ export const sameCut = (a, b) => JSON.stringify(cutLines(a)) === JSON.stringify(
  */
 export function planCut(s, prev, pick, who, c) {
   if (pick?.to !== undefined && !who.owner) return fail("permission-denied");
+  if (pick?.to && pick.to === prev?.who && !nameOf(c, pick.to)) pick = { note: pick.note }; // người cắt cũ đã nghỉ: không phải là chọn mới
   if (pick?.to && !nameOf(c, pick.to)) return fail("cat-who");
   const lines = cutLines(s.lines), was = prev && (prev.st === "cancel" ? prev.was : prev.st);
   if (!lines.length) return prev && prev.st !== "cancel" ? { cut: cancelCut(prev, who, c.now) } : {};
   if (!prev && !Object.keys(c.crew).length) return {}; // cửa hàng chưa có tài khoản cắt: làm như trước giờ
-  const same = !!prev && JSON.stringify(prev.lines) === JSON.stringify(lines), done = same && was === "done";
+  const same = !!prev && sameCut(prev.lines, lines), done = same && was === "done";
   const old = prev?.who || "", to = done ? old : pick?.to ?? (nameOf(c, old) ? old : "");
   const st = done || (same && to === old) ? was : "wait", note = pick?.note !== undefined ? text(pick.note, 200) : prev?.note || "";
   if (same && st === prev.st && to === old && note === prev.note && s.no === prev.no) return {};
@@ -48,13 +51,14 @@ export function stepCut(j, act, args, who, c) {
   if (!Object.hasOwn(FROM, act)) return fail("invalid-argument");
   if (!j) return fail("conflict");
   const mine = !!who.cutter && j.who === who.uid;
+  if (who.cutter && !mine && args?.from !== undefined && args.from !== (j.hist || []).length) return fail("conflict"); // việc vừa chuyển cho người khác
   if (!(who.owner ? act !== "start" : mine && (act === "start" || act === "done"))) return fail("permission-denied");
   if (!(who.owner && act === "done" ? cutOpen(j) : FROM[act].includes(j.st)) || (act === "reopen" && c.gone)) return fail("conflict");
   // from: số dòng lịch sử máy đó đang thấy; việc vừa được sửa thì không nhận, kẻo cắt theo số cũ.
   if (args?.from !== undefined && args.from !== (j.hist || []).length) return fail("conflict");
   if (act === "start") return { cut: { ...j, st: "doing", startAt: c.now, hist: hist(j, who, c.now, act) } };
   if (act === "done") return { cut: { ...j, st: "done", endAt: c.now, say: text(args?.say, 200), hist: hist(j, who, c.now, act) } };
-  if (act === "reopen") return { cut: { ...without(j, "startAt", "endAt", "say"), st: "wait", hist: hist(j, who, c.now, act) } };
+  if (act === "reopen") return { cut: { ...without(j, "startAt", "endAt", "say"), st: "wait", ...(nameOf(c, j.who) ? {} : { who: "", whoName: "" }), hist: hist(j, who, c.now, act) } };
   const to = text(args?.to, 200);
   if (to && !nameOf(c, to)) return fail("cat-who");
   return { cut: { ...without(j, "startAt"), st: "wait", who: to, whoName: nameOf(c, to), hist: hist(j, who, c.now, act, nameOf(c, to) || "chưa giao cho ai") } };

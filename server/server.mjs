@@ -189,17 +189,21 @@ function cutOps(u, list, { raw = new Set(), back = new Set(), picks = new Map() 
     if (!["deliv", "moves"].includes(o.c) || raw.has(o.c + "/" + o.id)) continue;
     const j = db.cutjobs?.[o.id], prev = db[o.c]?.[o.id], d = o.data, live = j && j.st !== "cancel";
     const drop = () => { if (live) put(o.id, cancelCut(j, who, c.now)); }, finish = () => { if (cutOpen(j)) put(o.id, finishCut(j, who, c.now)); };
+    // Hàng có từ trước khi có việc cắt: phần cắt không đổi thì không sinh việc, trừ khi chủ shop chọn người cắt.
+    const cu = (lines) => sameCut(lines, d.lines) && !picks.get(o.id)?.to;
     let error;
     if (o.type === "del") drop();
     else if (o.c === "deliv") {
       if (d.st === "cancel") drop();
       else if (d.st === "done") finish();
+      else if (prev && !j && cu(prev.lines)) continue;
       else if (d.st === "wait" && (!prev || picks.has(o.id) || !sameCut(prev.lines, d.lines))) error = plan(o, "deliv", j);
     } else if (d.deliv || !["out", "tr"].includes(d.type)) continue;
     else if (back.has(o.id)) { if (j?.st === "cancel") put(o.id, reviveCut(j, who, c)); }
     else if (d.type === "tr" && prev) { if (["recv", "done"].includes(d.st)) finish(); else if (["rej", "cx"].includes(d.st)) drop(); }
     else if (!prev || picks.has(o.id) || !sameCut(prev.lines, d.lines)) {
-      const old = prev ? "" : list.find((x) => x.c === "voids" && x.type === "set" && x.data.repId === o.id)?.id; // phiếu bị phiếu này thay
+      const thay = prev ? null : list.find((x) => x.c === "voids" && x.type === "set" && x.data.repId === o.id), old = thay?.id; // phiếu bị phiếu này thay
+      if (!j && !db.cutjobs?.[old] && (prev || thay) && cu((prev || thay.data.m)?.lines)) continue;
       if (!(old && fromDeliv(old))) error = plan(o, "move", j || db.cutjobs?.[old]);
     }
     if (error) return { error };

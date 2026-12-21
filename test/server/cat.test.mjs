@@ -1,7 +1,7 @@
 // CR-004 đợt 2: luật việc cắt (server/cat.mjs), hàm thuần.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutView } from '../../server/cat.mjs';
+import { sameCut, planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutView } from '../../server/cat.mjs';
 
 const CHU = { uid: 'chu', name: 'Chủ', owner: true }, A = { uid: 'a', name: 'Cắt A', cutter: true }, B = { uid: 'b', name: 'Cắt B', cutter: true }, BAN = { uid: 'ban', name: 'Bán' };
 const c = (o = {}) => ({ now: 1000, crew: { a: 'Cắt A', b: 'Cắt B' }, ...o });
@@ -86,4 +86,23 @@ test('máy người cắt: chỉ việc của mình, việc xong chỉ trong hô
   assert.deepEqual(Object.keys(v).sort(), ['m1', 'nay']);
   assert.deepEqual(v.m1, { no: 'BG1', st: 'wait', from: 'Cửa hàng chính', note: 'Cắt thẳng canh', say: '', n: 1, at: 1000, lines: [{ name: 'K01 Kate', color: 'Đen', unit: 'm', cuts: [{ roll: 'Lô L1 · cây 3', qty: 12.5 }] }] });
   assert.doesNotMatch(JSON.stringify(v), /777|0900|Số 1|price|cost|partner|phone|addr|hist|who/);
+});
+
+test('soát 21/12: cùng phần cắt mà tách, đảo dòng thì không phải cắt lại', () => {
+  const HAI = { ...LE, cuts: [{ roll: 'r2', qty: 30 }, { roll: 'r1', qty: 10 }] }, TACH = [{ ...LE, cuts: [HAI.cuts[1]] }, { ...LE, cuts: [HAI.cuts[0]] }];
+  const j = stepCut(planCut(src([HAI]), null, { to: 'a' }, CHU, c()).cut, 'done', {}, CHU, c()).cut;
+  assert.equal(sameCut([HAI], TACH), true);
+  assert.equal(planCut(src(TACH), j, {}, CHU, c()).cut, undefined);
+  assert.equal(sameCut([HAI], [{ ...LE, cuts: [{ roll: 'r2', qty: 30 }, { roll: 'r1', qty: 9 }] }]), false);
+});
+
+test('soát 21/12: người cắt cũ đã nghỉ thì vẫn sửa được đơn; mở lại việc thì chưa giao cho ai; bấm muộn thì báo việc đã đổi', () => {
+  const nghi = c({ crew: { b: 'Cắt B' } }), x = stepCut(viec(), 'done', {}, CHU, c()).cut;
+  assert.deepEqual(planCut(src([LE]), x, { to: 'a', note: '' }, CHU, nghi), {});
+  const doi = planCut(src([{ ...LE, cuts: [{ roll: 'r1', qty: 9 }] }]), x, { to: 'a' }, CHU, nghi).cut;
+  assert.deepEqual([doi.st, doi.who], ['wait', '']);
+  const mo = stepCut(x, 'reopen', {}, CHU, nghi).cut; assert.deepEqual([mo.st, mo.who, mo.whoName], ['wait', '', '']);
+  const sang = stepCut(viec(), 'assign', { to: 'b' }, CHU, c()).cut;
+  assert.equal(stepCut(sang, 'start', { from: 1 }, A, c()).error, 'conflict');
+  assert.equal(stepCut(sang, 'start', { from: 2 }, A, c()).error, 'permission-denied');
 });
