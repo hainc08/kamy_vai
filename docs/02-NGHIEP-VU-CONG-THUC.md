@@ -16,7 +16,7 @@ Ký hiệu: `RL` = các bản ghi `rolls` của nơi đang xem, `MV` = `moves`, 
 | `tr` | Chuyển kho giữa chi nhánh | CK | Trừ cây nơi gửi, tạo cây nơi nhận, giá 0 |
 
 Số phiếu = tiền tố + `YYMMDD-HHMMSS` (giờ lưu) (`slipNo`).
-Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = số phiếu cũ). Hủy phiếu trả lại kho, xóa các khoản tiền, chi phí gắn với phiếu. Đơn chuyển hàng hủy lúc chưa xong: phiếu giữ lại ở trạng thái `cx`, chi phí vận chuyển gắn với phiếu cũng bị xóa (CR-011).
+Sửa phiếu = hủy phiếu cũ + tạo phiếu mới (trường `edited` = số phiếu cũ, `edAt` = lúc sửa). Phiếu mới, tiền và phí ghi kèm giữ `at` của phiếu cũ (phiếu nhập, khách trả: trừ khi đổi ngày); số phiếu trùng phiếu đang có hoặc đã hủy thì thêm `-2`, `-3`… (CR-022). Hủy phiếu trả lại kho, xóa các khoản tiền, chi phí gắn với phiếu. Đơn chuyển hàng hủy lúc chưa xong: phiếu giữ lại ở trạng thái `cx`, chi phí vận chuyển gắn với phiếu cũng bị xóa (CR-011).
 Phiếu bị hủy được cất nguyên ở bảng `voids` (CR-015), **không tham gia phép tính nào**. Khôi phục dựng lại đúng các bản ghi cũ, nên tồn, giá vốn, công nợ, quỹ, vốn, lãi lỗ về như chưa từng hủy.
 
 ## 2. Tồn kho
@@ -120,7 +120,8 @@ kd     = Σ nợ dương của khách
 quỹ    = tiền mặt + tài khoản (luôn tính, kể cả khi chưa nhập số dư đầu)
 Chưa trừ công nợ   = hàng + kd + quỹ
 sd, xd = Σ nợ dương của NCC (sổ VND), của đơn vị chi phí
-Sau khi trừ công nợ = Chưa trừ − sd − xd
+cp     = Σ tiền khách trả trước: tổng phần nợ âm của khách, gồm cọc đang giữ (CR-022)
+Sau khi trừ công nợ = Chưa trừ − sd − xd − cp
 Tăng/giảm = Sau khi trừ − Vốn ban đầu − Hàng nhận từ nơi khác + Hàng chuyển đi  (và % so với vốn ban đầu)
 ```
 Hàng nhận, hàng chuyển đi (`capGap`) tính theo giá vốn trên phiếu `tr`, không tính phiếu đã hủy (`cx`). Hàng chuyển đi gồm cả đơn chưa xong; hàng nhận chỉ tính đơn đã xong. Nhờ vậy chuyển hàng giữa các nơi không làm vốn nơi nào trông như lãi hay lỗ (CR-014).
@@ -146,7 +147,7 @@ Hàng trả        = Σ total phiếu ret
 Doanh thu thuần = Tiền bán − Chiết khấu − Hàng trả
 Giá vốn         = Σ cost dòng phiếu out − Σ (cost × qty) dòng phiếu ret
 Lãi gộp         = Doanh thu thuần − Giá vốn
-Hao hụt         = Σ (from − to) × cost phiếu adj (trừ ob:1)  + Σ (cost − total) phiếu rs
+Hao hụt         = Σ (from − to) × cost phiếu adj (trừ ob:1)  + Σ (cost − total) phiếu rs (gồm cước lần nhập nằm trong giá vốn, CR-022)
 Chênh số mét    = hao hụt khi bán (sLoss) và lợi nhuận phát sinh (sGain), mục 2
 Chi phí         = Σ expenses.amount trong kỳ (theo loại)
 Lợi nhuận ròng  = Lãi gộp − Hao hụt − sLoss + sGain − Chi phí
@@ -184,7 +185,7 @@ Theo ngày: số phiếu bán, tiền bán, số lượng theo đơn vị, khác
 Tiền mặt phải có = Tiền mặt đầu ngày + thu tiền mặt + góp quỹ − chi tiền mặt − chi phí tiền mặt − rút quỹ
 Chênh lệch       = Đếm thực tế − Phải có
 ```
-Góp, rút quỹ là `funds` `kind:'add' | 'out'`; số dư đầu và "đặt lại theo số thực tế" không tính (LT-008). Tiền mặt đầu ngày lấy từ số đếm của lần chốt trước **của đúng nơi đang xem**. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
+Góp, rút quỹ là `funds` `kind:'add' | 'out'`; số dư đầu và "đặt lại theo số thực tế" không tính (LT-008). Tiền mặt đầu ngày (`tillOpen`) = số đếm của lần chốt trước **của đúng nơi đang xem** + thu − chi tiền mặt từ lúc chốt đó tới đầu ngày đang chốt (CR-022); chốt trễ sang hôm sau thì tính từ hết ngày đã chốt. Ngày đã chốt giữ số đã lưu. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
 
 ## 13. Giữ hàng, đặt cọc
 Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán tự trừ cọc (khoản cọc được gắn `move`). Hủy giữ: trả cọc (payments `dir:'out'`, `method` do người dùng chọn), giữ cọc cho lần sau, hoặc khách bỏ cọc (`holds.dep` ghi cách xử lý).
@@ -208,5 +209,6 @@ Phiếu `tr` (`br` nơi gửi, `to` nơi nhận): mỗi cây cắt ở nơi gử
 
 ## 16. Quy tắc chung
 - Mọi thao tác hủy, sửa, xóa, giữ hàng, chốt sổ, nhắc nợ, phân quyền, sao lưu, khôi phục, đổi PIN ghi `logs`.
+- Số lượng gõ `1.250` hay `1,250` là 1,25; `1250` là 1250. App hiện số lượng không có dấu chấm hàng nghìn (`qf`), tiền thì có (CR-022).
 - Ghi dữ liệu luôn ghi cả bản ghi (`set` ghi đè), không ghi từng trường.
 - Bản ghi mới tự gắn `br` của nơi đang xem; sửa bản ghi cũ giữ nguyên `br`.

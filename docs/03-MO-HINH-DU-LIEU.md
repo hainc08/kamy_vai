@@ -52,7 +52,7 @@ Không xóa mẫu vải, không đổi `code` khi đã có phiếu hoặc cây v
 Dữ liệu cũ có thể có `lot: "Tồn gộp"` (tên cũ); app đọc thành "Tồn kỳ trước".
 
 ## 3. `moves`: phiếu
-Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (số phiếu), `partner` (id partners hoặc rỗng), `lines[]`, `total`, `note`, `at`, `by`, `br?`, `imgs?` (ảnh hóa đơn, chứng từ), `edited?` (số phiếu cũ khi sửa).
+Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (số phiếu), `partner` (id partners hoặc rỗng), `lines[]`, `total`, `note`, `at`, `by`, `br?`, `imgs?` (ảnh hóa đơn, chứng từ), `edited?` (số phiếu cũ khi sửa), `edAt?` (lúc sửa).
 
 ### `in` (nhập), `ret` (khách trả)
 - `lines[]`: `{fab, color, lot, lens:number[] (số mét từng cây), qty, price, cost, rolls:id[], yd?:number[], k?:hệ số yard}`

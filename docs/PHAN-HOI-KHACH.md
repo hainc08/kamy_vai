@@ -31,6 +31,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-021 | 20/12/2026 | Bàn giao | Báo hàng trở cho khách hoặc chi nhánh, phiếu giao hàng, lịch sử ([CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md)) | thêm. Ảnh chụp giao diện đổi đúng một chỗ: trang chủ có thêm nút "Bàn giao" | 01 mục 4.13; 02 mục 14.1; 03 mục 7b, 7c |
 | PH-022 | 21/12/2026 | Bàn giao, nhắn tin | Chủ shop xóa hết tin nhắn hoặc hẹn ngày tự xóa ([CR-020](change-requests/CR-020-don-tin-nhan-nhom.md)) | thêm | 01 mục 4.13; 03 mục 7b, 7c; 05 |
 | PH-023 | 21/12/2026 | Bàn giao | Phải chọn người giao mới xác nhận; người giao tự lập đơn cho chủ shop duyệt; không cần quản lý việc cắt ([CR-021](change-requests/CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md)) | thêm | 01 mục 4.13; 03 mục 7b, 7c; 05 |
+| PH-024 | 21/12/2026 | Phiếu, Trả NCC, Chốt sổ, Báo cáo, Sao lưu | Chỉnh sau đợt chạy thử cả doanh nghiệp ([CR-022](change-requests/CR-022-chinh-sau-chay-thu.md)) | sửa | 01 mục 4.2, 4.3, 4.4, 4.5, 4.9; 02 mục 1, 8, 12, 16 |
 
 ## Lỗi phát hiện khi viết test
 
