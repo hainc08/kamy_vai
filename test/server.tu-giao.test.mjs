@@ -116,3 +116,14 @@ test('đơn tự giao bị trả lại rồi sửa số: không sinh việc cắ
   assert.equal((await buoc('s1', 'sent', { real: [[13]] }, g1.cookie)).status, 200); assert.equal(db('rolls').c1.left, 37);
   await buoc('s1', 'back', { why: 'Cắt thêm' }, chu.cookie); assert.equal((await sua({ lines: [L(14)], cut: { to: cat.uid } })).status, 200); assert.equal(db('cutjobs').s1.who, cat.uid);
 }));
+
+test('danh sách lập đơn kèm tổng đang giữ, đang chờ giao theo vải màu từng nơi; không lộ khách, giá, cọc', () => shop(async ({ s, g1, chu, set, bao, buoc }) => {
+  await set('holds', 'h1', { partner: 'kh', status: 'open', lines: [{ fab: 'f1', color: 'Đen', qty: 12, price: 61234 }], dep: 98765, note: 'BIMAT', at: 1 });
+  await set('holds', 'h2', { partner: 'kh', status: 'cancel', lines: [{ fab: 'f1', color: 'Đen', qty: 7 }], at: 1 });
+  await set('holds', 'h3', { partner: 'kh', status: 'open', br: 'b1', lines: [{ fab: 'f1', color: 'Đen', qty: 3 }], at: 1 });
+  await bao('d1', { who: '@shop', lines: [L(10.5)] }, chu.cookie); await bao('d2', { who: '@shop', lines: [L(4)] }, chu.cookie); await buoc('d2', 'cancel', { why: 'x' }, chu.cookie);
+  await buoc('s1', 'self', { partner: 'kh', lines: [L(2)] }, g1.cookie);
+  const r = await api(s.url, '/api/deliv-form', { cookie: g1.cookie });
+  assert.deepEqual(r.json.busy.sort((a, b) => a.q - b.q), [{ br: 'b1', fab: 'f1', color: 'Đen', q: 3 }, { br: '', fab: 'f1', color: 'Đen', q: 22.5 }]);
+  assert.doesNotMatch(JSON.stringify(r.json), /61234|98765|BIMAT/);
+}));

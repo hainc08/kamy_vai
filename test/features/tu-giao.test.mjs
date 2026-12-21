@@ -107,3 +107,27 @@ test('trả lại đơn nhân viên bán tự giao: câu hỏi nói đúng là �
   const g = await moApp(giao.cookie); await g.click('#wk-new'); await g.fill('#wf-c', 'Khách Thử'); await g.selectOption('#wf-f0', 'f1'); await g.selectOption('#wf-m0', 'Đen'); await g.fill('#wf-q0', '10'); await g.click('[data-wfs]'); await g.click('#sh2 [data-y]'); await g.waitForSelector('#wk-l .wk.ok');
   await p.waitForFunction(() => window.__kamy.RAW.RL.r1.left === 35 && window.__kamy.RAW.RL.r2.left === 30);
 }));
+
+const dien = async (g, q) => { await g.fill('#wf-c', 'Khách Thử'); await g.selectOption('#wf-f0', 'f1'); await g.selectOption('#wf-m0', 'Đen'); await g.fill('#wf-q0', q); };
+const lai = async (g) => { await g.reload(); await g.waitForFunction(() => window.__kamy?.loaded); };
+test('người giao đang lập đơn mà tải lại trang: còn nguyên phần đã gõ; gửi xong hoặc bỏ thì không hiện lại', () => shop(async ({ giao, moApp }) => {
+  const g = await moApp(giao.cookie); await g.click('#wk-new'); await dien(g, '7,5'); await g.fill('#wf-n', 'Giao tối');
+  await lai(g); await g.waitForSelector('#wf-q0'); await co(g, /Đã mở lại đơn đang lập dở/, '#toast');
+  assert.deepEqual(await g.evaluate(() => ['wf-c', 'wf-f0', 'wf-m0', 'wf-q0', 'wf-n'].map((i) => document.getElementById(i).value)), ['Khách Thử', 'f1', 'Đen', '7,5', 'Giao tối']);
+  await g.click('[data-wfs]'); await g.click('#sh2 [data-y]'); await g.waitForSelector('#wk-l .wk.ok'); await lai(g); await g.waitForSelector('#wk-l .wk.ok'); await g.waitForTimeout(400); assert.equal(await g.locator('#wk-f:visible').count(), 0);
+  await g.click('#wk-new'); await dien(g, '3'); await g.click('[data-wfx]'); await g.click('#sh2 [data-y]'); await lai(g); await g.waitForTimeout(400); assert.equal(await g.locator('#wk-f:visible').count(), 0);
+}));
+
+test('đơn đã tới server mà rớt trả lời, rồi tải lại trang: không mở lại nháp, không gửi hai lần; cây trong nháp đã hết thì bỏ chọn cây', () => shop(async ({ s, ad, giao, put, moApp }) => {
+  const g = await moApp(giao.cookie); await g.click('#wk-new'); await dien(g, '5'); await rot(g); await g.click('[data-wfs]'); await g.click('#sh2 [data-y]'); await g.waitForSelector('#wk-f [role="alert"]:not([hidden])');
+  await lai(g); await co(g, /đã gửi từ lần trước/, '#toast'); assert.equal(await g.locator('#wk-f:visible').count(), 0);
+  await g.click('#wk-new'); await dien(g, '5'); await g.selectOption('#wf-r0', 'r2'); assert.equal((await api(s.url, '/api/set', { cookie: ad, body: { c: 'rolls', id: 'r2', data: { fab: 'f1', color: 'Đen', lot: 'L1', n: 2, len: 30, left: 0, cost: 1, unit: 'm', at: 2 } } })).status, 200);
+  await lai(g); await g.waitForSelector('#wf-r0'); assert.deepEqual([await g.inputValue('#wf-r0'), await g.inputValue('#wf-q0')], ['', '25']);
+}));
+
+test('người giao lấy vào hàng đang giữ, đang chờ giao: có câu nhắc, vẫn gửi được', () => shop(async ({ giao, put, moApp }) => {
+  await put('holds', 'h1', { partner: 'kh', status: 'open', lines: [{ fab: 'f1', color: 'Đen', qty: 60 }], at: 1 });
+  const g = await moApp(giao.cookie); await g.click('#wk-new'); await dien(g, '20'); assert.equal((await g.innerText('#wk-f [data-wn]')).trim(), '');
+  await g.fill('#wf-q0', '21'); await co(g, /đang giữ hoặc chờ giao[\s\S]*60 m/, '#wk-f [data-wn]');
+  await g.click('[data-wfs]'); await g.click('#sh2 [data-y]'); await g.waitForSelector('#wk-l .wk.ok');
+}));
