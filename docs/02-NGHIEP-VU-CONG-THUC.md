@@ -84,7 +84,8 @@ Ghi chú:
 - Tỷ giá dùng: `partners.rate` → tỷ giá của phiếu nhập tệ mới nhất → tỷ giá nhớ trên máy.
 - Nợ ¥ = obCny (hoặc ob / tỷ giá) + Σ ¥ phiếu in + Σ cước NCC này chở cho phiếu nhập (`shipTo`) / tỷ giá − Σ ¥ phiếu rs − Σ ¥ trả + Σ ¥ hoàn.
   - ¥ phiếu in = Σ (vnd / rate) các khối giá tệ + (phần VND còn lại − cước ghi cho người khác) / tỷ giá.
-  - ¥ một khoản tiền = `payments.cny` nếu có, không thì amount / tỷ giá.
+  - ¥ một khoản tiền = `payments.cny` nếu có; khoản trả kèm phiếu nhập (`move`) thì amount × ¥ của phiếu / phần VND nợ NCC của phiếu, tức đúng tỷ giá lúc mua (LT-004); còn lại amount / tỷ giá.
+  - ¥ phiếu rs = Σ (số trả × giá trả / tỷ giá của phiếu đã nhập cây đó), phần không rõ phiếu nhập thì / tỷ giá (LT-004).
 - Sổ VND vẫn giữ để tính giá vốn, báo cáo, vốn. Màn hình hiện ¥ trước, VND bên cạnh.
 
 ## 6. Tồn quỹ (`fundBal`)

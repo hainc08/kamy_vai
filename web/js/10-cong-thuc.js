@@ -65,10 +65,14 @@ const decV=v=>{const s=String(v??'').trim().replace(/\s/g,'').replace(/^¥/,'');
 const r2c=v=>Math.round((+v||0)*100)/100;
 const cnyF=v=>'¥'+r2c(v).toLocaleString('vi-VN',{maximumFractionDigits:2});
 function pRate(pid){const p=PA[pid];let r=mon(p?.rate);if(r>0)return r;let best=null;for(const m of MV)if(m.partner===pid&&m.type==='in')for(const b of m.buy||[])if(b.cur==='cny'&&+b.rate>0&&(!best||m.at>best.at))best={at:m.at,r:+b.rate};if(best)return best.r;r=mon(LSG('rate'));return r>0?r:0}
-function mvCny(m,r){const T=+m.total||0;if(m.type==='in'){let t=0,cv=0;for(const b of m.buy||[])if(b.cur==='cny'&&+b.rate>0){t+=(+b.vnd||0)/ +b.rate;cv+=+b.vnd||0}return t+(r>0?(T-shipOf(m)-cv)/r:0)}return r>0?T/r:0}
+function mvCny(m,r){const T=+m.total||0;if(m.type==='in'){let t=0,cv=0;for(const b of m.buy||[])if(b.cur==='cny'&&+b.rate>0){t+=(+b.vnd||0)/ +b.rate;cv+=+b.vnd||0}return t+(r>0?(T-shipOf(m)-cv)/r:0)}return rsCny(m,r)}
+/* trả vải cho NCC: đổi ra tệ theo tỷ giá của phiếu đã nhập cây đó (LT-004); không rõ phiếu nhập thì theo tỷ giá đang dùng */
+function rsCny(m,r){let t=0,v=0;for(const l of m.lines||[])for(const c of l.cuts||[]){const s=RL[c.roll]?.src,n=s&&MV.find(x=>x.id===s&&x.type==='in'),k=codeKey(F[l.fab]?.code),b=n&&(n.buy||[]).find(b=>b.cur==='cny'&&+b.rate>0&&codeKey(b.code)===k);if(b){const a=(+c.qty||0)*(+l.price||0);v+=a;t+=a/ +b.rate}}
+ return t+(r>0?((+m.total||0)-v)/r:0)}
 const bCny=m=>(m.buy||[]).filter(b=>b.cur==='cny'&&+b.rate>0).reduce((a,b)=>a+(+b.vnd||0)/ +b.rate,0);
 const dualH=(c,v,neg)=>`<span class="dl"><b class="dlc">${neg?'dư ':''}${cnyF(c)}</b><b class="dlv">${money(v)}</b></span>`;
-const yCny=(y,r)=>+y.cny||(r>0?(+y.amount||0)/r:0);
+/* khoản trả kèm phiếu nhập không ghi số tệ: đổi theo tỷ giá của chính phiếu đó, để phiếu đã trả đủ thì hết nợ tệ dù sau này tỷ giá đổi (LT-004) */
+const yCny=(y,r)=>{if(+y.cny)return +y.cny;const a=+y.amount||0,m=y.move&&!y.ship&&MV.find(x=>x.id===y.move&&x.type==='in');if(m){const o=(+m.total||0)-shipOf(m),c=mvCny(m,r);if(o>0&&c>0)return a*c/o}return r>0?a/r:0};
 const obCnyOf=(p,r)=>+p.obCny||(+p.ob&&r>0?+p.ob/r:0);
 function cnyBal(pid){const p=PA[pid];if(!isCny(p))return null;const r=pRate(pid);let t=obCnyOf(p,r);
  for(const m of MV){if(m.shipTo===pid&&r>0)t+=shipOf(m)/r;if(m.partner!==pid)continue;if(m.type==='in')t+=mvCny(m,r);else if(m.type==='rs')t-=mvCny(m,r)}
