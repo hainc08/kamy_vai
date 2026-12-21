@@ -7,7 +7,8 @@ show(location.hash.slice(1)||'kho');
  [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(db){dbRaw=db;db=scopeDb(db)}
  if(!db){clearTimeout(tm);status('Cần đăng nhập claude.ai để dùng kho chung.');$('#who').textContent='';return}
  try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myUser=mv?.username||'';myRole=mv?.role||'';isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());}}catch{}
- computePerm();brBar();
+ computePerm();if(isWorker(myRole)){clearTimeout(tm);status('');let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai)location.reload();vai=v||vai},()=>{});return wkStart()}
+ brBar();
  const rs=()=>{const was=JSON.stringify(RT);computePerm();return was!==JSON.stringify(RT)};
  if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(s=>{CREW=s.docs.map(d=>({...d.data(),uid:d.id})).filter(x=>x.role==='shipper'&&!x.locked).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));tk()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
  /* vai của mình vừa bị đổi: tải lại app theo vai mới (lần nhận đầu chỉ ghi nhớ) */

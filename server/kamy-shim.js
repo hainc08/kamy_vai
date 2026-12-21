@@ -112,9 +112,10 @@
     if (last.has(key)) real.set(key, data); else { view(o, data); notify(o.c); }
   }
 
-  let es = null;
+  let es = null, paused = false;
   function connect() {
     if (es) es.close();
+    if (paused) return;
     es = new EventSource("/api/events");
     es.addEventListener("snapshot", (e) => {
       const { $v, ...docs } = JSON.parse(e.data);
@@ -282,8 +283,10 @@
 
   const services = { db, user, sample: null, assets, downloads, dictation: makeDictation() };
   ready.then(connect);
+  /** Ngắt kết nối nhận dữ liệu (trang bị ẩn), hoặc nối lại và nhận toàn bộ bản mới. */
+  const live = (on) => { if (paused === !on) return; paused = !on; connect(); };
   window.claude = {
-    accounts, deliv,
+    accounts, deliv, live,
     use: async (name) => {
       if (name === "db" || name === "user" || name === "assets") await ready;
       return services[name] ?? null;

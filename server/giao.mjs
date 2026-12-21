@@ -166,3 +166,32 @@ export function freeCrew(delivs, uid, by, now) {
   return Object.entries(delivs || {}).filter(([, d]) => d.who === uid && ["wait", "ask"].includes(d.st))
     .map(([id, d]) => ({ id, deliv: { ...d, who: "", whoName: "", hist: hist(d, { name: by }, now, "free", `tài khoản ${d.whoName} ngừng dùng`) } }));
 }
+
+const vnDay = (t) => Math.floor((num(t) + 7 * 3600e3) / 864e5);
+const rollName = (r) => (r?.bulk ? "Tồn kỳ trước" : `${r?.lot ? `Lô ${r.lot} · ` : ""}cây ${r?.n || "?"}`);
+/**
+ * Phần dữ liệu duy nhất gửi xuống máy của người giao `uid`: đơn của mình còn phải giao, và đơn đã giao trong hôm nay (giờ Việt Nam).
+ * Liệt kê từng trường, không chép cả bản ghi: thêm trường mới vào đơn cũng không tự lọt xuống máy này.
+ */
+export function workView(uid, db, now) {
+  const places = { "": "Cửa hàng chính", ...Object.fromEntries((db.settings?.branches?.list || []).map((b) => [b.id, b.name])) };
+  const place = (id) => (Object.hasOwn(places, id) ? places[id] : "Chi nhánh đã xóa");
+  const out = {};
+  for (const [id, d] of Object.entries(db.deliv || {})) {
+    if (d.who !== uid || !(delivOpen(d) || d.st === "done")) continue;
+    const gone = d.st === "sent" || d.st === "done", end = gone ? (d.hist || []).findLast((h) => h.act === "sent" || h.act === "done")?.at : 0;
+    if (gone && vnDay(end) !== vnDay(now)) continue;
+    const real = cutsOf(d.real).slice(); // số thật nhận lại đúng cây, cây trùng thì theo thứ tự
+    const take = (roll) => { const i = real.findIndex((x) => x.roll === roll); return i < 0 ? 0 : real.splice(i, 1)[0].qty; };
+    out[id] = {
+      no: d.no, st: d.st, to: isBranch(d) ? place(d.dest) : db.partners?.[d.partner]?.name || "", from: place(d.br || ""),
+      phone: d.phone || "", addr: d.addr || "", ship: db.partners?.[d.shipTo]?.name || "", note: d.note || "", why: d.why || "", n: (d.hist || []).length, at: d.at, ...(gone ? { end } : {}),
+      lines: (d.lines || []).map((l) => {
+        const f = db.fabrics?.[l.fab];
+        return { name: [f?.code, f?.name].filter(Boolean).join(" "), color: l.color || "", unit: f?.unit || "m",
+          cuts: l.cuts.map((x) => ({ roll: rollName(db.rolls?.[x.roll]), qty: x.qty, left: num(db.rolls?.[x.roll]?.left), ...(d.real ? { real: take(x.roll) } : {}) })) };
+      }),
+    };
+  }
+  return out;
+}

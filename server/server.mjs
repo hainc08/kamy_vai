@@ -16,7 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
-import { makeDeliv, stepDeliv, closeDeliv, freeCrew, delivOpen } from "./giao.mjs";
+import { makeDeliv, stepDeliv, closeDeliv, freeCrew, delivOpen, workView } from "./giao.mjs";
 import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -259,7 +259,11 @@ function pinMatches(v) {
 }
 // Mã băm PIN không bao giờ gửi xuống trình duyệt.
 const hidePin = (c, id, d) => (c === "settings" && id === "shop" && d && "liqh" in d ? (({ liqh, ...rest }) => rest)(d) : d);
+const isWorker = (u) => u.role === "shipper";
+// Nhân viên giao: chỉ đơn của mình, đã lọc từng trường (workView); không phiên bản, không bảng nào khác. staff của mình để máy biết khi đổi vai.
+const workFor = (u) => ({ work: workView(u.uid, db, Date.now()), staff: { [u.uid]: { role: u.role } }, $v: { start: START, docs: {} } });
 function snapshotFor(u) {
+  if (isWorker(u)) return workFor(u);
   const out = {}, read = canRead(u);
   for (const [c, docs] of Object.entries(db)) {
     const o = {};
@@ -277,7 +281,13 @@ function broadcast(list, origin) {
   const permsChanged = list.some((o) => o.c === "staff" || o.c === "invites");
   for (const cl of clients) {
     const u = userByUid(cl.uid);
-    if (!u || !canRead(u)) continue;
+    if (!u) continue;
+    if (isWorker(u)) {
+      const x = JSON.stringify(workFor(u)); // chỉ gửi khi đơn của người này đổi: việc khác của cửa hàng không lộ ra
+      if (x !== cl.work) { cl.work = x; cl.res.write(`event: snapshot\ndata: ${x}\n\n`); }
+      continue;
+    }
+    if (!canRead(u)) continue;
     if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
     else {
       const ops = list.map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
@@ -493,7 +503,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
       const cl = { res, uid: u.uid, token: cookieOf(req, "kamy_sid") };
       clients.add(cl);
-      sse(res, "snapshot", snapshotFor(u));
+      const first = snapshotFor(u);
+      if (isWorker(u)) cl.work = JSON.stringify(first);
+      sse(res, "snapshot", first);
       req.on("close", () => clients.delete(cl));
       return;
     }
