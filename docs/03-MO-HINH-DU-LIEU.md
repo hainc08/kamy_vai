@@ -126,6 +126,9 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 ## 7b. `deliv`: đơn bàn giao (CR-019)
 `{no, br, partner | dest (chi nhánh nhận), lines:[{fab, color, whole, cuts:[{roll, qty, whole?, bulk?}]}], real? (cùng dạng, số người giao đã giao), shipTo, ship (cước), phone, addr, note, who, whoName (người giao, rỗng = chưa giao cho ai), st:'wait'|'sent'|'ask'|'done'|'cancel', why?, move? (phiếu bán hoặc phiếu chuyển), hist:[{at, by, act, txt}], at, by, byId}`. Không có giá. Lập, sửa đơn chờ giao ghi như bản ghi thường; mọi bước khác qua `POST /api/deliv/<id>`; lịch sử của đơn nằm ngay trong đơn, không ghi thêm vào Nhật ký. Phiếu sinh ra có trường `deliv` = id đơn.
 
+## 7d. `cutjobs`: việc cắt (CR-004)
+Id = id đơn bàn giao hoặc id phiếu bán, phiếu chuyển lập thẳng. `{src:'deliv'|'move', no, br, lines:[{fab, color, cuts:[{roll, qty}]}] (chỉ phần cắt lẻ), note (lời dặn), who, whoName (người cắt, rỗng = chưa giao cho ai), st:'wait'|'doing'|'done'|'cancel', was? (bước trước khi hủy), startAt?, endAt?, say? (ghi chú của người cắt), at, hist:[{at, by, act, txt}]}`. Chỉ server ghi (`server/cat.mjs`), cùng gói với đơn, phiếu; các bước qua `POST /api/cut/<id>`. Khi lập, sửa đơn hay phiếu, app gửi kèm trường tạm `cut:{to?, note?}`; server đọc rồi bỏ, không lưu. Phiếu, đơn có từ trước khi có tính năng này thì không có việc cắt.
+
 ## 7c. `chat`: tin nhắn nhóm (CR-019)
 `{text (tối đa 2.000 ký tự), by (tên), byId, role, at, deliv?, auto? (dòng server tự thêm khi đơn mới lập, xong, hủy)}`. Tên, vai, giờ do server ghi; không sửa được tin. Tin đã đọc nhớ trên từng máy. Dùng chung mọi nơi, không có `br`.
 

@@ -88,3 +88,11 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Đơn đi chi nhánh: người giao xong thì nơi nhận thấy đơn chờ duyệt.
 - ☐ Lịch sử có cả bán thẳng, chuyển thẳng.
 - ☐ Nhắn tin giữa hai máy, số chưa đọc, chuông.
+
+## K. Việc cắt
+- ☐ Chưa tạo tài khoản Nhân viên cắt: Bán vải, Bàn giao y như cũ.
+- ☐ Báo hàng có cắt lẻ, chọn người cắt và lời dặn → điện thoại người cắt hiện việc ngay; không thấy giá, tên khách.
+- ☐ Người giao mở đơn đó: ghi "Chờ cắt", chưa bấm Hoàn thành được. Người cắt bấm xong thì mở ngay.
+- ☐ Nhân viên bán lập phiếu cắt lẻ: việc nằm ở "Chưa giao cho ai"; trang chủ của chủ shop hiện ✂ và số việc; chọn người thì việc sang máy người đó.
+- ☐ Đang cắt mà chủ shop đổi số mét: việc về Chờ cắt, người cắt thấy số mới.
+- ☐ Hủy phiếu đang cắt: việc biến mất khỏi máy người cắt; khôi phục thì trở lại.

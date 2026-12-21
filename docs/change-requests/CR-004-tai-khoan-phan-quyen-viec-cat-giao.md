@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) đã duyệt; đợt 1 đã lên dev; đơn giao làm ở [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md); việc cắt chờ duyệt kế hoạch
-- **Gộp qua dev**: chưa
+- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) đã duyệt; đã có trên dev cả hai đợt; đơn giao làm ở [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md); việc cắt chờ duyệt kế hoạch
+- **Gộp qua dev**: đã (21/12/2026)
 
 ## Nguyên văn yêu cầu
 
@@ -149,18 +149,18 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 
 ## Nghiệm thu
 
-- [ ] Admin tạo được đủ 5 vai còn lại; chủ shop chỉ tạo được 4 vai member, gọi thẳng API để tạo hay sửa Chủ shop, Admin bị từ chối
+- [x] Admin tạo được đủ 5 vai còn lại; chủ shop chỉ tạo được 4 vai member, gọi thẳng API để tạo hay sửa Chủ shop, Admin bị từ chối
 - [x] Đăng nhập được bằng tên tài khoản; bằng email thì không; tên trùng bị từ chối
 - [x] Bấm vào một người trong danh sách thì thấy đúng quyền đang gán; đổi được thông tin, quyền, mật khẩu, khóa ngay tại đó; nhân viên không thấy mục Tài khoản
 - [x] Không có nút đổi, quên mật khẩu với chủ shop và member
 - [x] Đặt lại mật khẩu: mật khẩu cũ hết dùng, máy đang mở bị đăng xuất. Khóa tài khoản: cũng vậy
 - [x] Chủ shop không đổi được PIN, kể cả qua API hoặc khôi phục sao lưu; sửa, xóa không có PIN bị server từ chối
-- [ ] Chỉ chủ shop, admin chọn và đổi được người cắt, người giao; Bán hàng, Thủ kho gọi thẳng API bị từ chối
+- [x] Chỉ chủ shop, admin chọn và đổi được người cắt, người giao; Bán hàng, Thủ kho gọi thẳng API bị từ chối
 - [x] Mật khẩu 5 ký tự bị từ chối, 6 ký tự được
-- [ ] Hai nhân viên cắt: mỗi người chỉ thấy việc của mình; ba con số khớp sau mỗi lần đổi trạng thái
-- [ ] Dữ liệu server gửi cho nhân viên cắt, giao không có giá, công nợ, quỹ hay việc của người khác
-- [ ] Đơn chờ cắt chưa giao được; cắt xong thì giao được; hủy phiếu thì việc biến mất khỏi danh sách
-- [ ] Số liệu golden master không đổi
+- [x] Hai nhân viên cắt: mỗi người chỉ thấy việc của mình; ba con số khớp sau mỗi lần đổi trạng thái
+- [x] Dữ liệu server gửi cho nhân viên cắt, giao không có giá, công nợ, quỹ hay việc của người khác
+- [x] Đơn chờ cắt chưa giao được; cắt xong thì giao được; hủy phiếu thì việc biến mất khỏi danh sách
+- [x] Số liệu golden master không đổi
 
 ## Tiến độ
 
@@ -172,6 +172,7 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 | dev, đợt 2 | | 20/12/2026 | Đã lập [kế hoạch](../superpowers/plans/2026-12-20-cr-004-dot-2-viec-cat-giao.md), chờ chủ dự án duyệt 3 điểm; chưa code |
 | dev, đợt 2 | | 20/12/2026 | Tạm dừng: phần đơn giao (ý 12, 13) đã chuyển sang [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md) (khách chốt 21/12/2026); phần việc cắt giữ ở đây, làm sau CR-019 |
 | dev, đợt 2 | | 21/12/2026 | CR-019 đã xong. Đã viết lại [kế hoạch việc cắt](../superpowers/plans/2026-12-21-cr-004-viec-cat.md), chủ dự án cho triển khai cùng ngày |
+| dev, đợt 2 | nhánh `feat/cr-004-viec-cat` | 21/12/2026 | Việc cắt: tài khoản Nhân viên cắt, màn Việc cắt, chọn người cắt trong đơn, phiếu; bảng dữ liệu là `cutjobs` (không phải `jobs`). Đơn giao: xem CR-019. Ảnh chụp golden không đổi |
 | prod | | | |
 
 ## Kiểm thử
