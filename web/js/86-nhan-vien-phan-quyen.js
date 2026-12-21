@@ -18,8 +18,8 @@ $('#who').onclick=()=>{if(!db)return;tPush();sheet(`<h2>${esc(myName)}</h2><p cl
 /* Màn Tài khoản (trình bày như app kamy-home): danh sách nhóm theo vai trò → bấm một người → chi tiết. Chỉ admin và chủ shop.
    Chi tiết là 4 khối, mỗi khối một <form> lưu riêng; khối đang sửa dở thì không vẽ lại. TKV: uid đang xem, '' là danh sách. */
 let TKL=null,TKV='',TKQ='';
-const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.',shipper:'Chỉ thấy đơn giao của mình, không thấy giá, công nợ, tin nhắn nhóm.'};
-const tkAll=['admin','owner','stock','sales','shipper'];
+const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.',cutter:'Chỉ thấy việc cắt của mình, không thấy giá, khách hàng, công nợ, tin nhắn nhóm.',shipper:'Chỉ thấy đơn giao của mình, không thấy giá, công nợ, tin nhắn nhóm.'};
+const tkAll=['admin','owner','stock','sales','cutter','shipper'];
 const tkApi=()=>window.claude.accounts;
 const tkRoles=()=>[...(isOwn?['owner']:[]),...Object.keys(ROLES)];
 const tkGet=()=>(TKL||[]).find(a=>a.uid===TKV);

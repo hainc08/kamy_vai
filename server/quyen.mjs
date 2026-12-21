@@ -12,7 +12,7 @@ export function rightsOf(db, u) {
   if (!u) return { uid: '', owner: false, admin: false, member: false, rights: {} };
   const admin = u.role === 'admin';
   if (admin || u.role === 'owner') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
-  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên giao): không có quyền nào
+  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên cắt, giao): không có quyền nào
   const rights = {};
   for (const k of RIGHT_KEYS) rights[k] = member && !!rec?.rights?.[k];
   return { uid: u.uid, owner: false, admin: false, member, rights };
@@ -164,6 +164,7 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   // Tin nhắn nhóm (CR-019): ai cũng gửi được, không ai sửa; xóa tin của mình, chủ shop và admin xóa mọi tin.
   if (c === 'chat') return del ? w.owner || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
   if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
+  if (c === 'cutjobs') return false; // việc cắt do server lập theo đơn, phiếu (server/cat.mjs)
   if (w.admin) return true;
   if (c === 'voids') return false; // chỉ qua voidSteps (server.mjs)
   if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa

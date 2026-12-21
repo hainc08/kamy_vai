@@ -56,7 +56,7 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
   const { page: p, errors } = await mo(chu);
   await p.click('#nav [data-v="nhanvien"]');
   await p.click('#tkb [data-new]');
-  assert.deepEqual(await p.locator('#sh #tk-role option').evaluateAll(L => L.map(o => o.value)), ['sales', 'stock', 'shipper'], 'chủ shop không tạo được chủ shop');
+  assert.deepEqual(await p.locator('#sh #tk-role option').evaluateAll(L => L.map(o => o.value)), ['sales', 'stock', 'cutter', 'shipper'], 'chủ shop không tạo được chủ shop');
   await p.selectOption('#sh #tk-role', 'sales');
   await p.fill('#tk-user', 'BanHang1');
   await p.fill('#tk-name', 'Bán Hàng Một');

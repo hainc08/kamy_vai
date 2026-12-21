@@ -17,7 +17,7 @@ Toàn bộ giao diện tiếng Việt, tiền VND (có hiển thị ¥ cho NCC t
 Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không tự đăng ký ([CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md)).
 - **Admin** (chủ phần mềm; trong mã: `isOwn`): mọi quyền. Một mình admin đổi mật mã chung, khôi phục, xóa toàn bộ dữ liệu, tạo tài khoản Chủ shop. Tài khoản admin đầu tiên tạo từ biến môi trường của server.
 - **Chủ shop** (`full` mà không phải `isOwn`): mọi việc của cửa hàng; tạo, phân quyền, khóa, đặt lại mật khẩu cho nhân viên. Không thấy và không đụng được tài khoản admin, chủ shop khác.
-- **Nhân viên** (Bán hàng, Thủ kho): theo quyền chi tiết ở mục 2.2, lưu tại `staff/{uid}`.
+- **Nhân viên** (Bán hàng, Thủ kho): theo quyền chi tiết ở mục 2.2, lưu tại `staff/{uid}`. Riêng **Nhân viên giao**, **Nhân viên cắt** có quyền cố định: một màn việc của mình (mục 4.13, 4.14).
 
 ### 2.2. Danh sách quyền (key trong code)
 | Nhóm | Key | Ý nghĩa |
@@ -204,6 +204,16 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 5. **Nhắn tin nhóm**: admin, chủ shop, Bán hàng, Thủ kho ở mọi nơi; chỉ chữ, chia theo ngày, tìm được, báo số tin chưa đọc. Người gửi xóa tin mình; chủ shop, admin xóa mọi tin.
 
 Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm.
+
+### 4.14. Việc cắt
+[CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) đợt 2. Chỉ có khi shop đã tạo ít nhất một tài khoản **Nhân viên cắt**; chưa có thì mọi màn như cũ.
+1. **Sinh việc**: đơn bàn giao, phiếu bán lập thẳng, phiếu chuyển lập thẳng có phần **cắt lẻ** thì có đúng một việc cắt; hàng nguyên cây thì không.
+2. **Giao việc**: admin, chủ shop chọn người cắt và lời dặn lúc báo hàng, lúc tính tiền, hoặc sau đó trong đơn, trong phiếu, trong **Bàn giao → Việc cắt**. Người khác lập thì việc nằm ở "Chưa giao cho ai", nút Bàn giao ở trang chủ hiện số việc này cho chủ shop. Bán hàng, Thủ kho chỉ xem.
+3. **Trạng thái**: Chờ cắt → Đang cắt → Đã cắt. Người cắt bấm Bắt đầu, rồi Đã cắt xong kèm ghi chú (không sửa số mét). Chủ shop bấm xong hộ, mở lại khi hàng chưa giao, đổi người (việc về Chờ cắt).
+4. **Liên quan tới đơn**: chưa cắt xong thì người giao chưa bấm Hoàn thành được. Chủ shop chốt đơn, nơi nhận nhận hàng thì việc tự xong. Đổi phần cắt lẻ của đơn thì phải cắt lại, giữ người cắt. Hủy đơn, hủy phiếu thì bỏ việc; khôi phục phiếu thì việc về bước cũ. Sửa phiếu thì giữ người cắt cũ và cây đã chọn.
+5. Khóa, xóa tài khoản người cắt: việc chưa xong về "Chưa giao cho ai". Còn việc dở thì không đổi vai được.
+
+Việc cắt không đổi kho, tiền hay công thức nào. Vai **Nhân viên cắt** chỉ có màn Việc cắt của mình (Tổng cần làm, Đang làm, Chưa làm; việc xong trong ngày), không nhận giá, tên khách, công nợ, tin nhắn nhóm.
 
 ## 5. Xuất file
 PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo (cửa hàng chính có phần Toàn hệ thống), chốt sổ, chứng từ, sao lưu.

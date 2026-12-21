@@ -7,10 +7,10 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PW_MIN = 6, PW_MAX = 200;
 
 /** Quyền mẫu của từng vai nhân viên, giống ROLES trong web/js/00-nen.js. */
-const MEMBER = { sales: ["b_out", "p_view", "d_view"], stock: ["k_edit", "n_in", "n_ret", "d_view"], shipper: [] };
+const MEMBER = { sales: ["b_out", "p_view", "d_view"], stock: ["k_edit", "n_in", "n_ret", "d_view"], cutter: [], shipper: [] };
 export const isMemberRole = (role) => Object.hasOwn(MEMBER, role);
-/** Vai chỉ nhận việc được giao (CR-019): không có quyền nào, chỉ thấy đơn của mình. */
-export const isWorker = (role) => role === "shipper";
+/** Vai chỉ nhận việc được giao (CR-004, CR-019): không có quyền nào, chỉ thấy việc của mình. */
+export const isWorker = (role) => role === "shipper" || role === "cutter";
 const KNOWN = ["admin", "owner", ...Object.keys(MEMBER)];
 
 /** Admin quản mọi vai trừ admin (admin chỉ tạo từ biến môi trường); chủ shop chỉ quản nhân viên. */

@@ -16,7 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
-- CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đơn giao đã làm ở CR-019; việc cắt đã có [kế hoạch mới](../superpowers/plans/2026-12-21-cr-004-viec-cat.md), chờ duyệt.
+- CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đơn giao đã làm ở CR-019; việc cắt ([kế hoạch](../superpowers/plans/2026-12-21-cr-004-viec-cat.md)) đã lên dev 21/12/2026.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
 - CR-014: đã lên dev 20/12/2026.
 - CR-015: đã lên dev 20/12/2026.
@@ -31,7 +31,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-001](CR-001-phieu-ban-ngon-ngu-co-chu.md) | 18/12/2026 | Tạo mã tiếp khi nhập vải; nhớ giá theo khách; ngôn ngữ (Anh, Trung) và cỡ chữ phiếu bán | Đã có trên dev | đã (`c5d5528`) |
 | [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md) | 18/12/2026 | Mục chi nhánh ở trang chủ; chuyển, trả hàng giữa các nơi có duyệt hai bước; chi phí và công nợ đơn vị vận chuyển | Đã có trên dev | đã (`c5d5528`) |
 | [CR-003](CR-003-sua-bo-cuc-bi-lech.md) | 19/12/2026 | Sửa bố cục trang bị xô lệch trên máy tính và điện thoại | Đã có trên dev | đã (`7e96f42`) |
-| [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | 19/12/2026 | Tài khoản đăng nhập bằng tên, phân quyền Admin, Chủ shop, 4 vai member; việc cắt, đơn giao | Đợt 1 đã lên dev; đợt 2 chưa làm | đợt 1 |
+| [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | 19/12/2026 | Tài khoản đăng nhập bằng tên, phân quyền Admin, Chủ shop, 4 vai member; việc cắt, đơn giao | Đã có trên dev | đã |
 | [CR-005](CR-005-man-tai-khoan-giong-kamy-home.md) | 19/12/2026 | Màn Tài khoản trình bày giống app kamy-home: nhóm theo vai trò, chi tiết hai cột, lưu từng khối | Đã có trên dev | đã |
 | [CR-006](CR-006-bo-cuc-moi-co-man-hinh.md) | 19/12/2026 | Sửa bố cục để app dùng tốt trên điện thoại, tablet, máy tính; giữ nguyên cách bày hiện tại | Đã có trên dev, khách đã duyệt | đã (`b0d52f3`) |
 | [CR-007](CR-007-thanh-toan-rieng-ncc-van-chuyen.md) | 20/12/2026 | Nhập vải: hai ô thanh toán riêng cho bên bán vải và bên vận chuyển | Đã có trên dev | đã |

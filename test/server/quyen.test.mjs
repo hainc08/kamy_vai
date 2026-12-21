@@ -52,6 +52,8 @@ test('rightsOf: theo vai; nhân viên lấy quyền từ staff, chưa có thì k
   assert.deepEqual([c('owner'), c('admin')], [[true, false], [true, true]]);
   assert.equal(rightsOf(db, null).member, false);
   assert.equal(rightsOf(db, { uid: 'u1', role: 'vai-la' }).member, false);
+  assert.equal(rightsOf(db, { uid: 'u1', role: 'cutter' }).member, false, 'nhân viên cắt cũng không có quyền nào');
+  for (const w of [{ member: true, admin: true, owner: true, rights: {} }, { member: true, owner: true, rights: {} }]) assert.equal(canWriteDoc(w, 'cutjobs', 'x', {}, undefined, false, {}), false);
   const g = rightsOf(db, { uid: 'u1', role: 'shipper' });
   assert.deepEqual([g.member, g.rights.b_out], [false, false], 'nhân viên giao không có quyền nào (CR-019)');
 });

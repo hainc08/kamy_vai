@@ -167,15 +167,19 @@ export function freeCrew(delivs, uid, by, now) {
     .map(([id, d]) => ({ id, deliv: { ...d, who: "", whoName: "", hist: hist(d, { name: by }, now, "free", `tài khoản ${d.whoName} ngừng dùng`) } }));
 }
 
-const vnDay = (t) => Math.floor((num(t) + 7 * 3600e3) / 864e5);
-const rollName = (r) => (r?.bulk ? "Tồn kỳ trước" : `${r?.lot ? `Lô ${r.lot} · ` : ""}cây ${r?.n || "?"}`);
+export const vnDay = (t) => Math.floor((num(t) + 7 * 3600e3) / 864e5);
+export const rollName = (r) => (r?.bulk ? "Tồn kỳ trước" : `${r?.lot ? `Lô ${r.lot} · ` : ""}cây ${r?.n || "?"}`);
+/** Tên nơi: '' = cửa hàng chính. */
+export function placeName(db, id) {
+  if (!id) return "Cửa hàng chính";
+  return (db.settings?.branches?.list || []).find((b) => b.id === id)?.name || "Chi nhánh đã xóa";
+}
 /**
  * Phần dữ liệu duy nhất gửi xuống máy của người giao `uid`: đơn của mình còn phải giao, và đơn đã giao trong hôm nay (giờ Việt Nam).
  * Liệt kê từng trường, không chép cả bản ghi: thêm trường mới vào đơn cũng không tự lọt xuống máy này.
  */
 export function workView(uid, db, now) {
-  const places = { "": "Cửa hàng chính", ...Object.fromEntries((db.settings?.branches?.list || []).map((b) => [b.id, b.name])) };
-  const place = (id) => (Object.hasOwn(places, id) ? places[id] : "Chi nhánh đã xóa");
+  const place = (id) => placeName(db, id);
   const out = {};
   for (const [id, d] of Object.entries(db.deliv || {})) {
     if (d.who !== uid || !(delivOpen(d) || d.st === "done")) continue;
@@ -186,6 +190,7 @@ export function workView(uid, db, now) {
     out[id] = {
       no: d.no, st: d.st, to: isBranch(d) ? place(d.dest) : db.partners?.[d.partner]?.name || "", from: place(d.br || ""),
       phone: d.phone || "", addr: d.addr || "", ship: db.partners?.[d.shipTo]?.name || "", note: d.note || "", why: d.why || "", n: (d.hist || []).length, at: d.at, ...(gone ? { end } : {}),
+      ...(["wait", "doing"].includes(db.cutjobs?.[id]?.st) ? { cut: db.cutjobs[id].st } : {}), // còn chờ cắt: chưa giao được
       lines: (d.lines || []).map((l) => {
         const f = db.fabrics?.[l.fab];
         return { name: [f?.code, f?.name].filter(Boolean).join(" "), color: l.color || "", unit: f?.unit || "m",
