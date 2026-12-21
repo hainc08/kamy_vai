@@ -2,6 +2,8 @@
 // Bảng quyền lấy từ kiểm kê mọi chỗ ghi trong web/js (kế hoạch 3): nhân viên ghi một bảng khi có ÍT NHẤT MỘT
 // quyền mà giao diện dùng để ghi bảng đó. Thêm chỗ ghi mới trong app → cập nhật bảng này và test/server/quyen.test.mjs.
 
+import { delivOpen } from './giao.mjs';
+
 export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'r_all', 'a_shop'];
 
 const STAFF_ROLES = ['sales', 'stock'];
@@ -10,10 +12,10 @@ export function rightsOf(db, u) {
   if (!u) return { uid: '', owner: false, admin: false, member: false, rights: {} };
   const admin = u.role === 'admin';
   if (admin || u.role === 'owner') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
-  const rec = db.staff?.[u.uid];
+  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên giao): không có quyền nào
   const rights = {};
-  for (const k of RIGHT_KEYS) rights[k] = !!rec?.rights?.[k];
-  return { uid: u.uid, owner: false, admin: false, member: STAFF_ROLES.includes(u.role), rights };
+  for (const k of RIGHT_KEYS) rights[k] = member && !!rec?.rights?.[k];
+  return { uid: u.uid, owner: false, admin: false, member, rights };
 }
 
 // Ghi (set) theo bảng; moves theo type.
@@ -159,10 +161,14 @@ export function voidSteps(ops, db) {
  */
 export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
+  // Tin nhắn nhóm (CR-019): ai cũng gửi được, không ai sửa; xóa tin của mình, chủ shop và admin xóa mọi tin.
+  if (c === 'chat') return del ? w.owner || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
   if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
   if (w.admin) return true;
   if (c === 'voids') return false; // chỉ qua voidSteps (server.mjs)
   if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa
+  // Đơn bàn giao (CR-019): lập và sửa đơn chờ giao; mọi bước khác qua server/giao.mjs, không ai xóa.
+  if (c === 'deliv') return !del && any(w, ['b_out']);
   // PIN chỉ admin đặt. Từ chối cả khi gửi đúng mã băm đang dùng, để không ai dò được PIN qua đây.
   if (c === 'settings' && id === 'shop' && (del || data?.liqh !== undefined)) return false;
   // Đơn chuyển đang làm dở: chỉ đi từng bước, không ai xóa thẳng hay nhảy bước (CR-011).
@@ -210,12 +216,13 @@ const hasFab = (id) => (x) => (x?.lines || []).some((l) => l?.fab === id);
 /** Mã đã phát sinh: có cây vải, phiếu, phần giữ hàng, kể cả phiếu đã hủy. Giống fabUsed trong web/js/51-ma-dung-kinh-doanh.js */
 export function fabUsed(id, db) {
   const on = hasFab(id), all = (c) => Object.values(db[c] || {});
-  return all('rolls').some((r) => r?.fab === id) || all('moves').some(on) || all('holds').some(on) || all('voids').some((v) => on(v?.m));
+  return all('rolls').some((r) => r?.fab === id) || all('moves').some(on) || all('holds').some(on) || all('deliv').some(on) || all('voids').some((v) => on(v?.m));
 }
 /** Mã còn hàng ở một nơi nào đó, đang chuyển, hoặc khách đang giữ. Giống offWhy trong web/js/51-ma-dung-kinh-doanh.js */
 export function fabBusy(id, db) {
   const on = hasFab(id), all = (c) => Object.values(db[c] || {});
-  return all('rolls').some((r) => r?.fab === id && num(r.left) > EPS) || all('moves').some((m) => trOpen(m) && on(m)) || all('holds').some((h) => h?.status === 'open' && on(h));
+  return all('rolls').some((r) => r?.fab === id && num(r.left) > EPS) || all('moves').some((m) => trOpen(m) && on(m)) || all('holds').some((h) => h?.status === 'open' && on(h))
+    || all('deliv').some((d) => delivOpen(d) && on(d));
 }
 /**
  * Luật mã vải của một gói. `db` = dữ liệu trước gói, `post` = sau gói, `back` = id phiếu đang khôi phục.
@@ -232,7 +239,7 @@ export function fabRules(ops, db, post, back) {
       if (data?.off && !prev?.off && fabBusy(o.id, post)) return { error: 'fab-stock' };
     }
     // Phiếu nhập, đầu kỳ, chuyển hàng, giữ hàng lập mới không được dùng mã đã dừng; khôi phục phiếu cũ thì được.
-    const fresh = o.type === 'set' && !prev && (o.c === 'moves' ? !back.has(o.id) && ['in', 'open', 'tr'].includes(data?.type) : o.c === 'holds' && data?.status === 'open');
+    const fresh = o.type === 'set' && !prev && (o.c === 'moves' ? !back.has(o.id) && ['in', 'open', 'tr'].includes(data?.type) : o.c === 'holds' && data?.status === 'open') || (o.type === 'set' && o.c === 'deliv' && data?.st === 'wait');
     if (fresh && (data.lines || []).some((l) => isOff(l?.fab))) return { error: 'fab-off' };
     if (o.c === 'rolls' && isOff(data?.fab)) stay.add(data.fab);
     if (o.c === 'moves' || o.c === 'holds') for (const l of data?.lines || []) if (isOff(l?.fab)) stay.add(l.fab);
@@ -273,6 +280,7 @@ export function slipLack(c, data, prev) {
 export function needsPin(c, data, prev, del, rolls) {
   const imgsCut = () => (prev?.imgs || []).some((x) => !(Array.isArray(data?.imgs) && data.imgs.some((y) => same(x, y))));
   switch (c) {
+    case 'chat': return false;
     case 'fabrics': return !!del || offMoved(data, prev);
     case 'funds': return !!del;
     // Dòng tồn kỳ trước chưa bán: giao diện đưa về 0 không hỏi mật mã (web/js/20-kho.js).

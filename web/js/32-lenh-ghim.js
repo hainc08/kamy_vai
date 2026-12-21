@@ -13,7 +13,7 @@ function pinWire(k,ta){const b=ta.closest('.bar.cmd');if(!b||$('#pin-'+k))return
 [['k','#kq'],['n','#nq'],['b','#bq']].forEach(([k,s])=>{const ta=$(s);if(ta)pinWire(k,ta)});
 /* Tạo khách, NCC ngay tại chỗ: AI gặp tên chưa có → nút tạo luôn, điền sẵn tên, tạo xong chọn vào phiếu */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mkp]');if(!b)return;e.preventDefault();const kind=b.dataset.mkp,nm=b.dataset.mkn||'',t=b.dataset.mkt;
- const ex=findPartner(nm,kind);const pick=id=>{if(t==='b'){BP=id;renderBan()}else{NP=id;renderNhap()}[...(b.closest('.note')||b.parentNode||document).querySelectorAll('[data-mkn]')].filter(x=>x.dataset.mkn===nm).forEach(x=>x.replaceWith(Object.assign(document.createElement('b'),{textContent:'✓ đã chọn '+(PA[id]?.name||nm)})))};
+ const ex=findPartner(nm,kind);const pick=id=>{if(t==='b'){if(!dvCls())BP=id;renderBan()}else{NP=id;renderNhap()}[...(b.closest('.note')||b.parentNode||document).querySelectorAll('[data-mkn]')].filter(x=>x.dataset.mkn===nm).forEach(x=>x.replaceWith(Object.assign(document.createElement('b'),{textContent:'✓ đã chọn '+(PA[id]?.name||nm)})))};
  if(ex)return pick(ex);partnerForm(kind,null,pick);const n=$('#pf-n');if(n&&!n.value){n.value=nm;n.oninput()}});
 ['nsug','bsug'].forEach(id=>$('#'+id).onclick=e=>{const b=e.target.closest('[data-af]');if(!b)return;const fab=b.dataset.af;
  if(id==='nsug'){NB=NB.filter(x=>!blkEmpty(x));if(!NB.some(x=>x.fab===fab))NB.push(newNB(fab));renderNhap();$(`#nblocks [data-b="${NB.findIndex(x=>x.fab===fab)}"] [data-fc]`)?.focus()}
@@ -23,7 +23,7 @@ let vt=null;
 /* ô tìm ở Kho: lọc, hỏi AI, hoặc chuyển lệnh sang Nhập/Bán */
 function verbOf(t){const n=norm(t);if(/\btra lai\b|^khach tra|^tra hang/.test(n))return 'ret';if(/^(nhap|nhan hang)\b/.test(n))return 'in';if(/^(ban|xuat|lay|cat)\b|\bban cho\b|\bxuat cho\b/.test(n))return 'out';return ''}
 function kMsg(h,ok){const b=$('#kmsg');b.hidden=!h;b.className='note'+(ok?' ok':'');b.innerHTML=h}
-async function khoGo(){const ta=$('#kq'),t=ta.value.trim(),A=AT.k;if(!t&&!A.length)return;const v=t?verbOf(t):null;
+async function khoGo(){const ta=$('#kq'),t=ta.value.trim(),A=AT.k;if(!t&&!A.length)return;const v=t?verbOf(t):null;if(v==='out'&&!await dvFree())return;
  if(v){if(A.length){if(v==='out'){AT.b.push(...A);atDraw('b')}else{NAT.push(...A);natDraw()}AT.k=[];atDraw('k')}const can=v==='out'?R('b_out'):v==='ret'?R('n_ret'):R('n_in');if(!can)return kMsg('Bạn chưa được cấp quyền '+(v==='out'?'bán vải':v==='ret'?'nhận khách trả':'nhập vải')+'.');
   if(v!=='out')setNMode(v==='ret'?'ret':'in');const kind=v==='out'?'out':'in';ta.value='';fit(ta);KCODES=null;kMsg('');renderKho();show(kind==='out'?'ban':'nhap');const q=$('#'+(kind==='in'?'n':'b')+'q');q.value=t;fit(q);await runCmd(kind);return}
  const n=norm(t),hits=$$('#klist [data-fab]').length,question=/\?|bao nhieu|\bnao\b|con khong|het chua|sap het|con lai|tong|\bmay\b|nhieu nhat|it nhat/.test(n);

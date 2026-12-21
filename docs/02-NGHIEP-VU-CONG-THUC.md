@@ -191,7 +191,7 @@ Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán t
 ## 14. Chuyển kho giữa chi nhánh
 Phiếu `tr` (`br` nơi gửi, `to` nơi nhận): mỗi cây cắt ở nơi gửi tạo cây mới ở nơi nhận (`br = to`, `tr:1`, `from`, cùng `cost`, `src` = id phiếu). Không doanh thu, không công nợ. Chi phí chuyển → `expenses` cat `ship` ở nơi gửi. Hủy chỉ khi các cây mới chưa bị bán, cắt.
 
-### 14.1. Đơn bàn giao (CR-019, chưa code)
+### 14.1. Đơn bàn giao (CR-019)
 | Bước | Kho | Vốn hàng | Doanh thu, công nợ khách, cước |
 |---|---|---|---|
 | Chờ giao, Xin hủy | không đổi, hiện "đang chờ giao" | không đổi | không đổi |

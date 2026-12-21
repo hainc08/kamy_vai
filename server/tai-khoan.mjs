@@ -7,8 +7,10 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PW_MIN = 6, PW_MAX = 200;
 
 /** Quyền mẫu của từng vai nhân viên, giống ROLES trong web/js/00-nen.js. */
-const MEMBER = { sales: ["b_out", "p_view", "d_view"], stock: ["k_edit", "n_in", "n_ret", "d_view"] };
+const MEMBER = { sales: ["b_out", "p_view", "d_view"], stock: ["k_edit", "n_in", "n_ret", "d_view"], shipper: [] };
 export const isMemberRole = (role) => Object.hasOwn(MEMBER, role);
+/** Vai chỉ nhận việc được giao (CR-019): không có quyền nào, chỉ thấy đơn của mình. */
+export const isWorker = (role) => role === "shipper";
 const KNOWN = ["admin", "owner", ...Object.keys(MEMBER)];
 
 /** Admin quản mọi vai trừ admin (admin chỉ tạo từ biến môi trường); chủ shop chỉ quản nhân viên. */
@@ -19,7 +21,7 @@ export const needsEmail = (role) => !isMemberRole(role);
 
 export const cleanUsername = (s) => (typeof s === "string" ? s.trim().toLowerCase() : "");
 /** Chỉ giữ các quyền app biết; không gửi quyền thì lấy quyền mẫu của vai. */
-export const cleanRights = (role, rights) => Object.fromEntries(RIGHT_KEYS.map((k) => [k, rights ? rights[k] === true : !!MEMBER[role]?.includes(k)]));
+export const cleanRights = (role, rights) => Object.fromEntries(RIGHT_KEYS.map((k) => [k, isWorker(role) ? false : rights ? rights[k] === true : !!MEMBER[role]?.includes(k)]));
 
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 /** Câu báo lỗi, rỗng = mật khẩu dùng được. */

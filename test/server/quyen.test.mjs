@@ -52,6 +52,8 @@ test('rightsOf: theo vai; nhân viên lấy quyền từ staff, chưa có thì k
   assert.deepEqual([c('owner'), c('admin')], [[true, false], [true, true]]);
   assert.equal(rightsOf(db, null).member, false);
   assert.equal(rightsOf(db, { uid: 'u1', role: 'vai-la' }).member, false);
+  const g = rightsOf(db, { uid: 'u1', role: 'shipper' });
+  assert.deepEqual([g.member, g.rights.b_out], [false, false], 'nhân viên giao không có quyền nào (CR-019)');
 });
 
 test('bán hàng ghi được một phiếu bán', () => {
@@ -381,4 +383,10 @@ test('nối hai tên của cùng một người cần quyền sửa khách và x
   assert.equal(set(nv(['p_edit']), 'partners', 'k', noi, cu), false);
   assert.equal(set(nv(['b_out', 'p_view']), 'partners', 'k', noi), false);
   assert.equal(set(CHU, 'partners', 'k', noi, cu), true);
+});
+
+test('đơn bàn giao: ai được bán thì lập được; chỉ admin xóa (CR-019)', () => {
+  for (const w of [nv(['b_out']), CHU]) { assert.equal(set(w, 'deliv', 'd', { st: 'wait' }), true); assert.equal(del(w, 'deliv', 'd', { st: 'wait' }), false); }
+  for (const w of [nv(['n_in', 'k_edit', 'd_cancel']), LA]) assert.equal(set(w, 'deliv', 'd', { st: 'wait' }), false);
+  assert.equal(del(AD, 'deliv', 'd', {}), true);
 });

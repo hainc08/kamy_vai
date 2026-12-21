@@ -261,3 +261,21 @@ test('tên vừa xóa hoặc vừa đổi: người mới nhận tên đó khôn
   assert.equal((await tk(s, ad, '/' + b.uid, { username: 'kho-moi' })).status, 200);
   assert.equal((await dangNhap(s, 'kho-moi')).status, 200);
 }));
+
+test('nhân viên giao (CR-019): chủ shop tạo được, không cần email, không có quyền nào dù gửi kèm; khóa thì ghi ở bảng staff', () => shop(async (s, ad, chu) => {
+  const r = await tk(s, chu, '', { username: 'giao1', name: 'Giao Một', role: 'shipper', password: '123456', rights: { b_out: true, k_cost: true } });
+  assert.equal(r.status, 200);
+  const uid = r.json.uid, xem = async () => (await tk(s, chu, '')).json.list.find(a => a.uid === uid);
+  assert.equal((await xem()).role, 'shipper');
+  assert.deepEqual(Object.values((await xem()).rights).filter(Boolean), []);
+  assert.equal((await tk(s, chu, '/' + uid, { rights: { p_pay: true } })).status, 200);
+  assert.deepEqual(Object.values((await xem()).rights).filter(Boolean), []);
+  const giao = await dangNhap(s, 'giao1');
+  assert.equal((await me(s, giao.cookie)).json.member, false);
+  const staff = () => JSON.parse(fs.readFileSync(path.join(s.dataDir, 'db', 'staff.json'), 'utf8'))[uid];
+  assert.equal(staff().locked, undefined);
+  assert.equal((await tk(s, chu, '/' + uid, { locked: true })).status, 200);
+  assert.equal(staff().locked, 1);
+  assert.equal((await tk(s, chu, '/' + uid, { locked: false })).status, 200);
+  assert.equal(staff().locked, undefined);
+}));

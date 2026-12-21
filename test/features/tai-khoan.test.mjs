@@ -56,7 +56,7 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
   const { page: p, errors } = await mo(chu);
   await p.click('#nav [data-v="nhanvien"]');
   await p.click('#tkb [data-new]');
-  assert.deepEqual(await p.locator('#sh #tk-role option').evaluateAll(L => L.map(o => o.value)), ['sales', 'stock'], 'chủ shop không tạo được chủ shop');
+  assert.deepEqual(await p.locator('#sh #tk-role option').evaluateAll(L => L.map(o => o.value)), ['sales', 'stock', 'shipper'], 'chủ shop không tạo được chủ shop');
   await p.selectOption('#sh #tk-role', 'sales');
   await p.fill('#tk-user', 'BanHang1');
   await p.fill('#tk-name', 'Bán Hàng Một');
@@ -351,4 +351,22 @@ test('lưu email không trả lại tên đăng nhập cũ khi người khác v�
   const m = await ds(s, ad);
   assert.equal(m.banhang, undefined);
   assert.equal(m.banhang2.email, 'moi@x.vn');
+}));
+
+test('vai Nhân viên giao: tạo trên màn hình không cần email, màn chi tiết không có ô tích quyền (CR-019)', () => shop(async (s, { mo, chu }) => {
+  const { page: p, errors } = await mo(chu);
+  await p.click('#nav [data-v="nhanvien"]');
+  await p.click('#tkb [data-new]');
+  await p.selectOption('#tk-role', 'shipper');
+  assert.match(await p.locator('#sh label[for="tk-email"]').innerText(), /không bắt buộc/);
+  await p.fill('#tk-user', 'giao1'); await p.fill('#tk-name', 'Giao Một'); await p.fill('#tk-pw', '123456');
+  await p.click('#sh [data-create]');
+  await toast(p, /Đã tạo giao1/);
+  await p.click('#tkb [data-tk]:has-text("Giao Một")');
+  await p.waitForSelector('#tk-role');
+  assert.equal(await p.locator('#tkb [data-rk]').count(), 0);
+  assert.match(await p.locator('#tkb [data-rh]').innerText(), /đơn giao/i);
+  await p.selectOption('#tk-role', 'sales');
+  assert.ok(await p.locator('#tkb [data-rk]').count() > 10);
+  assert.deepEqual(errors, []);
 }));

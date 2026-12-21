@@ -48,11 +48,13 @@ const RGR=[['Kho vải',[['k_edit','Thêm, sửa mẫu vải, kiểm kho'],['k_c
  ['Chi phí, báo cáo, cài đặt',[['e_edit','Ghi chi phí (thuê, lương, vận chuyển…)'],['r_view','Xem báo cáo'],['r_all','Xem báo cáo tổng hợp mọi nơi'],['a_shop','Sửa thông tin cửa hàng']]]];
 const RK=RGR.flatMap(g=>g[1].map(x=>x[0]));
 /* quyền mẫu của từng vai nhân viên, giống MEMBER trong server/tai-khoan.mjs */
-const ROLES={sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']]};
-const TKR={admin:'Admin',owner:'Chủ shop',sales:ROLES.sales[0],stock:ROLES.stock[0]};
+const ROLES={sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']],shipper:['Nhân viên giao',[]]};
+/* vai chỉ nhận việc được giao (CR-019): không có quyền nào để tích */
+const isWorker=r=>r==='shipper';
+const TKR={admin:'Admin',owner:'Chủ shop',sales:ROLES.sales[0],stock:ROLES.stock[0],shipper:ROLES.shipper[0]};
 const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
 let RT=rOf(RK);const R=k=>!!RT[k];
-const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:full&&!!db}[v]??true);
+const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:full&&!!db,bangiao:RK.some(R)}[v]??true);
 let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
 /* mã đang kinh doanh; mã đã dừng (off, CR-017) chỉ còn ở ⚙ Cài đặt và phiếu cũ */
 const fabLive=()=>Object.keys(F).filter(id=>!F[id].off);
@@ -61,16 +63,18 @@ const fabLive=()=>Object.keys(F).filter(id=>!F[id].off);
    Bản ghi mới tự gắn br của nơi đang xem; bản ghi cũ giữ nguyên br khi sửa. ---------- */
 let BR='';try{BR=localStorage.getItem('kv_br')||''}catch{}
 let BRS=[],dbRaw=null,FU=[];
-const RAW={RL:{},MV:[],PA:{},PY:[],EX:[],H:{},FU:[]};let COSTA={items:[]};
+/* DLV: đơn bàn giao (bảng deliv) của nơi đang xem. DVC: đơn đã giao đang mở để chốt, kho của màn đó hiện như trước khi đơn trừ. */
+const RAW={RL:{},MV:[],PA:{},PY:[],EX:[],H:{},FU:[],DL:{}};let DLV={},DVC='';let COSTA={items:[]};
 const brOf=x=>(x&&x.br)||'';
 const inBr=x=>brOf(x)===BR;
 const brName=id=>!id?'Cửa hàng chính':(BRS.find(b=>b.id===id)?.name||'Chi nhánh đã xóa');
 const LOCS=()=>[{id:'',name:'Cửa hàng chính'},...BRS];
-function scope(){const f=o=>{const r={};for(const k in o)if(inBr(o[k]))r[k]=o[k];return r};RL=f(RAW.RL);PA=f(RAW.PA);H=f(RAW.H);
+function scope(){const f=o=>{const r={};for(const k in o)if(inBr(o[k]))r[k]=o[k];return r};RL=f(RAW.RL);PA=f(RAW.PA);H=f(RAW.H);DLV=f(RAW.DL);
+ if(DVC&&DLV[DVC]?.st==='sent'){for(const l of DLV[DVC].real||[])for(const c of l.cuts||[]){const r=RL[c.roll];if(r)RL[c.roll]={...r,left:r2(r.left+(+c.qty||0))}}delete DLV[DVC]}
  MV=RAW.MV.filter(m=>inBr(m)||(m.type==='tr'&&(m.to||'')===BR));PY=RAW.PY.filter(inBr);EX=RAW.EX.filter(inBr);FU=RAW.FU.filter(inBr);
  COSTS={...COSTA,items:(COSTA.items||[]).filter(inBr)}}
-const SCOPED=new Set(['rolls','moves','partners','payments','expenses','holds','closings','funds','voids']);
-function rawGet(c,id){if(!id)return null;if(c==='rolls')return RAW.RL[id];if(c==='partners')return RAW.PA[id];if(c==='holds')return RAW.H[id];if(c==='closings')return CL[id];if(c==='voids')return voidOf(id);const A={moves:RAW.MV,payments:RAW.PY,expenses:RAW.EX,funds:RAW.FU}[c];return A?A.find(x=>x.id===id):null}
+const SCOPED=new Set(['rolls','moves','partners','payments','expenses','holds','closings','funds','voids','deliv']);
+function rawGet(c,id){if(!id)return null;if(c==='rolls')return RAW.RL[id];if(c==='partners')return RAW.PA[id];if(c==='holds')return RAW.H[id];if(c==='closings')return CL[id];if(c==='voids')return voidOf(id);if(c==='deliv')return RAW.DL[id];const A={moves:RAW.MV,payments:RAW.PY,expenses:RAW.EX,funds:RAW.FU}[c];return A?A.find(x=>x.id===id):null}
 function stamp(c,id,d){if(!SCOPED.has(c)||!d||typeof d!=='object'||('br' in d))return d;const ex=rawGet(c,id);if(ex)return ex.br?{...d,br:ex.br}:d;return BR?{...d,br:BR}:d}
 function scopeDb(raw){const fw=(t,o)=>new Proxy({},{get(_,k){if(o&&Object.prototype.hasOwnProperty.call(o,k))return o[k];const v=t[k];return typeof v==='function'?v.bind(t):v}});
  const ref=(r,c,id0)=>fw(r,{set:(d,...a)=>r.set(stamp(c,r.id||id0,d),...a)});

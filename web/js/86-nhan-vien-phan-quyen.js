@@ -1,7 +1,7 @@
 /* ================= NHÂN VIÊN, PHÂN QUYỀN ================= */
 function computePerm(){full=!db||isOwn||editor;RT=full?rOf(RK):{...rOf([]),...(ME_ST?.rights||{})};applyPerm()}
 function applyPerm(){for(const v of ['nhap','ban','khach','don','baocao','nhanvien'])$(`#nav [data-v=${v}]`).hidden=!viewOk(v);
- $('.go2 [data-go=thuchi]').hidden=!viewOk('thuchi');$('.go2').hidden=$('#hbr').hidden=!R('b_out')&&!R('n_in')&&!R('n_ret')&&!viewOk('thuchi');
+ $('.go2 [data-go=thuchi]').hidden=!viewOk('thuchi');$('#hdv').hidden=!viewOk('bangiao');$('#hbr').hidden=!R('b_out')&&!R('n_in')&&!R('n_ret')&&!viewOk('thuchi');$('.go2').hidden=$('#hbr').hidden&&$('#hdv').hidden;
  $('#fnew').hidden=!R('k_edit');$('#fkk').hidden=!R('k_edit');$('#gear').hidden=!R('a_shop');$('#kadd').hidden=!R('p_edit');
  $('#nmode [data-m=in]').hidden=!R('n_in');$('#nmode [data-m=ret]').hidden=!R('n_ret');
  if(NMODE==='in'&&!R('n_in')&&R('n_ret'))setNMode('ret');else if(NMODE==='ret'&&!R('n_ret')&&R('n_in'))setNMode('in');
@@ -18,10 +18,10 @@ $('#who').onclick=()=>{if(!db)return;tPush();sheet(`<h2>${esc(myName)}</h2><p cl
 /* Màn Tài khoản (trình bày như app kamy-home): danh sách nhóm theo vai trò → bấm một người → chi tiết. Chỉ admin và chủ shop.
    Chi tiết là 4 khối, mỗi khối một <form> lưu riêng; khối đang sửa dở thì không vẽ lại. TKV: uid đang xem, '' là danh sách. */
 let TKL=null,TKV='',TKQ='';
-const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.'};
-const tkAll=['admin','owner','stock','sales'];
+const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.',shipper:'Chỉ thấy đơn giao của mình, không thấy giá, công nợ, tin nhắn nhóm.'};
+const tkAll=['admin','owner','stock','sales','shipper'];
 const tkApi=()=>window.claude.accounts;
-const tkRoles=()=>isOwn?['owner','sales','stock']:['sales','stock'];
+const tkRoles=()=>[...(isOwn?['owner']:[]),...Object.keys(ROLES)];
 const tkGet=()=>(TKL||[]).find(a=>a.uid===TKV);
 const tkVals=f=>JSON.stringify([...f.querySelectorAll('input,select')].map(i=>i.type==='checkbox'?i.checked:i.value));
 const tkDirty=()=>!!TKV&&[...$$('#tkb form')].some(f=>tkVals(f)!==f.tkBase);
@@ -44,7 +44,7 @@ const tkPw='<div class="tkp"><input id="tk-pw" class="in" type="password" autoco
 const tkUserH='<div class="hint">Chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.</div>';
 const tkMailL=r=>ROLES[r]?'Email (không bắt buộc)':'Email (bắt buộc)';
 const tkOpts=r=>tkRoles().map(x=>`<option value="${x}"${x===r?' selected':''}>${esc(TKR[x])}</option>`).join('');
-const tkRights=(role,rights)=>ROLES[role]?RGR.map(([g,L])=>`<div class="tkq"><div><span>${esc(g)}</span><span data-n>${L.filter(([k])=>rights[k]).length}/${L.length}</span></div><div>${L.map(([k,l])=>`<label><input type="checkbox" data-rk="${k}"${rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join(''):'';
+const tkRights=(role,rights)=>ROLES[role]&&!isWorker(role)?RGR.map(([g,L])=>`<div class="tkq"><div><span>${esc(g)}</span><span data-n>${L.filter(([k])=>rights[k]).length}/${L.length}</span></div><div>${L.map(([k,l])=>`<label><input type="checkbox" data-rk="${k}"${rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join(''):'';
 function tkBlocks(a){const self=a.uid===me,B={};
  B.info=`<h3>Thông tin</h3><label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" value="${esc(a.username)}" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30">${tkUserH}
   <label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" class="in" value="${esc(a.name)}" maxlength="80" autocomplete="off">
@@ -78,7 +78,7 @@ async function tkSave(f){const a=tkGet(),k=f.dataset.blk,b=f.querySelector('[dat
 $('#tkb').addEventListener('submit',e=>{e.preventDefault();tkSave(e.target)});
 $('#tkb').addEventListener('input',e=>{if(e.target.id==='tk-q'){TKQ=e.target.value;$('#tk-l').innerHTML=tkList()}});
 $('#tkb').addEventListener('change',e=>{const t=e.target,f=t.closest('form'),a=tkGet();if(!f||!a)return;
- if(t.id==='tk-role'){const r=t.value,doi=r!==a.role;f.querySelector('[data-rts]').innerHTML=tkRights(r,doi?rOf(ROLES[r]?.[1]||[]):a.rights||{});f.querySelector('[data-rh]').textContent=(TKH[r]||'')+(doi&&ROLES[r]?' Quyền dưới đây là quyền mẫu của vai trò mới, tích thêm hoặc bớt rồi lưu.':'');return}
+ if(t.id==='tk-role'){const r=t.value,doi=r!==a.role;f.querySelector('[data-rts]').innerHTML=tkRights(r,doi?rOf(ROLES[r]?.[1]||[]):a.rights||{});f.querySelector('[data-rh]').textContent=(TKH[r]||'')+(doi&&ROLES[r]&&!isWorker(r)?' Quyền dưới đây là quyền mẫu của vai trò mới, tích thêm hoặc bớt rồi lưu.':'');return}
  const q=t.closest('.tkq');if(q)q.querySelector('[data-n]').textContent=q.querySelectorAll('input:checked').length+'/'+q.querySelectorAll('input').length});
 $('#tkb').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=tkGet();
  if(d.tk){TKV=d.tk;tkDraw();scrollTo(0,0);return}
