@@ -384,3 +384,9 @@ test('nối hai tên của cùng một người cần quyền sửa khách và x
   assert.equal(set(nv(['b_out', 'p_view']), 'partners', 'k', noi), false);
   assert.equal(set(CHU, 'partners', 'k', noi, cu), true);
 });
+
+test('đơn bàn giao: ai được bán thì lập được; chỉ admin xóa (CR-019)', () => {
+  for (const w of [nv(['b_out']), CHU]) { assert.equal(set(w, 'deliv', 'd', { st: 'wait' }), true); assert.equal(del(w, 'deliv', 'd', { st: 'wait' }), false); }
+  for (const w of [nv(['n_in', 'k_edit', 'd_cancel']), LA]) assert.equal(set(w, 'deliv', 'd', { st: 'wait' }), false);
+  assert.equal(del(AD, 'deliv', 'd', {}), true);
+});

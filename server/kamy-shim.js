@@ -135,7 +135,7 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
@@ -163,7 +163,7 @@
         body: JSON.stringify({ ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, raw: o.raw, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }),
       }).catch(() => null);
       const b = r ? await r.json().catch(() => ({})) : {};
-      if (r && r.ok) v = b.v; else code = b.error || "unavailable";
+      if (r && r.ok) { v = b.v; for (const [i, x] of Object.entries(b.d || {})) ops[i].data = x; } else code = b.error || "unavailable";
     }
     ops.forEach((o, i) => { o.failed = !!code; o.v = v[i]; if (!code) take(o); });
     for (const o of ops) {
@@ -199,6 +199,15 @@
     collection: (c) => Object.assign(query(c), { doc: (id) => docRef(c, id == null ? newId() : String(id)) }),
     doc: (p) => { const i = String(p).indexOf("/"); return docRef(String(p).slice(0, i), String(p).slice(i + 1)); },
   };
+
+  /** Một bước của đơn bàn giao. Kết quả về qua /api/events; lỗi có thể kèm `lack`: các cây thiếu. */
+  async function deliv(id, act, args) {
+    const r = await fetch("/api/deliv/" + id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }).catch(() => null);
+    const b = r ? await r.json().catch(() => ({})) : {};
+    if (r && r.ok) return;
+    if (r && r.status === 401) location.reload();
+    throw Object.assign(err(b.error || "unavailable", MSG[b.error] || "Không lưu được, kiểm tra mạng rồi thử lại"), { lack: b.lack });
+  }
 
   /* ---------- user ---------- */
   const user = {
@@ -274,7 +283,7 @@
   const services = { db, user, sample: null, assets, downloads, dictation: makeDictation() };
   ready.then(connect);
   window.claude = {
-    accounts,
+    accounts, deliv,
     use: async (name) => {
       if (name === "db" || name === "user" || name === "assets") await ready;
       return services[name] ?? null;
