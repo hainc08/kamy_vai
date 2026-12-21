@@ -14,13 +14,13 @@ const rolls = () => ({
 const ctx = (o = {}) => ({ id: 'd1', now: NOW, moveId: 'm1', taken: () => false, rolls: rolls(), crew: { g1: 'Giao Một', g2: 'Giao Hai' },
   fabrics: { f1: { code: 'K01' } }, partners: { kh: { kind: 'customer', name: 'Khách' }, khcn: { kind: 'customer', name: 'Khách CN', br: 'b1' }, xe: { kind: 'service', name: 'Xe' } }, places: { '': 'Cửa hàng chính', b1: 'Chi nhánh Một' }, ...o });
 const LINES = [{ fab: 'f1', color: 'Đen', whole: 1, cuts: [{ roll: 'c1', qty: 50, whole: 1 }] }, { fab: 'f1', color: 'Đen', whole: 0, cuts: [{ roll: 'c2', qty: 10 }] }];
-const bao = (o = {}, w = CHU, c = ctx()) => makeDeliv({ partner: 'kh', lines: LINES, ...o }, undefined, w, c);
+const bao = (o = {}, w = CHU, c = ctx()) => makeDeliv({ partner: 'kh', lines: LINES, who: '@shop', ...o }, undefined, w, c);
 const don = (st = 'wait', o = {}) => ({ ...bao({ who: 'g1', shipTo: 'xe', ship: 80000 }).deliv, st, ...(st === 'sent' ? { real: [{ ...LINES[0], whole: 0, cuts: [{ roll: 'c1', qty: 48 }] }] } : {}), ...o });
 const ok = r => { assert.equal(r.error, undefined); return r; };
 
 test('báo hàng: server đặt số đơn, người lập, trạng thái, lịch sử; bỏ mọi trường lạ, nhất là giá', () => {
   const { deliv: d } = ok(bao({ lines: [{ ...LINES[1], price: 70000, amt: 1, cost: 2, cuts: [{ roll: 'c2', qty: 10, cost: 45000 }] }], by: 'Giả', st: 'done', hist: [{ act: 'x' }], total: 5, move: 'm', phone: ' 09 ', addr: 'Số 1', note: 'gọi trước' }, BAN));
-  assert.deepEqual(d, { no: 'BG261221-100405', partner: 'kh', lines: [{ fab: 'f1', color: 'Đen', whole: 0, cuts: [{ roll: 'c2', qty: 10 }] }], shipTo: '', ship: 0, phone: '09', addr: 'Số 1', note: 'gọi trước', who: '', whoName: '', st: 'wait', hist: [{ at: NOW, by: 'Bán', act: 'new', txt: '' }], at: NOW, by: 'Bán', byId: 'ban' });
+  assert.deepEqual(d, { no: 'BG261221-100405', partner: 'kh', lines: [{ fab: 'f1', color: 'Đen', whole: 0, cuts: [{ roll: 'c2', qty: 10 }] }], shipTo: '', ship: 0, phone: '09', addr: 'Số 1', note: 'gọi trước', who: '', whoName: '', shop: 1, st: 'wait', hist: [{ at: NOW, by: 'Bán', act: 'new', txt: '' }], at: NOW, by: 'Bán', byId: 'ban' });
 });
 
 test('báo hàng: sai nơi nhận, sai hàng, sai cước thì không nhận', () => {
@@ -30,11 +30,13 @@ test('báo hàng: sai nơi nhận, sai hàng, sai cước thì không nhận', (
     [{ ship: 50000 }, 'giao-ship'], [{ ship: 50000, shipTo: 'kh' }, 'giao-ship'], [{ ship: -1, shipTo: 'xe' }, 'giao-ship'], [{ who: 'la' }, 'giao-who']]) assert.equal(bao(o).error, e, JSON.stringify(o));
   assert.equal(ok(bao({ partner: undefined, dest: 'b1' })).deliv.dest, 'b1');
   assert.equal('partner' in bao({ partner: undefined, dest: 'b1' }).deliv, false);
-  assert.equal(ok(makeDeliv({ br: 'b1', dest: '', lines: [{ ...LINES[1], cuts: [{ roll: 'x1', qty: 5 }] }] }, undefined, CHU, ctx())).deliv.br, 'b1', 'chi nhánh trả hàng về cửa hàng chính');
+  assert.equal(ok(makeDeliv({ br: 'b1', dest: '', who: 'g1', lines: [{ ...LINES[1], cuts: [{ roll: 'x1', qty: 5 }] }] }, undefined, CHU, ctx())).deliv.br, 'b1', 'chi nhánh trả hàng về cửa hàng chính');
 });
 
-test('chỉ chủ shop chọn người giao; người bán sửa đơn thì giữ người giao cũ', () => {
-  assert.equal(bao({ who: 'g1' }, BAN).deliv.who, '');
+test('ai lập đơn cũng phải chọn người giao; sau đó chỉ chủ shop đổi được', () => {
+  assert.equal(bao({ who: 'g1' }, BAN).deliv.whoName, 'Giao Một');
+  for (const w of [CHU, BAN]) assert.equal(bao({ who: '' }, w).error, 'giao-chon');
+  assert.equal(ok(bao({ who: '' }, CHU, ctx({ crew: {} }))).deliv.who, '', 'chưa có tài khoản giao thì không hỏi');
   const d = don();
   assert.deepEqual([d.who, d.whoName], ['g1', 'Giao Một']);
   const s = ok(makeDeliv({ ...d, who: '', note: 'mới', by: 'Giả', at: 1 }, d, BAN, ctx({ now: NOW + 5 }))).deliv;

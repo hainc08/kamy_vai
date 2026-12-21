@@ -136,7 +136,7 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
@@ -210,6 +210,21 @@
     throw Object.assign(err(b.error || "unavailable", MSG[b.error] || "Không lưu được, kiểm tra mạng rồi thử lại"), { lack: b.lack });
   }
 
+  /** Danh sách khách, cây còn hàng cho người giao lập đơn (không giá). */
+  const delivForm = async () => {
+    const r = await fetch("/api/deliv-form").catch(() => null);
+    if (r && r.ok) return r.json();
+    if (r && r.status === 401) location.reload();
+    throw err("unavailable", "Chưa tải được danh sách, kiểm tra mạng rồi thử lại");
+  };
+  /** Dọn tin nhắn nhóm: act 'all' xóa hết, 'keep' đặt số ngày giữ. */
+  const chatClean = async (act, args) => {
+    const r = await fetch("/api/chat-clean", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }).catch(() => null);
+    const b = r ? await r.json().catch(() => ({})) : {};
+    if (r && r.ok) return;
+    if (r && r.status === 401) location.reload();
+    throw err(b.error || "unavailable", MSG[b.error] || "Không lưu được, kiểm tra mạng rồi thử lại");
+  };
   const deliv = (id, act, args) => step("deliv", id, act, args), cut = (id, act, args) => step("cut", id, act, args);
 
   /* ---------- user ---------- */
@@ -288,7 +303,7 @@
   /** Ngắt kết nối nhận dữ liệu (trang bị ẩn), hoặc nối lại và nhận toàn bộ bản mới. */
   const live = (on) => { if (paused === !on) return; paused = !on; connect(); };
   window.claude = {
-    accounts, deliv, cut, live,
+    accounts, deliv, delivForm, chatClean, cut, live,
     use: async (name) => {
       if (name === "db" || name === "user" || name === "assets") await ready;
       return services[name] ?? null;

@@ -57,10 +57,10 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Chưa chọn người giao (hoặc Shop tự giao) thì không xác nhận được đơn; shop chưa có tài khoản giao thì vẫn như cũ
-- [ ] Người giao lập đơn cho khách: chủ shop thấy ngay ở Chờ xác nhận, sửa được, chốt ra phiếu bán đúng tồn, công nợ
-- [ ] Chủ shop không duyệt đơn người giao lập: kho về như trước
-- [ ] Dữ liệu gửi xuống máy người giao không có giá, công nợ, giá vốn
+- [x] Chưa chọn người giao (hoặc Shop tự giao) thì không xác nhận được đơn; shop chưa có tài khoản giao thì vẫn như cũ
+- [x] Người giao lập đơn cho khách: chủ shop thấy ngay ở Chờ xác nhận, sửa được, chốt ra phiếu bán đúng tồn, công nợ
+- [x] Chủ shop không duyệt đơn người giao lập: kho về như trước
+- [x] Dữ liệu gửi xuống máy người giao không có giá, công nợ, giá vốn
 
 ## Tiến độ
 

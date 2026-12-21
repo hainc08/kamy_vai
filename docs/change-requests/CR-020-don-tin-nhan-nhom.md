@@ -34,13 +34,14 @@ Phần sau của cùng tin nhắn nằm ở [CR-021](CR-021-ban-giao-chon-nguoi-
 - Công thức, golden master: không đổi
 - Spec tổng: `docs/01` mục 4.13, `docs/03` mục 7c và 11, `docs/05` quyền ghi
 - Mã: `server/server.mjs`, `server/quyen.mjs`, `web/js/31-…` (khung nhắn tin), `66-huong-dan-su-dung.js`
+- Kho dữ liệu trên server giữ bản cũ của tin đã xóa tối đa 180 ngày trong bảng lịch sử, như mọi bảng khác ([06](../06-THIET-KE-DB.md)); app không tải, không hiện phần này
 - File sao lưu lập trước khi xóa vẫn còn tin cũ; khôi phục file đó thì tin cũ trở lại, và bị xóa tiếp nếu đã quá hạn
 
 ## Nghiệm thu
 
-- [ ] Chủ shop xóa hết: mọi máy đang mở trống ngay; đơn, phiếu, kho, công nợ, quỹ không đổi
-- [ ] Đặt hạn 7 ngày: tin quá 7 ngày tự mất, tin mới còn nguyên; tắt đi thì không xóa nữa
-- [ ] Bán hàng, Thủ kho không thấy nút; gọi thẳng API bị từ chối
+- [x] Chủ shop xóa hết: mọi máy đang mở trống ngay; đơn, phiếu, kho, công nợ, quỹ không đổi
+- [x] Đặt hạn 7 ngày: tin quá 7 ngày tự mất, tin mới còn nguyên; tắt đi thì không xóa nữa
+- [x] Bán hàng, Thủ kho không thấy nút; gọi thẳng API bị từ chối
 
 ## Tiến độ
 

@@ -43,7 +43,7 @@ function ui(p) {
       await p.selectOption('#bpart', to);
       await ui(p).lines(L);
       if (ship) { await p.selectOption('#bx [data-trp]', 'vc1'); await p.fill('#bx [data-trs]', ship); }
-      if (who) await p.selectOption('#dv-w', who);
+      if (await p.locator('#dv-w').count()) await p.selectOption('#dv-w', who || '@shop');
       await p.click('#bsave'); await p.waitForSelector('#v-bangiao.on');
     },
     deliv: (i = 0) => p.evaluate(i => Object.entries(window.__kamy.RAW.DL).sort((a, b) => a[1].at - b[1].at).map(([id, d]) => ({ ...d, id }))[i], i),
@@ -167,7 +167,7 @@ test('máy khác vừa hủy đơn đang chốt: màn Bán vải bỏ phần đa
 test('sửa đơn chờ giao, giao cho người khác, hủy đơn', () => shop(async ({ p, u, giao }) => {
   await u.bao('kh', [{ qty: '10', roll: 'r1' }], { ship: '100k' });
   let d = await u.deliv();
-  assert.match(await p.innerText('#dv-open'), /Chưa giao cho ai \(1\)/i);
+  assert.match(await p.innerText('#dv-open'), /Shop tự giao \(1\)/i);
   await u.open(d.id); await p.selectOption('#dv-as', giao.uid); await u.toast(/giao cho/);
   await p.waitForFunction(() => /Giao cho/.test(document.querySelector('#sh .dvh')?.innerText || ''));
   await p.click('#sh [data-dvb="edit"]'); await p.waitForSelector('#v-ban.dv');
@@ -262,13 +262,13 @@ test('đang báo hàng mà tải lại trang: phần đã nhập còn nguyên v�
   assert.deepEqual([await p.inputValue('#bpart'), await p.inputValue('#dv-n'), await p.evaluate(() => window.__kamy.SL[0].qty)], ['kh', 'Gọi trước', '10']);
 }));
 
-test('người bán hàng: báo hàng và hủy đơn mình lập được, không thấy nút chốt, không chọn được người giao', () => shop(async ({ s, ad }) => {
+test('người bán hàng: báo hàng và hủy đơn mình lập được, không thấy nút chốt, lập xong thì không đổi người giao được', () => shop(async ({ s, ad }) => {
   const ban = await taoTk(s, ad, { username: 'banhang' });
   const app = await openApp(s.url, { cookie: ban.cookie, viewport: { width: 375, height: 800 } }), p = app.page, u = ui(p);
   try {
     await u.bao('kh', [{ qty: '10', roll: 'r1' }]);
     const d = await u.deliv();
-    assert.deepEqual([d.by, d.who], ['banhang', '']);
+    assert.deepEqual([d.by, d.who, d.shop], ['banhang', '', 1]);
     await u.open(d.id);
     assert.equal(await p.locator('#sh [data-dvb="close"], #dv-as').count(), 0);
     assert.equal(await p.locator('#sh [data-dvb="cancel"]').count(), 1);

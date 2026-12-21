@@ -32,7 +32,7 @@ test('báo hàng qua gói ghi thường: server tự đặt người lập, tr�
   const r = await bao('d1', { by: 'Giả', st: 'done', price: 9, who: g1.uid }, ban.cookie);
   assert.equal(r.status, 200);
   const d = bang('deliv').d1;
-  assert.deepEqual([d.by, d.st, d.who, d.price], ['banhang', 'wait', '', undefined]);
+  assert.deepEqual([d.by, d.st, d.who, d.price], ['banhang', 'wait', g1.uid, undefined]);
   assert.deepEqual(r.json.d['0'], d);
   assert.equal(bang('rolls').c1.left, 50);
   const kho = await taoTk(s, ad, { username: 'thukho', role: 'stock' });

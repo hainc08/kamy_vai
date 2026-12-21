@@ -16,7 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
-import { makeDeliv, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
+import { makeDeliv, selfDeliv, delivForm, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutOpen, sameCut, cutView } from "./cat.mjs";
 import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, isWorker as workerRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
@@ -219,14 +219,66 @@ async function cutStep(u, id, b) {
   const { status, error: bad, ok } = await commit(u, [set("cutjobs", id, cut)]);
   return { status, error: bad, ok };
 }
+/** Người giao, người bán hàng tự giao: lập đơn đã giao, trừ kho; người giao gõ tên khách mới thì tạo khách, tất cả trong một gói. */
+async function selfStep(u, id, b) {
+  if (["deliv", "moves", "voids"].some((t) => db[t]?.[id])) return { status: 409, error: "conflict" };
+  const c = delivCtx(id), who = { ...delivWho(u), seller: !u.owner && !!rightsOf(db, u).rights.b_out }, more = [];
+  let partner = b.partner;
+  if (who.worker && !partner && typeof b.newName === "string") {
+    const name = b.newName.trim().replace(/\s+/g, " ").slice(0, 120), str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    if (!/[\p{L}\p{N}]/u.test(name)) return { status: 400, error: "giao-to" };
+    const p = { kind: "customer", name, phone: str(b.phone, 40), addr: str(b.addr, 300), note: "", at: Date.now(), ...(str(b.br, 200) ? { br: str(b.br, 200) } : {}) };
+    partner = newId();
+    if (dupName(partner, p, undefined, db.partners)) return { status: 409, error: "dup-name" };
+    c.partners = { ...c.partners, [partner]: p };
+    more.push(set("partners", partner, p));
+  }
+  if ((Array.isArray(b.lines) ? b.lines : []).some((l) => db.fabrics?.[l?.fab]?.off)) return { status: 409, error: "giao-stock" };
+  const { error, deliv, rolls } = selfDeliv(undefined, { ...b, partner }, who, c);
+  if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error };
+  const { status, error: bad, ok } = await commit(u, [...more, set("deliv", id, deliv), ...Object.entries(rolls).map(([k, r]) => set("rolls", k, r)), ...(more.length ? [set("logs", newId(), { act: "edit", what: `Thêm khách ${c.partners[partner].name} khi lập đơn ${deliv.no}`, ref: partner, at: Date.now(), by: u.name })] : []), ...newsOf(u, id, deliv)]);
+  return { status, error: bad, ok };
+}
 /** Một bước của đơn bàn giao: đơn, kho, phiếu chuyển, cước ghi cùng lúc. */
 async function delivStep(u, id, b) {
   if (u.role === "cutter") return { status: 403, error: "permission-denied" };
+  if (b.act === "self") return selfStep(u, id, b);
   if (b.act === "sent" && u.role === "shipper" && db.deliv?.[id]?.who === u.uid && cutOpen(db.cutjobs?.[id])) return { status: 409, error: "giao-cut" };
   const c = delivCtx(id), { error, lack, deliv, rolls, move, expense } = stepDeliv(db.deliv?.[id], b.act, b, delivWho(u), c);
   if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error, lack };
   const { status, error: bad, ok } = await commit(u, [set("deliv", id, deliv), ...(cutOps(u, [set("deliv", id, deliv)]).ops || []), ...Object.entries(rolls || {}).map(([k, r]) => set("rolls", k, r)), ...(move ? [set("moves", c.moveId, move)] : []), ...(expense ? [set("expenses", newId(), expense)] : []), ...newsOf(u, id, deliv)]);
   return { status, error: bad, ok };
+}
+/* ---------- dọn tin nhắn nhóm (CR-020) ---------- */
+const KEEP = [0, 1, 3, 7, 30, 90]; // số ngày giữ tin, 0 = không tự xóa
+const TU_DONG = { uid: "", username: "", name: "Tự động" };
+/** Xóa từng đợt để một gói không quá dài. Chỉ đụng bảng chat. */
+async function dropChat(u, ids) {
+  for (let i = 0; i < ids.length; i += 500) {
+    const r = await commit(u, ids.slice(i, i + 500).map((id) => ({ type: "del", c: "chat", id })));
+    if (!r.ok) return r;
+  }
+  return { status: 200, ok: true };
+}
+/** Tin cũ hơn hạn chủ shop đặt. */
+function purgeChat() {
+  const keep = db.settings?.chat?.keep;
+  if (!KEEP.includes(keep) || !keep) return { status: 200, ok: true };
+  const min = Date.now() - keep * 864e5;
+  return dropChat(TU_DONG, Object.entries(db.chat || {}).filter(([, m]) => !(m.at >= min)).map(([id]) => id));
+}
+async function chatClean(u, b) {
+  if (!u.owner) return { status: 403, error: "permission-denied" };
+  const log = (what) => set("logs", newId(), { act: "chat", what, ref: "", at: Date.now(), by: u.name });
+  if (b.act === "all") {
+    const ids = Object.keys(db.chat || {}), r = await dropChat(u, ids);
+    return r.ok && ids.length ? commit(u, [log(`Xóa hết ${ids.length} tin nhắn nhóm`)]).then(({ status, error, ok }) => ({ status, error, ok })) : { status: r.status, error: r.error, ok: r.ok };
+  }
+  if (b.act !== "keep" || !KEEP.includes(b.days)) return { status: 400, error: "invalid-argument" };
+  const r = await commit(u, [set("settings", "chat", { keep: b.days, at: Date.now(), by: u.name }), log(b.days ? `Tự xóa tin nhắn nhóm sau ${b.days} ngày` : "Tắt tự xóa tin nhắn nhóm")]);
+  if (!r.ok) return r;
+  const { status, error, ok } = await purgeChat();
+  return { status, error, ok };
 }
 const freeOps = (u, uid) => [...freeCrew(db.deliv, uid, u.name, Date.now()).map((x) => set("deliv", x.id, x.deliv)), ...freeCutter(db.cutjobs, uid, u.name, Date.now()).map((x) => set("cutjobs", x.id, x.cut))];
 async function applyOps(u, ops, origin) {
@@ -470,6 +522,9 @@ async function setPassword(u, uid, b, token) {
   return r;
 }
 setInterval(() => { for (const cl of clients) cl.res.write(": ping\n\n"); }, 25000);
+const purge = () => inTurn(purgeChat).catch((e) => console.error("Chưa tự xóa được tin nhắn:", e.message));
+purge();
+setInterval(purge, 600e3);
 
 /* ---------- http ---------- */
 const send = (res, status, obj, headers = {}) => {
@@ -635,6 +690,13 @@ const server = http.createServer(async (req, res) => {
       const [, , what, ...rest] = p.split("/"), id = rest.join("/"), b = await jsonBody(req);
       if (!okName(id) || !isObj(b)) return send(res, 400, { error: "invalid-argument" });
       const { status, ...out } = await inTurn(() => { const now = who(req); return now ? (what === "cut" ? cutStep : delivStep)(now, id, b) : EXPIRED; });
+      return send(res, status, out);
+    }
+    if (req.method === "GET" && p === "/api/deliv-form") return u.role === "shipper" ? send(res, 200, delivForm(db)) : send(res, 403, { error: "permission-denied" });
+    if (req.method === "POST" && p === "/api/chat-clean") {
+      const b = await jsonBody(req);
+      if (!isObj(b)) return send(res, 400, { error: "invalid-argument" });
+      const { status, ...out } = await inTurn(() => { const now = who(req); return now ? chatClean(now, b) : EXPIRED; });
       return send(res, status, out);
     }
     if (req.method === "POST" && p === "/api/assets") {
