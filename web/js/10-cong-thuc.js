@@ -150,13 +150,15 @@ const isOpenFU=x=>!!x.open||(x.kind==='set'&&x.note==='Số dư ban đầu');
 function cash0(){const c={cash:0,bank:0};for(const x of FU)if(isOpenFU(x))c[x.acc==='bank'?'bank':'cash']+=+x.amount||0;return{cash:Math.round(c.cash),bank:Math.round(c.bank),on:FU.some(isOpenFU)}}
 const stNet=(x,days)=>{const sal=+x.sal||0,off=+dec(String(x.off??''))||0;return Math.max(0,Math.round(sal-off*(days>0?sal/days:0)))};
 const dkey=t=>{const d=new Date(t);return (BR?BR+'_':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
-function daySum(a){const z=a+864e5,inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,q:{},inv:0,nIn:0,inC:0,inT:0,outC:0,outT:0,exC:0,exT:0,oiC:0,oiT:0,ivC:0,ivT:0,debt:0,dep:0,coll:0,rows:[]};
+function daySum(a){const z=a+864e5,inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,q:{},inv:0,nIn:0,inC:0,inT:0,outC:0,outT:0,exC:0,exT:0,oiC:0,oiT:0,ivC:0,ivT:0,qiC:0,qiT:0,qoC:0,qoT:0,debt:0,dep:0,coll:0,rows:[]};
  for(const m of MV){if(!inR(m.at))continue;if(m.type==='out'){S.nOut++;S.out+=+m.total||0;S.debt+=Math.max(0,(+m.total||0)-paidOf(m.id));for(const l of m.lines||[]){const u=un(F[l.fab]);S.q[u]=r2((S.q[u]||0)+(+l.qty||0))}}
   if(m.type==='ret')S.ret+=+m.total||0;if(m.type==='in'){S.nIn++;S.inv+=+m.total||0}S.rows.push([when(m.at).split(' ').pop()||'',m.liq?'Thanh lý':TYP[m.type],m.no,pName(m.partner,m.type),+m.total||0])}
  for(const y of PY){if(!inR(y.at)||y.method==='none')continue;const a=+y.amount||0,c=y.method!=='transfer';if(y.dir==='in'){c?S.inC+=a:S.inT+=a;if(y.hold)S.dep+=a;else if(!y.move)S.coll+=a}else if(payInv(y))S[c?'ivC':'ivT']+=a;else{c?S.outC+=a:S.outT+=a}
   S.rows.push([when(y.at).split(' ').pop()||'',y.dir==='in'?'Thu':'Chi',METHOD[y.method]||'',pName(y.partner)+(y.note?' · '+y.note:''),y.dir==='in'?a:-a])}
  for(const e of EX){if(!inR(e.at)||e.partner||e.hold)continue;const a=incAmt(e),k=e.cat==='inc'?'oi':e.cat==='inv'?'iv':'ex';S[k+(e.method==='transfer'?'T':'C')]+=a;S.rows.push([when(e.at).split(' ').pop()||'',isCost(e)?'Chi phí':ECAT[e.cat],isCost(e)?ECAT[e.cat]||'':METHOD[e.method]||'',e.note||'',k==='oi'?a:-a])}
- S.rows.sort((x,y)=>String(x[0]).localeCompare(String(y[0])));S.netC=S.inC+S.oiC-S.outC-S.exC-S.ivC;S.netT=S.inT+S.oiT-S.outT-S.exT-S.ivT;return S}
+ /* chủ góp, rút quỹ cũng làm đổi tiền trong két (LT-008); số dư đầu và đặt lại theo thực tế chỉ sửa sổ, không tính */
+ for(const x of FU){if(!inR(x.at)||(x.kind!=='add'&&x.kind!=='out'))continue;const v=+x.amount||0;S[(v<0?'qo':'qi')+(fAcc(x)==='bank'?'T':'C')]+=Math.abs(v);S.rows.push([when(x.at).split(' ').pop()||'',v<0?'Rút quỹ':'Góp quỹ',METHOD[fAcc(x)==='bank'?'transfer':'cash']||'',x.note||'',v])}
+ S.rows.sort((x,y)=>String(x[0]).localeCompare(String(y[0])));S.netC=S.inC+S.oiC+S.qiC-S.outC-S.exC-S.ivC-S.qoC;S.netT=S.inT+S.oiT+S.qiT-S.outT-S.exT-S.ivT-S.qoT;return S}
 /* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa được lưu lại với thời điểm sửa nên tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
 function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
  return same?{...same,same:true}:any?{...any,same:false}:null}

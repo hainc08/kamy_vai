@@ -181,13 +181,13 @@ Tổng còn lại điền vào số tiền chi phí loại `salary`; chi tiết 
 ## 12. Chốt sổ cuối ngày (`daySum`, `closeDay`)
 Theo ngày: số phiếu bán, tiền bán, số lượng theo đơn vị, khách nợ thêm (Σ max(0, total − đã trả)), thu nợ cũ, tiền cọc; thu, chi, chi phí tách tiền mặt / chuyển khoản.
 ```
-Tiền mặt phải có = Tiền mặt đầu ngày + thu tiền mặt − chi tiền mặt − chi phí tiền mặt
+Tiền mặt phải có = Tiền mặt đầu ngày + thu tiền mặt + góp quỹ − chi tiền mặt − chi phí tiền mặt − rút quỹ
 Chênh lệch       = Đếm thực tế − Phải có
 ```
-Tiền mặt đầu ngày lấy từ số đếm của lần chốt trước. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
+Góp, rút quỹ là `funds` `kind:'add' | 'out'`; số dư đầu và "đặt lại theo số thực tế" không tính (LT-008). Tiền mặt đầu ngày lấy từ số đếm của lần chốt trước **của đúng nơi đang xem**. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
 
 ## 13. Giữ hàng, đặt cọc
-Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán tự trừ cọc (khoản cọc được gắn `move`). Hủy giữ: trả cọc (payments `dir:'out'`), giữ cọc cho lần sau, hoặc khách bỏ cọc (`holds.dep` ghi cách xử lý).
+Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán tự trừ cọc (khoản cọc được gắn `move`). Hủy giữ: trả cọc (payments `dir:'out'`, `method` do người dùng chọn), giữ cọc cho lần sau, hoặc khách bỏ cọc (`holds.dep` ghi cách xử lý).
 
 ## 14. Chuyển kho giữa chi nhánh
 Phiếu `tr` (`br` nơi gửi, `to` nơi nhận): mỗi cây cắt ở nơi gửi tạo cây mới ở nơi nhận (`br = to`, `tr:1`, `from`, cùng `cost`, `src` = id phiếu). Không doanh thu, không công nợ. Chi phí chuyển → `expenses` cat `ship` ở nơi gửi. Hủy chỉ khi các cây mới chưa bị bán, cắt.

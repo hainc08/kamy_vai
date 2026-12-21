@@ -138,10 +138,20 @@ const versionsFor = (u) => ({ start: START, docs: canRead(u) ? Object.fromEntrie
 const isObj = (d) => !!d && typeof d === "object" && !Array.isArray(d);
 let turn = Promise.resolve();
 /** Ghi một gói lệnh { type: "set"|"del", c, id, data?, base? }: tất cả hoặc không lệnh nào. Trả { status, ...nội dung trả lời }. */
-const writeOps = (req, ops, origin) => inTurn(() => {
+const writeOps = (req, ops, origin, sent) => inTurn(async () => {
   const u = who(req); // đọc lại khi tới lượt: người gửi có thể vừa bị khóa hoặc đổi vai trong lúc nội dung đang tới
-  return u ? applyOps(u, ops, origin) : EXPIRED;
+  if (!u) return EXPIRED;
+  if (!sent) return applyOps(u, ops, origin);
+  // Gói có mã (LT-009): trả lời bị rớt giữa đường thì máy gửi lại đúng mã đó, server trả lời như lần đầu, không ghi lần hai.
+  const key = u.uid + "/" + sent.rid, old = batches.get(key);
+  if (old) return old.none && !sent.check ? { status: 409, error: "conflict" } : old;
+  // Server khởi động lại thì quên mã gói; gói đã vào nếu bản ghi mới của nó đã có.
+  if ((sent.again || sent.check) && sent.probe && isMember(u) && db[sent.probe[0]]?.[sent.probe[1]]) return { status: 200, ok: true };
+  const r = sent.check ? { status: 200, none: true } : await applyOps(u, ops, origin); // hỏi mà gói chưa tới: bỏ gói đó, có đến muộn cũng không ghi
+  if (r.ok || r.none) { batches.set(key, r); if (batches.size > 5000) batches.delete(batches.keys().next().value); }
+  return r;
 });
+const batches = new Map(); // "uid/mã gói" -> trả lời đã gửi
 const EXPIRED = { status: 401, error: "session_expired" };
 /** Mọi thay đổi (dữ liệu, tài khoản) chạy lần lượt. */
 function inTurn(fn) {
@@ -316,6 +326,8 @@ async function applyOps(u, ops, origin) {
     if (!w.admin && !del && !revive && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
     // Bản ghi của bảng c như sẽ có sau các lệnh đứng trước trong gói (hai mẫu cùng mã trong một gói cũng là trùng).
     const seen = () => { const t = { ...db[c] }; for (const [k, v] of now) if (k.startsWith(c + "/")) { if (v === undefined) delete t[k.slice(c.length + 1)]; else t[k.slice(c.length + 1)] = v; } return t; };
+    // Phần giữ hàng đã lấy hoặc đã hủy thì máy khác không lấy, không hủy lần nữa (LT-012).
+    if (c === "holds" && !del && !(o.raw && w.admin) && prev && prev.status !== "open" && data.status !== "open" && !(prev.status === "done" && data.status === "done" && prev.move === data.move)) return { status: 409, error: "conflict" };
     if (c === "fabrics" && !del && !(o.raw && w.admin) && dupCode(id, data, prev, seen())) return { status: 409, error: "dup-code" };
     if (c === "partners" && !del && !(o.raw && w.admin) && dupName(id, data, prev, seen())) return { status: 409, error: "dup-name" };
     if (!pin && !free && (revive || needsPin(c, data, prev, del, db.rolls))) return { status: 403, error: "pin-required" };
@@ -683,9 +695,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && (p === "/api/batch" || p === "/api/set" || p === "/api/delete")) {
       const b = await jsonBody(req);
       const ops = p === "/api/batch" ? b?.ops : [{ ...b, type: p === "/api/set" ? "set" : "del" }];
+      const okId = (x) => typeof x === "string" && !!x && x.length <= 64;
+      const sent = p === "/api/batch" && okId(b?.rid) ? { rid: b.rid, again: !!b.again, check: !!b.check, probe: Array.isArray(b.probe) && b.probe.length === 2 && b.probe.every(okName) ? b.probe : null } : null;
       const okOp = (o) => isObj(o) && (o.type === "set" || o.type === "del") && okName(o.c) && okName(o.id) && (o.type === "del" || isObj(o.data));
-      if (!Array.isArray(ops) || !ops.length || !ops.every(okOp)) return send(res, 400, { error: "invalid-argument" });
-      const { status, ...out } = await writeOps(req, ops, b.origin);
+      if (!sent?.check && (!Array.isArray(ops) || !ops.length || !ops.every(okOp))) return send(res, 400, { error: "invalid-argument" });
+      const { status, ...out } = await writeOps(req, ops, b.origin, sent);
       return send(res, status, out);
     }
     if (req.method === "POST" && (p.startsWith("/api/deliv/") || p.startsWith("/api/cut/"))) {

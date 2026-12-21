@@ -150,7 +150,7 @@ $('#bsave').onclick=()=>{if(dvRep())return dvSave();if(dvStop())return;if(isTr()
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if('payall' in b.dataset){$('#bp-pay').value=Math.max(0,c.sub-mon($('#bp-disc').value)-(BHOLD&&H[BHOLD]?holdDep({id:BHOLD}):0)).toLocaleString('vi-VN');upd();return}
   if(b.dataset.m){meth=b.dataset.m;$$('#bp-m button').forEach(x=>x.classList.toggle('on',x===b));return}
-  if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;if(editStop('out')||dvStop())return;
+  if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;if(editStop('out')||dvStop())return;if(holdGone(BHOLD)){BHOLD='';close();renderBan();return}
   const disc=mon($('#bp-disc').value),total=c.sub-disc;let pay=mon($('#bp-pay').value);if(total<0)return toast('Chiết khấu lớn hơn tiền hàng');
   const liq=lowCheck()>0;if(liq){const pv=$('#bp-pin')?.value||'';if(!await pinOk(pv)){toast(pv?'Sai mật mã thanh lý':'Bán dưới giá vốn: nhập mật mã thanh lý để lưu',4000);$('#bp-pin')?.focus();return}}
   if(pay>total)pay=total;

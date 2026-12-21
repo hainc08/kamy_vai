@@ -40,6 +40,14 @@ test('sửa phiếu bán lấy từ hàng đặt cọc: cọc không bị thu ha
   assert.equal(await p.evaluate(() => { const R = window.__kamy.RAW; return R.PY.find(y => y.id === 'coc').move === R.MV.find(m => m.type === 'out').id; }), true);
 }));
 
+test('đang sửa phiếu có cọc mà chuyển sang giữ hàng: cọc của khách này không dính vào phiếu bán cho khách khác', () => shop(async put => { await COC(put); await put('partners', 'kh2', { kind: 'customer', name: 'Khách Hai', at: 1 }); }, async ({ p, sua }) => {
+  await sua('m1'); await p.waitForSelector('#bedit:not([hidden])'); await p.click('#bhold'); await p.click('#sh [data-sv]'); await p.waitForFunction(() => Object.keys(window.__kamy.RAW.H).length === 2);
+  await p.waitForFunction(() => !document.querySelector('#ov.on'));
+  await p.evaluate(() => { const k = window.__kamy; k.BP = 'kh2'; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '3', roll: '', sel: [], act: {}, price: '60000' }]; k.renderBan(); });
+  await p.click('#bsave'); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+  assert.deepEqual(await p.evaluate(() => { const k = window.__kamy; return [k.RAW.H.h1.status, k.PY.find(y => y.id === 'coc').move ?? '', k.balance('kh2')]; }), ['open', '', 180000]);
+}));
+
 const NHAP = buy => async put => {
   const tot = 4000000 + buy.ship, cost = Math.round(tot / 100);
   await put('rolls', 'r1', cay(50, { cost, src: 'n1', at: T })); await put('rolls', 'r2', cay(50, { cost, src: 'n1', n: 2, at: T }));
