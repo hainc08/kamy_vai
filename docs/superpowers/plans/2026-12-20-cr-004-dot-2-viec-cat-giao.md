@@ -1,6 +1,6 @@
 # CR-004 đợt 2: việc cắt và đơn giao
 
-> **Tạm dừng 20/12/2026, không thực hiện bản này:** phần đơn giao đã chuyển sang [CR-019](../../change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Phần việc cắt viết lại sau khi CR-019 xong.
+> **Tạm dừng 20/12/2026, không thực hiện bản này:** phần đơn giao đã chuyển sang [CR-019](../../change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Phần việc cắt: [bản mới 21/12/2026](2026-12-21-cr-004-viec-cat.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Các bước dùng ô `- [ ]`.
 

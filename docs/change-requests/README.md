@@ -16,7 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
-- CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đơn giao đã làm ở CR-019; việc cắt cần viết lại kế hoạch theo CR-019.
+- CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đơn giao đã làm ở CR-019; việc cắt đã có [kế hoạch mới](../superpowers/plans/2026-12-21-cr-004-viec-cat.md), chờ duyệt.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
 - CR-014: đã lên dev 20/12/2026.
 - CR-015: đã lên dev 20/12/2026.

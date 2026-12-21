@@ -92,7 +92,7 @@ kamy_home cũng có một yêu cầu đã ghi, chưa làm: người giao chốt 
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | |
 | spec (dev) | commit ghi trả lời | 21/12/2026 | Kèm kế hoạch |
-| dev | nhánh `feat/cr-019-ban-giao` | 21/12/2026 | Đủ các ý; test tự động ở `test/server.giao*.test.mjs`, `test/features/ban-giao`, `man-don-giao`, `nhan-tin` |
+| dev | `1d1b306` | 21/12/2026 | Đủ các ý; test tự động ở `test/server.giao*.test.mjs`, `test/features/ban-giao`, `man-don-giao`, `nhan-tin` |
 | prod | | | |
 
 ## Kiểm thử

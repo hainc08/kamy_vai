@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 19/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) đã duyệt; đang làm đợt 1 trên dev
+- **Trạng thái**: mới, đã chốt 3 câu hỏi (19/12/2026); [thiết kế](../superpowers/specs/2026-12-19-cr-004-tai-khoan-viec-cat-giao-design.md) đã duyệt; đợt 1 đã lên dev; đơn giao làm ở [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md); việc cắt chờ duyệt kế hoạch
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -171,6 +171,7 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 | dev, đợt 1 | `f1da656`, `248e17d` và bản sửa sau review | 19/12/2026 | Tài khoản, quyền, PIN, giá niêm yết. Test 200/200; DB MySQL 8.4, MariaDB 10.11. Các dòng nghiệm thu còn trống thuộc đợt 2 (vai cắt, giao, việc cắt, đơn giao) |
 | dev, đợt 2 | | 20/12/2026 | Đã lập [kế hoạch](../superpowers/plans/2026-12-20-cr-004-dot-2-viec-cat-giao.md), chờ chủ dự án duyệt 3 điểm; chưa code |
 | dev, đợt 2 | | 20/12/2026 | Tạm dừng: phần đơn giao (ý 12, 13) đã chuyển sang [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md) (khách chốt 21/12/2026); phần việc cắt giữ ở đây, làm sau CR-019 |
+| dev, đợt 2 | | 21/12/2026 | CR-019 đã xong. Đã viết lại [kế hoạch việc cắt](../superpowers/plans/2026-12-21-cr-004-viec-cat.md), chờ chủ dự án duyệt 4 quyết định; chưa code |
 | prod | | | |
 
 ## Kiểm thử
