@@ -185,7 +185,7 @@ Theo ngày: số phiếu bán, tiền bán, số lượng theo đơn vị, khác
 Tiền mặt phải có = Tiền mặt đầu ngày + thu tiền mặt + góp quỹ − chi tiền mặt − chi phí tiền mặt − rút quỹ
 Chênh lệch       = Đếm thực tế − Phải có
 ```
-Góp, rút quỹ là `funds` `kind:'add' | 'out'`; số dư đầu và "đặt lại theo số thực tế" không tính (LT-008). Tiền mặt đầu ngày (`tillOpen`) = số đếm của lần chốt trước **của đúng nơi đang xem** + thu − chi tiền mặt từ lúc chốt đó tới đầu ngày đang chốt (CR-022); chốt trễ sang hôm sau thì tính từ hết ngày đã chốt. Ngày đã chốt giữ số đã lưu. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
+Góp, rút quỹ là `funds` `kind:'add' | 'out'`; số dư đầu và "đặt lại theo số thực tế" không tính (LT-008). Tiền mặt đầu ngày (`tillOpen`) = số đếm của lần chốt trước **của đúng nơi đang xem** + thu − chi tiền mặt từ lúc chốt đó tới đầu ngày đang chốt (CR-022); chốt trễ sang hôm sau thì tính từ hết ngày đã chốt. Ngày đã chốt giữ số đã lưu; chốt lại mà số đếm không đổi thì giữ giờ chốt cũ. Lưu ở `closings/<YYYYMMDD>` (chi nhánh có tiền tố mã chi nhánh).
 
 ## 13. Giữ hàng, đặt cọc
 Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán tự trừ cọc (khoản cọc được gắn `move`). Hủy giữ: trả cọc (payments `dir:'out'`, `method` do người dùng chọn), giữ cọc cho lần sau, hoặc khách bỏ cọc (`holds.dep` ghi cách xử lý).

@@ -41,7 +41,7 @@ describe('không trùng mã vải', () => {
     await p.click('#nsave'); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .inv');
     assert.equal(await soMau(), 1);
     assert.deepEqual(await p.evaluate(() => [window.__kamy.stockOf('f1').n, window.__kamy.stockOf('f1').q]), [2, 80]);
-    await p.click('#shbk');
+    await p.click('#shbk'); await p.waitForFunction(() => document.querySelector('#bc-0').value === ''); // form vẽ lại xong sau khi lưu
   });
 
   test('bấm Đổi mã khác: ô mã trống, gõ tên vải trùng không bị đổi sang mẫu kia', async () => {

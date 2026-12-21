@@ -5,7 +5,8 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/
 const codeKey=s=>norm(s).replace(/[\s.\-_]+/g,'');
 const money=n=>Math.round(+n||0).toLocaleString('vi-VN')+' đ';
 const r2=n=>Math.round((+n||0)*100)/100;
-const qf=n=>r2(n).toLocaleString('vi-VN',{maximumFractionDigits:2});
+/* số lượng: không có dấu chấm hàng nghìn, vì gõ 1.250 là 1,25 còn 1250 là 1250 (CR-022) */
+const qf=n=>r2(n).toLocaleString('vi-VN',{maximumFractionDigits:2,useGrouping:false});
 const UN={m:'m',kg:'kg',yd:'yard'};
 const un=f=>UN[f?.unit]||'m';
 const EPS=1e-6;
@@ -25,7 +26,7 @@ function lens(t){const out=[];let s=String(t||'').replace(/,\s+/g,' ').replace(/
 const pad=n=>String(n).padStart(2,'0');
 const when=t=>{const d=new Date(t||0);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const day=t=>{const d=new Date(t||0);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
-const slipNo=(p,t)=>{const d=new Date(t);const no=p+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());let k=no,i=1;while(typeof MV!=='undefined'&&MV.some(m=>m.no===k))k=no+'-'+(++i);return k};
+const slipNo=(p,t)=>{const d=new Date(t);const no=p+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());/* phiếu sửa giữ ngày gốc nên trùng cả số phiếu cũ vừa cất ở voids (CR-022) */const on=k=>(typeof MV!=='undefined'&&MV.some(m=>m.no===k))||(typeof VO!=='undefined'&&VO.some(v=>v.no===k));let k=no,i=1;while(on(k))k=no+'-'+(++i);return k};
 const TYP={in:'Nhập vải',out:'Bán vải',ret:'Khách trả',adj:'Kiểm kho',rs:'Trả NCC',open:'Tồn đầu kỳ',tr:'Chuyển kho'};
 const METHOD={cash:'Tiền mặt',transfer:'Chuyển khoản'};
 const SROLE={ship:'Vận chuyển',comm:'Hoa hồng, cò',other:'Chi phí khác'};

@@ -18,15 +18,21 @@ async function bkSave(btn,tag){if(!DL)return toast('Máy này chưa cho lưu fil
   const r=await DL.save({filename:fn,data});if(r?.status!=='saved'){toast('Chưa lưu được file sao lưu');return false}
   toast('Đã lưu file sao lưu '+fn+' ('+n+' dòng)',4500);logIt('backup',fn+' · '+n+' dòng');return true}
  catch(e){toast(e?.code==='declined'?'Bạn đã hủy lưu file':'Chưa sao lưu được: '+(e?.message||e?.code||'lỗi'),5000);return false}finally{busy(btn,false)}}
+/* số dòng nghiệp vụ đang có (không kể nhật ký, tin nhắn); null = chưa đọc đủ */
+async function bkLeft(){const D=await bkData();return D.bad.length?null:BKC.filter(c=>c!=='logs'&&c!=='chat').reduce((a,c)=>a+Object.keys(D[c]).length,0)}
+/* chỉ khôi phục vào dữ liệu trống: ghi đè lên phiếu mới hơn làm lệch kho, tiền (CR-022) */
 async function bkRestore(file){if(!isOwn)return toast('Chỉ admin khôi phục được');
- try{await xlsLoad();const X=window.XLSX;const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});const D={};let n=0;
+ {const n=await bkLeft();if(n==null)return toast('Chưa đọc đủ dữ liệu từ máy chủ, chưa khôi phục. Kiểm tra mạng rồi thử lại.',5000);
+  if(n){sheet(`<h2>Chưa khôi phục được</h2><p>App đang có <b>${n} dòng</b> dữ liệu. Khôi phục đè lên thì phiếu cũ và phiếu mới lẫn vào nhau, sai kho và tiền.</p><p>Làm lần lượt: <b>1.</b> Lưu file sao lưu của dữ liệu hiện tại. <b>2.</b> Xóa toàn bộ dữ liệu. <b>3.</b> Chọn lại file cần khôi phục.</p><div class="row" style="margin-top:12px"><button class="btn" data-bk>💾 Lưu file sao lưu</button><button class="btn r s" data-wp>🗑 Xóa toàn bộ dữ liệu</button><button class="btn back" data-x>Quay lại</button></div>`);
+   $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('bk' in b.dataset)return bkSave(b,'truoc-khi-khoi-phuc');if('wp' in b.dataset)return wipeAll(b);if('x' in b.dataset)close()};return}}
+ let ghi=false;try{await xlsLoad();const X=window.XLSX;const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});const D={};let n=0;
   for(const c of [...BKC,'settings']){const ws=wb.Sheets[c];if(!ws)continue;const rows=X.utils.sheet_to_json(ws,{header:1}).slice(1).filter(r=>r[0]&&r[1]);D[c]=rows.map(r=>[String(r[0]),bkVal(r)]);n+=rows.length}
   if(!n)return toast('File này không phải file sao lưu của app');
-  if(!await gate(`Khôi phục <b>${n}</b> dòng dữ liệu từ file <b>${esc(file.name)}</b>? Dữ liệu cùng mã sẽ bị ghi đè bằng bản trong file.`,'Khôi phục'))return;
-  toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v,{raw:1}));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
+  if(!await gate(`Khôi phục <b>${n}</b> dòng dữ liệu từ file <b>${esc(file.name)}</b>? `,'Khôi phục'))return;
+  toast('Đang khôi phục…',20000);ghi=true;const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v,{raw:1}));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);
   /* file ghi mã đã dừng mà kho hiện tại vẫn còn hàng của mã đó: mở lại để hàng không bị ẩn */
   await zz(50);await Promise.all(Object.keys(F).filter(id=>F[id].off&&offWhy(id).length).map(id=>{const {off,offBy,...d}=F[id];return db.doc('fabrics/'+id).set(d,{raw:1})}));
-  logIt('restore',file.name+' · '+n+' dòng');toast('Đã khôi phục '+n+' dòng dữ liệu',4500);close();later(render)}catch(e){toast('Không đọc được file sao lưu: '+(e?.message||'lỗi'),5000)}}
+  logIt('restore',file.name+' · '+n+' dòng');toast('Đã khôi phục '+n+' dòng dữ liệu',4500);close();later(render)}catch(e){toast(ghi?'Khôi phục dở dang: '+wErr(e)+'. Xóa toàn bộ dữ liệu rồi khôi phục lại từ đầu.':'Không đọc được file sao lưu: '+(e?.message||'lỗi'),ghi?15000:5000)}}
 async function wipeAll(btn){if(!isOwn)return toast('Chỉ admin mới xóa được toàn bộ dữ liệu');
  if(!await gate('Xóa <b>toàn bộ dữ liệu</b>: mẫu vải, cây vải, phiếu, khách, NCC, thu chi, chi phí, tồn quỹ, giữ hàng, chốt sổ, phiếu đã hủy, nhật ký thao tác'+(BRS.length?', ở cửa hàng chính và mọi chi nhánh':'')+'.','Tiếp tục'))return;
  sheet(`<h2 style="color:#dc2626">Xóa toàn bộ dữ liệu</h2><p>Gõ đúng chữ <b>XOA HET</b> rồi bấm <b>Xóa hết</b>.</p>

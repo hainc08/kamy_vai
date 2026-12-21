@@ -80,6 +80,10 @@ async function voidBack(id,b){if(!need())return;let v=voidOf(id);if(!v)return vo
  catch(er){busy(b,false);if(voidOf(id))voidView(id);else close();toast('Chưa khôi phục được: '+wErr(er),5000);later(render)}}
 /* ----- sửa phiếu: phiếu cũ nằm ở Đã hủy tới khi phiếu mới được lưu ----- */
 /* phiếu đang lưu (loại t) là bản sửa của phiếu cũ. Đang sửa phiếu bán mà lưu phiếu nhập khác thì không phải */
+/* ngày giờ của phiếu gốc: phiếu sửa giữ nguyên, không nhảy sang hôm nay (CR-022) */
+const editAt=t=>editOn(t)&&+voidOf(EDITID)?.m?.at||0;
+/* phiếu của ngày trước: tiền gõ ở đây cũng tính vào ngày đó, tiền phát sinh hôm nay phải ghi riêng */
+const editNote=t=>{const a=editAt(t);return a&&ymd(a)!==ymd()?` Phiếu và tiền <b>giữ ngày ${day(a)}</b>. ${t==='in'?'Trả tiền thêm hôm nay thì ghi ở <b>Trả tiền</b>':t==='ret'?'Trả lại tiền thêm hôm nay thì ghi riêng':'Khách trả thêm hôm nay thì ghi ở <b>Thu tiền</b>'} trong trang của người đó.`:''};
 const editOn=t=>!!EDITNO&&(!EDITT||EDITT===t);
 /* màn đang mở (bán: t='out', nhập: 'in' hoặc 'ret') có giữ phần đang sửa không */
 const editHere=t=>!!EDITNO&&(!EDITT||(EDITT==='out')===(t==='out'));
@@ -91,4 +95,4 @@ function editLost(t){if(!editOn(t)||!EDITID)return '';const v=voidOf(EDITID);if(
 function editStop(t){const s=editLost(t);if(!s)return false;toast(s,6000);ask(esc(s)+' Bỏ phần đang sửa?','Bỏ phần đang sửa').then(y=>{if(y){editDrop();sheetDirty=false;close();later(render)}});return true}
 /* đi cùng gói với phiếu mới */
 function editDone(W,no,id,t){const v=editOn(t)&&EDITID&&voidOf(EDITID);if(v&&!v.rep)W.push(db.doc('voids/'+EDITID).set({...stripId(v),rep:no,repId:id}))}
-function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}
+function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}
