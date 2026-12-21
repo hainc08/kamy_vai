@@ -27,7 +27,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-017 | 20/12/2026 | Phiếu | Xem và khôi phục phiếu đã hủy ([CR-015](change-requests/CR-015-khoi-phuc-phieu-da-huy.md)) | sửa | 01 mục 2.4, 4.6, 4.11; 02 mục 1, 2; 03 mục 10b |
 | PH-018 | 20/12/2026 | Bán vải, Nhập vải, Công nợ | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người ([CR-016](change-requests/CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md)). Ảnh chụp giao diện chuẩn đổi: nhãn "trùng tên" ở hai khách "Anh Minh" của dữ liệu mẫu | sửa | 01 mục 4.5; 02 mục 5; 03 mục 4 |
 | PH-019 | 20/12/2026 | Kho vải, Cài đặt | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt ([CR-017](change-requests/CR-017-dung-kinh-doanh-ma-vai.md)) | sửa | 01 mục 2.4, 4.1, 4.2, 4.9; 03 mục 1 |
-| PH-020 | 20/12/2026 | Trang chủ, Thu chi | Thay hai nút Nhập, Bán ở trang chủ bằng Thu chi, Bàn giao; màn Thu chi giống Kamyhome ([CR-018](change-requests/CR-018-trang-chu-thu-chi.md)) | thêm, chưa code | 01 mục 4.1, 4.12; 02 mục 9.1; 03 mục 6 |
+| PH-020 | 20/12/2026 | Trang chủ, Thu chi | Thay hai nút Nhập, Bán ở trang chủ bằng Thu chi, Bàn giao; màn Thu chi giống Kamyhome ([CR-018](change-requests/CR-018-trang-chu-thu-chi.md)). Ảnh chụp giao diện chuẩn đổi ở vùng nút trang chủ; số liệu chuẩn không đổi | thêm | 01 mục 4.1, 4.12; 02 mục 9.1; 03 mục 6 |
 | PH-021 | 20/12/2026 | Bàn giao | Báo hàng trở cho khách hoặc chi nhánh, phiếu giao hàng, lịch sử ([CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md)) | thêm, chưa code | 01 mục 4.13; 02 mục 14.1; 03 mục 7b, 7c |
 
 ## Lỗi phát hiện khi viết test

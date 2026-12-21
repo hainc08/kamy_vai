@@ -89,7 +89,7 @@ function fundForm(acc0,mode0){if(!canFund())return toast('Bạn chưa được c
   busy(b,true);try{const ref=db.collection('funds').doc();await ref.set(rec);upd1(FU,{...rec,br:BR,id:ref.id});logIt('fund',FACC[acc]+': '+rec.note+' · '+(amt>=0?'+':'−')+money(Math.abs(amt)),ref.id);sheetDirty=false;close();toast(FACC[acc]+' còn '+money(fundBal()[acc]));later(render)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
 /* quỹ nào còn thiếu số dư đầu: cả hai → '', một bên đang có tiền → tên bên đó, không thiếu → null */
 function fundMiss(F0){const L=['cash','bank'].filter(a=>F0.t0[a]==null);return L.length===2?'':L.length&&F0[L[0]]?' '+FACC[L[0]].toLowerCase():null}
-function fundName({k,x}){const no=MV.find(m=>m.id===x.move)?.no,nt=x.note&&!(no&&x.note.includes(no))?' · '+x.note:'';if(k==='fu')return x.note||'';if(k==='ex')return 'Chi phí: '+(ECAT[x.cat]||'khác')+nt;
+function fundName({k,x}){const no=MV.find(m=>m.id===x.move)?.no,nt=x.note&&!(no&&x.note.includes(no))?' · '+x.note:'';if(k==='fu')return x.note||'';if(k==='ex')return (isCost(x)?'Chi phí: '+(ECAT[x.cat]||'khác'):ECAT[x.cat])+nt;
  return (x.hold?(x.dir==='in'?'Tiền cọc ':'Trả cọc '):x.dir==='in'?'Thu ':'Trả ')+pName(x.partner)+(no?' · phiếu '+no:'')+nt}
 function fundHist(n=100){const A=fundLines().sort((a,b)=>b.at-a.at||(b.k==='fu')-(a.k==='fu')),L=A.slice(0,n),F0=fundBal(),miss=fundMiss(F0);
  sheet(`<h2>Lịch sử quỹ${BRS.length?' · '+esc(brName(BR)):''}</h2><p class="hint">Tiền mặt <b>${money(F0.cash)}</b> · tài khoản <b>${money(F0.bank)}</b>. Gồm tiền thu, chi từ phiếu và các lần nhập, bổ sung, rút quỹ.${miss!=null?` Chưa nhập số dư đầu${miss}.`:''}</p>
@@ -102,14 +102,16 @@ $('#rcapw').onclick=e=>{if(e.target.closest('[data-vtd]')){const d=$('#rvtd');d.
  if(e.target.closest('[data-ob]'))e.preventDefault();else if(!e.target.closest('[data-obh],[data-fadd],[data-fhist]')&&!(canFund()&&e.target.closest('[data-fq]')))return;atOne(()=>rcapGo(e))};
 function rcapGo(e){if(e.target.closest('[data-obh]'))return obHub();if(e.target.closest('[data-fq]')&&!e.target.closest('[data-fac]')){if(!canFund())return;return fundLines().length?fundHist():fundForm()}if(e.target.closest('[data-ob]'))return obView();const t=e.target.closest('[data-fac]');if(t)return canFund()?fundForm(t.dataset.fac):null;if(e.target.closest('[data-fadd]'))return fundForm();if(e.target.closest('[data-fhist]'))return fundHist()}
 let EP='month';
+/* nhắc ghi chi phí cố định của tháng, hiện ở Chi phí cửa hàng và Thu chi */
+function fixNote(){const miss=fixMissing();return R('e_edit')&&miss.length?`<div class="note">Tháng ${new Date().getMonth()+1} chưa ghi chi phí cố định: ${miss.map(x=>esc(x.name||ECAT[x.cat])+' '+money(x.amount)).join(', ')}. <button class="btn s" data-fixgo style="margin-top:6px">Ghi ${miss.length} khoản, tổng ${money(miss.reduce((a,x)=>a+(+x.amount||0),0))}</button></div>`:''}
 function renderCost(){perSeg($('#eper'),EP,p=>{EP=p;renderCost()});const [a,z]=rng(EP);const inR=t=>t>=a&&t<z;const P=pnl(a,z);
- const ft=fixTot(),nL=EX.filter(e=>inR(e.at)).length;
- $('#ekp').innerHTML=`<div class="${P.exT?'bad':''}"><b>${money(P.exT)}</b><span>tổng chi phí (${nL} khoản)</span></div><div><b>${money(ft)}</b><span>chi phí cố định mỗi tháng</span></div>`;
+ const ft=fixTot(),nL=EX.filter(e=>inR(e.at)&&isCost(e)).length;
+ $('#ekp').innerHTML=`<div class="${P.exT?'bad':''}"><b>${money(P.exT)}</b><span>tổng chi phí (${nL} khoản)</span></div><div><b>${money(ft)}</b><span>chi phí cố định mỗi tháng</span></div>${P.inv?`<div><b>${money(P.inv)}</b><span>chi đầu tư (không tính vào chi phí)</span></div>`:''}`;
  $('#eadd').hidden=$('#efix').hidden=$('#esal').hidden=!R('e_edit');
- const miss=fixMissing();$('#efixn').innerHTML=R('e_edit')&&miss.length?`<div class="note">Tháng ${new Date().getMonth()+1} chưa ghi chi phí cố định: ${miss.map(x=>esc(x.name||ECAT[x.cat])+' '+money(x.amount)).join(', ')}. <button class="btn s" id="efixgo" style="margin-top:6px">Ghi ${miss.length} khoản, tổng ${money(miss.reduce((a,x)=>a+(+x.amount||0),0))}</button></div>`:'';
+ $('#efixn').innerHTML=fixNote();
  const ce=Object.entries(P.ex).sort((x,y)=>y[1]-x[1]),me=ce[0]?.[1]||1;
  $('#ecat').innerHTML=ce.map(([k,v])=>`<div class="b"><span>${esc(ECAT[k]||k)}</span><b>${money(v)}</b><i style="width:${Math.max(2,v/me*100)}%"></i></div>`).join('')+(ce.length?`<div class="b"><span><b>Tổng chi phí</b></span><b>${money(P.exT)}</b></div>`:'');
- const L=EX.filter(e=>inR(e.at)).sort((x,y)=>y.at-x.at);
+ const L=EX.filter(e=>inR(e.at)&&e.cat!=='inc').sort((x,y)=>y.at-x.at);
  $('#elist').innerHTML=L.length?L.slice(0,60).map(e=>`<div class="exr" data-ex="${esc(e.id)}"><span><b>${esc(e.note||ECAT[e.cat]||'Chi phí')}</b><br><small>${esc(ECAT[e.cat]||'Khác')} · ${new Date(e.at).toLocaleDateString('vi-VN')} · ${e.method==='transfer'?'chuyển khoản':'tiền mặt'}${e.by?' · '+esc(e.by):''}</small></span><b>${money(e.amount)}</b></div>`).join('')+(L.length>60?`<div class="hint">… và ${L.length-60} khoản nữa</div>`:''):'<div class="hint">Chưa ghi chi phí nào trong khoảng này. Bấm “+ Ghi chi phí” để ghi tiền thuê, lương, vận chuyển…</div>';
 }
 function renderReport(){perSeg($('#rper'),RP,p=>{RP=p;renderReport()});try{renderFund()}catch(er){console.error(er)}const [a,z]=rng(RP);try{renderAll(a,z)}catch(er){console.error(er)}const P=repAt(()=>pnlR(a,z)),seeC=R('k_cost')&&R('r_view');
@@ -126,7 +128,9 @@ function renderReport(){perSeg($('#rper'),RP,p=>{RP=p;renderReport()});try{rende
   ${Math.abs(P.loss)>=1?`<tr class="sub"><td>${P.loss>0?'Hao hụt':'Dư'} khi kiểm kê</td><td class="r">${P.loss>0?'−':'+'}${money(Math.abs(Math.round(P.loss)))}</td></tr>`:''}
   ${Object.entries(ECAT).filter(([k])=>P.ex[k]).map(([k,l])=>`<tr class="sub"><td>${l}</td><td class="r">−${money(P.ex[k])}</td></tr>`).join('')}
   ${P.exT?'':'<tr class="sub"><td>Chưa ghi chi phí nào trong khoảng này</td><td class="r">0 đ</td></tr>'}
-  <tr class="t big"><td>Lợi nhuận ròng</td><td class="r ${cl(P.np)}">${money(Math.round(P.np))}${pc(P.np,P.rev)}</td></tr></tbody></table>
+  ${P.oi?`<tr class="sub"><td>Thu khác (không phải tiền bán vải)</td><td class="r pos">+${money(P.oi)}</td></tr>`:''}
+  <tr class="t big"><td>Lợi nhuận ròng</td><td class="r ${cl(P.np)}">${money(Math.round(P.np))}${pc(P.np,P.rev)}</td></tr>
+  ${P.inv?`<tr class="sub"><td>Chi đầu tư trong kỳ: đã trừ vào quỹ và vốn thực tế, không trừ vào lợi nhuận</td><td class="r">${money(P.inv)}</td></tr>`:''}</tbody></table>
   ${P.sd.length?`<details class="sdb"><summary>📏 Chênh lệch số mét khi bán: ${P.sd.length} cây · thiếu ${money(P.sLoss)} · dư ${money(P.sGain)}</summary><p class="hint">Cây bán nguyên cây nhưng đo thực tế khác số ghi trong sổ lúc nhập. Tiền chênh = số mét chênh × giá vốn của cây.</p><table class="it"><thead><tr><th>Ngày, phiếu</th><th>Vải, cây</th><th class="r">Sổ → thực tế</th><th class="r">Tiền</th></tr></thead><tbody>${P.sd.sort((x,y)=>y.at-x.at).map(x=>{const r=RAW.RL[x.roll],u=un(F[x.fab]);return `<tr><td>${fdate(x.at)}<small>${esc(x.no)}${repAll()?' · '+esc(brName(x.br)):''}</small></td><td><b>${esc(F[x.fab]?.code||'')}</b> ${esc(x.color||'')}<small>${r?esc(rollLab(r)):''}</small></td><td class="r">${qf(x.book)} → ${qf(x.act)} ${u}<small style="color:${x.act<x.book?'#dc2626':'#15803d'}">${x.act<x.book?'thiếu ':'dư +'}${qf(r2(Math.abs(x.act-x.book)))} ${u}</small></td><td class="r ${x.v<0?'neg':'pos'}">${x.v<0?'−':'+'}${money(Math.abs(x.v))}</td></tr>`}).join('')}</tbody></table></details>`:''}`
   :`<div class="kp"><div><b>${money(P.rev)}</b><span>doanh thu thuần (${P.nOut} phiếu bán)</span></div></div>`;
  // hòa vốn
@@ -137,9 +141,9 @@ function renderReport(){perSeg($('#rper'),RP,p=>{RP=p;renderReport()});try{rende
    return `<div class="kp"><div><b>${money(ft)}</b><span>chi phí cố định mỗi tháng</span></div><div><b>${Math.round(mr*100)}%</b><span>tỷ lệ lãi gộp ${M.rev>0?'tháng này':'từ trước tới nay'}</span></div><div><b>${money(need)}</b><span>doanh thu cần mỗi tháng để hòa vốn (≈ ${money(Math.round(need/dim))}/ngày)</span></div></div>
    <div class="hint" style="margin:0">Tháng này đã bán <b>${money(M.rev)}</b>, đạt <b>${Math.round(M.rev/need*100)}%</b> mức hòa vốn${M.rev>=need?' 🎉 đã có lãi sau chi phí cố định':''}.</div><div class="bebar"><i style="width:${pct}%"></i></div>`})();
  // dòng tiền
- const {cin,sout,rout,cash,tr,exPaid}=repAt(()=>cashFlow(a,z));
- const net=cin-sout-rout-exPaid;
- $('#rkp').innerHTML=`<div><b>${money(cin)}</b><span>tiền khách trả (mặt ${money(cash)}, CK ${money(tr)})</span></div><div><b>${money(sout)}</b><span>trả nhà cung cấp</span></div>${rout?`<div><b>${money(rout)}</b><span>hoàn tiền khách</span></div>`:''}<div><b>${money(exPaid)}</b><span>chi phí đã trả${P.exT!==exPaid?' (phát sinh '+money(P.exT)+')':''}</span></div><div class="${net<0?'bad':''}"><b>${money(net)}</b><span>tiền ròng thu về trong kỳ</span></div><div><b>${money(P.buy)}</b><span>tiền hàng nhập vào (cả phần còn nợ)</span></div><div><b>${Object.entries(P.q).filter(([,v])=>Math.abs(v)>EPS).map(([u,v])=>qf(v)+' '+u).join(' · ')||0}</b><span>số vải đã bán</span></div>`;
+ const {cin,sout,rout,cash,tr,exPaid,oi,inv}=repAt(()=>cashFlow(a,z));
+ const net=cin+oi-sout-rout-exPaid-inv;
+ $('#rkp').innerHTML=`<div><b>${money(cin)}</b><span>tiền khách trả (mặt ${money(cash)}, CK ${money(tr)})</span></div><div><b>${money(sout)}</b><span>trả nhà cung cấp</span></div>${rout?`<div><b>${money(rout)}</b><span>hoàn tiền khách</span></div>`:''}<div><b>${money(exPaid)}</b><span>chi phí đã trả${P.exT!==exPaid?' (phát sinh '+money(P.exT)+')':''}</span></div>${inv?`<div><b>${money(inv)}</b><span>chi đầu tư đã trả</span></div>`:''}${oi?`<div><b>${money(oi)}</b><span>thu khác</span></div>`:''}<div class="${net<0?'bad':''}"><b>${money(net)}</b><span>tiền ròng thu về trong kỳ</span></div><div><b>${money(P.buy)}</b><span>tiền hàng nhập vào (cả phần còn nợ)</span></div><div><b>${Object.entries(P.q).filter(([,v])=>Math.abs(v)>EPS).map(([u,v])=>qf(v)+' '+u).join(' · ')||0}</b><span>số vải đã bán</span></div>`;
  const tf=Object.entries(P.byF).sort((x,y)=>y[1].amt-x[1].amt).slice(0,10),mx=tf[0]?.[1].amt||1;
  $('#rtop').innerHTML=tf.map(([id,x])=>`<div class="b"><span><b>${esc(fabName(id))}</b> · ${qf(x.q)} ${un(F[id])}${seeC?` · lãi <b>${money(Math.round(x.amt-x.cost))}</b>${x.amt?' ('+Math.round((x.amt-x.cost)/x.amt*100)+'%)':''}`:''}</span><b>${money(x.amt)}</b><i style="width:${Math.max(2,x.amt/mx*100)}%"></i></div>`).join('')||'<div class="hint">Chưa bán gì trong khoảng này.</div>';
  const tc=Object.entries(P.byC).sort((x,y)=>y[1]-x[1]).slice(0,10),mc=tc[0]?.[1]||1;
@@ -156,6 +160,6 @@ $('#rclose').onclick=()=>R('p_pay')||R('r_view')?atOne(()=>closeDay()):toast('B�
 $('#dlog').onclick=()=>R('d_cancel')||R('r_view')?logView():toast('Bạn chưa được cấp quyền xem nhật ký');
 $('#efix').onclick=()=>fixForm();
 $('#elist').onclick=e=>{const r=e.target.closest('[data-ex]');if(r&&R('e_edit'))expForm(r.dataset.ex)};
-$('#efixn').onclick=async e=>{if(e.target.id!=='efixgo'||!need())return;const miss=fixMissing();if(!miss.length)return;const b=e.target;b.disabled=true;const at=Date.now(),m=ym(at);
+$('#efixn').onclick=$('#tcfix').onclick=async e=>{const b=e.target.closest('[data-fixgo]');if(!b||!need())return;const miss=fixMissing();if(!miss.length)return;b.disabled=true;const at=Date.now(),m=ym(at);
  try{for(const x of miss){const ref=db.collection('expenses').doc();const d={cat:x.cat||'other',amount:+x.amount||0,method:'cash',note:x.name||ECAT[x.cat]||'',fixed:x.key,month:m,at,by:myName};await ref.set(d);upd1(EX,{...d,id:ref.id})}
   toast('Đã ghi '+miss.length+' khoản chi phí tháng '+(new Date().getMonth()+1));render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}};

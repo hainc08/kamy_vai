@@ -155,7 +155,7 @@ Loại chi phí (`expenses.cat`): rent (thuê mặt bằng), salary (lương), s
 
 **Hòa vốn** (theo tháng): `doanh thu cần bán = Σ chi phí cố định tháng (settings/costs.items) / tỷ lệ lãi gộp`, tỷ lệ lãi gộp = lãi gộp / doanh thu thuần của tháng này (tháng này chưa bán thì lấy toàn bộ thời gian). Hiện % đã đạt = doanh thu thuần tháng / doanh thu cần bán.
 
-### 9.1. Thu khác, chi đầu tư (CR-018, chưa code)
+### 9.1. Thu khác, chi đầu tư (CR-018)
 ```
 Thu khác       = Σ −amount các expenses cat 'inc' (lưu số âm)
 Chi đầu tư     = Σ amount các expenses cat 'inv'

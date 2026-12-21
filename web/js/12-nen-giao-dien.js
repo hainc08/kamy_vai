@@ -12,7 +12,7 @@ function tPop(){const e=TSTK.pop(),sh=$('#sh');if(!e.on){TOOL=false;tBk();close0
  sh.innerHTML='';sh.appendChild(e.f);sh.onclick=e.onclick;sh.oninput=e.oninput;sh.onkeydown=e.onkeydown;sh.onchange=e.onchange;sheetDirty=e.dirty;PIMG=e.pimg;TOOL=e.tool;$('#ov').classList.add('on');sh.scrollTop=e.st;window.scrollTo(0,e.y);tBk()}
 function sheet(h){if(TPEND&&Date.now()-TPEND<1500){TPEND=0;tStash();TOOL=true}else{TPEND=0;if(TOOL){TOOL=false;TSTK=[]}}sheetDirty=false;PIMG=[];$('#sh').innerHTML=h;$('#ov').classList.add('on');$('#sh').scrollTop=0;tBk()}
 function close(){if(TOOL&&TSTK.length)return tPop();TOOL=false;TSTK=[];tBk();close0()}
-function close0(){BK=null;$('#ov').classList.remove('on');$('#sh').innerHTML='';$('#sh').onclick=null;$('#sh').oninput=null;$('#sh').onkeydown=null;$('#sh').onchange=null}
+function close0(){BK=null;BKTC=0;$('#ov').classList.remove('on');$('#sh').innerHTML='';$('#sh').onclick=null;$('#sh').oninput=null;$('#sh').onkeydown=null;$('#sh').onchange=null}
 $('#sh').addEventListener('input',()=>sheetDirty=true);
 $('#ov').onclick=async e=>{if(e.target.id!=='ov')return;if(sheetDirty&&!await ask('Bạn đang nhập dở, đóng lại thì những gì chưa lưu sẽ mất. Đóng không?','Đóng'))return;close()};
 function ask(msg,yes='Đồng ý',danger=true){return new Promise(res=>{$('#sh2').innerHTML=`<h2 style="font-size:20px">Bạn có chắc không?</h2><p>${msg}</p><div class="row" style="margin-top:14px"><button class="btn${danger?' r':''}" data-y>${esc(yes)}</button><button class="btn g" data-n>Không</button></div>`;
@@ -29,11 +29,11 @@ const FABERR={'fab-lock':'mã vải đã có phiếu hoặc cây vải, không �
 const wErr=e=>FABERR[e?.code]?FABERR[e.code]:e?.code==='conflict'?'máy khác vừa thay đổi dữ liệu này, kiểm tra lại rồi làm lại':e?.code==='dup-name'?'tên này đã có, ghi thêm chữ hoặc số để phân biệt':e?.code==='dup-code'?'mã vải này đã có, kiểm tra lại mã':e?.code==='incomplete'?'phiếu chưa đủ tên hoặc giá':e?.code==='pin-required'?'mật mã đã hết hạn, bấm lại và nhập mật mã':/perm|denied|forbid/i.test(String(e?.code||e?.message||e))?'bạn chưa có quyền ghi':'lỗi mạng, thử lại';
 
 /* ---------- điều hướng ---------- */
-const VIEWS=['kho','nhap','ban','khach','don','baocao','nhanvien'];
+const VIEWS=['kho','nhap','ban','khach','don','baocao','nhanvien','thuchi'];
 const cur=()=>VIEWS.find(v=>$('#v-'+v).classList.contains('on'))||'kho';
 function show(v){if(!VIEWS.includes(v))v='kho';if(!viewOk(v)){if(v!=='kho')toast('Bạn chưa được cấp quyền xem mục này');v='kho'}$$('main>section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render(v);scrollTo(0,0)}
-function render(v=cur()){try{({kho:renderKho,nhap:renderNhap,ban:renderBan,khach:renderPartners,don:renderSlips,baocao:renderReport,nhanvien:renderStaff})[v]()}catch(e){console.error(e)}}
+function render(v=cur()){try{({kho:renderKho,nhap:renderNhap,ban:renderBan,khach:renderPartners,don:renderSlips,baocao:renderReport,nhanvien:renderStaff,thuchi:renderThuChi})[v]()}catch(e){console.error(e)}}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){close();show(b.dataset.v)}};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&g.dataset.go){close();show(g.dataset.go)}});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));

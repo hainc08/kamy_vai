@@ -63,7 +63,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ## 4. Màn hình và chức năng
 
 ### 4.1. Kho vải (trang chủ)
-- *(CR-018, CR-019, chưa code: hai nút Bán vải, Nhập vải ở đây thay bằng **Thu chi**, **Bàn giao**.)* Nút **Bán vải cho khách**, **Nhập vải về kho**, **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
+- *(CR-019, chưa code: thêm nút **Bàn giao**.)* Nút **💰 Thu chi** (mục 4.12, [CR-018](change-requests/CR-018-trang-chu-thu-chi.md); Bán vải, Nhập vải vào từ thanh menu), **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
 - Trên cùng, trước các nút: khung **đỏ** đơn chuyển hàng mới cần duyệt (số phiếu, nơi gửi, tổng số lượng, giờ; nhiều đơn thì hiện số đơn và mở danh sách) và khung đỏ "… yêu cầu hủy đơn CK…" kèm lý do ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)). Nơi gửi thấy khung báo khi nơi nhận không đồng ý hủy.
 - Dưới đó, khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
@@ -188,7 +188,7 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 - Đơn chuyển đã hủy khôi phục được ở nơi gửi (mục 4.6), đi lại từ bước chờ duyệt.
 - Phiếu đã xong hủy như cũ, không cần bên kia đồng ý: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
 
-### 4.12. Thu chi (chưa code)
+### 4.12. Thu chi
 [CR-018](change-requests/CR-018-trang-chu-thu-chi.md). Vào từ nút ở trang chủ; cần `p_pay` hoặc `e_edit`.
 - Trên cùng: tổng thu, tổng chi trong kỳ, tồn quỹ tiền mặt và tài khoản.
 - Danh sách mọi dòng tiền của quỹ; lọc loại (khách trả, trả NCC, trả vận chuyển và hoa hồng, hoàn tiền, chi phí, chi đầu tư, thu khác, góp và rút quỹ), tiền mặt hay chuyển khoản, thời gian, tìm tên. Xuất PDF, Excel theo bộ lọc.
