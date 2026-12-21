@@ -161,6 +161,6 @@ $('#dlog').onclick=()=>R('d_cancel')||R('r_view')?logView():toast('Bạn chưa �
 $('#efix').onclick=()=>fixForm();
 $('#elist').onclick=e=>{const r=e.target.closest('[data-ex]');if(r&&R('e_edit'))expForm(r.dataset.ex)};
 $('#efixn').onclick=$('#tcfix').onclick=async e=>{const b=e.target.closest('[data-fixgo]');if(!b||FIXB||!need())return;const miss=fixMissing();if(!miss.length)return;FIXB=b.disabled=true;const at=Date.now(),m=ym(at),br=BR;
- try{const W=miss.map(x=>({ref:db.collection('expenses').doc(),d:{cat:x.cat||'other',amount:+x.amount||0,method:'cash',note:x.name||ECAT[x.cat]||'',fixed:x.key,month:m,at,by:myName}}));
+ try{const W=miss.map(x=>({/* mã cố định theo tháng, khoản, nơi: hai máy cùng bấm chỉ ghi một lần (LT-012) */ref:(k=>RAW.EX.some(e=>e.id===k)?db.collection('expenses').doc():db.doc('expenses/'+k))('cd-'+m+'-'+String(x.key).replace(/[^\w-]/g,'_')+(br?'-'+br:'')),d:{cat:x.cat||'other',amount:+x.amount||0,method:'cash',note:x.name||ECAT[x.cat]||'',fixed:x.key,month:m,at,by:myName}}));
   await Promise.all(W.map(w=>w.ref.set(w.d)));FIXB=false;if(BR===br)for(const w of W)upd1(EX,{...w.d,...(br?{br}:{}),id:w.ref.id});
   toast('Đã ghi '+miss.length+' khoản chi phí tháng '+(new Date().getMonth()+1));render()}catch(er){FIXB=false;render();toast('Chưa lưu được: '+wErr(er))}};

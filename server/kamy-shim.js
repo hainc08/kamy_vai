@@ -136,12 +136,13 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", "sent-before": "Lần lưu trước đã vào sổ rồi. Xem lại danh sách trước khi lưu thêm", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
     const o = { type, c, id, data: type === "set" ? clone(data) : undefined, raw }, key = keyOf(o);
     o.after = last.get(key); // ghi nối tiếp lệnh trước của chính máy này
+    o.fresh = !o.after && !(cache[c] && cache[c][id] !== undefined);
     if (!o.after) { o.base = verOf(key); real.set(key, cache[c] && cache[c][id]); }
     last.set(key, o);
     view(o, o.data);
@@ -154,19 +155,53 @@
     const e = await group.done;
     if (e) throw err(e, MSG[e] || "Không lưu được, kiểm tra server");
   }
+  /* Không có trả lời chưa chắc là chưa ghi (LT-009). Mỗi gói có mã riêng: gửi lại đúng gói đó, server chỉ ghi một lần.
+     Vẫn không được thì nhớ gói (lost), lần ghi sau hỏi server trước; gói đã vào sổ mà người dùng bấm Lưu lại y hệt thì báo, không ghi đôi. */
+  const LOST = "kv_goi_treo", WAIT = [300, 700, 1500, 3000];
+  let lost = null, twice = "";
+  try { lost = JSON.parse(sessionStorage.getItem(LOST) || "null"); } catch {}
+  const setLost = (x) => { lost = x; try { x ? sessionStorage.setItem(LOST, JSON.stringify(x)) : sessionStorage.removeItem(LOST); } catch {} };
+  /* Dấu của một gói để nhận ra "lưu lại y hệt". Phiếu mới: loại, người, tiền, từng dòng hàng (không kể cây nào, vì lần sau máy có thể cắt cây khác);
+     không có phiếu thì các khoản tiền, phần giữ hàng mới; còn lại so cả nội dung, bản ghi có sẵn thì kèm mã. */
+  const sigOf = (ops) => {
+    const all = ops.filter((o) => o.c !== "logs"), add = (...t) => all.filter((o) => o.fresh && o.data && t.includes(o.c));
+    const pick = (x, ks) => ks.map((k) => x?.[k] ?? "");
+    const slips = add("moves", "deliv"), money = add("payments", "expenses", "holds", "funds");
+    if (slips.length) return JSON.stringify(slips.map((o) => [o.c, ...pick(o.data, ["type", "partner", "to", "total"]), (o.data.lines || []).map((l) => pick(l, ["fab", "color", "qty", "price", "roll", "from"]))]));
+    if (money.length) return JSON.stringify(money.map((o) => [o.c, ...pick(o.data, ["partner", "dir", "cat", "kind", "acc", "method", "amount", "note", "lines"])]));
+    return JSON.stringify(all.map((o) => { const { at, no, ...d } = o.data || {}; return [o.type, o.c, o.fresh ? "" : o.id, d]; }));
+  };
+  /** Gửi một yêu cầu tới khi có trả lời của server; null khi mất mạng. */
+  async function post(body, waits) {
+    for (let i = 0; ; i++) {
+      const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000); // server không trả lời: coi như mất mạng, gửi lại
+      const r = await fetch("/api/batch", { signal: stop.signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(i ? { ...body, again: 1 } : body) }).catch(() => null);
+      const b = r ? await r.json().catch(() => null) : null;
+      clearTimeout(t);
+      if (b && typeof b === "object") return { ok: r.ok, b };
+      if (i >= waits.length) return null;
+      await new Promise((ok) => setTimeout(ok, waits[i]));
+    }
+  }
   /** Gửi một gói; trả mã lỗi hoặc "" khi xong. */
   async function send(ops) {
-    let code = ops.some((o) => o.after && o.after.failed) ? "conflict" : "", v = [];
-    if (!code) {
-      const r = await fetch("/api/batch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, raw: o.raw, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }),
-      }).catch(() => null);
-      const b = r ? await r.json().catch(() => ({})) : {};
-      if (r && r.ok) { v = b.v; for (const [i, x] of Object.entries(b.d || {})) ops[i].data = x; } else code = b.error || "unavailable";
+    let code = ops.some((o) => o.after && (o.after.failed || o.after.blind)) ? "conflict" : "", v = [], again = false;
+    if (!code && lost) {
+      const r = await post({ rid: lost.rid, check: 1, probe: lost.probe }, WAIT.slice(0, 2));
+      if (!r) code = "unavailable";
+      else if (r.ok) { if (!r.b.none) { twice = lost.sig; connect(); } setLost(null); }
+      else if (r.b.error === "session_expired") code = r.b.error;
+      else setLost(null); // server trả lời dứt khoát: không giữ gói treo, kẻo chặn mọi lần lưu sau
     }
-    ops.forEach((o, i) => { o.failed = !!code; o.v = v[i]; if (!code) take(o); });
+    if (!code && twice) { if (twice === sigOf(ops)) code = "sent-before"; if (code || ops.some((o) => o.c !== "logs")) twice = ""; }
+    if (!code) {
+      const isNew = ops.find((o) => o.type === "set" && o.fresh), rid = newId();
+      const r = await post({ rid, probe: isNew ? [isNew.c, isNew.id] : undefined, ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, raw: o.raw, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }, WAIT);
+      if (!r) { code = "unavailable"; setLost({ rid, probe: isNew ? [isNew.c, isNew.id] : undefined, sig: sigOf(ops) }); }
+      else if (r.ok) { again = !r.b.v; v = r.b.v || []; for (const [i, x] of Object.entries(r.b.d || {})) ops[i].data = x; }
+      else code = r.b.error || "unavailable";
+    }
+    ops.forEach((o, i) => { o.failed = !!code; o.blind = again; o.v = v[i]; if (!code) take(o); });
     for (const o of ops) {
       const key = keyOf(o);
       if (last.get(key) !== o) continue; // còn lệnh ghi sau, chờ lệnh đó
@@ -175,7 +210,7 @@
       if (now !== o.data) { view(o, now); notify(o.c); }
     }
     if (code) for (const o of ops) notify(o.c); // app đã sửa tạm biến của nó: vẽ lại theo bản đúng
-    if (code === "conflict") connect(); // có thể đã lỡ sự kiện: tải lại toàn bộ
+    if (code === "conflict" || again) connect(); // có thể đã lỡ sự kiện: tải lại toàn bộ
     return code;
   }
 

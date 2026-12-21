@@ -80,6 +80,8 @@ function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit
   const d={code:lock?f.code:code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};
   b.disabled=true;try{const ref=id?db.doc('fabrics/'+id):db.collection('fabrics').doc();await ref.set(d);F[ref.id]=d;sheetDirty=false;toast('Đã lưu mẫu '+code);if(after){close();after(ref.id)}else fabView(ref.id);render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}}}
 
+/* màn kiểm kho mở sẵn mà máy khác vừa bán, nhập: không ghi đè bằng số cũ (LT-012) */
+const KMOV='Số tồn vừa thay đổi vì có người bán hoặc nhập. Xem lại số mới rồi ghi lại';
 function rollAdj(rid){const r=RL[rid];if(!r)return;const f=F[r.fab],u=un(f);
  sheet(`<h2>Kiểm cây vải</h2><p><b>${esc(fabName(r.fab))}</b> · ${esc(r.color||'')} · ${esc(rollLab(r))}<br>Trên máy đang ghi còn <b>${qf(r.left)} ${u}</b> (dài ban đầu ${qf(r.len)} ${u}).</p>
  <label class="f" for="ra-v">Đo thực tế còn bao nhiêu ${u}?</label><input id="ra-v" class="in" inputmode="decimal" value="${qf(r.left)}">
@@ -88,6 +90,7 @@ function rollAdj(rid){const r=RL[rid];if(!r)return;const f=F[r.fab],u=un(f);
  <div class="note" style="margin-top:16px"><b style="color:#dc2626">Cây bị mất tem, không biết còn bao nhiêu?</b><br>Đánh dấu "mất số": cây vẫn giữ trong kho, hiện đỏ để nhắc đo lại. Khi đo được, ghi số vào, máy tự ướm vào cây mất số có số cũ gần nhất.
  <input id="ra-ln" class="in" style="margin-top:8px" placeholder="Ghi chú (VD: rơi tem khi chuyển kho)"><button class="btn r s" data-lost style="margin-top:8px">⚠ Đánh dấu mất số mét</button></div>`);
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return fabView(r.fab);
+  if(RL[rid]?.left!==r.left){toast(KMOV,5000);return RL[rid]?rollAdj(rid):fabView(r.fab)}
   if('lost' in b.dataset){if(!need())return;busy(b,true);const d={...stripId(r),lost:{at:Date.now(),by:myName,old:r.left,note:$('#ra-ln').value.trim()}};try{await db.doc('rolls/'+rid).set(d);RL[rid]=d;toast('Đã đánh dấu mất số mét');fabView(r.fab);later(render)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}return}
   if(!('sv' in b.dataset)&&!('z' in b.dataset)||!need())return;const to='z' in b.dataset?0:r2(dec($('#ra-v').value));if(to<0)return toast('Số không hợp lệ');
   if(Math.abs(to-r.left)<EPS)return fabView(r.fab);const at=Date.now();
@@ -148,7 +151,7 @@ function bulkForm(fab,color0,back){const f=F[fab];if(!f)return;if(!canBulk())ret
    <div class="bkin" style="background:#fff"><label for="bk-a">Nhập thêm vào tồn kỳ trước (số ${u} cộng thêm)<input id="bk-a" class="in" inputmode="decimal" placeholder="VD: 200"></label>
    <label for="bk-ap" style="margin-top:8px">Giá vốn / ${u} phần thêm (đ)<input id="bk-ap" class="in" inputmode="numeric" value="${vc||avgC()||''}"></label>
    <button class="btn g" data-add style="width:100%;margin-top:10px">+ Cộng thêm</button></div>`};
- const draw=()=>{$('#bk-b').innerHTML=body()};draw();
+ let seen=0;const bkSum=()=>r2(bulksOf(fab,color).reduce((a,r)=>a+r.left,0)),draw=()=>{seen=bkSum();$('#bk-b').innerHTML=body()};draw();
  $('#sh').oninput=e=>{if(e.target.id==='bk-c'){const v=e.target.value.trim();if(v!==color){color=cols.find(c=>norm(c)===norm(v))??v;draw()}}else sheetDirty=true};
  const addRec0=async(q,cost,W,at)=>{const mref=db.collection('moves').doc(),rr=db.collection('rolls').doc();
   const rd={fab,color,lot:'Tồn kỳ trước',n:0,len:q,left:q,cost,unit:f.unit||'m',src:mref.id,at,open:1,bulk:1};
@@ -162,7 +165,7 @@ function bulkForm(fab,color0,back){const f=F[fab];if(!f)return;if(!canBulk())ret
    if(!(q>0))return toast('Gõ tổng số '+u+' tồn trước');if(cost<0)return toast('Giá vốn không hợp lệ');
    if(!cost&&!await ask('Chưa có giá vốn. Lãi khi bán phần này sẽ bằng cả tiền bán. Vẫn lưu?','Vẫn lưu',false))return;
    busy(b,true);try{const mv=await addRecs([{color,q}],cost,at);sheetDirty=false;toast((isA?'Đã cộng thêm ':'Đã nhập tồn kỳ trước ')+qf(q)+' '+u+' · '+mv.no,3500);done()}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}return}
-  if('fix' in b.dataset){const bs=bulksOf(fab,color),bq=r2(bs.reduce((a,r)=>a+r.left,0)),to=r2(dec($('#bk-q').value));if(!bs.length)return draw();if(to<0||$('#bk-q').value.trim()==='')return toast('Số không hợp lệ');
+  if('fix' in b.dataset){const bs=bulksOf(fab,color),bq=r2(bs.reduce((a,r)=>a+r.left,0)),to=r2(dec($('#bk-q').value));if(!bs.length)return draw();if(bq!==seen){draw();return toast(KMOV,5000)}if(to<0||$('#bk-q').value.trim()==='')return toast('Số không hợp lệ');
    const one=bs.length===1?bs[0]:null,src=one&&MV.find(m=>m.id===one.src&&m.type==='open'),fresh=src&&Math.abs(one.left-one.len)<EPS;
    busy(b,true);try{
     if(fresh){const cost=mon($('#bk-p').value);if(!(to>0)){const lines=(src.lines||[]).filter(l=>!(l.rolls||[]).includes(one.id)),W=[db.doc('rolls/'+one.id).delete()];
@@ -205,7 +208,7 @@ function fabCount(f0){if(!R('k_edit'))return toast('Bạn chưa có quyền ki�
  const body=()=>{const u=un(F[f]),all=RSall(),cols=[...new Set(all.map(r=>r.color||''))],RS=all.filter(r=>fc===''||r.color===fc);
   return `<div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center"><select class="in" id="fkf" style="flex:1;min-width:0">${L.map(id=>`<option value="${esc(id)}"${id===f?' selected':''}>${esc(fabName(id))} · ${rollsOf(id).length} cây</option>`).join('')}</select>${cols.length>1?`<select class="in" id="fkc" style="flex:1;min-width:0"><option value="">Mọi màu</option>${cols.map(c=>`<option value="${esc(c)}"${c===fc?' selected':''}>${esc(c||'Không màu')}</option>`).join('')}</select>`:''}</div>
   <div class="hint" style="margin:6px 0">Bỏ tích cây không còn trong kho. Cây còn thì đo (${u}) và ghi; để trống là đúng như sổ.</div>
-  ${RS.length?`<div id="fkl">${RS.map(r=>{const v=V[r.id]||{on:true,v:''};return `<div class="fkr" data-fkr="${esc(r.id)}"><label class="fkn"><input type="checkbox" data-fkon${v.on?' checked':''}><span><b>${esc(r.color||'Không màu')}</b> · ${esc(rollLab(r))}<br><span class="hint" style="margin:0">sổ còn ${qf(r.left)} ${u}</span></span></label><input class="in" data-fkm inputmode="decimal" placeholder="${qf(r.left)}" value="${esc(v.v)}"${v.on?'':' disabled'}><span class="fkd" data-fkd></span></div>`}).join('')}</div>`:'<div class="hint">Mẫu vải này không còn cây nào theo sổ.</div>'}`};
+  ${RS.length?`<div id="fkl">${RS.map(r=>{const v=V[r.id]?.b===r.left?V[r.id]:{on:true,v:''};return `<div class="fkr" data-fkr="${esc(r.id)}" data-bk="${r.left}"><label class="fkn"><input type="checkbox" data-fkon${v.on?' checked':''}><span><b>${esc(r.color||'Không màu')}</b> · ${esc(rollLab(r))}<br><span class="hint" style="margin:0">sổ còn ${qf(r.left)} ${u}</span></span></label><input class="in" data-fkm inputmode="decimal" placeholder="${qf(r.left)}" value="${esc(v.v)}"${v.on?'':' disabled'}><span class="fkd" data-fkd></span></div>`}).join('')}</div>`:'<div class="hint">Mẫu vải này không còn cây nào theo sổ.</div>'}`};
  sheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0 0 6px">Kiểm kê vải</h2><button class="btn back s" data-x>Đóng</button></div><div id="fkb"></div>
  <div class="fkbox"><div id="fks"></div>
  <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;margin-top:6px"><span class="hint" style="margin:0;flex:none">Báo đỏ khi lệch quá</span><input class="in" id="fktol" inputmode="decimal" value="${esc(tol0)}" style="width:64px;flex:none;padding:0 8px"><span>%</span></div>
@@ -213,7 +216,7 @@ function fabCount(f0){if(!R('k_edit'))return toast('Bạn chưa có quyền ki�
  <label class="f" for="fkn">Ghi chú</label><input class="in" id="fkn" placeholder="Không bắt buộc"></div>
  <div class="row" style="margin-top:12px"><button class="btn" data-fkok>Lưu kiểm kê</button><button class="btn g" data-x>Hủy</button></div>
  <div id="fkh" style="margin-top:12px"></div>`);
- const rows=()=>{const all=RSall();return $$('#fkl [data-fkr]').map(el=>{const r=all.find(x=>x.id===el.dataset.fkr);if(!r)return null;const on=el.querySelector('[data-fkon]').checked,v=el.querySelector('[data-fkm]').value.trim();V[r.id]={on,v};
+ const rows=()=>{const all=RSall();return $$('#fkl [data-fkr]').map(el=>{const r=all.find(x=>x.id===el.dataset.fkr);if(!r)return null;const on=el.querySelector('[data-fkon]').checked,v=el.querySelector('[data-fkm]').value.trim();V[r.id]={on,v,b:+el.dataset.bk};
    const act=on?(v===''?r.left:r2(dec(v))):0;return{r,el,on,act,diff:r2(act-r.left)}}).filter(Boolean)};
  const calc=()=>{const u=un(F[f]),tol=dec($('#fktol').value)||0;let bk=0,ac=0,vd=0,nr=0,nd=0;
   for(const x of rows()){bk+=x.r.left;ac+=x.act;vd+=x.diff*(+x.r.cost||+F[f].cost||0);const big=Math.abs(x.diff)>EPS&&(x.r.left<=0||Math.abs(x.diff)/x.r.left*100>tol);if(Math.abs(x.diff)>EPS)nd++;if(big)nr++;
@@ -226,10 +229,11 @@ function fabCount(f0){if(!R('k_edit'))return toast('Bạn chưa có quyền ki�
  $('#sh').oninput=e=>{if(e.target.id!=='fkn')calc();sheetDirty=true};
  $('#sh').onclick=async e=>{const h=e.target.closest('[data-mid]');if(h&&h.dataset.mid){const m=MV.find(x=>x.id===h.dataset.mid);if(m)return slipView(m.id,m)}
   const b=e.target.closest('button');if(!b)return;if('x' in b.dataset){sheetDirty=false;return close()}if(!('fkok' in b.dataset)||!need())return;
+  const moved=()=>{if($$('#fkl [data-fkr]').every(el=>RL[el.dataset.fkr]?.left===+el.dataset.bk))return false;rows();draw();toast(KMOV,5000);return true};if(moved())return;
   const D=rows().filter(x=>Math.abs(x.diff)>EPS);if(!D.length)return toast('Không có chênh lệch nào để lưu');
   if(D.some(x=>x.act<0))return toast('Số đo không được âm');LSS('ktol',$('#fktol').value.trim());
   const u=un(F[f]),t=r2(D.reduce((a,x)=>a+x.diff,0)),amt=Math.round(D.reduce((a,x)=>a+x.diff*(+x.r.cost||+F[f].cost||0),0)),reason=$('#fkr').value,note=$('#fkn').value.trim();
-  if(!await ask(`Điều chỉnh tồn <b>${esc(F[f].code)}</b>: ${D.length} cây, ${t<0?'giảm':'tăng'} <b>${qf(Math.abs(t))} ${u}</b>${R('k_cost')?' ≈ '+money(Math.abs(amt)):''}. Lý do: ${esc(reason)}.`,'Lưu kiểm kê'))return;
+  if(!await ask(`Điều chỉnh tồn <b>${esc(F[f].code)}</b>: ${D.length} cây, ${t<0?'giảm':'tăng'} <b>${qf(Math.abs(t))} ${u}</b>${R('k_cost')?' ≈ '+money(Math.abs(amt)):''}. Lý do: ${esc(reason)}.`,'Lưu kiểm kê')||moved())return;
   busy(b,true);const at=Date.now();
   try{const ref=db.collection('moves').doc();const mv={type:'adj',no:slipNo('K',at),lines:D.map(x=>({fab:f,color:x.r.color||'',roll:x.r.id,from:x.r.left,to:x.act,cost:+x.r.cost||0,...(x.on?{}:{gone:1})})),kk:{reason,tol:dec($('#fktol').value)||0,diff:t,amt},note:'Kiểm kê: '+reason+(note?' · '+note:''),total:0,at,by:myName};
    const W=[ref.set(mv)],upd={};for(const x of D){const r=RL[x.r.id];upd[x.r.id]={...r,left:x.act};W.push(db.doc('rolls/'+x.r.id).set({...stripId(r),left:x.act}))}

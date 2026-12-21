@@ -26,6 +26,8 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 
 **Ghi trọn gói, kiểm phiên bản.** Các lệnh `db.doc(…).set/delete` gọi liền nhau trong một lần bấm được shim gom thành một gói `/api/batch`: server ghi tất cả (một giao dịch MySQL) hoặc không ghi gì. Mỗi bản ghi có phiên bản; trình duyệt gửi kèm phiên bản nó đang thấy, khác với server (máy khác vừa đổi) thì cả gói bị từ chối `409 conflict`, app báo người dùng kiểm tra lại. Hộp thoại giữ số từ lúc mở (chốt đơn, lưu phiếu, hủy phiếu) phải đọc lại bản ghi ngay trước khi ghi: phiên bản không phát hiện được số cũ nằm trong biến của hộp thoại.
 
+**Mất trả lời giữa đường (LT-009).** Không nhận được trả lời chưa chắc là chưa ghi. Mỗi gói có mã `rid`; shim tự gửi lại đúng gói đó tới 4 lần (cách nhau tổng khoảng 5,5 giây; mỗi lần chờ trả lời tối đa 20 giây; `again: 1`), server nhớ 5.000 mã gần nhất trong bộ nhớ và trả lời như lần đầu, không ghi lần hai. Vẫn không được thì shim nhớ gói (sessionStorage), lần ghi sau hỏi `{rid, check: 1, probe}` trước: đã vào sổ mà người dùng lưu lại y hệt (`sigOf`: cùng người, tiền, dòng hàng, không kể cắt từ cây nào) thì báo `sent-before`; chưa vào thì server bỏ mã đó, gói có đến muộn cũng 409. `probe` = `[bảng, id]` của một bản ghi mới trong gói, để nhận ra gói đã ghi sau khi server khởi động lại.
+
 ## Thư mục
 
 | Hiện tại | Đích (kế hoạch 2) | Nội dung |

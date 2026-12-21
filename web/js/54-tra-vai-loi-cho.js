@@ -26,7 +26,10 @@ function rsForm(pid,fab0){if(!R('n_in'))return toast('Bạn chưa được cấp
   if('q' in e.target.dataset){const v=dec(e.target.value);s.q=v>0?Math.min(v,r.left):r.left}if('pr' in e.target.dataset){const v=mon(e.target.value);s.p=v>0?v:Math.round(+r.cost||0)}const t=tot();$('#rs-s').innerHTML=`Trả <b>${t.n}</b> cây · <b>${qf(t.q)}</b> · trừ <b>${money(t.v)}</b>`;missUI()};
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){meth=b.dataset.m;$$('#rs-m button').forEach(x=>x.classList.toggle('on',x===b));return}
   if('x' in b.dataset)return pid?partnerView(pid):fab0?fabView(fab0):close();if(!('sv' in b.dataset)||!need())return;
-  chk=true;if(missUI().length)return;const ids=Object.keys(SEL).filter(id=>RL[id]);
+  chk=true;if(missUI().length)return;
+  /* máy khác vừa bán bớt: đưa về số còn lại, xem lại rồi mới lưu (LT-012) */
+  let mov=false;for(const id of Object.keys(SEL)){const r=RL[id];if(!r||!(r.left>EPS)){delete SEL[id];mov=true}else if(SEL[id].q>r.left+EPS){SEL[id].q=r.left;mov=true}}if(mov){draw();return toast(KMOV,5000)}
+  const ids=Object.keys(SEL).filter(id=>RL[id]);
   const G={};for(const rid of ids){const r=RL[rid],s=SEL[rid],k=r.fab+'|'+(r.color||'')+'|'+s.p;const g=(G[k]=G[k]||{fab:r.fab,color:r.color||'',qty:0,price:s.p,cost:0,cuts:[]});g.qty=r2(g.qty+s.q);g.cost+=s.q*(+r.cost||0);g.cuts.push({roll:rid,qty:r2(s.q),...(Math.abs(s.q-r.left)<EPS?{whole:1}:{})})}
   const lines=Object.values(G).map(g=>({...g,cost:Math.round(g.cost),amt:Math.round(g.qty*g.price)})),total=lines.reduce((a,l)=>a+l.amt,0),at=Date.now();
   const mref=db.collection('moves').doc();const mv={type:'rs',no:slipNo('TN',at),partner:P,lines,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#rs-n').value.trim(),at,by:myName};

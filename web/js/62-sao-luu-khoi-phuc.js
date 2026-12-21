@@ -5,11 +5,14 @@ function bkOne(c){return new Promise(res=>{let done=false,last=null,un=null,tm=0
  tm=setTimeout(()=>fin(last,false),15000);
  try{un=db.collection(c).onSnapshot(s=>{last=s;if(!s?.metadata?.fromCache)fin(s,true)},()=>fin(last,false))}catch{fin(null,false)}})}
 async function bkData(){const o={},bad=[];for(const c of BKC){const {r,ok}=await bkOne(c);o[c]=r;if(!ok)bad.push(c)}o.settings={};for(const k of ['shop','costs','branches']){try{const d=await db.doc('settings/'+k).get();if(d.exists)o.settings[k]=d.data()}catch{bad.push('settings/'+k)}}o.bad=bad;return o}
+/* một ô Excel chứa tối đa 32.767 ký tự, bản ghi dài hơn làm hỏng cả file: cắt ra các cột data, data2… và nối lại khi khôi phục (LT-011) */
+function bkRow(id,v){const s=JSON.stringify(v),o=[id];for(let i=0;i<s.length;){let j=Math.min(s.length,i+32000);if(j<s.length&&/[\ud800-\udbff]/.test(s[j-1]))j--;o.push(s.slice(i,j));i=j}return o}
+const bkVal=r=>JSON.parse(r.slice(1).map(x=>x??'').join(''));
 async function bkSave(btn,tag){if(!DL)return toast('Máy này chưa cho lưu file. Hãy mở app trên claude.ai.',4500),false;busy(btn,true);
  try{await xlsLoad();const X=window.XLSX,wb=X.utils.book_new(),D=await bkData();let n=0;if(D.bad.length){toast('Chưa đọc đủ dữ liệu từ máy chủ, chưa sao lưu. Kiểm tra mạng rồi thử lại.',5000);return false}
   const info=[['SAO LƯU DỮ LIỆU '+(SHOP.name||'Kamy vải')],['Lập lúc',when(Date.now())],['Người lập',myName||''],['Ghi chú','File này dùng để khôi phục trong ⚙ > Khôi phục từ file sao lưu. Không sửa cột id, data.'],[]];
-  for(const c of BKC){const rows=Object.entries(D[c]||{});n+=rows.length;info.push([c,rows.length+' dòng']);X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['id','data'],...rows.map(([id,v])=>[id,JSON.stringify(v)])]),c)}
-  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['id','data'],...Object.entries(D.settings).map(([id,v])=>[id,JSON.stringify(v)])]),'settings');
+  for(const c of BKC){const rows=Object.entries(D[c]||{});n+=rows.length;info.push([c,rows.length+' dòng']);X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['id','data'],...rows.map(([id,v])=>bkRow(id,v))]),c)}
+  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['id','data'],...Object.entries(D.settings).map(([id,v])=>bkRow(id,v))]),'settings');
   X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(info),'thong-tin');wb.SheetNames.unshift(wb.SheetNames.pop());
   const data=new Uint8Array(X.write(wb,{type:'array',bookType:'xlsx'}));const fn='sao-luu-kamy-vai-'+(tag?tag+'-':'')+fstamp()+'.xlsx';
   const r=await DL.save({filename:fn,data});if(r?.status!=='saved'){toast('Chưa lưu được file sao lưu');return false}
@@ -17,7 +20,7 @@ async function bkSave(btn,tag){if(!DL)return toast('Máy này chưa cho lưu fil
  catch(e){toast(e?.code==='declined'?'Bạn đã hủy lưu file':'Chưa sao lưu được: '+(e?.message||e?.code||'lỗi'),5000);return false}finally{busy(btn,false)}}
 async function bkRestore(file){if(!isOwn)return toast('Chỉ admin khôi phục được');
  try{await xlsLoad();const X=window.XLSX;const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});const D={};let n=0;
-  for(const c of [...BKC,'settings']){const ws=wb.Sheets[c];if(!ws)continue;const rows=X.utils.sheet_to_json(ws,{header:1}).slice(1).filter(r=>r[0]&&r[1]);D[c]=rows.map(r=>[String(r[0]),JSON.parse(r[1])]);n+=rows.length}
+  for(const c of [...BKC,'settings']){const ws=wb.Sheets[c];if(!ws)continue;const rows=X.utils.sheet_to_json(ws,{header:1}).slice(1).filter(r=>r[0]&&r[1]);D[c]=rows.map(r=>[String(r[0]),bkVal(r)]);n+=rows.length}
   if(!n)return toast('File này không phải file sao lưu của app');
   if(!await gate(`Khôi phục <b>${n}</b> dòng dữ liệu từ file <b>${esc(file.name)}</b>? Dữ liệu cùng mã sẽ bị ghi đè bằng bản trong file.`,'Khôi phục'))return;
   toast('Đang khôi phục…',20000);const W=[];for(const c of Object.keys(D))for(const [id,v] of D[c]){if(c==='settings'&&id==='shop')v.liqh=SHOP.liqh||v.liqh;W.push((dbRaw||db).doc(c+'/'+id).set(v,{raw:1}));if(W.length>=40){await Promise.all(W.splice(0))}}await Promise.all(W);

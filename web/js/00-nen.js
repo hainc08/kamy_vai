@@ -13,11 +13,12 @@ const EPS=1e-6;
 function dec(v){let s=String(v??'').trim().replace(/\s/g,'');if(!s)return 0;
  if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else if(s.includes(','))s=s.replace(',','.');
  const n=parseFloat(s);return isFinite(n)?n:0}
-/* tiền: 85000, 85.000, 85k, 1,5tr */
-function mon(v){let s=norm(v).replace(/\s/g,'');if(!s)return 0;let m=1;
- {const q=s.match(/^(\d+)(tr|trieu|m)(\d{1,3})d?$/);if(q)return +q[1]*1e6+ +q[3]*10**(6-q[3].length)}
- if(/(tr|trieu|m)$/.test(s)){m=1e6;s=s.replace(/(trieu|tr|m)$/,'')}else if(/(k|nghin|ngan)$/.test(s)){m=1e3;s=s.replace(/(nghin|ngan|k)$/,'')}
- if(m>1)return Math.round(dec(s)*m);return +s.replace(/[^\d-]/g,'')||0}
+/* tiền: 85000, 85.000, 85k, 1,5tr, 1tr250k, 1,5 tỷ, 1.500.000,00; bỏ qua chữ đ và phần "/m" ở cuối (LT-007) */
+function mon(v){let s=norm(v).replace(/\s/g,'').replace(/\/(m|met|kg|yd|yard|cay)$/,'').replace(/(vnd|d)$/,'');if(!s)return 0;let m=1;
+ {const q=s.match(/^(-?)(\d+)(ty|ti|tr|trieu|m)(\d{1,3})(k|nghin|ngan|tr|trieu)?$/);if(q){const u=/^t[yi]/.test(q[3])?1e9:1e6,x=q[5]?(/^tr/.test(q[5])?1e6:1e3):u/10**q[4].length;return(q[1]?-1:1)*Math.round(+q[2]*u+ +q[4]*x)}}
+ if(/^-?\d{1,3}(\.\d{3})+,\d{1,2}$|^-?\d{4,}[.,]\d{1,2}$/.test(s))return Math.round(dec(s));if(/^-?\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s))return Math.round(+s.replace(/,/g,''));
+ if(/t[yi]$/.test(s)){m=1e9;s=s.slice(0,-2)}else if(/(tr|trieu|m)$/.test(s)){m=1e6;s=s.replace(/(trieu|tr|m)$/,'')}else if(/(k|nghin|ngan)$/.test(s)){m=1e3;s=s.replace(/(nghin|ngan|k)$/,'')}
+ if(m===1e3&&/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');if(m>1)return Math.round(dec(s)*m);return +s.replace(/[^\d-]/g,'')||0}
 /* danh sách cây: "50 48,5 52" hoặc "10x50" */
 function lens(t){const out=[];let s=String(t||'').replace(/,\s+/g,' ').replace(/(\d+)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)/g,(a,n,l)=>Array(Math.min(+n,500)).fill(l).join(' '));
  for(const x of s.split(/[\s;+/\n]+/)){if(!x)continue;const n=dec(x);if(n>0)out.push(r2(n))}return out}

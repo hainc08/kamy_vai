@@ -106,7 +106,7 @@ function nOwe(total){nShipUI();const ret=NMODE==='ret',el=$('#nowe');if(!el)retu
  const sx=nShipX();nsPayUI(sx);$('#npayl').textContent=ret?'Hoàn tiền cho khách ngay (để trống nếu trừ vào công nợ)':sx?'Trả bên bán vải'+(NP?' · '+pName(NP):'')+' (để trống là chưa trả)':'Đã trả ngay (mặc định chưa thanh toán)';
  if(!NP){el.innerHTML=ret?'Chọn khách trả hàng.':'Chọn nhà cung cấp để ghi nợ hoặc ghi số tiền đã trả.';return}
  const old=balance(NP),pay=mon(NPAY),own=total-sx;
- let cy='';if(!ret&&isCny(PA[NP])){const r=pRate(NP),c0=cnyBal(NP),pc=r>0?pay/r:0,mc=mvCny({type:'in',buy:nBuy(),total,shipTo:NSHIP,ship:sx},r);cy=`<br>Theo tệ: nợ cũ <b>${cnyF(c0)}</b> + phiếu này <b>${cnyF(mc-pc)}</b> → <b>${cnyF(c0+mc-pc)}</b>`}
+ let cy='';if(!ret&&isCny(PA[NP])){const r=pRate(NP),c0=cnyBal(NP),mc=mvCny({type:'in',buy:nBuy(),total,shipTo:NSHIP,ship:sx},r),pc=own>0?pay*mc/own:0;cy=`<br>Theo tệ: nợ cũ <b>${cnyF(c0)}</b> + phiếu này <b>${cnyF(mc-pc)}</b> → <b>${cnyF(c0+mc-pc)}</b>`}
  el.innerHTML=ret?`Khách đang nợ <b>${money(old)}</b> → sau phiếu <b>${money(old-total+pay)}</b>`:`Nợ cũ <b>${money(old)}</b> + phiếu này <b>${money(own-pay)}</b> → tổng nợ NCC <b>${money(old+own-pay)}</b>${cy}`}
 function nsPayUI(sx){$('#nspayw').hidden=!sx;if(!sx)return;const old=balance(NSHIP),v=mon(NSPAY);$('#nspayl').textContent='Trả bên vận chuyển · '+pName(NSHIP)+' (để trống là chưa trả)';if($('#nspay').value!==NSPAY)$('#nspay').value=NSPAY;$$('#nsmeth button').forEach(x=>x.classList.toggle('on',x.dataset.m===NSMETH));
  $('#nsowe').innerHTML=v>sx?`<b class="pos">Nhiều hơn tiền cước ${money(v-sx)}</b>`:`Nợ cũ <b>${money(old)}</b> + cước phiếu này <b>${money(sx-v)}</b> → tổng nợ <b>${money(old+sx-v)}</b>`}

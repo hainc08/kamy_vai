@@ -81,7 +81,7 @@ async function cancelSlip(id,m,silent){if(!need())return false;
   for(const y of pays){if(y.hold){const yy=stripId(y);delete yy.move;W.push(db.doc('payments/'+y.id).set(yy))}else W.push(db.doc('payments/'+y.id).delete())}for(const [hid,h] of Object.entries(H))if(h.move===id)W.push(db.doc('holds/'+hid).set({...h,status:'open',move:''}));for(const x of xs)W.push(db.doc('expenses/'+x.id).delete());W.push(db.doc('moves/'+id).delete());
   /* giá vốn mẫu vải về giá của cây nhập gần nhất còn lại, cùng gói với lệnh hủy */
   if(m.type==='in'){kept.co=[];for(const fab of new Set((m.lines||[]).map(l=>l.fab))){const f=F[fab];if(!f)continue;const last=Object.values(RL).filter(r=>r.fab===fab&&!r.ret).sort((a,b)=>b.at-a.at)[0];const nc=last?(+last.cost||0):(+f.cost||0);if(nc!==+f.cost){const nf={...f,cost:nc};kept.co.push({id:fab,from:+f.cost||0,to:nc,nw:+last?.at||0});F[fab]=nf;W.push(db.doc('fabrics/'+fab).set(nf))}}}
-  W.push(voidPut(id,m,kept));await Promise.all(W);MV=MV.filter(x=>x.id!==id);PY=PY.filter(y=>y.move!==id);EX=EX.filter(x=>x.move!==id);
+  W.push(voidPut(id,m,kept));await Promise.all(W);MV=MV.filter(x=>x.id!==id);/* tiền cọc và phần giữ hàng còn nguyên, chỉ rời khỏi phiếu */PY=PY.filter(y=>y.move!==id||y.hold).map(y=>{if(y.move!==id)return y;const z={...y};delete z.move;return z});for(const [hid,h] of Object.entries(H))if(h.move===id)H[hid]={...h,status:'open',move:''};EX=EX.filter(x=>x.move!==id);
   if(!silent){close();toast('Đã hủy phiếu '+m.no+(m.type==='tr'?trShipGone(xs):'')+offBack(offs),(m.type==='tr'&&xs.length)||offs.length?7000:undefined)}later(render);return true}catch(er){busy(cb,false);busy($('#sh [data-edit]'),false);toast('Chưa hủy được: '+wErr(er),5000);return false}}
 /* Sửa phiếu = mở lại phiếu điền sẵn; phiếu cũ được hủy (trả kho, xóa tiền, phí kèm theo), lưu lại thành phiếu mới */
 /* EDITID = id phiếu cũ, EDITT = loại phiếu đang sửa */
@@ -89,10 +89,11 @@ let EDITNO='',EDITID='',EDITT='',BEDIT=null;var EDITIMG=[];
 async function editSlip(id,m){if(!need())return;const T=m.type;
  if(T==='out'&&!R('b_out'))return;if(T==='in'&&!R('n_in'))return;if(T==='ret'&&!R('n_ret'))return;const offs=offSlip(m);
  if(!await gate(`Sửa phiếu <b>${esc(m.no)}</b>?${ctWarn(id)} Phiếu cũ sẽ được hủy (tồn kho, công nợ, phí tự trả lại như trước khi lập phiếu), rồi mở lại phiếu với đầy đủ thông tin để bạn sửa. Sửa xong nhớ bấm lưu; bỏ dở thì khôi phục phiếu cũ ở <b>Phiếu › Đã hủy</b>.${offs.length?' <b>'+esc(offSoon(offs))+'</b>':''}`,'Mở để sửa'))return;logIt('edit',(m.liq?'Thanh lý':TYP[m.type])+' '+m.no+' · '+pName(m.partner,m.type)+(m.total?' · '+money(m.total):''),id);
- const spays=PY.filter(y=>y.move===id&&y.ship),pays=PY.filter(y=>y.move===id&&!y.exp&&!y.ship),paid=pays.reduce((a,y)=>a+(+y.amount||0),0),meth=pays[0]?.method||'cash',xs=EX.filter(x=>x.move===id).map(x=>({...x,paid:PY.some(y=>y.exp===x.id)}));
+ /* tiền cọc không tính vào 'Khách đưa': phiếu sửa gắn lại đúng phần giữ hàng và cọc cũ (LT-005) */
+ const hold=T==='out'?Object.keys(H).find(k=>H[k].move===id)||'':'',spays=PY.filter(y=>y.move===id&&y.ship),pays=PY.filter(y=>y.move===id&&!y.exp&&!y.ship&&!y.hold),paid=pays.reduce((a,y)=>a+(+y.amount||0),0),meth=pays[0]?.method||'cash',xs=EX.filter(x=>x.move===id).map(x=>({...x,paid:PY.some(y=>y.exp===x.id)}));
  if(!await cancelSlip(id,m,true))return;
  if(T==='out')dvOff();EDITNO=m.no;EDITID=id;EDITT=T;EDITIMG=Array.isArray(m.imgs)?m.imgs.slice():[];
- if(T==='out'){BP=m.partner&&PA[m.partner]?m.partner:'';BLE=!m.partner;
+ if(T==='out'){BHOLD=hold;BP=m.partner&&PA[m.partner]?m.partner:'';BLE=!m.partner;
   SL=(m.lines||[]).filter(l=>F[l.fab]).map(l=>{const rc=(l.cuts||[]).filter(c=>!isBulkCut(c)),bqv=r2((l.cuts||[]).filter(isBulkCut).reduce((a,c)=>a+(+c.qty||0),0));return {fab:l.fab,color:l.color||'',mode:l.whole?'roll':'cut',qty:l.whole?'':String(l.qty).replace('.',','),roll:!l.whole&&l.cuts?.length===1&&RL[l.cuts[0].roll]?.left>=l.qty-EPS?l.cuts[0].roll:'',sel:l.whole?rc.map(c=>c.roll).filter(r=>RL[r]):[],act:l.whole?Object.fromEntries(rc.filter(c=>c.book!=null).map(c=>[c.roll,String(c.qty).replace('.',',')])):{},...(l.whole&&bqv>0?{bon:true,bq:String(bqv).replace('.',',')}:{}),price:String(l.price||'')}});if(!SL.length)SL=[newSL()];
   BX=newBX();for(const x of xs){if(x.cat==='ship'){BX.ship={on:true,pid:x.partner||'',amt:String(x.amount),paid:!x.partner||x.paid}}if(x.cat==='comm'){BX.comm={on:true,pid:x.partner||'',rate:String(x.rate||''),paid:!x.partner||x.paid}}}
   BEDIT={disc:+m.disc||0,pay:paid,meth,note:m.note||'',imgs:pays.flatMap(y=>Array.isArray(y.imgs)?y.imgs:[])};close();show('ban');renderBan()}
@@ -100,7 +101,7 @@ async function editSlip(id,m){if(!need())return;const T=m.type;
   const G={};for(const l of m.lines||[]){const f=F[l.fab];if(!f)continue;let b=G[l.fab];
    if(!b){b=newNB(l.fab);b.cols=[];const bu=(m.buy||[]).find(x=>norm(x.code)===norm(f.code));
     if(l.yd){b.unit='yd';b.k=String(l.k||'').replace('.',',')}else b.unit=f.unit||'m';
-    if(T==='ret')b.price=String(l.price||'');else if(bu){b.cur=bu.cur==='cny'?'cny':'vnd';if(b.cur==='cny'){b.cny=String(bu.cny).replace('.',',');b.rate=String(bu.rate||'')}else b.price=String(Math.round((bu.vnd||0)/Math.max(EPS,(m.lines||[]).filter(x=>x.fab===l.fab).reduce((a,x)=>a+(x.yd?x.yd.reduce((p,q)=>p+q,0):x.qty),0))));b.kg=bu.kg?String(bu.kg).replace('.',','):'';b.kgp=bu.kgp?String(bu.kgp):'';b.ship=bu.ship&&!bu.kg?String(bu.ship):''}
+    if(T==='ret')b.price=String(l.price||'');else if(bu){b.cur=bu.cur==='cny'?'cny':'vnd';if(b.cur==='cny'){b.cny=String(bu.cny).replace('.',',');b.rate=String(bu.rate||'')}else b.price=String(Math.round((bu.vnd||0)/Math.max(EPS,(m.lines||[]).filter(x=>x.fab===l.fab).reduce((a,x)=>a+(x.yd?x.yd.reduce((p,q)=>p+q,0):x.qty),0))));b.kg=bu.kg?String(bu.kg).replace('.',','):'';b.kgp=bu.kgp?String(bu.kgp):'';/* cước gõ tay khác kg × giá thì giữ số đã gõ (LT-006) */b.ship=(+bu.ship||0)!==shipAuto(b)?String(+bu.ship||0):''}
     else{b.cur='vnd';b.price=String(l.price||'')}
     b.lot=l.lot&&l.lot!==day(m.at)?l.lot:'';G[l.fab]=b}
    b.cols.push({color:l.color||'',rl:(l.yd||l.lens||[]).map(x=>String(x).replace('.',','))})}

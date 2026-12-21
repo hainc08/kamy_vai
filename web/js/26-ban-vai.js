@@ -144,13 +144,13 @@ $('#bsave').onclick=()=>{if(dvRep())return dvSave();if(dvStop())return;if(isTr()
  lowCheck();
  let meth='cash';const upd=()=>{const need=c.sub-mon($('#bp-disc').value),pay=mon($('#bp-pay').value),rest=need-pay;$('#bp-need').textContent=money(need);
   $('#bp-rl').textContent=rest>=0?'Đơn này còn nợ':'Trả lại khách';$('#bp-rest').textContent=money(Math.abs(rest));$('#bp-rest').className=rest>0?'pos':''};
- const hdep=BHOLD&&H[BHOLD]?holdDep({id:BHOLD}):0;{const pv=BEDIT?Math.min(BEDIT.pay,c.sub-(BEDIT.disc||0)):BP?0:Math.max(0,c.sub-hdep);$('#bp-pay').value=pv?pv.toLocaleString('vi-VN'):''}if(hdep)toast('Khách đã cọc '+money(hdep)+(BP?'. Khách trả thêm thì ghi vào ô Khách đưa':', chỉ thu thêm phần còn lại'),4000);if(BEDIT){$('#bp-note').value=BEDIT.note||'';if(BEDIT.meth==='transfer'){meth='transfer';$$('#bp-m button').forEach(x=>x.classList.toggle('on',x.dataset.m==='transfer'))}}upd();
+ const hdep=BHOLD&&H[BHOLD]?holdDep({id:BHOLD}):0;{const pv=BEDIT?Math.max(0,Math.min(BEDIT.pay,c.sub-(BEDIT.disc||0)-hdep)):BP?0:Math.max(0,c.sub-hdep);$('#bp-pay').value=pv?pv.toLocaleString('vi-VN'):''}if(hdep)toast('Khách đã cọc '+money(hdep)+(BP?'. Khách trả thêm thì ghi vào ô Khách đưa':', chỉ thu thêm phần còn lại'),4000);if(BEDIT){$('#bp-note').value=BEDIT.note||'';if(BEDIT.meth==='transfer'){meth='transfer';$$('#bp-m button').forEach(x=>x.classList.toggle('on',x.dataset.m==='transfer'))}}upd();
  $('#sh').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('#sh [data-sv]')?.click()}};
  $('#sh').oninput=e=>{if(e.target.id==='bp-pin')return;if(e.target.id==='bp-disc'){if(!BP)$('#bp-pay').value=Math.max(0,c.sub-mon($('#bp-disc').value)-(BHOLD&&H[BHOLD]?holdDep({id:BHOLD}):0)).toLocaleString('vi-VN');lowCheck()}upd()};
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if('payall' in b.dataset){$('#bp-pay').value=Math.max(0,c.sub-mon($('#bp-disc').value)-(BHOLD&&H[BHOLD]?holdDep({id:BHOLD}):0)).toLocaleString('vi-VN');upd();return}
   if(b.dataset.m){meth=b.dataset.m;$$('#bp-m button').forEach(x=>x.classList.toggle('on',x===b));return}
-  if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;if(editStop('out')||dvStop())return;
+  if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;if(editStop('out')||dvStop())return;if(holdGone(BHOLD)){BHOLD='';close();renderBan();return}
   const disc=mon($('#bp-disc').value),total=c.sub-disc;let pay=mon($('#bp-pay').value);if(total<0)return toast('Chiết khấu lớn hơn tiền hàng');
   const liq=lowCheck()>0;if(liq){const pv=$('#bp-pin')?.value||'';if(!await pinOk(pv)){toast(pv?'Sai mật mã thanh lý':'Bán dưới giá vốn: nhập mật mã thanh lý để lưu',4000);$('#bp-pin')?.focus();return}}
   if(pay>total)pay=total;
