@@ -158,7 +158,7 @@ test('đơn chuyển bị hủy theo hai bước: nơi gửi khôi phục đư�
 const moSua = async p => { await xem(p, 'm1'); await p.click('#sh [data-edit]'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => window.__kamy.EDITNO === 'B1' && window.__kamy.VO.length === 1); };
 test('bấm Sửa rồi bỏ dở: phiếu cũ nằm ở Đã hủy, khôi phục được và phần đang sửa được bỏ', () => shop(async p => {
   const dau = await chup(p); await moSua(p); await moHuy(p, 'm1'); assert.match(await p.innerText('#sh'), /Đang sửa, chưa lưu/);
-  await khoiPhuc(p, 'm1'); await ve(p, 'm1'); assert.deepEqual(await chup(p), dau); assert.equal(await p.evaluate(() => window.__kamy.EDITNO), '');
+  await khoiPhuc(p, 'm1'); await ve(p, 'm1'); await p.waitForFunction(() => window.__kamy.EDITNO === ''); assert.deepEqual(await chup(p), dau);
 }, { seed: LOAI['bán có thu tiền, cước trả ngay, hoa hồng ghi nợ'] }));
 
 const luuSua = async p => { await p.click('#bsave'); await p.click('#sh [data-sv]'); };
