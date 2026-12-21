@@ -2,13 +2,14 @@
 /* F[id].off = lúc dừng. Server giữ luật: chỉ dừng khi hết hàng mọi nơi, không xóa, không đổi mã đã phát sinh, hàng quay về thì tự bỏ off */
 const offMsg=code=>'Mã '+code+' đã dừng kinh doanh. Mở lại ở ⚙ Cài đặt › Mã dừng kinh doanh.';
 /* mã đã có cây vải, phiếu, phần giữ hàng ở bất kỳ nơi nào, kể cả phiếu đã hủy: khóa ô mã. Giống fabUsed trong server/quyen.mjs */
-function fabUsed(id){const on=x=>(x?.lines||[]).some(l=>l.fab===id);return Object.values(RAW.RL).some(r=>r.fab===id)||RAW.MV.some(on)||Object.values(RAW.H).some(on)||VO.some(v=>on(v.m))}
+function fabUsed(id){const on=x=>(x?.lines||[]).some(l=>l.fab===id);return Object.values(RAW.RL).some(r=>r.fab===id)||RAW.MV.some(on)||Object.values(RAW.H).some(on)||Object.values(RAW.DL).some(on)||VO.some(v=>on(v.m))}
 /* còn hàng ở đâu, mỗi nơi một dòng; rỗng = dừng được. Giống fabBusy trong server/quyen.mjs */
 function offWhy(id){const u=un(F[id]),A={},G={},add=(o,b,q)=>{o[b]=(o[b]||0)+q},out=[];let go=0;
  for(const r of Object.values(RAW.RL))if(r.fab===id&&r.left>EPS)add(A,brOf(r),r.left);
  for(const m of RAW.MV)if(trGoing(m))for(const l of m.lines||[])if(l.fab===id)go+=(l.cuts||[]).reduce((a,c)=>a+(+c.qty||0),0)||+l.qty||0;
  for(const h of Object.values(RAW.H))if(h.status==='open')for(const l of h.lines||[])if(l.fab===id)add(G,brOf(h),+l.qty||0);
- for(const b in A)out.push(brName(b)+': còn '+qf(A[b])+' '+u);if(go>0)out.push('Đang chuyển: '+qf(go)+' '+u);for(const b in G)out.push(brName(b)+': đang giữ cho khách'+(G[b]?' '+qf(G[b])+' '+u:''));return out}
+ const D={};for(const d of Object.values(RAW.DL))if(['wait','ask','sent'].includes(d.st))for(const c of dvCuts(d.real||d.lines))if(c.fab===id)add(D,brOf(d),+c.qty||0);
+ for(const b in D)out.push(brName(b)+': trong đơn bàn giao chưa xong '+qf(r2(D[b]))+' '+u);for(const b in A)out.push(brName(b)+': còn '+qf(A[b])+' '+u);if(go>0)out.push('Đang chuyển: '+qf(go)+' '+u);for(const b in G)out.push(brName(b)+': đang giữ cho khách'+(G[b]?' '+qf(G[b])+' '+u:''));return out}
 /* các mã đã dừng trong danh sách id, ghép thành câu báo trước khi hàng quay về */
 const offOf=ids=>[...new Set(ids)].filter(id=>F[id]?.off).map(id=>F[id].code);
 const offSoon=L=>L.length?'Mã '+L.join(', ')+' đang dừng kinh doanh, sẽ tự kinh doanh lại vì có hàng trở về.':'';

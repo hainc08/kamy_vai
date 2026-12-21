@@ -54,7 +54,7 @@ const isWorker=r=>r==='shipper';
 const TKR={admin:'Admin',owner:'Chủ shop',sales:ROLES.sales[0],stock:ROLES.stock[0],shipper:ROLES.shipper[0]};
 const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
 let RT=rOf(RK);const R=k=>!!RT[k];
-const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:full&&!!db}[v]??true);
+const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:full&&!!db,bangiao:RK.some(R)}[v]??true);
 let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
 /* mã đang kinh doanh; mã đã dừng (off, CR-017) chỉ còn ở ⚙ Cài đặt và phiếu cũ */
 const fabLive=()=>Object.keys(F).filter(id=>!F[id].off);

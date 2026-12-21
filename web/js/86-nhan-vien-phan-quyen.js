@@ -1,7 +1,7 @@
 /* ================= NHÂN VIÊN, PHÂN QUYỀN ================= */
 function computePerm(){full=!db||isOwn||editor;RT=full?rOf(RK):{...rOf([]),...(ME_ST?.rights||{})};applyPerm()}
 function applyPerm(){for(const v of ['nhap','ban','khach','don','baocao','nhanvien'])$(`#nav [data-v=${v}]`).hidden=!viewOk(v);
- $('.go2 [data-go=thuchi]').hidden=!viewOk('thuchi');$('.go2').hidden=$('#hbr').hidden=!R('b_out')&&!R('n_in')&&!R('n_ret')&&!viewOk('thuchi');
+ $('.go2 [data-go=thuchi]').hidden=!viewOk('thuchi');$('#hdv').hidden=!viewOk('bangiao');$('#hbr').hidden=!R('b_out')&&!R('n_in')&&!R('n_ret')&&!viewOk('thuchi');$('.go2').hidden=$('#hbr').hidden&&$('#hdv').hidden;
  $('#fnew').hidden=!R('k_edit');$('#fkk').hidden=!R('k_edit');$('#gear').hidden=!R('a_shop');$('#kadd').hidden=!R('p_edit');
  $('#nmode [data-m=in]').hidden=!R('n_in');$('#nmode [data-m=ret]').hidden=!R('n_ret');
  if(NMODE==='in'&&!R('n_in')&&R('n_ret'))setNMode('ret');else if(NMODE==='ret'&&!R('n_ret')&&R('n_in'))setNMode('in');
