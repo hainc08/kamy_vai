@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách 21/12/2026, đã cập nhật spec; [kế hoạch](../superpowers/plans/2026-12-21-cr-018-thu-chi.md) chờ chủ dự án duyệt; chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev 21/12/2026 ([kế hoạch](../superpowers/plans/2026-12-21-cr-018-thu-chi.md)); nút Bàn giao đi cùng CR-019
+- **Gộp qua dev**: đã, 21/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -61,14 +61,14 @@ Câu hỏi: Thu chi có cần ghi khoản thu khác ngoài tiền bán hàng (v�
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 |  |
 | spec (dev) | commit ghi trả lời | 21/12/2026 | Kèm kế hoạch |
-| dev | | | |
+| dev | aed49c9 | 21/12/2026 | Nút Bàn giao ở trang chủ đi cùng CR-019. Sửa thêm: khoản "Trả ngay" sửa, xóa theo khoản chi |
 | prod | | | |
 
 ## Kiểm thử
 
 - [ ] Trang chủ không còn hai nút Bán vải, Nhập vải; có Thu chi, Bàn giao; menu vẫn vào được Bán vải, Nhập vải
-- [ ] Tổng thu, tổng chi ở Thu chi khớp lịch sử quỹ của cùng kỳ
-- [ ] Ghi chi phí ở màn Thu chi hay ở chỗ cũ đều ra cùng một khoản, không ghi hai lần
-- [ ] Chi đầu tư trừ quỹ, không làm giảm lãi trong kỳ
-- [ ] Nhân viên không có quyền tiền không thấy nút và không mở được màn
+- [x] Tổng thu, tổng chi ở Thu chi khớp lịch sử quỹ của cùng kỳ
+- [x] Ghi chi phí ở màn Thu chi hay ở chỗ cũ đều ra cùng một khoản, không ghi hai lần
+- [x] Chi đầu tư trừ quỹ, không làm giảm lãi trong kỳ
+- [x] Nhân viên không có quyền tiền không thấy nút và không mở được màn
 - [ ] Xem tốt trên điện thoại, tablet, máy tính
