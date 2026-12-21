@@ -66,8 +66,8 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - [x] Người giao lập đơn cho khách: chủ shop thấy ngay ở Chờ xác nhận, sửa được, chốt ra phiếu bán đúng tồn, công nợ
 - [x] Chủ shop không duyệt đơn người giao lập: kho về như trước
 - [x] Dữ liệu gửi xuống máy người giao không có giá, công nợ, giá vốn
-- [ ] Tải lại trang khi đang lập đơn: phần đã gõ còn nguyên; gửi xong hoặc bỏ thì không hiện lại
-- [ ] Lấy vào hàng đang giữ, đang chờ giao: có câu nhắc, vẫn gửi được
+- [x] Tải lại trang khi đang lập đơn: phần đã gõ còn nguyên; gửi xong hoặc bỏ thì không hiện lại
+- [x] Lấy vào hàng đang giữ, đang chờ giao: có câu nhắc, vẫn gửi được
 
 ## Tiến độ
 
@@ -75,4 +75,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 21/12/2026 | |
 | dev | `a12371c` và bản sửa sau soát | 21/12/2026 | Ô Người giao bắt buộc, Shop tự giao, Tôi tự giao, + Lập đơn giao. Đơn tự giao bị trả lại để sửa số cũng không sinh việc cắt. Test tự động ở `test/server.tu-giao.test.mjs`, `test/features/tu-giao.test.mjs`. Đã soát chất lượng, bảo mật. Golden không đổi |
+| dev, bổ sung | commit "CR-021: lưu nháp, nhắc hàng đang giữ" | 21/12/2026 | Lưu nháp, nhắc hàng đang giữ ở màn lập đơn của người giao |
 | prod | | | |

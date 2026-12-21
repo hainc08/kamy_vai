@@ -93,6 +93,7 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Báo hàng chưa chọn người giao thì có câu nhắc, không lưu được; chọn Shop tự giao thì chủ shop chốt một bước (CR-021).
 - ☐ Nhân viên bán chọn "Tôi tự giao": kho trừ ngay, đơn vào "Đã giao, chờ chủ shop chốt"; chủ shop điền giá, chốt ra phiếu bán đúng tồn, đúng nợ.
 - ☐ Máy người giao, "+ Lập đơn giao": tìm khách cũ, gõ khách mới, trùng tên thì báo; không thấy giá ở đâu. Chủ shop hủy đơn đó thì kho về như trước.
+- ☐ Máy người giao đang lập đơn thì tải lại trang: phần đã gõ còn nguyên; lấy vào hàng đang giữ thì có câu nhắc.
 - ☐ Dọn tin nhắn (CR-020): xóa hết thì mọi máy trống ngay; hẹn 1 ngày, hôm sau tin cũ tự mất; đơn, phiếu, công nợ không đổi; nhân viên không thấy mục này.
 - ☐ Chưa tạo tài khoản Nhân viên cắt: Bán vải, Bàn giao y như cũ.
 - ☐ Báo hàng có cắt lẻ, chọn người cắt và lời dặn → điện thoại người cắt hiện việc ngay; không thấy giá, tên khách.
