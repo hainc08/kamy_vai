@@ -3,7 +3,7 @@ const HELP=[
  {g:'Bắt đầu',id:'start',ic:'👋',t:'Làm quen với phần mềm',ok:()=>1,b:`
 <p>Phần mềm giúp shop quản lý <b>kho vải, nhập hàng, bán hàng, công nợ, chi phí, lãi lỗ</b>. Dùng được trên điện thoại và máy tính. Dữ liệu tự lưu, mọi người trong shop cùng thấy.</p>
 <h4>Thanh dưới cùng (7 mục)</h4><ol>
-<li><b>Kho vải</b>: xem còn bao nhiêu vải. Đây là <b>trang chủ</b>.</li><li><b>Nhập vải</b>: ghi vải mới về kho.</li><li><b>Bán vải</b>: làm phiếu bán cho khách.</li>
+<li><b>Kho vải</b>: xem còn bao nhiêu vải. Đây là <b>trang chủ</b>, có nút <b>💰 Thu chi</b>.</li><li><b>Nhập vải</b>: ghi vải mới về kho.</li><li><b>Bán vải</b>: làm phiếu bán cho khách.</li>
 <li><b>Khách, công nợ</b>: khách hàng, nhà cung cấp (NCC), người nhận phí. Ai nợ ai bao nhiêu. Ô <b>🧾 Chi phí cửa hàng</b>: ghi chi phí, lương nhân viên, chi phí cố định.</li><li><b>Phiếu</b>: tất cả phiếu đã làm, nhật ký.</li>
 <li><b>Báo cáo</b>: vốn, lãi lỗ, dòng tiền, chốt sổ, chứng từ.</li><li><b>Tài khoản</b> (chủ shop): tạo tài khoản cho nhân viên, chia quyền.</li></ol>
 <h4>Các nút chung</h4><ul>
@@ -103,8 +103,15 @@ const HELP=[
 <ol><li>Khách nợ quá số ngày quy định (mặc định 30 ngày, đổi ở ⚙) hiện <b>chữ đỏ "quá hạn"</b>.</li><li>Bấm vào khách → <b>Nhắc nợ</b>.</li>
 <li>Tin nhắn soạn sẵn: số nợ, các đơn còn nợ, số tài khoản. Sửa được.</li><li>Bấm <b>Copy, mở Zalo</b> rồi dán, hoặc <b>Gửi SMS</b>.</li></ol>
 <div class="tip">💡 Ghi <b>số tài khoản</b> ở ⚙ để tin nhắn tự kèm.</div>`},
+ {g:'Khách, tiền, chi phí',id:'tc',ic:'💰',t:'Thu chi: mọi khoản tiền vào, ra',ok:()=>viewOk('thuchi'),b:`
+<ol><li>Ở <b>trang chủ</b> bấm <b>💰 Thu chi</b>.</li><li>Xem tiền vào, tiền ra và từng khoản. Lọc theo thời gian, loại, tiền mặt hay chuyển khoản, hoặc gõ tên để tìm. Bấm một dòng để mở phiếu hoặc khoản gốc.</li>
+<li><b>+ Ghi chi phí</b>: một khoản chi. <b>Ghi nhiều khoản</b>: mỗi dòng một khoản, lưu một lần.</li>
+<li><b>+ Thu khác</b>: tiền không phải từ bán vải, ví dụ bán phế liệu. Cộng vào quỹ và lợi nhuận.</li>
+<li>Mua máy móc, kệ tủ, sửa sang: <b>+ Ghi chi phí</b> rồi chọn loại <b>Chi đầu tư</b>. Trừ vào quỹ, không trừ vào lợi nhuận.</li>
+<li><b>Xuất file</b>: lưu danh sách đang lọc ra PDF, Excel.</li></ol>
+<div class="tip">💡 Khoản ghi nợ chưa trả chưa hiện ở đây, trả lúc nào mới hiện lúc đó.</div>`},
  {g:'Khách, tiền, chi phí',id:'cp',ic:'💸',t:'Ghi chi phí (thuê, lương, cước…)',ok:()=>R('e_edit'),b:`
-<ol><li>Vào <b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>+ Ghi chi phí</b>.</li><li>Chọn loại: thuê mặt bằng, lương, vận chuyển, điện nước, quảng cáo, bao bì, thuế, khác.</li>
+<ol><li>Vào <b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>+ Ghi chi phí</b>.</li><li>Chọn loại: thuê mặt bằng, lương, vận chuyển, điện nước, quảng cáo, bao bì, thuế, khác, chi đầu tư.</li>
 <li>Gõ số tiền, nội dung, ngày chi, trả bằng gì (chuyển khoản thì gắn ảnh).</li><li>Trả cho người cần theo dõi nợ (đơn vị vận chuyển…): chọn ở ô <b>Trả cho ai</b>, chọn trả ngay hay ghi nợ.</li></ol>
 <h4>👥 Lương nhân viên</h4><ol><li><b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>👥 Lương nhân viên</b> (hoặc <b>+ Ghi chi phí</b> rồi chọn <b>Lương nhân công</b>).</li><li>Gõ <b>Ngày công 1 tháng</b> (mặc định 30).</li><li>Mỗi người: tên, <b>Lương tháng</b>, <b>Ngày nghỉ</b>. Ô <b>Còn lại</b> = lương tháng − ngày nghỉ × (lương tháng ÷ ngày công). Bấm <b>+ Thêm nhân viên</b> để thêm người.</li><li>Tổng còn lại tự điền vào ô Số tiền, nội dung tự ghi “Lương nhân viên tháng…”. Bấm <b>Lưu chi phí</b>.</li><li>Tên và lương tháng được nhớ, tháng sau mở ra chỉ cần gõ ngày nghỉ.</li></ol>
 <h4>Chi phí cố định hàng tháng</h4><ol><li><b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>Chi phí cố định</b>. Ghi các khoản tháng nào cũng có (thuê, lương).</li><li>Đầu mỗi tháng phần mềm nhắc ghi, bấm một lần là xong.</li></ol>`},

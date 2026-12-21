@@ -57,6 +57,9 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ 📒 Sổ công nợ: chạm ô tổng mở danh sách, tìm kiếm, từng người có Tổng mua / Đã trả / Còn nợ khớp.
 - ☐ Nhắc nợ quá hạn theo số ngày cài đặt.
 - ☐ Tab 🧾 Chi phí cửa hàng: ghi chi phí, lương nhân viên, chi phí cố định theo tháng.
+- ☐ Trang chủ → 💰 Thu chi: tổng tiền vào, tiền ra, tồn quỹ; lọc loại, tiền mặt hay chuyển khoản, thời gian, tìm tên; bấm dòng mở đúng phiếu hoặc khoản gốc; xuất PDF, Excel.
+- ☐ Thu chi: ghi nhiều khoản một lần; thu khác cộng quỹ và lợi nhuận; chi đầu tư trừ quỹ, không trừ lợi nhuận; chốt sổ cuối ngày có dòng Thu khác, Chi đầu tư.
+- ☐ Nhân viên chỉ có quyền ghi chi phí: ở Thu chi không thấy tiền của khách, NCC và tồn quỹ.
 - ☐ Tồn quỹ: số đầu, bổ sung, rút, đặt lại, lịch sử.
 
 ## F. Báo cáo

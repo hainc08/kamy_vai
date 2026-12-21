@@ -24,7 +24,7 @@
 <section id="v-kho" class="on">
  <div class="trbox" id="trn-kho" hidden></div>
  <div class="note" id="pend" hidden></div>
- <div class="go2"><button class="btn g hgb" data-go="ban" style="--hc:#e11d48;--hb:#fdecf0">Bán vải cho khách</button><button class="btn g hgb" data-go="nhap" style="--hc:#059669;--hb:#e6f5ef">Nhập vải về kho</button><button class="btn g hgb" id="hbr" style="--hc:#7c3aed;--hb:#f3effd;grid-column:1/-1">🏪 Chi nhánh cửa hàng</button></div>
+ <div class="go2"><button class="btn g hgb" data-go="thuchi" style="--hc:#b45309;--hb:#fdf3e4">💰 Thu chi</button><button class="btn g hgb" id="hbr" style="--hc:#7c3aed;--hb:#f3effd">🏪 Chi nhánh cửa hàng</button></div>
  <div id="kkp" class="kp"></div>
  <div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">Tồn kho vải</h2><div class="row" style="margin:0;gap:6px"><button class="btn g xp" id="kxp">Xuất file</button><button class="btn g" id="fob" hidden>📥 Số dư kỳ trước</button><button class="btn g" id="fkk">Kiểm kê</button><button class="btn" id="fnew">+ Thêm mẫu vải</button></div></div>
  <div class="bar cmd" data-kind="k" style="margin-top:10px"><label class="ib att" aria-label="Gắn ảnh hoặc file cho AI" title="Gắn ảnh, PDF, Excel">📎<input type="file" id="kaif" accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt" multiple hidden></label><textarea id="kq" rows="1" class="grow" placeholder="Tìm vải, hỏi AI hoặc gõ lệnh…" autocomplete="off" enterkeyhint="go"></textarea><button class="ib mic" hidden aria-label="Nói"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="ib go" aria-label="Tìm, hỏi AI"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -108,6 +108,18 @@
  <div class="bar"><input id="dq" placeholder="Tìm số phiếu, tên khách, mã vải…" autocomplete="off" enterkeyhint="search"></div>
  <div class="hint" id="dsum"></div>
  <div id="dlist"></div>
+</section>
+
+<section id="v-thuchi">
+ <div class="row" style="justify-content:space-between;align-items:center"><h2 id="tch" style="margin:6px 0">Thu chi</h2><div class="row" style="margin:0;gap:6px"><button class="btn back s" data-go="kho">Trang chủ</button><button class="btn g xp" id="tcx">Xuất file</button></div></div>
+ <div class="tcb" id="tcb"><button class="btn" data-tc="in">Thu tiền</button><button class="btn" data-tc="out">Trả tiền</button><button class="btn g" data-tc="ex">+ Ghi chi phí</button><button class="btn g" data-tc="many">Ghi nhiều khoản</button><button class="btn g" data-tc="inc">+ Thu khác</button><button class="btn g" data-tc="sal">👥 Lương</button><button class="btn g" data-tc="fix">Chi phí cố định</button><button class="btn g" data-tc="fund">Góp, rút quỹ</button></div>
+ <div id="tcfix"></div>
+ <div class="seg" id="tcper"></div>
+ <div id="tckp" class="kp"></div>
+ <div class="tcf"><select id="tck" class="in" aria-label="Loại thu chi"></select><div class="seg" id="tca" role="group" aria-label="Tiền mặt hay chuyển khoản"><button data-a="">Tất cả</button><button data-a="cash">Tiền mặt</button><button data-a="bank">Chuyển khoản</button></div></div>
+ <div class="bar"><input id="tcq" placeholder="Tìm tên, nội dung, số phiếu…" autocomplete="off" enterkeyhint="search"></div>
+ <p class="hint" id="tcn"></p>
+ <div id="tclist"></div>
 </section>
 
 <section id="v-nhanvien"><div id="tkb"></div></section>

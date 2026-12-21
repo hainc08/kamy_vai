@@ -1,8 +1,8 @@
 /* ================= SỔ CÔNG NỢ: bấm ô tổng ở Khách, công nợ → danh sách nợ gọn, có tìm; bấm từng người → bên trái mua hàng theo đơn, bên phải các khoản đã trả, cuối trang còn nợ ================= */
-var BK=null;
+var BK=null,BKTC=0; // BKTC=1: hộp thu, trả mở từ màn Thu chi, xong thì về lại đó
 const DKL={customer:'Khách hàng',supplier:'Nhà cung cấp',service:'Chi phí'};
 const nf0=v=>Math.round(+v||0).toLocaleString('vi-VN');
-const bkBack=pid=>BK&&BK.id===pid&&PA[pid]?debtBook(pid):partnerView(pid);
+const bkBack=pid=>BKTC?close():BK&&BK.id===pid&&PA[pid]?debtBook(pid):partnerView(pid);
 /* Tách công nợ một người thành 2 cột, tổng 2 cột trừ nhau đúng bằng balance() (và cnyBal() với NCC tính theo tệ) */
 function bookOf(id){const p=PA[id];if(!p)return null;const sup=isOwe(p.kind),svc=p.kind==='service',cy=isCny(p),r=cy?pRate(id):0;const L=[],P=[];
  const oc=cy?obCnyOf(p,r):0;if(+p.ob||oc)L.push({k:'ob',at:p.obAt||p.at||0,v:+p.ob||0,c:oc,neg:(+p.ob||0)<0});

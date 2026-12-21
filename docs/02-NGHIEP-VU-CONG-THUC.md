@@ -155,7 +155,7 @@ Loại chi phí (`expenses.cat`): rent (thuê mặt bằng), salary (lương), s
 
 **Hòa vốn** (theo tháng): `doanh thu cần bán = Σ chi phí cố định tháng (settings/costs.items) / tỷ lệ lãi gộp`, tỷ lệ lãi gộp = lãi gộp / doanh thu thuần của tháng này (tháng này chưa bán thì lấy toàn bộ thời gian). Hiện % đã đạt = doanh thu thuần tháng / doanh thu cần bán.
 
-### 9.1. Thu khác, chi đầu tư (CR-018, chưa code)
+### 9.1. Thu khác, chi đầu tư (CR-018)
 ```
 Thu khác       = Σ −amount các expenses cat 'inc' (lưu số âm)
 Chi đầu tư     = Σ amount các expenses cat 'inv'
@@ -163,6 +163,10 @@ Chi phí        = Σ amount các loại còn lại
 Lợi nhuận ròng = Lãi gộp − Hao hụt − sLoss + sGain − Chi phí + Thu khác
 ```
 Cả hai đi qua quỹ như chi phí (mục 6). Chi đầu tư không làm giảm lợi nhuận, nhưng làm vốn thực tế giảm đúng số tiền đã chi: app không theo dõi giá trị máy móc còn lại. Báo cáo hiện dòng riêng để giải thích.
+
+Khoản chi ghi "Trả ngay" cho một người gồm hai bản ghi: `expenses` và `payments` có `exp` = id khoản chi. Sửa hoặc xóa khoản chi thì khoản trả đi theo trong cùng một gói; bỏ tên người nhận thì khoản trả bị xóa (khoản chi tự trừ quỹ). Người sửa cần cả `e_edit` và `p_pay`.
+
+Giới hạn: chi đầu tư **ghi nợ rồi trả sau** thì lúc trả tiền xếp vào "Trả vận chuyển, dịch vụ" ở Thu chi và "chi phí đã trả" ở dòng tiền, vì khoản trả nợ không gắn với khoản chi nào. Tổng quỹ, công nợ và lợi nhuận không bị ảnh hưởng.
 
 ## 10. Lương nhân viên (`stNet`)
 ```

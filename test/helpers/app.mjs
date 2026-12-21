@@ -4,15 +4,15 @@
 import { chromium } from 'playwright';
 
 export const HOOK_NAMES = [
-  'loaded', 'F', 'MV', 'PA', 'RL', 'EX', 'BR', 'BP', 'SL',
+  'loaded', 'F', 'MV', 'PA', 'RL', 'EX', 'PY', 'BR', 'BP', 'SL',
   'scope', 'balance', 'cnyBal', 'stockOf', 'pnl', 'fundBal', 'realCap', 'capInfo', 'daySum', 'dkey', 'stNet', 'lastSale', 'autoPrice',
-  'db', 'RAW', 'SHOP', 'brSet', 'renderBan', 'slipText', 'slipView', 'slipSpec', 'paidShip', 'specHTML', 'payView', 'OBD', 'OBS', 'obView', 'obDPrev', 'obSPrev', 'applyIn', 'partnerForm', 'partnerView', 'obQuick', 'findPartner', 'localParse', 'applyCmd', 'bookOf', 'holdView', 'LOGS', 'fabView', 'reportSpec', 'VO', 'voidView', 'editSlip', 'EDITNO',
+  'db', 'RAW', 'SHOP', 'brSet', 'renderBan', 'slipText', 'slipView', 'slipSpec', 'paidShip', 'specHTML', 'payView', 'OBD', 'OBS', 'obView', 'obDPrev', 'obSPrev', 'applyIn', 'partnerForm', 'partnerView', 'obQuick', 'findPartner', 'localParse', 'applyCmd', 'bookOf', 'holdView', 'LOGS', 'fabView', 'reportSpec', 'VO', 'voidView', 'editSlip', 'EDITNO', 'tcLines', 'tcSpec',
 ];
 
 // Biến bị gán lại (MV=…, F=… khi đổi chi nhánh) nên phải là getter.
-const HOOK = ';window.__kamy={get loaded(){return loaded},get F(){return F},get MV(){return MV},get PA(){return PA},get RL(){return RL},get EX(){return EX},'
+const HOOK = ';window.__kamy={get loaded(){return loaded},get F(){return F},get MV(){return MV},get PA(){return PA},get RL(){return RL},get EX(){return EX},get PY(){return PY},'
   + 'get BR(){return BR},get BP(){return BP},set BP(v){BP=v},get SL(){return SL},set SL(v){SL=v},get db(){return db},get RAW(){return RAW},get SHOP(){return SHOP},get OBD(){return OBD},set OBD(v){OBD=v},get OBS(){return OBS},set OBS(v){OBS=v},'
-  + 'scope,balance,cnyBal,stockOf,pnl,fundBal,realCap,capInfo,daySum,dkey,stNet,lastSale,autoPrice,brSet,renderBan,slipText,slipView,slipSpec,paidShip,specHTML,payView,obView,obDPrev,obSPrev,applyIn,partnerForm,partnerView,obQuick,findPartner,localParse,applyCmd,bookOf,holdView,fabView,reportSpec,voidView,editSlip,get VO(){return VO},get EDITNO(){return EDITNO},get LOGS(){return LOGS}};\n';
+  + 'scope,balance,cnyBal,stockOf,pnl,fundBal,realCap,capInfo,daySum,dkey,stNet,lastSale,autoPrice,brSet,renderBan,slipText,slipView,slipSpec,paidShip,specHTML,payView,obView,obDPrev,obSPrev,applyIn,partnerForm,partnerView,obQuick,findPartner,localParse,applyCmd,bookOf,holdView,fabView,reportSpec,voidView,editSlip,tcLines,tcSpec,get VO(){return VO},get EDITNO(){return EDITNO},get LOGS(){return LOGS}};\n';
 
 // /app.js là một khối { … } (server ghép web/js/*.js); móc chèn ngay trước dấu } cuối.
 const END = /\}(\s*)$/;
@@ -28,10 +28,10 @@ const EXTERNAL = /cdnjs|fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg/;
 /**
  * @param {string} url  địa chỉ server (không có / ở cuối)
  * @param {{ branch?: string, viewport?: {width:number,height:number}, clock?: number, blockFonts?: boolean }} [opts]
- *   clock: giữ đồng hồ trình duyệt cố định ở mốc này (ms); blockFonts: chặn font Google để chữ dự phòng luôn như nhau
+ *   clock: giữ đồng hồ trình duyệt cố định ở mốc này (ms); blockFonts: chặn font Google (mặc định) để chữ luôn như nhau và mạng ngoài chậm không làm trang kẹt lúc mở
  * @returns {Promise<{ page: import('playwright').Page, errors: string[], close: () => Promise<void> }>}
  */
-export async function openApp(url, { branch = '', viewport = { width: 1280, height: 860 }, clock, blockFonts = false, cookie } = {}) {
+export async function openApp(url, { branch = '', viewport = { width: 1280, height: 860 }, clock, blockFonts = true, cookie } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({ timezoneId: 'Asia/Ho_Chi_Minh', locale: 'vi-VN', viewport });
   // cookie: chuỗi 'kamy_sid=…' (từ api() của test/helpers/server.mjs) để mở app bằng phiên của một người đã đăng nhập.
