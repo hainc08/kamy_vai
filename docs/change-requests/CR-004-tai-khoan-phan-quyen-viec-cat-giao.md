@@ -172,7 +172,7 @@ Gửi báo cáo qua email; quên mật khẩu qua email; tài khoản gắn riê
 | dev, đợt 2 | | 20/12/2026 | Đã lập [kế hoạch](../superpowers/plans/2026-12-20-cr-004-dot-2-viec-cat-giao.md), chờ chủ dự án duyệt 3 điểm; chưa code |
 | dev, đợt 2 | | 20/12/2026 | Tạm dừng: phần đơn giao (ý 12, 13) đã chuyển sang [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md) (khách chốt 21/12/2026); phần việc cắt giữ ở đây, làm sau CR-019 |
 | dev, đợt 2 | | 21/12/2026 | CR-019 đã xong. Đã viết lại [kế hoạch việc cắt](../superpowers/plans/2026-12-21-cr-004-viec-cat.md), chủ dự án cho triển khai cùng ngày |
-| dev, đợt 2 | nhánh `feat/cr-004-viec-cat` | 21/12/2026 | Việc cắt: tài khoản Nhân viên cắt, màn Việc cắt, chọn người cắt trong đơn, phiếu; bảng dữ liệu là `cutjobs` (không phải `jobs`). Đơn giao: xem CR-019. Ảnh chụp golden không đổi |
+| dev, đợt 2 | `d2b5141`–`f0580af` | 21/12/2026 | Việc cắt: tài khoản Nhân viên cắt, màn Việc cắt, chọn người cắt trong đơn, phiếu; bảng dữ liệu là `cutjobs` (không phải `jobs`). Đơn giao: xem CR-019. Ảnh chụp golden không đổi. Đã soát chất lượng, bảo mật và sửa hết; test 514/514 |
 | prod | | | |
 
 ## Kiểm thử
