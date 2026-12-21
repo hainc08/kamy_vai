@@ -16,6 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
+- CR-020, CR-021: mới, chờ khách trả lời, chưa code.
 - CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đơn giao đã làm ở CR-019; việc cắt ([kế hoạch](../superpowers/plans/2026-12-21-cr-004-viec-cat.md)) đã lên dev 21/12/2026.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
 - CR-014: đã lên dev 20/12/2026.
@@ -47,6 +48,8 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-017](CR-017-dung-kinh-doanh-ma-vai.md) | 20/12/2026 | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt | Đã có trên dev | đã |
 | [CR-018](CR-018-trang-chu-thu-chi.md) | 20/12/2026 | Trang chủ thay hai nút Nhập, Bán bằng Thu chi, Bàn giao; màn Thu chi gom mọi khoản thu, chi | Đã có trên dev (nút Bàn giao: CR-019) | đã |
 | [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md) | 20/12/2026 | Bàn giao: báo hàng trở cho khách hoặc chi nhánh, phiếu giao hàng, lịch sử; cước ghi nợ bên vận chuyển | Đã có trên dev | đã |
+| [CR-020](CR-020-don-tin-nhan-nhom.md) | 21/12/2026 | Chủ shop xóa hết tin nhắn nhóm, hẹn ngày tự xóa | Mới, chờ trả lời | chưa |
+| [CR-021](CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md) | 21/12/2026 | Bàn giao phải chọn người giao; người giao tự lập đơn cho chủ shop duyệt | Mới, chờ trả lời | chưa |
 
 ## Mẫu
 
