@@ -56,7 +56,7 @@ const DON = { no: 'x', st: 'wait', to: 'Khách Thử', from: 'Cửa hàng chính
 
 test('máy người giao nhận đúng từng trường của đơn mình, không gì khác', () => shop(async ({ g1, g2, set, don, ban, nghe }) => {
   await set('deliv', 'd1', don()); await set('deliv', 'd2', don({ partner: 'k2', who: g2.uid }));
-  await set('deliv', 'd3', don({ partner: 'k2', who: '' }));
+  await set('deliv', 'd3', don({ partner: 'k2', who: '@shop' }));
   await set('chat', 't1', { text: 'BIMAT-tin' });
   const n = await nghe(g1.cookie), { $v, ...x } = n.cuoi();
   const { no, at } = x.work.d1;

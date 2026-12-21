@@ -63,7 +63,7 @@ test('chưa có tài khoản cắt: Bán vải, Bàn giao y như cũ', () => sho
 test('báo hàng: ô người cắt chỉ hiện khi có phần cắt lẻ; sửa đơn giữ người cũ; đổi hàng khi đang cắt thì được nhắc', () => shop(async ({ p, a, cat, lines, viec, go }) => {
   await go(); await p.click('#dvnew'); await p.waitForSelector('#v-ban.dv'); await p.selectOption('#bpart', 'kh');
   await lines(CAY); assert.equal(await p.locator('#dvx [data-ctw]:visible').count(), 0);
-  await lines(LE); await p.selectOption('#dvx [data-ctw]', a.uid); await p.fill('#dvx [data-ctn]', 'Gấp đôi'); await p.click('#bsave'); await p.waitForSelector('#v-bangiao.on');
+  await lines(LE); await p.selectOption('#dvx [data-ctw]', a.uid); await p.fill('#dvx [data-ctn]', 'Gấp đôi'); await p.selectOption('#dv-w', '@shop'); await p.click('#bsave'); await p.waitForSelector('#v-bangiao.on');
   await p.waitForFunction(() => Object.values(window.__kamy.RAW.CJ)[0]?.note === 'Gấp đôi');
   const id = Object.keys(await viec())[0]; await cat(id, 'start', {}, a.cookie);
   await co(p, /Đang cắt/, '#dv-open');

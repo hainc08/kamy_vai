@@ -132,12 +132,15 @@
  <div id="dv-cat" hidden></div>
  <div id="dv-hist" hidden><div class="seg" id="dvper"></div><div class="bar"><input id="dvq" placeholder="Tìm số đơn, khách, mã vải…" autocomplete="off" enterkeyhint="search"></div><div id="dvlist"></div></div>
  <div id="dv-chat" hidden><div class="row" style="flex-wrap:nowrap"><input id="chq" class="in" style="flex:1;min-width:0" aria-label="Tìm tin nhắn" placeholder="Tìm tin nhắn…" autocomplete="off" enterkeyhint="search"><button class="btn g" id="chb" aria-label="Chuông báo tin mới"></button></div>
+  <details id="chw" class="sdb" hidden><summary>🧹 Dọn tin nhắn <small id="cht0"></small></summary><label class="f" for="chk">Tự xóa tin nhắn</label><select id="chk" class="in"><option value="0">Không tự xóa</option><option value="1">Sau 1 ngày</option><option value="3">Sau 3 ngày</option><option value="7">Sau 7 ngày</option><option value="30">Sau 30 ngày</option><option value="90">Sau 90 ngày</option></select><button class="btn r s" id="cha" style="margin-top:10px">Xóa hết tin nhắn</button></details>
   <div id="chl" role="log" aria-label="Tin nhắn nhóm"></div>
   <div class="row" style="flex-wrap:nowrap;align-items:flex-end"><textarea id="cht" class="in" rows="2" maxlength="2000" style="flex:1;min-width:0;resize:none" aria-label="Nội dung tin nhắn" placeholder="Nhắn cho cả nhóm…"></textarea><button class="btn" id="chs">Gửi</button></div></div>
 </section>
 
 <section id="v-giao">
  <h2>Đơn giao của tôi</h2>
+ <button class="btn wkb" id="wk-new">+ Lập đơn giao</button>
+ <div id="wk-f" hidden></div>
  <div id="wk-n"></div>
  <div id="wk-l"></div>
 </section>

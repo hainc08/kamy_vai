@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 21/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đã có trên dev
+- **Gộp qua dev**: đã, 21/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -57,15 +57,15 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Chưa chọn người giao (hoặc Shop tự giao) thì không xác nhận được đơn; shop chưa có tài khoản giao thì vẫn như cũ
-- [ ] Người giao lập đơn cho khách: chủ shop thấy ngay ở Chờ xác nhận, sửa được, chốt ra phiếu bán đúng tồn, công nợ
-- [ ] Chủ shop không duyệt đơn người giao lập: kho về như trước
-- [ ] Dữ liệu gửi xuống máy người giao không có giá, công nợ, giá vốn
+- [x] Chưa chọn người giao (hoặc Shop tự giao) thì không xác nhận được đơn; shop chưa có tài khoản giao thì vẫn như cũ
+- [x] Người giao lập đơn cho khách: chủ shop thấy ngay ở Chờ xác nhận, sửa được, chốt ra phiếu bán đúng tồn, công nợ
+- [x] Chủ shop không duyệt đơn người giao lập: kho về như trước
+- [x] Dữ liệu gửi xuống máy người giao không có giá, công nợ, giá vốn
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 21/12/2026 | |
-| dev | | | |
+| dev | `a12371c` và bản sửa sau soát | 21/12/2026 | Ô Người giao bắt buộc, Shop tự giao, Tôi tự giao, + Lập đơn giao. Đơn tự giao bị trả lại để sửa số cũng không sinh việc cắt. Test tự động ở `test/server.tu-giao.test.mjs`, `test/features/tu-giao.test.mjs`. Đã soát chất lượng, bảo mật. Golden không đổi |
 | prod | | | |

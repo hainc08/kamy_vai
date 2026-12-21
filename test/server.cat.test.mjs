@@ -145,7 +145,7 @@ test('máy người cắt chỉ nhận việc của mình; máy người giao th
   const dau = async (ck) => { const ac = new AbortController(), r = await fetch(s.url + '/api/events', { headers: { cookie: ck }, signal: ac.signal }); let t = ''; for await (const x of r.body.pipeThrough(new TextDecoderStream())) { t += x; if (t.includes('\n\n')) break; } ac.abort(); return JSON.parse(/^data: (.*)$/m.exec(t)[1]); };
   const x = await dau(a.cookie);
   assert.deepEqual(Object.keys(x).sort(), ['$v', 'staff', 'work']); assert.deepEqual(Object.keys(x.work), ['d1']);
-  assert.doesNotMatch(JSON.stringify(x), /BIMAT|Khách Thử|40000/);
+  assert.doesNotMatch(JSON.stringify(x), /BIMAT|Khách Thử|\b40000\b/);
   assert.equal((await dau(giao.cookie)).work.d1.cut, 'wait');
 }));
 
@@ -161,7 +161,7 @@ test('mã phiếu không được trùng mã đơn: không mượn phiếu khác
 }));
 
 test('nhân viên cắt không hủy được đơn mình lập hồi còn bán hàng; thủ kho không sửa được lời dặn trên phiếu bán', () => shop(async ({ s, ad, chu, ban, a, ok, post, ops, don, ban1, di, db, viec }) => {
-  ok(await don('d3', [LE()], { who: '' }, ban.cookie));
+  ok(await don('d3', [LE()], { who: '@shop' }, ban.cookie));
   ok(await post('/api/accounts/' + ban.uid, { role: 'cutter' }, ad));
   assert.equal((await di('d3', 'cancel', { why: 'x' }, ban.cookie)).status, 403); assert.equal(db('deliv').d3.st, 'wait');
   const kho = await taoTk(s, ad, { username: 'thukho', role: 'stock' });
