@@ -8,6 +8,8 @@ import { openApp } from '../helpers/app.mjs';
  */
 export function snapshotNumbers(k) {
   const DAY = 864e5;
+  // Khoản của CR-018 (thu khác, chi đầu tư): bộ mẫu không có nên bằng 0, bỏ ra để so được với ảnh chụp cũ. Khác 0 thì vẫn hiện.
+  const lean = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([x, v]) => v !== 0 || !keys.includes(x)));
   // 0 giờ (giờ trình duyệt = Asia/Ho_Chi_Minh) của ngày chứa t
   const day0 = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
   const key = t => { const d = new Date(t); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
@@ -17,12 +19,12 @@ export function snapshotNumbers(k) {
   const partners = sortObj(Object.fromEntries(Object.keys(k.PA).map(id => [id, { balance: k.balance(id), cny: k.cnyBal(id) }])));
   const ats = k.MV.map(m => +m.at).filter(Boolean);
   const days = [...new Set(ats.map(day0))].sort((a, b) => a - b);
-  const pnl = { all: ats.length ? k.pnl(Math.min(...ats), Math.max(...ats) + 1) : null };
+  const pnl = { all: ats.length ? lean(k.pnl(Math.min(...ats), Math.max(...ats) + 1), 'oi', 'inv') : null };
   const day = {};
   for (const d of days) {
-    pnl[key(d)] = k.pnl(d, d + DAY);
+    pnl[key(d)] = lean(k.pnl(d, d + DAY), 'oi', 'inv');
     const { rows, ...rest } = k.daySum(d);
-    day[key(d)] = rest;
+    day[key(d)] = lean(rest, 'oiC', 'oiT', 'ivC', 'ivT');
   }
   const salary = k.EX.filter(e => e.staff).map(e => {
     const days = +e.staff.days || 30;
