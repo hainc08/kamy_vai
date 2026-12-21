@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 21/12/2026
 - **Người yêu cầu**: chủ dự án (trả lời danh sách vấn đề sau đợt chạy thử)
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã, 21/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -29,6 +29,11 @@
 | 7 | Quên chốt sổ | Tiền mặt đầu ngày = số đếm lần chốt trước + thu − chi tiền mặt từ lúc chốt đó tới đầu ngày đang chốt. Ghi rõ từng phần, vẫn sửa tay được | Không |
 | 8 | Vốn thực tế | Trừ thêm tiền khách trả trước, tiền cọc đang giữ | Tiền shop trả trước cho NCC hiện chưa được cộng: chờ chủ dự án |
 
+Người làm tự chọn, chủ dự án sửa được:
+- Tiền gõ trong phiếu đang sửa luôn tính vào ngày của phiếu. Khung "Đang sửa phiếu" nhắc: tiền khách trả thêm hôm nay ghi ở Thu tiền. Nếu không, tiền đó nằm trước mốc quỹ hoặc trước lần chốt sổ nên không vào quỹ hôm nay.
+- Chốt lại một ngày mà số đếm không đổi thì giữ giờ chốt cũ, để tiền thu sau giờ đó vẫn được cộng vào ngày sau.
+- Sửa phiếu của ngày đã chốt: số của ngày đó đổi theo, bản chốt đã lưu không tự đổi.
+
 ## Ảnh hưởng
 
 - Spec tổng: `docs/01` mục 4.2, 4.3, 4.4, 4.5, 4.9; `docs/02` mục 1, 8, 12, 16
@@ -39,19 +44,19 @@
 
 ## Nghiệm thu
 
-- [ ] Sửa phiếu bán tháng trước: ngày, tiền, phí ở nguyên tháng trước; doanh thu tháng này không đổi
-- [ ] Cây 1250 m mở kiểm kho rồi lưu nguyên: vẫn 1250 m
-- [ ] Lưu phiếu nhập trả chuyển khoản, phiếu sau về Tiền mặt, chưa trả
-- [ ] Trả NCC cây có cước ghi cho bên vận chuyển: nợ NCC giảm đúng tiền vải, nợ bên vận chuyển không đổi
-- [ ] Phiếu trả NCC có cước: vào chi phí và công nợ bên chở; hủy phiếu thì hết
-- [ ] Còn dữ liệu thì không khôi phục được; xóa hết rồi thì được
-- [ ] Bỏ một ngày không chốt: tiền đầu ngày hôm sau đã cộng ngày đó
-- [ ] Nhận cọc: vốn thực tế sau khi trừ công nợ không đổi
+- [x] Sửa phiếu bán tháng trước: ngày, tiền, phí ở nguyên tháng trước; doanh thu tháng này không đổi
+- [x] Cây 1250 m mở kiểm kho rồi lưu nguyên: vẫn 1250 m
+- [x] Lưu phiếu nhập trả chuyển khoản, phiếu sau về Tiền mặt, chưa trả
+- [x] Trả NCC cây có cước ghi cho bên vận chuyển: nợ NCC giảm đúng tiền vải, nợ bên vận chuyển không đổi
+- [x] Phiếu trả NCC có cước: vào chi phí và công nợ bên chở; hủy phiếu thì hết
+- [x] Còn dữ liệu thì không khôi phục được; xóa hết rồi thì được
+- [x] Bỏ một ngày không chốt: tiền đầu ngày hôm sau đã cộng ngày đó
+- [x] Nhận cọc: vốn thực tế sau khi trừ công nợ không đổi
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 21/12/2026 | |
-| dev | | | |
+| dev | commit "CR-022: …" | 21/12/2026 | Test ở `test/core/cr-022.test.mjs`, `test/features/cr-022.test.mjs`, `test/server.tra-ncc.test.mjs`. Đã soát độc lập. Golden chỉ thêm trường `cp` bằng 0 |
 | prod | | | |

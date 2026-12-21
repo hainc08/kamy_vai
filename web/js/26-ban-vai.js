@@ -56,7 +56,7 @@ const SMOV='Tồn kho vừa thay đổi. Đóng lại, kiểm tra các dòng r�
 function renderBan(){if(dvStop())return;if(isTr()&&(!BRS.length||trDest()===BR||(trDest()&&!BRS.some(b=>b.id===trDest()))))BP='';if(BP)BLE=false;partOpts($('#bpart'),'customer',BP,'— Chọn khách hàng —');if(!DVM){const o=new Option('Khách lẻ (không ghi tên)','@le');$('#bpart').insertBefore(o,$('#bpart').options[1]||null);if(BLE)$('#bpart').value='@le'}
  {const trO=LOCS().filter(l=>l.id!==BR);if(BRS.length&&trO.length){const g=document.createElement('optgroup');g.label='Chuyển hàng nội bộ (giá 0)';g.innerHTML=trO.map(l=>`<option value="@br:${esc(l.id||'main')}">🏪 Chuyển sang ${esc(l.name)}</option>`).join('');$('#bpart').appendChild(g);if(isTr())$('#bpart').value=BP}}
  bmodeR();dvBan();try{trBanners()}catch(e){console.warn(e)}
- $('#v-ban').classList.toggle('tr',isTr());bxRender();const be=$('#bedit');be.hidden=!editHere('out');be.innerHTML=editHere('out')?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.`:'';
+ $('#v-ban').classList.toggle('tr',isTr());bxRender();const be=$('#bedit');be.hidden=!editHere('out');be.innerHTML=editHere('out')?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.${editNote('out')}`:'';
  const b=BP?balance(BP):0;$('#bdebt').innerHTML=BP?(b>0?`Khách đang nợ <b class="pos">${money(b)}</b>`:b<0?`Shop đang giữ tiền dư của khách <b class="neg">${money(-b)}</b>`:'Khách không còn nợ.'):BLE?'Khách lẻ phải trả đủ tiền. Muốn ghi nợ thì chọn hoặc thêm khách.':dvRep()?'Chọn khách nhận hàng. Khách mới thì bấm + Mới.':'Chọn khách hàng. Khách không ghi tên thì chọn <b>Khách lẻ</b> (phải trả đủ tiền).';
  if(isTr())$('#bdebt').innerHTML=`<div class="trn">🚚 <b>Chuyển hàng từ ${esc(brName(BR))} sang ${esc(brName(trDest()))}</b>. Giá trị bằng 0: chỉ điền số lượng, không tính tiền hàng, không ghi nợ. Lưu phiếu thì hàng rời kho ở đây; ${esc(brName(trDest()))} duyệt nhận (sửa số nhận, trả về kho cây lỗi/hỏng), rồi ${esc(brName(BR))} xác nhận lần cuối thì kho ${esc(brName(trDest()))} mới cộng đúng số cây, số mét, giá vốn.</div>`;
  autoPrice();$('#blines').innerHTML=SL.map((l,i)=>{const f=F[l.fab],u=un(f);const cs=l.fab?freeColors(l.fab,i):[];if(l.fab&&l.color&&!cs.includes(l.color))cs.push(l.color);const more=l.fab&&l.color&&!SL.some((o,j)=>j>i&&o.fab===l.fab)?freeColors(l.fab,i).filter(c=>c!==l.color):[];
@@ -156,12 +156,12 @@ $('#bsave').onclick=()=>{if(dvRep())return dvSave();if(dvStop())return;if(isTr()
   if(pay>total)pay=total;
   if(!BP&&pay<total)return toast('Khách lẻ phải trả đủ '+money(total)+'. Thiếu '+money(total-pay)+': muốn ghi nợ thì chọn tên khách, muốn bớt tiền thì ghi vào ô Chiết khấu.',6000);
   if(!sSame(c))return toast(SMOV,5000);
-  busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=Date.now();
+  busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=editAt('out')||Date.now();
   try{const nim=pay>0?[...(BEDIT?.imgs||[]),...await pimgUp()]:[];if(!sSame(c)){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return toast(SMOV,5000)}if(dvStop())return;
    if(editLost('out')){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return editStop('out')}
    const mref=db.collection('moves').doc();const W=[];
    const lines=rows.map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.qty,price:mon(l.price),amt:o.amt,cost:o.cost,whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.qty,cost:+RL[x.roll].cost||0,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{}),...(x.book!=null?{book:x.book}:{})}))}));
-   const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),at,by:myName,...(liq?{liq:1}:{}),...(editOn('out')?{edited:EDITNO,...(EDITIMG.length?{imgs:EDITIMG}:{})}:{}),...dvOn()};
+   const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),at,by:myName,...(liq?{liq:1}:{}),...(editOn('out')?{edited:EDITNO,edAt:Date.now(),...(EDITIMG.length?{imgs:EDITIMG}:{})}:{}),...dvOn()};
    W.push(mref.set({...mv,...ctPick()}));editDone(W,mv.no,mref.id,'out');dvDone(W,mref.id);
    const dec2=dvDec();for(const l of lines)for(const x of l.cuts)dec2[x.roll]=(dec2[x.roll]||0)+(x.book??x.qty);const upd={};
    for(const [rid,q] of Object.entries(dec2)){const r=RL[rid];const nl=r2(Math.max(0,r.left-q));upd[rid]={...r,left:nl};W.push(db.doc('rolls/'+rid).set({...stripId(r),left:nl}))}

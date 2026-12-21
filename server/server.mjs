@@ -318,10 +318,14 @@ async function applyOps(u, ops, origin) {
     if (!del && !o.raw && !prev && (c === "deliv" || c === "moves")) for (const t of c === "deliv" ? ["moves", "voids"] : ["deliv"]) if (now.has(t + "/" + id) ? now.get(t + "/" + id) : db[t]?.[id]) return { status: 409, error: "conflict" };
     if (c === "moves" && prev && picks.has(id) && !w.rights.b_out) return { status: 403, error: "permission-denied" };
     const free = del && w.member && trDrop.has(prev?.move) && (c === "expenses" || (c === "payments" && prev.exp));
+    // Người được nhập, trả NCC ghi được chi phí vận chuyển đi cùng đúng phiếu trả NCC mới trong gói (CR-022).
+    const rsFee = !del && !prev && c === "expenses" && data?.cat === "ship" && data.amount > 0 && w.rights.n_in && !db.moves?.[data.move]
+      && ops.some((x) => x.c === "moves" && x.type !== "del" && x.id === data.move && x.data?.type === "rs" && x.data.lines?.length && (x.data.br || "") === (data.br || ""))
+      && ops.filter((x) => x.c === "expenses" && x.data?.move === data.move).length === 1;
     // Khôi phục: cần quyền hủy phiếu và mật mã; phiếu dựng lại đúng bản đã cất nên không kiểm lại quyền lập phiếu, tên, giá.
     const revive = (c === "moves" || c === "voids") && back.has(id), mark = c === "voids" && !del && (keep.has(id) || swap.has(id));
     if (revive && !w.rights.d_cancel) return { status: 403, error: "permission-denied" };
-    if (!free && !revive && !(mark && w.member) && !(o.raw && w.admin && (c === "chat" || c === "cutjobs")) && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    if (!free && !rsFee && !revive && !(mark && w.member) && !(o.raw && w.admin && (c === "chat" || c === "cutjobs")) && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
     // Admin không bị chặn: khôi phục sao lưu ghi lại cả phiếu cũ thiếu tên, thiếu giá.
     if (!w.admin && !del && !revive && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
     // Bản ghi của bảng c như sẽ có sau các lệnh đứng trước trong gói (hai mẫu cùng mã trong một gói cũng là trùng).

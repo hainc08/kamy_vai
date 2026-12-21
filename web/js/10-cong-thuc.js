@@ -107,10 +107,10 @@ function fundLines(){const K={cash:fundMark('cash'),bank:fundMark('bank')},L=[],
 function fundBal(){const b={cash:0,bank:0},t0={cash:null,bank:null};for(const l of fundLines())if(l.on)b[l.acc]+=l.v;
  for(const a in t0){const m=fundMark(a);if(m)t0[a]=+m.at||0}
  return{cash:Math.round(b.cash),bank:Math.round(b.bank),t0,on:t0.cash!=null||t0.bank!=null}}
-/* Vốn thực tế: chưa trừ công nợ = hàng trong kho và hàng đã giao chờ chốt (giá vốn) + khách đang nợ + tiền mặt + tài khoản; sau khi trừ công nợ = trừ tiếp nợ NCC và chi phí còn nợ */
-function realCap(){let sv=0,kd=0,sd=0,xd=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
- for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
- const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);const gross=sv+kd+cash+bank;return{sv,kd,cash,bank,fon:F0.on,sd,xd,gross,net:gross-sd-xd,tot:gross}}
+/* Vốn thực tế: chưa trừ công nợ = hàng trong kho và hàng đã giao chờ chốt (giá vốn) + khách đang nợ + tiền mặt + tài khoản; sau khi trừ công nợ = trừ tiếp nợ NCC, chi phí còn nợ và tiền khách trả trước, cọc (cp, CR-022) */
+function realCap(){let sv=0,kd=0,sd=0,xd=0,cp=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
+ for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<0&&!isOwe(p.kind))cp-=b;if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
+ const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);const gross=sv+kd+cash+bank;return{sv,kd,cash,bank,fon:F0.on,sd,xd,cp,gross,net:gross-sd-xd-cp,tot:gross}}
 /* Vốn ban đầu = tồn vải đầu kỳ (phiếu DK, tồn kỳ trước, theo giá vốn) + nợ khách đầu kỳ − nợ NCC đầu kỳ − chi phí còn nợ đầu kỳ */
 function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inBr(m)){n++;for(const l of m.lines||[])st+=Math.round((+l.qty||0)*(+l.cost||0))}else if(m.type==='adj'&&m.ob&&inBr(m))for(const l of m.lines||[])adj+=Math.round(((+l.to||0)-(+l.from||0))*(+l.cost||0))}st+=adj;const c0=cash0();
  let kc=0,sc=0,xc=0,nk=0,ns=0,nx=0;for(const p of Object.values(PA)){const o=Math.round(+p.ob||0);if(!o)continue;if(p.kind==='supplier'){sc+=o;ns++}else if(p.kind==='service'){xc+=o;nx++}else{kc+=o;nk++}}
@@ -150,7 +150,8 @@ const isOpenFU=x=>!!x.open||(x.kind==='set'&&x.note==='Số dư ban đầu');
 function cash0(){const c={cash:0,bank:0};for(const x of FU)if(isOpenFU(x))c[x.acc==='bank'?'bank':'cash']+=+x.amount||0;return{cash:Math.round(c.cash),bank:Math.round(c.bank),on:FU.some(isOpenFU)}}
 const stNet=(x,days)=>{const sal=+x.sal||0,off=+dec(String(x.off??''))||0;return Math.max(0,Math.round(sal-off*(days>0?sal/days:0)))};
 const dkey=t=>{const d=new Date(t);return (BR?BR+'_':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
-function daySum(a){const z=a+864e5,inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,q:{},inv:0,nIn:0,inC:0,inT:0,outC:0,outT:0,exC:0,exT:0,oiC:0,oiT:0,ivC:0,ivT:0,qiC:0,qiT:0,qoC:0,qoT:0,debt:0,dep:0,coll:0,rows:[]};
+/* a: đầu ngày; z: tới lúc nào (mặc định hết ngày) */
+function daySum(a,z=a+864e5){const inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,q:{},inv:0,nIn:0,inC:0,inT:0,outC:0,outT:0,exC:0,exT:0,oiC:0,oiT:0,ivC:0,ivT:0,qiC:0,qiT:0,qoC:0,qoT:0,debt:0,dep:0,coll:0,rows:[]};
  for(const m of MV){if(!inR(m.at))continue;if(m.type==='out'){S.nOut++;S.out+=+m.total||0;S.debt+=Math.max(0,(+m.total||0)-paidOf(m.id));for(const l of m.lines||[]){const u=un(F[l.fab]);S.q[u]=r2((S.q[u]||0)+(+l.qty||0))}}
   if(m.type==='ret')S.ret+=+m.total||0;if(m.type==='in'){S.nIn++;S.inv+=+m.total||0}S.rows.push([when(m.at).split(' ').pop()||'',m.liq?'Thanh lý':TYP[m.type],m.no,pName(m.partner,m.type),+m.total||0])}
  for(const y of PY){if(!inR(y.at)||y.method==='none')continue;const a=+y.amount||0,c=y.method!=='transfer';if(y.dir==='in'){c?S.inC+=a:S.inT+=a;if(y.hold)S.dep+=a;else if(!y.move)S.coll+=a}else if(payInv(y))S[c?'ivC':'ivT']+=a;else{c?S.outC+=a:S.outT+=a}
@@ -159,6 +160,10 @@ function daySum(a){const z=a+864e5,inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,
  /* chủ góp, rút quỹ cũng làm đổi tiền trong két (LT-008); số dư đầu và đặt lại theo thực tế chỉ sửa sổ, không tính */
  for(const x of FU){if(!inR(x.at)||(x.kind!=='add'&&x.kind!=='out'))continue;const v=+x.amount||0;S[(v<0?'qo':'qi')+(fAcc(x)==='bank'?'T':'C')]+=Math.abs(v);S.rows.push([when(x.at).split(' ').pop()||'',v<0?'Rút quỹ':'Góp quỹ',METHOD[fAcc(x)==='bank'?'transfer':'cash']||'',x.note||'',v])}
  S.rows.sort((x,y)=>String(x[0]).localeCompare(String(y[0])));S.netC=S.inC+S.oiC+S.qiC-S.outC-S.exC-S.ivC-S.qoC;S.netT=S.inT+S.oiT+S.qiT-S.outT-S.exT-S.ivT-S.qoT;return S}
-/* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa được lưu lại với thời điểm sửa nên tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
-function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
+/* tiền mặt đầu ngày a = số đếm của lần chốt trước (c, ngày d = 'YYYYMMDD') + thu − chi tiền mặt từ lúc chốt đó, gồm cả những ngày quên chốt (CR-022) */
+function tillOpen(c,d,a){const counted=+c?.counted||0;if(!c)return{counted,more:0,open:0};const t=new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)).getTime(),from=Math.min(Math.max(+c.at||0,t),t+864e5),more=from<a?daySum(from,a).netC:0;return{counted,more,open:counted+more}}
+/* giá vải của một cây theo phiếu nhập, không gồm cước (CR-022); không rõ phiếu nhập thì lấy giá vốn */
+function fabPrice(r){const m=r&&MV.find(x=>x.id===r.src&&x.type==='in'),k=codeKey(F[r?.fab]?.code),b=m&&(m.buy||[]).find(b=>codeKey(b.code)===k),q=b?(m.lines||[]).reduce((s,l)=>s+(l.fab===r.fab?+l.qty||0:0),0):0,v=q>0?Math.round((+b.vnd||0)/q):0;return v>0?v:Math.round(+r?.cost||0)}
+/* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa giữ ngày gốc, ghi lúc sửa ở edAt nên vẫn tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
+function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.edAt||+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
  return same?{...same,same:true}:any?{...any,same:false}:null}
