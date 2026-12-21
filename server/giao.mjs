@@ -195,3 +195,13 @@ export function workView(uid, db, now) {
   }
   return out;
 }
+
+/** Dòng tự động trong khung nhắn tin khi đơn mới lập, xong, hoặc hủy (đơn không có giá nên dòng này cũng vậy). '' = bước này không báo. */
+export function delivNews(d, db) {
+  const branch = (db.settings?.branches?.list || []).find((b) => b.id === d.dest)?.name;
+  const to = isBranch(d) ? branch || (d.dest ? "Chi nhánh" : "Cửa hàng chính") : db.partners?.[d.partner]?.name || "khách";
+  const head = d.hist?.length === 1 ? "Báo hàng" : { done: "Đã xong đơn", cancel: "Hủy đơn" }[d.st];
+  if (!head) return "";
+  const items = (lines) => lines.map((l) => { const f = db.fabrics?.[l.fab]; return `${f?.code || "?"} ${l.color} ${String(r2(l.cuts.reduce((a, x) => a + num(x.qty), 0))).replace(".", ",")} ${f?.unit || "m"}`; }).join(", ");
+  return `${head} ${d.no} cho ${to}: ${d.st === "cancel" ? d.why || "" : items(d.real || d.lines)}`.slice(0, 600);
+}

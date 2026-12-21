@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 20/12/2026, bổ sung phần chi nhánh cùng ngày
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã chốt với khách 21/12/2026, đã cập nhật spec; [kế hoạch](../superpowers/plans/2026-12-21-cr-019-ban-giao.md) chờ chủ dự án duyệt; chưa code
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã chốt với khách 21/12/2026, đã cập nhật spec; [kế hoạch](../superpowers/plans/2026-12-21-cr-019-ban-giao.md) đã duyệt; đã có trên dev
+- **Gộp qua dev**: đã, 21/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -92,17 +92,17 @@ kamy_home cũng có một yêu cầu đã ghi, chưa làm: người giao chốt 
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 20/12/2026 | |
 | spec (dev) | commit ghi trả lời | 21/12/2026 | Kèm kế hoạch |
-| dev | | | |
+| dev | nhánh `feat/cr-019-ban-giao` | 21/12/2026 | Đủ các ý; test tự động ở `test/server.giao*.test.mjs`, `test/features/ban-giao`, `man-don-giao`, `nhan-tin` |
 | prod | | | |
 
 ## Kiểm thử
 
-- [ ] Báo hàng cho khách: kho và công nợ chưa đổi, đơn hiện ngay ở Phiếu giao hàng
-- [ ] Sửa số lúc chốt: phiếu bán theo số đã sửa; hai mục cùng hiện số báo và số chốt
-- [ ] Phiếu bán từ bàn giao ra đúng tồn, công nợ, quỹ, lãi như bán trực tiếp cùng nội dung
-- [ ] Cước ghi nợ đơn vị vận chuyển đúng một lần; hủy đơn trước khi chốt thì không có nợ
-- [ ] Đơn đi chi nhánh: chốt xong nơi nhận thấy đơn chờ duyệt, các bước sau như CR-002, không có doanh thu
-- [ ] Bán thẳng, chuyển thẳng: tự có trong lịch sử Bàn giao
-- [ ] Hai máy cùng chốt một đơn: chỉ ra một phiếu
-- [ ] Hủy không ghi lý do thì không hủy được
-- [ ] Dữ liệu gửi cho người giao không có giá, công nợ
+- [x] Báo hàng cho khách: kho và công nợ chưa đổi, đơn hiện ngay ở Phiếu giao hàng
+- [x] Sửa số lúc chốt: phiếu bán theo số đã sửa; hai mục cùng hiện số báo và số chốt
+- [x] Phiếu bán từ bàn giao ra đúng tồn, công nợ, quỹ, lãi như bán trực tiếp cùng nội dung
+- [x] Cước ghi nợ đơn vị vận chuyển đúng một lần; hủy đơn trước khi chốt thì không có nợ
+- [x] Đơn đi chi nhánh: chốt xong nơi nhận thấy đơn chờ duyệt, các bước sau như CR-002, không có doanh thu
+- [x] Bán thẳng, chuyển thẳng: tự có trong lịch sử Bàn giao
+- [x] Hai máy cùng chốt một đơn: chỉ ra một phiếu
+- [x] Hủy không ghi lý do thì không hủy được
+- [x] Dữ liệu gửi cho người giao không có giá, công nợ

@@ -123,11 +123,11 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 ## 7. `holds`: giữ hàng, đặt cọc
 `{partner, lines:[{fab, color, mode:'roll'|'cut', qty, sel:id[] (cây đã chọn), …}], until (hẹn lấy), note, status:'open'|'done'|'cancel', move? (phiếu bán khi lấy), doneAt?, cancelAt?, cancelBy?, dep? ('refund'|'keep'|'lose'), at, by, br}`
 
-## 7b. `deliv`: đơn bàn giao (CR-019, chưa code)
-`{no, br, partner | dest (chi nhánh nhận), lines:[{fab, color, whole, cuts:[{roll, qty, whole?, bulk?}]}], real? (cùng dạng, số người giao đã giao), shipTo, ship (cước), phone, addr, note, who, whoName (người giao, rỗng = chưa giao cho ai), st:'wait'|'sent'|'ask'|'done'|'cancel', why?, move? (phiếu bán hoặc phiếu chuyển), hist:[{at, by, act, txt}], at, by}`. Không có giá. Phiếu sinh ra có trường `deliv` = id đơn.
+## 7b. `deliv`: đơn bàn giao (CR-019)
+`{no, br, partner | dest (chi nhánh nhận), lines:[{fab, color, whole, cuts:[{roll, qty, whole?, bulk?}]}], real? (cùng dạng, số người giao đã giao), shipTo, ship (cước), phone, addr, note, who, whoName (người giao, rỗng = chưa giao cho ai), st:'wait'|'sent'|'ask'|'done'|'cancel', why?, move? (phiếu bán hoặc phiếu chuyển), hist:[{at, by, act, txt}], at, by, byId}`. Không có giá. Lập, sửa đơn chờ giao ghi như bản ghi thường; mọi bước khác qua `POST /api/deliv/<id>`; lịch sử của đơn nằm ngay trong đơn, không ghi thêm vào Nhật ký. Phiếu sinh ra có trường `deliv` = id đơn.
 
-## 7c. `chat`: tin nhắn nhóm (CR-019, chưa code)
-`{text (tối đa 2.000 ký tự), by, name, role, at, deliv? (dòng tự sinh theo đơn)}`. Dùng chung mọi nơi, không có `br`.
+## 7c. `chat`: tin nhắn nhóm (CR-019)
+`{text (tối đa 2.000 ký tự), by (tên), byId, role, at, deliv?, auto? (dòng server tự thêm khi đơn mới lập, xong, hủy)}`. Tên, vai, giờ do server ghi; không sửa được tin. Tin đã đọc nhớ trên từng máy. Dùng chung mọi nơi, không có `br`.
 
 ## 8. `funds`: tồn quỹ
 `{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), moc?:1 (`open`: `at` là ngày chốt, tính quỹ từ ngày này), to? (số tiền thật lúc đặt), note, at, by, br}`

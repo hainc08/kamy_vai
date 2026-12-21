@@ -16,7 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
-import { makeDeliv, stepDeliv, closeDeliv, freeCrew, delivOpen, workView } from "./giao.mjs";
+import { makeDeliv, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -157,12 +157,15 @@ const delivCtx = (id) => ({
   taken: (no) => ["moves", "deliv"].some((c) => Object.values(db[c] || {}).some((d) => d.no === no)),
 });
 const delivWho = (u) => ({ uid: u.uid, name: u.name, owner: u.owner, worker: u.role === "shipper" });
+const set = (c, id, data) => ({ type: "set", c, id, data });
+/** Tin nhắn nhóm: tên, vai, giờ do server ghi. */
+const chatOf = (u, text, more) => ({ text, by: u.name, byId: u.uid, role: u.role, at: Date.now(), ...more });
+const newsOf = (u, id, deliv) => { const t = delivNews(deliv, db); return t ? [set("chat", newId(), chatOf(u, t, { deliv: id, auto: 1 }))] : []; };
 /** Một bước của đơn bàn giao: đơn, kho, phiếu chuyển, cước ghi cùng lúc. */
 async function delivStep(u, id, b) {
   const c = delivCtx(id), { error, lack, deliv, rolls, move, expense } = stepDeliv(db.deliv?.[id], b.act, b, delivWho(u), c);
   if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error, lack };
-  const set = (c, id, data) => ({ type: "set", c, id, data });
-  const { status, error: bad, ok } = await commit(u, [set("deliv", id, deliv), ...Object.entries(rolls || {}).map(([k, r]) => set("rolls", k, r)), ...(move ? [set("moves", c.moveId, move)] : []), ...(expense ? [set("expenses", newId(), expense)] : [])]);
+  const { status, error: bad, ok } = await commit(u, [set("deliv", id, deliv), ...Object.entries(rolls || {}).map(([k, r]) => set("rolls", k, r)), ...(move ? [set("moves", c.moveId, move)] : []), ...(expense ? [set("expenses", newId(), expense)] : []), ...newsOf(u, id, deliv)]);
   return { status, error: bad, ok };
 }
 const freeOps = (u, uid) => freeCrew(db.deliv, uid, u.name, Date.now()).map((x) => ({ type: "set", c: "deliv", id: x.id, data: x.deliv }));
@@ -175,6 +178,7 @@ async function applyOps(u, ops, origin) {
   const closing = []; // đơn bàn giao được chốt trong gói này (CR-019)
   const closes = (o) => o.c === "deliv" && o.type !== "del" && o.data.st === "done" && ops.some((x) => x.c === "moves" && x.type !== "del" && x.id === o.data.move);
   const d = {}; // bản server đặt lại, trả cho máy vừa gửi
+  const extra = []; // lệnh server tự thêm: nhật ký, dòng tin của đơn
   for (const o of ops) {
     const { c, id } = o, key = c + "/" + id, del = o.type === "del";
     if (o.base !== undefined && !now.has(key) && o.base !== verOf(key)) return { status: 409, error: "conflict" };
@@ -184,7 +188,7 @@ async function applyOps(u, ops, origin) {
     // Khôi phục: cần quyền hủy phiếu và mật mã; phiếu dựng lại đúng bản đã cất nên không kiểm lại quyền lập phiếu, tên, giá.
     const revive = (c === "moves" || c === "voids") && back.has(id), mark = c === "voids" && !del && (keep.has(id) || swap.has(id));
     if (revive && !w.rights.d_cancel) return { status: 403, error: "permission-denied" };
-    if (!free && !revive && !(mark && w.member) && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    if (!free && !revive && !(mark && w.member) && !(o.raw && w.admin && c === "chat") && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
     // Admin không bị chặn: khôi phục sao lưu ghi lại cả phiếu cũ thiếu tên, thiếu giá.
     if (!w.admin && !del && !revive && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
     // Bản ghi của bảng c như sẽ có sau các lệnh đứng trước trong gói (hai mẫu cùng mã trong một gói cũng là trùng).
@@ -198,6 +202,14 @@ async function applyOps(u, ops, origin) {
         const r = makeDeliv(data, prev, delivWho(u), delivCtx(id));
         if (r.error) return { status: ["conflict", "giao-stock"].includes(r.error) ? 409 : 400, error: r.error };
         data = d[list.length] = r.deliv;
+      }
+    }
+    if (c === "chat" && !(o.raw && w.admin)) {
+      if (del) { if (prev && prev.byId !== u.uid) extra.push(set("logs", newId(), { act: "chat", what: `Xóa tin nhắn của ${prev.by || "?"}`, ref: id, at: Date.now(), by: u.name })); }
+      else {
+        const text = typeof data.text === "string" ? data.text.trim() : "";
+        if (!text || text.length > 2000) return { status: 400, error: "invalid-argument" };
+        data = d[list.length] = chatOf(u, text);
       }
     }
     // Phiếu mang mã đơn bàn giao chỉ có khi chốt đơn đó trong cùng gói, hoặc khôi phục đúng phiếu đã hủy.
@@ -230,6 +242,8 @@ async function applyOps(u, ops, origin) {
       list.push({ type: "set", c: "fabrics", id, data: f }, { type: "set", c: "logs", id: newId(), data: { act: "fabopen", what: `Mã ${f.code}${f.name ? " " + f.name : ""} tự kinh doanh lại vì có hàng trở về`, ref: id, at: Date.now(), by: u.name } });
     }
   }
+  for (const o of ops) if (o.c === "deliv" && o.type !== "del" && !(o.raw && w.admin)) extra.push(...newsOf(u, o.id, now.get("deliv/" + o.id)));
+  list.push(...extra);
   const r = await commit(u, list, origin);
   return r.ok && Object.keys(d).length ? { ...r, d } : r;
 }

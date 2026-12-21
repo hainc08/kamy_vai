@@ -46,6 +46,13 @@ const HELP=[
 <li>Bấm <b>Tiếp tục: tính tiền</b>. Nếu chưa tích phí, có <b>chữ đỏ nhắc</b>.</li><li>Ghi <b>chiết khấu</b> nếu có. Ô <b>Khách đưa</b> mặc định để trống, nghĩa là khách <b>chưa trả, ghi nợ cả phiếu</b>. Khách trả bao nhiêu thì gõ số đó, hoặc bấm <b>Khách trả đủ</b>. Khách lẻ thì app điền sẵn đủ tiền.</li>
 <li>Chọn tiền mặt hay chuyển khoản (chuyển khoản thì gắn ảnh 📎). Bấm <b>Lưu phiếu bán</b>.</li></ol>
 <div class="warn">⚠ Bán <b>thấp hơn giá vốn</b> sẽ bị chặn. Muốn thanh lý phải nhập mật mã chung. Phiếu đó vào mục <b>Thanh lý</b>.</div>`},
+ {g:'Việc hằng ngày',id:'giao',ic:'🚚',t:'Bàn giao: báo hàng trở, phiếu giao hàng, nhắn tin',ok:()=>1,b:`
+<p>Vào <b>trang chủ → 🚚 Bàn giao</b>. Dùng khi hàng cần người chở đi, giá tính sau. Bán ngay tại quầy thì cứ làm ở <b>Bán vải</b>, phiếu tự có trong Lịch sử của Bàn giao.</p>
+<h4>Các bước</h4><ol><li>Bấm <b>+ Báo hàng trở</b>, chọn khách hoặc chi nhánh, chọn vải, bên vận chuyển, tiền cước (nếu có) → <b>Xác nhận báo hàng</b>. Không cần giá, kho chưa trừ.</li>
+<li>Chủ shop mở đơn, chọn <b>Người giao</b>. Người giao thấy đơn trên điện thoại của mình, sửa số thật rồi bấm <b>Hoàn thành</b>: kho trừ lúc này.</li>
+<li>Chủ shop mở đơn → <b>✓ Chốt đơn</b>: kiểm số, giá, rồi lưu thành phiếu bán. Đơn đi chi nhánh thì tự thành phiếu chuyển, nơi nhận duyệt như thường.</li></ol>
+<ul><li>Shop chưa có tài khoản Nhân viên giao thì chủ shop bấm <b>Chốt đơn</b> luôn, bỏ qua bước 2.</li><li>Số giao khác số báo thì hiện <b>chữ đỏ</b>.</li><li>Hủy đơn, trả lại người giao đều phải ghi lý do; hàng đã trừ thì cộng lại vào kho.</li><li>Cước ghi nợ cho bên vận chuyển một lần, lúc chốt.</li></ul>
+<h4>Nhắn tin</h4><p>Mọi người ở cửa hàng và chi nhánh cùng thấy, trừ người giao hàng. Bấm 🔔 để tắt, bật chuông.</p>`},
  {g:'Việc hằng ngày',id:'hold',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',ok:()=>R('b_out'),b:`
 <ol><li>Ở <b>Bán vải</b>: chọn khách, điền vải như khi bán.</li><li>Bấm <b>📌 Đặt cọc, giữ hàng</b> (không bấm Tính tiền).</li><li>Ghi tiền cọc, cách trả, <b>ngày hẹn lấy</b>, ghi chú. Bấm <b>Lưu giữ hàng</b>.</li>
 <li>Kho sẽ báo "đang giữ cho khách". Bán cho người khác mà lấn vào phần giữ thì có nhắc.</li>

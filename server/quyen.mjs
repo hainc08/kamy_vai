@@ -161,6 +161,8 @@ export function voidSteps(ops, db) {
  */
 export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
+  // Tin nhắn nhóm (CR-019): ai cũng gửi được, không ai sửa; xóa tin của mình, chủ shop và admin xóa mọi tin.
+  if (c === 'chat') return del ? w.owner || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
   if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
   if (w.admin) return true;
   if (c === 'voids') return false; // chỉ qua voidSteps (server.mjs)
@@ -278,6 +280,7 @@ export function slipLack(c, data, prev) {
 export function needsPin(c, data, prev, del, rolls) {
   const imgsCut = () => (prev?.imgs || []).some((x) => !(Array.isArray(data?.imgs) && data.imgs.some((y) => same(x, y))));
   switch (c) {
+    case 'chat': return false;
     case 'fabrics': return !!del || offMoved(data, prev);
     case 'funds': return !!del;
     // Dòng tồn kỳ trước chưa bán: giao diện đưa về 0 không hỏi mật mã (web/js/20-kho.js).

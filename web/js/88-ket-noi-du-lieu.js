@@ -28,6 +28,7 @@ show(location.hash.slice(1)||'kho');
  db.doc('settings/branches').onSnapshot(d=>{const o=d.exists?d.data():null;BRS=o&&Array.isArray(o.list)?o.list.filter(b=>b&&b.id):[];if(BR&&!BRS.some(b=>b.id===BR)){BR='';try{localStorage.setItem('kv_br','')}catch{}}scope();brBar();soon()},()=>{});
  db.collection('holds').onSnapshot(s=>{RAW.H={};s.docs.forEach(d=>RAW.H[d.id]=d.data());scope();soon()},()=>{});
  db.collection('deliv').onSnapshot(s=>{RAW.DL={};s.docs.forEach(d=>RAW.DL[d.id]=d.data());scope();dvGot();soon()},()=>{});
+ db.collection('chat').onSnapshot(s=>{ntGot(s.docs.map(d=>({...d.data(),id:d.id})));soon()},()=>{});
  db.collection('voids').onSnapshot(s=>{VO=s.docs.map(d=>({...d.data(),id:d.id}));if(cur()==='don')soon()},()=>{});
  db.collection('closings').onSnapshot(s=>{CL={};s.docs.forEach(d=>CL[d.id]=d.data())},()=>{});
  db.collection('logs').orderBy('at','desc').onSnapshot(s=>{LOGS=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at)},()=>{});

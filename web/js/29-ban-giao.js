@@ -98,11 +98,12 @@ function dvHist(a=0,z=Infinity,q=''){const M=new Map(RAW.MV.map(m=>[m.id,m])),S=
 const dvRow=d=>`<div class="pr" data-dvo="${esc(d.id)}"><div><div class="nm">${esc(dvTo(d))} ${dvTag(d.st)}</div><div class="sb">${esc(dvTxt(dvSum(d),d.real?'b':'a'))}</div><div class="sb">${d.no?esc(d.no)+' · '+when(d.at)+' · '+esc(d.by||''):'Đang lưu…'}${d.shipTo?' · '+esc(RAW.PA[d.shipTo]?.name||''):''}${d.why?' · lý do: '+esc(d.why):''}</div></div><div class="bl"><small>${d.whoName?'🚚 '+esc(d.whoName):'Chưa giao cho ai'}</small></div></div>`;
 const dvHRow=x=>`<div class="pr" ${x.k==='dv'?'data-dvo':'data-dvm'}="${esc(x.id)}"><div><div class="nm">${esc(x.to)} ${x.k==='dv'?dvTag(x.st):`<span class="dvt mv">${x.st==='tr'?'Chuyển thẳng':'Bán thẳng'}</span>`}${x.gone?' <span class="dvt cancel">phiếu đã hủy</span>':''}</div>
  <div class="sb">${x.diff?`báo ${esc(x.a)} → <b class="dvd">chốt ${esc(x.c)}</b>`:esc(x.c||x.a)}</div><div class="sb">${esc(x.no)}${x.no2?' → '+esc(x.no2):''} · ${when(x.at)}${x.by?' · '+esc(x.by):''}${x.why?' · lý do: '+esc(x.why):''}</div></div></div>`;
-const DVTABS=[['open','Phiếu giao hàng'],['hist','Lịch sử']];
-function renderBanGiao(){const O=dvOpenL().sort((a,b)=>a.at-b.at),rep=R('b_out'),N={open:O.length};$('#dvh').textContent='Bàn giao'+(BRS.length?' · '+brName(BR):'');$('#dvnew').hidden=!rep;
+const DVTABS=[['open','Phiếu giao hàng'],['hist','Lịch sử'],['chat','Nhắn tin']];
+function renderBanGiao(){const O=dvOpenL().sort((a,b)=>a.at-b.at),rep=R('b_out'),N={open:O.length,chat:ntNew()};$('#dvh').textContent='Bàn giao'+(BRS.length?' · '+brName(BR):'');$('#dvnew').hidden=!rep;
  setH($('#dvtab'),DVTABS.map(([k,l])=>`<button data-dvt="${k}" class="${k===DVT?'on':''}">${l}${N[k]?' ('+N[k]+')':''}</button>`).join(''));for(const [k] of DVTABS)$('#dv-'+k).hidden=DVT!==k;
  if(DVT==='open'){const G=[['Người giao xin hủy, cần trả lời',O.filter(d=>d.st==='ask')],['Đã giao, chờ chủ shop chốt',O.filter(d=>d.st==='sent')],['Chưa giao cho ai',O.filter(d=>d.st==='wait'&&!d.who)],['Chờ giao',O.filter(d=>d.st==='wait'&&d.who)]];
   setH($('#dv-open'),G.filter(g=>g[1].length).map(([h,L])=>`<h3>${h} (${L.length})</h3>${L.map(dvRow).join('')}`).join('')||`<div class="empty">Không có đơn nào đang chờ.${rep?'<br>Bấm <b>+ Báo hàng trở</b> khi có hàng cần giao cho khách hoặc chi nhánh.':''}</div>`)}
+ if(DVT==='chat')ntRender();
  if(DVT==='hist'){perSeg($('#dvper'),DVP,p=>{DVP=p;DVN=100;renderBanGiao()});const L=dvHist(...rng(DVP),$('#dvq').value);
   setH($('#dvlist'),L.slice(0,DVN).map(dvHRow).join('')+(L.length>DVN?`<button class="btn g s" data-dvmore style="margin-top:10px">Xem thêm ${L.length-DVN} đơn cũ hơn</button>`:'')||'<div class="empty">Chưa có đơn nào trong khoảng này.</div>')}}
 $('#dvnew').onclick=()=>dvEdit();
@@ -110,4 +111,4 @@ $('#dvtab').onclick=e=>{const b=e.target.closest('[data-dvt]');if(b){DVT=b.datas
 $('#dvq').oninput=()=>{DVN=100;renderBanGiao()};
 $('#v-bangiao').addEventListener('click',e=>{if(e.target.closest('[data-dvmore]')){DVN+=300;return renderBanGiao()}const r=e.target.closest('[data-dvo],[data-dvm]');if(!r)return;if(r.dataset.dvo)return dvView(r.dataset.dvo);if(R('d_view'))slipView(r.dataset.dvm);else toast('Bạn chưa được cấp quyền xem phiếu')});
 /* nút ở trang chủ: số đơn đang chờ */
-function dvHome(){const n=dvOpenL().length;setH($('#hdv'),'🚚 Bàn giao'+(n?` <b class="bdg">${n}</b>`:''))}
+function dvHome(){const n=dvOpenL().length,t=ntNew();setH($('#hdv'),'🚚 Bàn giao'+(n?` <b class="bdg">${n}</b>`:'')+(t?` <b class="bdg ch">💬 ${t}</b>`:''))}

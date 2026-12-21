@@ -63,7 +63,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ## 4. Màn hình và chức năng
 
 ### 4.1. Kho vải (trang chủ)
-- *(CR-019, chưa code: thêm nút **Bàn giao**.)* Nút **💰 Thu chi** (mục 4.12, [CR-018](change-requests/CR-018-trang-chu-thu-chi.md); Bán vải, Nhập vải vào từ thanh menu), **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
+- Nút **🚚 Bàn giao** kèm số đơn đang chờ và số tin chưa đọc (mục 4.13). Nút **💰 Thu chi** (mục 4.12, [CR-018](change-requests/CR-018-trang-chu-thu-chi.md); Bán vải, Nhập vải vào từ thanh menu), **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
 - Trên cùng, trước các nút: khung **đỏ** đơn chuyển hàng mới cần duyệt (số phiếu, nơi gửi, tổng số lượng, giờ; nhiều đơn thì hiện số đơn và mở danh sách) và khung đỏ "… yêu cầu hủy đơn CK…" kèm lý do ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)). Nơi gửi thấy khung báo khi nơi nhận không đồng ý hủy.
 - Dưới đó, khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
@@ -195,7 +195,7 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 - Nút: Thu tiền, Trả tiền, + Ghi chi phí, **Ghi nhiều khoản**, **+ Thu khác**, Lương, Chi phí cố định, Góp và rút quỹ. Các nút cũ ở Khách, công nợ và Báo cáo vẫn dùng được, cùng dữ liệu.
 - Chỉ có `e_edit`: chỉ thấy chi phí, đầu tư, thu khác, không thấy tồn quỹ và tiền của khách, NCC.
 
-### 4.13. Bàn giao (chưa code)
+### 4.13. Bàn giao
 [CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Vào từ nút ở trang chủ; mỗi nơi có đơn riêng.
 1. **Báo hàng trở** (`b_out`): khách hoặc chi nhánh nhận, vải, số cây hoặc mét, bên vận chuyển, cước, địa chỉ, ghi chú. Không có giá. Kho chưa trừ, kho hiện "đang chờ giao"; bán vượt thì cảnh báo.
 2. **Phiếu giao hàng**: đơn hiện ngay ở đây. Chủ shop chọn người giao; chưa chọn thì nằm ở "Chưa giao cho ai". Người giao sửa số thực tế, bấm **Hoàn thành** (kho trừ lúc này) hoặc **Không giao được** kèm lý do.

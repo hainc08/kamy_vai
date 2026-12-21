@@ -79,3 +79,12 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Tạo lại tài khoản nhân viên khi chuyển sang DB khác bằng file Excel (file Excel không có tài khoản; file sao lưu hằng ngày của server thì có).
 - ☐ Ảnh cũ: xác nhận cách xử lý (chuyển riêng hoặc bỏ).
 - ☐ "Sao lưu rồi xóa hết" (gõ XOA HET) chỉ thử trên dữ liệu thử: xóa hết dữ liệu và nhật ký, giữ thông tin cửa hàng, PIN, tài khoản.
+
+## I. Bàn giao
+- ☐ Báo hàng trở cho khách: không có ô giá; lưu xong kho, công nợ chưa đổi; kho ghi "Đang chờ giao".
+- ☐ Đăng nhập bằng tài khoản Nhân viên giao trên điện thoại: chỉ thấy Đơn giao của tôi; bấm số điện thoại thì gọi được; sửa số thật, Hoàn thành; kho trừ.
+- ☐ Không giao được kèm lý do → chủ shop thấy ở nhóm "Người giao xin hủy" → Giữ đơn hoặc Hủy đơn.
+- ☐ Chủ shop chốt: giá điền sẵn, số lệch tô đỏ; phiếu bán, công nợ, cước đúng.
+- ☐ Đơn đi chi nhánh: người giao xong thì nơi nhận thấy đơn chờ duyệt.
+- ☐ Lịch sử có cả bán thẳng, chuyển thẳng.
+- ☐ Nhắn tin giữa hai máy, số chưa đọc, chuông.

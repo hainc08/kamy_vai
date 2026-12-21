@@ -200,7 +200,7 @@ test('đơn đi chi nhánh: người giao xong là có phiếu chuyển chờ du
   await p.evaluate(b => window.__kamy.brSet(b), CN); await p.waitForFunction(b => window.__kamy.BR === b, CN);
   await u.home();
   assert.match(await p.innerText('#trn-kho .red'), /2 đơn chuyển hàng mới cần duyệt/);
-  assert.doesNotMatch(await p.innerText('#hdv'), /\d/);
+  assert.doesNotMatch(await p.innerText('#hdv'), /Bàn giao\s*\d/, 'chi nhánh không đếm đơn của cửa hàng chính');
   await p.click('#hdv'); await p.click('#dvtab [data-dvt="hist"]');
   assert.match(await p.innerText('#dvlist'), /Chưa có đơn nào/);
 }));
