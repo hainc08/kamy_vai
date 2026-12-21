@@ -47,6 +47,11 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - Tên khách mới trùng tên đã có ở bất kỳ nơi nào thì không nhận, theo [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md).
 - Tự giao thì không sinh việc cắt, vì hàng đã đi rồi.
 
+## Bổ sung sau khi lên dev (21/12/2026, chủ dự án đồng ý)
+
+1. Màn lập đơn của người giao **tự lưu nháp** trên máy đó: tải lại trang, đăng nhập lại thì phần đang gõ còn nguyên, giữ 48 giờ như màn Bán vải. Gửi xong hoặc bấm Bỏ thì xóa nháp. Nháp chỉ có tên khách, hàng, số lượng tự gõ; không có danh sách khách, tồn.
+2. **Nhắc khi lấy vào hàng đang giữ** cho khách khác hoặc đang chờ giao của đơn khác, như màn Bán vải. Chỉ nhắc, vẫn gửi được. Máy người giao chỉ nhận tổng số theo vải, màu; không biết của khách nào, không có giá.
+
 ## Ảnh hưởng
 
 - Công thức, golden master số liệu: không đổi
@@ -61,6 +66,8 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - [x] Người giao lập đơn cho khách: chủ shop thấy ngay ở Chờ xác nhận, sửa được, chốt ra phiếu bán đúng tồn, công nợ
 - [x] Chủ shop không duyệt đơn người giao lập: kho về như trước
 - [x] Dữ liệu gửi xuống máy người giao không có giá, công nợ, giá vốn
+- [ ] Tải lại trang khi đang lập đơn: phần đã gõ còn nguyên; gửi xong hoặc bỏ thì không hiện lại
+- [ ] Lấy vào hàng đang giữ, đang chờ giao: có câu nhắc, vẫn gửi được
 
 ## Tiến độ
 
