@@ -10,7 +10,7 @@ show(location.hash.slice(1)||'kho');
  computePerm();if(isWorker(myRole)){clearTimeout(tm);status('');let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai)location.reload();vai=v||vai},()=>{});return wkStart()}
  brBar();
  const rs=()=>{const was=JSON.stringify(RT);computePerm();return was!==JSON.stringify(RT)};
- if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(s=>{CREW=s.docs.map(d=>({...d.data(),uid:d.id})).filter(x=>x.role==='shipper'&&!x.locked).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));tk()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
+ if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(s=>{const of=r=>s.docs.map(d=>({...d.data(),uid:d.id})).filter(x=>x.role===r&&!x.locked).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));CREW=of('shipper');CCREW=of('cutter');tk()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
  /* vai của mình vừa bị đổi: tải lại app theo vai mới (lần nhận đầu chỉ ghi nhớ) */
  if(me){let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai){dSave();location.reload()}vai=v||vai},()=>{})}
  if(!full){let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
@@ -28,6 +28,7 @@ show(location.hash.slice(1)||'kho');
  db.doc('settings/branches').onSnapshot(d=>{const o=d.exists?d.data():null;BRS=o&&Array.isArray(o.list)?o.list.filter(b=>b&&b.id):[];if(BR&&!BRS.some(b=>b.id===BR)){BR='';try{localStorage.setItem('kv_br','')}catch{}}scope();brBar();soon()},()=>{});
  db.collection('holds').onSnapshot(s=>{RAW.H={};s.docs.forEach(d=>RAW.H[d.id]=d.data());scope();soon()},()=>{});
  db.collection('deliv').onSnapshot(s=>{RAW.DL={};s.docs.forEach(d=>RAW.DL[d.id]=d.data());scope();dvGot();soon()},()=>{});
+ db.collection('cutjobs').onSnapshot(s=>{RAW.CJ={};s.docs.forEach(d=>RAW.CJ[d.id]=d.data());ctDraw();soon()},()=>{});
  db.collection('chat').onSnapshot(s=>{ntGot(s.docs.map(d=>({...d.data(),id:d.id})));soon()},()=>{});
  db.collection('voids').onSnapshot(s=>{VO=s.docs.map(d=>({...d.data(),id:d.id}));if(cur()==='don')soon()},()=>{});
  db.collection('closings').onSnapshot(s=>{CL={};s.docs.forEach(d=>CL[d.id]=d.data())},()=>{});

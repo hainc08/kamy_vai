@@ -1,0 +1,111 @@
+// CR-004 đợt 2: việc cắt trên máy chủ shop, nhân viên bán và người giao.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { startServer, api, admin, taoTk } from '../helpers/server.mjs';
+import { openApp } from '../helpers/app.mjs';
+
+const PIN = '2468';
+async function shop(fn, { crew = true, vai = 'chu' } = {}) {
+  const s = await startServer(), mo = [];
+  try {
+    const ad = await admin(s), chu = await taoTk(s, ad, { username: 'chushop', role: 'owner' }), ban = await taoTk(s, ad, { username: 'banhang' }), giao = await taoTk(s, ad, { username: 'giao1', role: 'shipper' });
+    const a = crew ? await taoTk(s, ad, { username: 'cat1', role: 'cutter' }) : null, b = crew ? await taoTk(s, ad, { username: 'cat2', role: 'cutter' }) : null;
+    const put = async (c, id, data, ck = ad) => { const r = await api(s.url, '/api/set', { cookie: ck, body: { c, id, data } }); assert.equal(r.status, 200, c + '/' + id + JSON.stringify(r.json)); };
+    const cat = async (id, act, args, ck) => { const r = await api(s.url, '/api/cut/' + id, { cookie: ck, body: { act, ...args } }); assert.equal(r.status, 200, JSON.stringify(r.json)); };
+    await put('settings', 'shop', { name: 'Shop thử', liqh: crypto.createHash('sha256').update('kv:' + PIN).digest('hex') });
+    await put('settings', 'branches', { list: [{ id: 'b1', name: 'Chi nhánh Thử' }] });
+    await put('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: ['Đen'], cost: 40000, price: 60000 });
+    for (const [id, n, left] of [['r1', 1, 50], ['r2', 2, 30]]) await put('rolls', id, { fab: 'f1', color: 'Đen', lot: 'L1', n, len: left, left, cost: 40000, unit: 'm', at: n });
+    await put('partners', 'kh', { kind: 'customer', name: 'Khách Thử', at: 1 });
+    const don = (id, o = {}) => put('deliv', id, { partner: 'kh', lines: [{ fab: 'f1', color: 'Đen', whole: 0, cuts: [{ roll: 'r1', qty: 10 }] }], who: giao.uid, ...o });
+    const moApp = async (cookie, viewport = { width: 430, height: 900 }) => { const app = await openApp(s.url, { cookie, viewport }); mo.push(app); return app.page; };
+    const p = await moApp({ chu, ban }[vai].cookie);
+    const lines = (L) => p.evaluate((L) => { window.__kamy.SL = L.map((l) => ({ fab: 'f1', color: 'Đen', mode: 'cut', qty: '', roll: '', sel: [], price: '70000', ...l })); window.__kamy.renderBan(); }, L);
+    const banv = async (L, to = 'kh') => { await p.click('#nav [data-v="ban"]'); if (to.startsWith('@br')) await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', to); await lines(L); await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]'); };
+    const viec = () => p.evaluate(() => window.__kamy.RAW.CJ);
+    const go = async (tab) => { await p.evaluate(() => document.querySelector('#nav [data-v="kho"]').click()); await p.click('#hdv'); if (tab) await p.click(`#dvtab [data-dvt="${tab}"]`); };
+    await fn({ p, s, ad, chu, ban, giao, a, b, put, cat, don, moApp, lines, banv, viec, go });
+    for (const app of mo) assert.deepEqual(app.errors.filter((e) => !/40[39]|requestfailed .*\/api\/events$/.test(e)), []);
+  } finally { for (const app of mo) await app.close(); await s.stop(); }
+}
+const LE = [{ qty: '10', roll: 'r1' }], CAY = [{ mode: 'roll', sel: ['r2'] }];
+const co = (p, re, sel = '#sh') => p.waitForFunction(([r, s]) => new RegExp(r).test(document.querySelector(s)?.innerText || ''), [re.source, sel]);
+
+test('bán thẳng: có cắt lẻ thì chủ shop chọn người cắt và dặn; nguyên cây thì không hỏi; phiếu hiện việc cắt, đổi người, bấm hộ, mở lại', () => shop(async ({ p, a, b, banv, viec }) => {
+  await banv(CAY); assert.equal(await p.locator('#sh [data-ctw]').count(), 0); await p.click('#sh [data-x]');
+  await banv(LE); await p.selectOption('#sh [data-ctw]', a.uid); await p.fill('#sh [data-ctn]', 'Cắt thẳng canh');
+  await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+  await co(p, /Cắt vải[\s\S]*Chờ cắt[\s\S]*Cắt thẳng canh/);
+  const [id, j] = Object.entries(await viec())[0];
+  assert.deepEqual([j.who, j.note, j.st], [a.uid, 'Cắt thẳng canh', 'wait']);
+  assert.equal(await p.evaluate((id) => 'cut' in window.__kamy.RAW.MV.find((m) => m.id === id), id), false);
+  await p.selectOption('#sh [data-ctb] select', b.uid); await p.waitForFunction(([id, u]) => window.__kamy.RAW.CJ[id].who === u, [id, b.uid]);
+  await p.click('#sh [data-cta="done"]'); await co(p, /Đã cắt/);
+  await p.click('#sh [data-cta="reopen"]'); await co(p, /Chờ cắt/);
+}));
+
+test('nhân viên bán: không có ô chọn người cắt, việc nằm ở "Chưa giao cho ai", chỉ xem', () => shop(async ({ p, banv, viec, go }) => {
+  await banv(LE); assert.equal(await p.locator('#sh [data-ctw]').count(), 0);
+  await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); await co(p, /Cắt vải[\s\S]*Chưa giao cho ai/);
+  assert.equal(await p.locator('#sh [data-cta], #sh [data-ctb] select').count(), 0);
+  assert.equal(Object.values(await viec())[0].who, '');
+  await p.click('#sh [data-x]'); await go('cat'); assert.match(await p.innerText('#dv-cat'), /Chưa giao cho ai \(1\)[\s\S]*K01 Đen 10 m/i);
+}, { vai: 'ban' }));
+
+test('chưa có tài khoản cắt: Bán vải, Bàn giao y như cũ', () => shop(async ({ p, banv, viec, go }) => {
+  await banv(LE); assert.equal(await p.locator('#sh [data-ctw]').count(), 0);
+  await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); assert.doesNotMatch(await p.innerText('#sh'), /Cắt vải/);
+  assert.deepEqual(await viec(), {});
+  await p.click('#sh [data-x]'); await go(); assert.equal(await p.locator('#dvtab [data-dvt="cat"]').count(), 0);
+}, { crew: false }));
+
+test('báo hàng: ô người cắt chỉ hiện khi có phần cắt lẻ; sửa đơn giữ người cũ; đổi hàng khi đang cắt thì được nhắc', () => shop(async ({ p, a, cat, lines, viec, go }) => {
+  await go(); await p.click('#dvnew'); await p.waitForSelector('#v-ban.dv'); await p.selectOption('#bpart', 'kh');
+  await lines(CAY); assert.equal(await p.locator('#dvx [data-ctw]:visible').count(), 0);
+  await lines(LE); await p.selectOption('#dvx [data-ctw]', a.uid); await p.fill('#dvx [data-ctn]', 'Gấp đôi'); await p.click('#bsave'); await p.waitForSelector('#v-bangiao.on');
+  await p.waitForFunction(() => Object.values(window.__kamy.RAW.CJ)[0]?.note === 'Gấp đôi');
+  const id = Object.keys(await viec())[0]; await cat(id, 'start', {}, a.cookie);
+  await co(p, /Đang cắt/, '#dv-open');
+  await p.click(`#dv-open [data-dvo="${id}"]`); await co(p, /Cắt vải[\s\S]*Đang cắt/);
+  await p.click('#sh [data-dvb="edit"]'); await p.waitForSelector('#v-ban.dv'); assert.match(await p.innerText('#dvn'), /đang cắt/i);
+  assert.equal(await p.inputValue('#dvx [data-ctw]'), a.uid);
+  await lines([{ qty: '8', roll: 'r1' }]); await p.click('#bsave'); await p.waitForSelector('#v-bangiao.on');
+  await p.waitForFunction((id) => window.__kamy.RAW.CJ[id].st === 'wait', id); assert.equal((await viec())[id].who, a.uid);
+}));
+
+test('máy người giao: đơn chờ cắt chưa bấm hoàn thành được, cắt xong thì mở ngay', () => shop(async ({ p, a, chu, giao, don, cat, moApp, go }) => {
+  await don('d1', { cut: { to: a.uid } });
+  const g = await moApp(giao.cookie, { width: 375, height: 800 }); await g.waitForSelector('#v-giao [data-w="d1"]');
+  assert.match(await g.innerText('#v-giao'), /Chờ cắt/); assert.equal(await g.isDisabled('#v-giao [data-wd]'), true);
+  await cat('d1', 'done', {}, chu.cookie);
+  await g.waitForFunction(() => document.querySelector('#v-giao [data-wd]')?.disabled === false); assert.doesNotMatch(await g.innerText('#v-giao'), /Chờ cắt/);
+  await go('cat'); assert.match(await p.innerText('#dv-cat'), /Không có việc cắt nào/);
+}));
+
+test('chốt đơn khi chưa cắt xong: được nhắc, lưu là việc cắt xong luôn; phiếu không hỏi người cắt nữa', () => shop(async ({ p, a, don, viec, go }) => {
+  await don('d1', { cut: { to: a.uid } }); await go(); await p.click('#dv-open [data-dvo="d1"]'); await p.click('#sh [data-dvb="close"]'); await p.waitForSelector('#v-ban.dvc');
+  assert.match(await p.innerText('#dvn'), /chưa cắt xong/i);
+  await p.evaluate(() => { window.__kamy.SL[0].price = '70000'; window.__kamy.renderBan(); }); await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]');
+  assert.equal(await p.locator('#sh [data-ctw]').count(), 0);
+  await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+  await p.waitForFunction(() => window.__kamy.RAW.CJ.d1.st === 'done'); assert.deepEqual(Object.keys(await viec()), ['d1']);
+}));
+
+test('hủy phiếu đang cắt: câu hỏi nói rõ; sửa phiếu: người cắt cũ được chọn sẵn', () => shop(async ({ p, a, cat, banv, viec }) => {
+  await banv(LE); await p.selectOption('#sh [data-ctw]', a.uid); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+  await p.waitForFunction(() => Object.keys(window.__kamy.RAW.CJ).length === 1);
+  const id = Object.keys(await viec())[0]; await cat(id, 'start', {}, a.cookie); await co(p, /Đang cắt/);
+  await p.click('#sh [data-edit]'); await co(p, /đang cắt/, '#sh2'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]');
+  await p.waitForSelector('#v-ban.on'); await p.waitForFunction(() => window.__kamy.SL[0]?.fab === 'f1');
+  await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]'); assert.equal(await p.inputValue('#sh [data-ctw]'), a.uid);
+  await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); await p.waitForFunction(() => Object.keys(window.__kamy.RAW.CJ).length === 2);
+  assert.deepEqual(Object.entries(await viec()).map(([k, j]) => [k === id, j.st, j.who === a.uid]).sort(), [[false, 'doing', true], [true, 'cancel', true]]);
+}));
+
+test('sao lưu có việc cắt; tạo tài khoản Nhân viên cắt không có ô tích quyền', () => shop(async ({ p, a, don }) => {
+  await don('d1', { cut: { to: a.uid } }); await p.waitForFunction(() => window.__kamy.RAW.CJ.d1);
+  assert.equal((await p.evaluate(() => window.__kamy.bkData())).cutjobs.d1.st, 'wait');
+  await p.evaluate(() => document.querySelector('#nav [data-v="nhanvien"]').click()); await p.click('#tkb [data-new]'); await p.selectOption('#tk-role', 'cutter');
+  assert.match(await p.innerText('#sh'), /việc cắt của mình/); assert.equal(await p.locator('#sh [data-rk]').count(), 0);
+}));
