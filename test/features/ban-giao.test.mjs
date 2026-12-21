@@ -231,6 +231,10 @@ test('lịch sử: đơn bàn giao, bán thẳng, chuyển thẳng chung danh s�
   await p.click('#sh [data-cancel]'); await p.fill('#gt-w', 'Nhầm'); await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); await u.toast(/Đã hủy phiếu/);
   assert.match(await ds(), /Đã xong phiếu đã hủy/);
   assert.equal(await u.left('r1'), 41);
+  await u.open(d.id); await p.click('#sh [data-dvb="slip"]'); await p.click('#sh [data-back]');
+  await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => /Đã khôi phục phiếu/.test(document.querySelector('#sh')?.textContent || ''));
+  assert.doesNotMatch(await ds(), /phiếu đã hủy/);
+  assert.equal(await u.left('r1'), 34);
 }));
 
 test('sao lưu rồi khôi phục: đơn còn đủ, kho không trừ thêm', () => shop(async ({ p, u, s, ad, giao }) => {
@@ -270,4 +274,51 @@ test('người bán hàng: báo hàng và hủy đơn mình lập được, khô
     assert.equal(await p.locator('#sh [data-dvb="cancel"]').count(), 1);
     assert.deepEqual(app.errors, []);
   } finally { await app.close(); }
+}));
+
+test('chốt sau khi hàng khác quay về cây đó: vẫn điền đúng số đã giao, không thành cả cây', () => shop(async ({ p, u, s, giao, put }) => {
+  const cay = left => put('rolls', 'r1', { fab: 'f1', color: 'Đen', lot: 'L1', n: 1, len: 50, left, cost: 40000, unit: 'm', at: 1 });
+  await cay(40); await p.waitForFunction(() => window.__kamy.RAW.RL.r1.left === 40);
+  await u.bao('kh', [{ mode: 'roll', sel: ['r1'] }], { who: giao.uid });
+  const d = await u.deliv();
+  await buoc(s, d.id, 'sent', { real: [[40]] }, giao.cookie); await cay(10);
+  await p.waitForFunction(() => window.__kamy.RAW.RL.r1.left === 10);
+  await u.open(d.id); await p.click('#sh [data-dvb="close"]'); await p.waitForSelector('#v-ban.dvc');
+  assert.deepEqual(await p.evaluate(() => window.__kamy.SL.map(l => [l.mode, l.qty, l.roll])), [['cut', '40', 'r1']]);
+  await u.luu(); assert.equal(await u.left('r1'), 10);
+}));
+
+test('sửa đơn, đổi sang khách khác: điện thoại, địa chỉ theo khách mới; chỗ tự gõ thì giữ', () => shop(async ({ p, u, put }) => {
+  await put('partners', 'kh2', { kind: 'customer', name: 'Khách Hai', phone: '0900000202', addr: 'Số 2 đường Thử', at: 1 });
+  await u.bao('kh', [{ qty: '10', roll: 'r1' }]);
+  await u.open((await u.deliv()).id); await p.click('#sh [data-dvb="edit"]'); await p.waitForSelector('#v-ban.dv');
+  await p.fill('#dv-a', 'Kho riêng của khách'); await p.selectOption('#bpart', 'kh2');
+  assert.deepEqual([await p.inputValue('#dv-p'), await p.inputValue('#dv-a')], ['0900000202', 'Kho riêng của khách']);
+}));
+
+test('đang báo hàng hoặc chốt đơn mà bán từ Kho, từ trang khách: hỏi trước, không lẫn vào đơn', () => shop(async ({ p, u }) => {
+  await u.bao('kh', [{ qty: '10', roll: 'r1' }]);
+  const d = await u.deliv(), mo = async () => { await u.go(); await u.open(d.id); await p.click('#sh [data-dvb="close"]'); await p.waitForSelector('#v-ban.dvc'); await u.home(); };
+  const loi = {
+    'lệnh ở ô Kho': async () => { await p.fill('#kq', 'bán K01 đen 5'); await p.click('.bar.cmd[data-kind="k"] .go'); },
+    'nút Bán ở mã vải': async () => { await p.click('#klist [data-fab="f1"]'); await p.click('#sh [data-sell]'); },
+    'nút Bán ở trang khách': async () => { await p.evaluate(() => window.__kamy.partnerView('kh')); await p.click('#sh [data-sell]'); },
+  };
+  for (const [ten, lam] of Object.entries(loi)) {
+    await mo(); await lam(); await p.waitForSelector('#sh2 [data-n]');
+    await p.click('#sh2 [data-n]'); await p.waitForTimeout(150);
+    assert.deepEqual(await p.evaluate(() => [window.__kamy.DVM?.m, window.__kamy.SL.map(l => l.qty)]), ['close', ['10']], ten + ': không thì giữ nguyên');
+    await p.evaluate(() => document.querySelector('#ov')?.classList.contains('on') && document.querySelector('#sh [data-x]')?.click());
+    await u.home(); await lam(); await p.click('#sh2 [data-y]'); await p.waitForSelector('#v-ban.on');
+    await p.waitForFunction(() => window.__kamy.DVM === null);
+    assert.equal(await p.locator('#v-ban.dv, #v-ban.dvc').count(), 0, ten);
+    await p.waitForTimeout(150); await p.evaluate(() => { window.__kamy.SL = [{ fab: '', color: '', mode: 'cut', qty: '', sel: [], roll: '', price: '' }]; window.__kamy.renderBan(); });
+  }
+  assert.equal((await u.deliv()).st, 'wait');
+}));
+
+test('khách, bên vận chuyển đang có trong đơn thì không xóa được', () => shop(async ({ p, u }) => {
+  await u.bao('kh', [{ qty: '10', roll: 'r1' }], { ship: '100k' });
+  await p.evaluate(() => window.__kamy.partnerView('vc1')); await p.click('#sh [data-del]');
+  await u.toast(/không xóa được/);
 }));

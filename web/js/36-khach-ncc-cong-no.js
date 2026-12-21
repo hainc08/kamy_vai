@@ -35,8 +35,8 @@ function partnerView(id){const p=PA[id];if(!p)return;const sup=isOwe(p.kind),svc
   const yr=e.target.closest('[data-yid]');if(yr)return payView(yr.dataset.yid);
   const bt=e.target.closest('button');if(!bt)return;const d=bt.dataset;
   if('rs' in d)return rsForm(id);if('rmd' in d)return remindForm(id);if('x' in d)return close();if('stm' in d)return xpAsk('sao kê công nợ '+p.name,()=>partnerSpec(id));if('edit' in d)return partnerForm(p.kind,id);if(d.pay)return payForm(id,d.pay);
-  if('sell' in d){close();BP=id;show('ban');return}
-  if('del' in d){if(MV.some(m=>m.partner===id||m.shipTo===id)||PY.some(y=>y.partner===id)||EX.some(x=>x.partner===id))return toast('Đã có phiếu, thu chi với người này nên không xóa được.');
+  if('sell' in d){if(!await dvFree())return;close();BP=id;show('ban');return}
+  if('del' in d){if(MV.some(m=>m.partner===id||m.shipTo===id)||PY.some(y=>y.partner===id)||EX.some(x=>x.partner===id)||Object.values(RAW.DL).some(x=>x.partner===id||x.shipTo===id))return toast('Đã có phiếu, thu chi, đơn bàn giao với người này nên không xóa được.');
    if(!await gate('Xóa <b>'+esc(p.name)+'</b>?','Xóa'))return;try{await db.doc('partners/'+id).delete();logIt('del',(p.kind==='supplier'?'NCC ':p.kind==='service'?'Đối tác chi phí ':'Khách ')+p.name,id);close();toast('Đã xóa')}catch(er){toast('Chưa xóa được: '+wErr(er))}}}}
 function payForm(pid,dir,yid){const p=PA[pid],sup=isOwe(p.kind),y0=yid?PY.find(x=>x.id===yid):null,b=balance(pid)+(y0?((dir==='in')!==sup?+y0.amount:-y0.amount):0);let meth=y0?.method||'cash';
  const cy=isCny(p),cr0=cy?pRate(pid):0,cb=cy?r2c(cnyBal(pid)+(y0?(dir==='out'?1:-1)*yCny(y0,cr0):0)):0;

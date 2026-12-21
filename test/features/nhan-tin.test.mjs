@@ -115,3 +115,15 @@ test('server: gói khôi phục sao lưu (raw) của admin vẫn không ghi đư
   assert.equal((await goi('set', 'staff', ban.uid, { rights: { r_all: true } }, ad, { raw: 1 })).status, 403);
   assert.deepEqual(bang('staff')[ban.uid], cu);
 }));
+
+test('đồng hồ máy chạy nhanh 10 phút: gửi tin xong vẫn đếm được tin trả lời', () => shop(async ({ s, chu, ban, tin }) => {
+  const a = await openApp(s.url, { cookie: chu.cookie }), p = a.page;
+  try {
+    await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 600e3; });
+    await p.route('**/api/batch', async r => { await new Promise(f => setTimeout(f, 300)); await r.continue(); });
+    await p.click('#hdv'); await p.click('#dvtab [data-dvt="chat"]'); await p.fill('#cht', 'Chào'); await p.click('#chs');
+    await p.waitForFunction(() => document.querySelector('#cht').value === '');
+    await p.click('#nav [data-v="kho"]'); await tin('t1', 'Chào lại', ban.cookie);
+    await p.waitForFunction(() => /💬 1/.test(document.querySelector('#hdv').textContent), null, { timeout: 3000 });
+  } finally { await a.close(); }
+}));

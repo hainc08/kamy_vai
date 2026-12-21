@@ -119,7 +119,10 @@ const dvCuts=lines=>(lines||[]).flatMap(l=>(l.cuts||[]).map(c=>({...c,fab:l.fab,
 /* giá vốn hàng đã giao, chờ chủ shop chốt: kho đã trừ nhưng vẫn là vốn hàng của nơi đang xem */
 const sentVal=()=>Object.values(DLV).reduce((a,d)=>a+(d.st==='sent'?dvCuts(d.real).reduce((b,c)=>b+(+c.qty||0)*(+RAW.RL[c.roll]?.cost||0),0):0),0);
 /* số đang chờ giao: đã báo mà kho chưa trừ */
-const dueQ=(fab,color,skip)=>r2(Object.entries(DLV).reduce((a,[id,d])=>a+(id!==skip&&(d.st==='wait'||d.st==='ask')?dvCuts(d.lines).reduce((b,c)=>b+(c.fab===fab&&(color==null||c.color===(color||''))?+c.qty||0:0),0):0),0));
+/* gom một lần cho mỗi lần scope(): đơn đã xong tích lại nhiều năm cũng không làm chậm màn Kho */
+let DUE=null,DUEOF=null;
+const dueMap=()=>{if(DUEOF!==DLV){DUEOF=DLV;DUE={};for(const [id,d] of Object.entries(DLV))if(d.st==='wait'||d.st==='ask')for(const c of dvCuts(d.lines))(DUE[c.fab]=DUE[c.fab]||[]).push([id,c.color,+c.qty||0])}return DUE};
+const dueQ=(fab,color,skip)=>r2((dueMap()[fab]||[]).reduce((a,[id,c,q])=>a+(id!==skip&&(color==null||c===(color||''))?q:0),0));
 const goVal=()=>Math.round(RAW.MV.reduce((a,m)=>a+(trGoing(m)?trVal(m):0),0));
 /* nơi đang xem so với vốn ban đầu: in = hàng nhận từ nơi khác, out = hàng chuyển đi (cả đang chuyển), d = tăng giảm thật, không tính hai khoản đó */
 function capGap(){let i=0,o=0;for(const m of MV)if(m.type==='tr'&&m.st!=='cx'){const v=trVal(m);if(inBr(m))o+=v;else if(!trGoing(m))i+=v}

@@ -24,26 +24,30 @@ function dvSlip(d,M){let id=d.move;const ids=[];for(let i=0;id&&i<50;i++){ids.pu
 /* ---------- màn Bán vải ở chế độ báo hàng, chốt đơn ---------- */
 const cutN=q=>String(r2(q)).replace('.',',');
 function dvLines(lines){let gone=0;const L=[];for(const l of lines||[]){const w=[];
-  for(const c of l.cuts||[])if(c.whole&&!c.bulk){if(RL[c.roll]?.left>EPS)w.push(c.roll);else gone++}
+  /* cả cây chỉ khi cây còn đúng số trong đơn; cây vừa đổi số (hủy phiếu khác, kiểm kê) thì giữ số của đơn */
+  const nguyen=c=>c.whole&&!c.bulk,het=c=>nguyen(c)&&!(RL[c.roll]?.left>EPS),du=c=>nguyen(c)&&Math.abs((RL[c.roll]?.left||0)-c.qty)<=EPS;
+  for(const c of l.cuts||[])if(het(c))gone++;else if(du(c))w.push(c.roll);
   if(w.length)L.push({...newSL(l.fab),color:l.color||'',mode:'roll',sel:w,fold:true});
-  for(const c of l.cuts||[])if(!c.whole||c.bulk)L.push({...newSL(l.fab),color:l.color||'',mode:'cut',qty:cutN(c.qty),roll:c.roll})}
+  for(const c of l.cuts||[])if(!het(c)&&!du(c))L.push({...newSL(l.fab),color:l.color||'',mode:'cut',qty:cutN(c.qty),roll:c.roll})}
  if(gone)toast(gone+' cây trong đơn không còn trong kho, chọn cây khác',6000);return L.length?L:[newSL()]}
 async function dvStart(M,fill){if(!need())return;if(SL.some(l=>l.fab)&&!await ask('Màn Bán vải đang có phiếu làm dở. Mở đơn bàn giao thì phần đó bị bỏ.','Bỏ, mở đơn'))return;
  editEnd('out');BHOLD='';dvEnd();DVM=M;dvScope('ban');fill?.();sheetDirty=false;close();show('ban')}
 const dvAmt=d=>d.ship?d.ship.toLocaleString('vi-VN'):'';
 /* báo hàng mới, hoặc sửa đơn chờ giao */
 function dvEdit(id){if(!R('b_out'))return;const d=id&&RAW.DL[id];if(!d)return dvStart({m:'new',id:'',no:'',n:0,x:dvNew()});if(d.st!=='wait')return dvView(id);
- return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||''}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
+ return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||''}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;const p=(dvBr(d)?BRS.find(b=>b.id===d.dest):RAW.PA[d.partner])||{};DVM.pre={phone:p.phone||'',addr:p.addr||''};TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
 /* chủ shop chốt: điền sẵn số người giao đã nhập (chưa giao thì số báo), giá theo lần bán trước */
 function dvClose(id){const d=RAW.DL[id];if(!full||!d||!['wait','sent'].includes(d.st))return dvView(id);
  return dvStart({m:'close',id,no:d.no,n:(d.hist||[]).length,x:dvNew()},()=>{
   if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false}}SL=dvLines(d.real||d.lines)})}
+/* nơi khác muốn mở màn Bán vải để bán (ô lệnh ở Kho, trang mã vải, trang khách): đang báo hàng, chốt đơn thì hỏi trước, không lẫn vào đơn */
+async function dvFree(){if(!DVM)return true;if(!await ask('Màn Bán vải đang '+(dvCls()?'chốt đơn '+esc(DVM.no):dvRep()&&DVM.id?'sửa đơn '+esc(DVM.no):'báo hàng trở')+' làm dở. Bỏ phần đó để lập phiếu bán?','Bỏ, lập phiếu bán'))return false;dvEnd();return true}
 /* đơn vừa được máy khác sửa, chốt hoặc hủy: phần đang mở không còn đúng */
 function dvStale(){if(!DVM?.id||!DVOK||DVBUSY)return false;const d=RAW.DL[DVM.id];return !d||brOf(d)!==BR||!(dvCls()?['wait','sent']:['wait']).includes(d.st)||(d.hist||[]).length!==DVM.n}
 function dvStop(){if(!dvStale())return false;const no=DVM.no;dvEnd();sheetDirty=false;close();toast('Đơn '+no+' vừa được thay đổi ở máy khác. Mở lại từ Bàn giao để xem.',6000);later(()=>render());return true}
 function dvBan(){dvScope('ban');const el=$('#dvx'),v=$('#v-ban');v.classList.toggle('dv',dvRep());v.classList.toggle('dvc',dvCls());
  $('#v-ban h2').textContent=dvRep()?(DVM.m==='edit'?'Sửa đơn '+DVM.no:'Báo hàng trở'):dvCls()?'Chốt đơn '+DVM.no:'Phiếu bán vải';
- el.hidden=!dvRep();$('#dvn').hidden=!DVM;$('#bpart').disabled=dvCls();if(!DVM)return;
+ el.hidden=!dvRep();$('#dvn').hidden=!DVM;$('#bpart').disabled=dvCls();if(!DVM)return;BLE=false;
  const d=dvCls()?RAW.DL[DVM.id]:null,df=d?.real?dvSum(d).filter(x=>dvNe(x.a,x.b)):[];
  $('#dvn').innerHTML=(dvRep()?'Chỉ báo hàng, <b>không cần giá</b>. Kho chưa trừ tới khi hàng được giao.':d?.st==='sent'?`${esc(d.whoName||'Người giao')} đã giao hàng. Kiểm tra số lượng${dvBr(d)?'':', giá'} rồi lưu là xong đơn.`:'Đơn chưa có số giao thật. Sửa số nếu khác rồi lưu là xong đơn.')
   +(df.length?'<div class="dvd">Lệch so với lúc báo: '+df.map(x=>`${esc(F[x.fab]?.code||'?')} ${esc(x.color)} báo ${qf(x.a)}, giao ${qf(x.b)}`).join('; ')+'</div>':'')+'<button class="btn g s" data-dvq>Bỏ, không làm nữa</button>';

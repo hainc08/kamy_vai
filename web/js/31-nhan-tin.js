@@ -10,7 +10,8 @@ function ntGot(L){const last=NTL.at(-1)?.at,had=NTL.length>0||ntGot.on;NTL=L.sor
  if(had&&ntBell()&&NTL.some(m=>m.at>(last||0)&&m.byId!==me))ntDing()}
 function ntDing(){try{NTA=NTA||new (window.AudioContext||window.webkitAudioContext)();if(NTA.state==='suspended')return NTA.resume().catch(()=>{});const o=NTA.createOscillator(),g=NTA.createGain(),t=NTA.currentTime;o.frequency.value=880;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(NTA.destination);o.start(t);o.stop(t+.36)}catch{}}
 const ntDay=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Hôm nay':d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'})};
-function ntRender(){if(ntOpen()&&NTL.length)ntSet(ntKey(),String(Math.max(+ntGet(ntKey())||0,NTL.at(-1).at)));
+function ntRender(){/* chỉ tính tin của người khác: tin mình vừa gửi tạm mang giờ máy này, có thể chạy nhanh */
+ const seen=NTL.findLast(m=>m.byId!==me)?.at;if(ntOpen()&&seen)ntSet(ntKey(),String(Math.max(+ntGet(ntKey())||0,seen)));
  $('#chb').textContent=ntBell()?'🔔':'🔕';$('#chb').setAttribute('aria-pressed',ntBell()?'true':'false');$('#chb').title=ntBell()?'Đang có chuông. Bấm để tắt':'Đang tắt chuông. Bấm để bật';
  const q=norm($('#chq').value),A=q?NTL.filter(m=>norm(m.text+' '+m.by).includes(q)):NTL,L=A.slice(-NTN),el=$('#chl'),low=el.scrollHeight-el.scrollTop-el.clientHeight<60||!el.childElementCount;let day='';
  const h=(A.length>L.length?'<button class="btn g s" data-chm>Xem tin cũ hơn</button>':'')+L.map(m=>{const d=ntDay(m.at),mine=m.byId===me,t=new Date(m.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}),sep=d===day?'':`<div class="day">${day=d}</div>`;

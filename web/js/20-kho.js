@@ -44,7 +44,7 @@ function fabView(id){const f=F[id];if(!f)return;if(f.off)return offView(id);cons
  ${R('k_edit')?'<div class="row" style="margin-top:18px"><button class="btn r s" data-stop>Dừng kinh doanh mã này</button></div>':''}`);
  $('#sh').onclick=async e=>{const tr=e.target.closest('tr[data-mid]');if(tr){const m=MV.find(x=>x.id===tr.dataset.mid);if(m)return slipView(m.id,m)}const b=e.target.closest('button');if(!b)return;
   if('x' in b.dataset)return close();
-  if('sell' in b.dataset){close();show('ban');if(!SL.some(l=>l.fab===id)){if(SL.length===1&&!SL[0].fab)SL=[];SL.push(newSL(id))}renderBan();return}
+  if('sell' in b.dataset){if(!await dvFree())return;close();show('ban');if(!SL.some(l=>l.fab===id)){if(SL.length===1&&!SL[0].fab)SL=[];SL.push(newSL(id))}renderBan();return}
   if('buy' in b.dataset){close();setNMode('in');show('nhap');NB=NB.filter(x=>!blkEmpty(x));if(!NB.some(x=>x.fab===id))NB.push(newNB(id));renderNhap();return}
   if('edit' in b.dataset)return fabForm(id);
   if('bulkt' in b.dataset)return bulkForm(id,null,()=>fabView(id));if('qadj' in b.dataset)return qtyAdj(id);
