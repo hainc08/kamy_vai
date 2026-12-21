@@ -40,7 +40,7 @@ const freeName=n=>{n=String(n||'').trim();let i=2;while(nameClash(n+' '+i))i++;r
 /* các tên khác của cùng một người (partners.same) */
 const linkedOf=id=>{const p=RAW.PA[id];return p&&p.same?Object.keys(RAW.PA).filter(k=>k!==id&&RAW.PA[k].same===p.same&&RAW.PA[k].kind===p.kind):[]};
 /* chạy fn với dữ liệu của nơi br (chỉ đọc) rồi trả lại đúng dữ liệu nơi đang làm */
-function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS];try{BR=br;scope();return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS]=o}}
+function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV];try{BR=br;scope();return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV]=o}}
 /* cộng kết quả của fn ở mọi nơi: số cộng số, danh sách nối nhau, đối tượng cộng từng mục */
 function sumUp(L){const k=L.find(x=>x!=null);if(typeof k==='number')return L.reduce((a,x)=>a+(+x||0),0);if(Array.isArray(k))return L.flatMap(x=>x||[]);if(!k||typeof k!=='object')return k;
  const o={};for(const x of new Set(L.flatMap(x=>Object.keys(x||{}))))o[x]=sumUp(L.map(y=>y?.[x]));return o}
@@ -103,8 +103,8 @@ function fundLines(){const K={cash:fundMark('cash'),bank:fundMark('bank')},L=[],
 function fundBal(){const b={cash:0,bank:0},t0={cash:null,bank:null};for(const l of fundLines())if(l.on)b[l.acc]+=l.v;
  for(const a in t0){const m=fundMark(a);if(m)t0[a]=+m.at||0}
  return{cash:Math.round(b.cash),bank:Math.round(b.bank),t0,on:t0.cash!=null||t0.bank!=null}}
-/* Vốn thực tế: chưa trừ công nợ = hàng trong kho (giá vốn) + khách đang nợ + tiền mặt + tài khoản; sau khi trừ công nợ = trừ tiếp nợ NCC và chi phí còn nợ */
-function realCap(){let sv=0,kd=0,sd=0,xd=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);
+/* Vốn thực tế: chưa trừ công nợ = hàng trong kho và hàng đã giao chờ chốt (giá vốn) + khách đang nợ + tiền mặt + tài khoản; sau khi trừ công nợ = trừ tiếp nợ NCC và chi phí còn nợ */
+function realCap(){let sv=0,kd=0,sd=0,xd=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
  for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
  const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);const gross=sv+kd+cash+bank;return{sv,kd,cash,bank,fon:F0.on,sd,xd,gross,net:gross-sd-xd,tot:gross}}
 /* Vốn ban đầu = tồn vải đầu kỳ (phiếu DK, tồn kỳ trước, theo giá vốn) + nợ khách đầu kỳ − nợ NCC đầu kỳ − chi phí còn nợ đầu kỳ */
@@ -114,11 +114,17 @@ function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inB
 /* ---------- chuyển hàng và báo cáo tổng hợp (CR-014, docs/02 mục 8.1) ---------- */
 /* giá vốn hàng trong một phiếu chuyển; hàng đang chuyển của mọi nơi */
 const trVal=m=>(m.lines||[]).reduce((a,l)=>a+(l.cuts||[]).reduce((b,c)=>b+(+c.qty||0)*(+c.cost||0),0),0);
+/* ---------- đơn bàn giao (CR-019, docs/02 mục 14.1) ---------- */
+const dvCuts=lines=>(lines||[]).flatMap(l=>(l.cuts||[]).map(c=>({...c,fab:l.fab,color:l.color||''})));
+/* giá vốn hàng đã giao, chờ chủ shop chốt: kho đã trừ nhưng vẫn là vốn hàng của nơi đang xem */
+const sentVal=()=>Object.values(DLV).reduce((a,d)=>a+(d.st==='sent'?dvCuts(d.real).reduce((b,c)=>b+(+c.qty||0)*(+RAW.RL[c.roll]?.cost||0),0):0),0);
+/* số đang chờ giao: đã báo mà kho chưa trừ */
+const dueQ=(fab,color)=>r2(Object.values(DLV).reduce((a,d)=>a+(d.st==='wait'||d.st==='ask'?dvCuts(d.lines).reduce((b,c)=>b+(c.fab===fab&&(color==null||c.color===(color||''))?+c.qty||0:0),0):0),0));
 const goVal=()=>Math.round(RAW.MV.reduce((a,m)=>a+(trGoing(m)?trVal(m):0),0));
 /* nơi đang xem so với vốn ban đầu: in = hàng nhận từ nơi khác, out = hàng chuyển đi (cả đang chuyển), d = tăng giảm thật, không tính hai khoản đó */
 function capGap(){let i=0,o=0;for(const m of MV)if(m.type==='tr'&&m.st!=='cx'){const v=trVal(m);if(inBr(m))o+=v;else if(!trGoing(m))i+=v}
  /* cộng hàng chuyển vào vốn hàng trước rồi mới làm tròn, để số mét lẻ không sinh chênh 1 đồng */
- let sv=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);const V=realCap();return{in:Math.round(i),out:Math.round(o),d:V.net-V.sv+Math.round(sv-i+o)-capInfo().tot}}
+ let sv=sentVal();for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);const V=realCap();return{in:Math.round(i),out:Math.round(o),d:V.net-V.sv+Math.round(sv-i+o)-capInfo().tot}}
 /* lãi lỗ để hiện và xuất file: làm tròn giá vốn, hao hụt của từng nơi trước, nên cộng các nơi và cộng từng dòng đều khớp */
 function pnlR(a,z){const P=pnl(a,z);P.cogs=Math.round(P.cogs);P.loss=Math.round(P.loss);P.gp=P.rev-P.cogs;P.np=Math.round(P.gp-P.loss-P.sLoss+P.sGain-P.exT+P.oi);for(const x of P.sd)x.br=BR;return P}
 /* mỗi nơi một dòng và dòng tổng; vốn hàng ở dòng tổng gồm hàng đang chuyển (go) */
