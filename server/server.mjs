@@ -217,6 +217,7 @@ async function cutStep(u, id, b) {
 }
 /** Một bước của đơn bàn giao: đơn, kho, phiếu chuyển, cước ghi cùng lúc. */
 async function delivStep(u, id, b) {
+  if (u.role === "cutter") return { status: 403, error: "permission-denied" };
   if (b.act === "sent" && u.role === "shipper" && db.deliv?.[id]?.who === u.uid && cutOpen(db.cutjobs?.[id])) return { status: 409, error: "giao-cut" };
   const c = delivCtx(id), { error, lack, deliv, rolls, move, expense } = stepDeliv(db.deliv?.[id], b.act, b, delivWho(u), c);
   if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error, lack };
@@ -245,6 +246,9 @@ async function applyOps(u, ops, origin) {
       data = d[list.length] = rest;
       picks.set(id, { ...(typeof cut.to === "string" ? { to: cut.to } : {}), ...(typeof cut.note === "string" ? { note: cut.note } : {}) });
     }
+    // Đơn và phiếu dùng chung mã với việc cắt: hai bên không được trùng mã nhau.
+    if (!del && !o.raw && !prev && (c === "deliv" || c === "moves")) for (const t of c === "deliv" ? ["moves", "voids"] : ["deliv"]) if (now.has(t + "/" + id) ? now.get(t + "/" + id) : db[t]?.[id]) return { status: 409, error: "conflict" };
+    if (c === "moves" && prev && picks.has(id) && !w.rights.b_out) return { status: 403, error: "permission-denied" };
     const free = del && w.member && trDrop.has(prev?.move) && (c === "expenses" || (c === "payments" && prev.exp));
     // Khôi phục: cần quyền hủy phiếu và mật mã; phiếu dựng lại đúng bản đã cất nên không kiểm lại quyền lập phiếu, tên, giá.
     const revive = (c === "moves" || c === "voids") && back.has(id), mark = c === "voids" && !del && (keep.has(id) || swap.has(id));

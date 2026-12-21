@@ -148,3 +148,24 @@ test('máy người cắt chỉ nhận việc của mình; máy người giao th
   assert.doesNotMatch(JSON.stringify(x), /BIMAT|Khách Thử|40000/);
   assert.equal((await dau(giao.cookie)).work.d1.cut, 'wait');
 }));
+
+test('mã phiếu không được trùng mã đơn: không mượn phiếu khác để đóng việc cắt của đơn', () => shop(async ({ a, chu, ban, ok, don, ban1, ops, phieu, viec, di }) => {
+  ok(await don('d1', [LE()], { cut: { to: a.uid } }, chu.cookie));
+  const tr = { ...phieu([LE()], { no: 'T1' }), type: 'tr', to: 'b1', st: 'wait' };
+  assert.equal((await ops([{ type: 'set', c: 'moves', id: 'd1', data: tr }], ban.cookie)).status, 409);
+  ok(await ban1('m1', [LE(5)], {}, chu.cookie));
+  assert.equal((await don('m1', [CAY], {}, ban.cookie)).status, 409);
+  assert.equal((await ops([{ type: 'set', c: 'moves', id: 'z', data: tr }, { type: 'set', c: 'deliv', id: 'z', data: { partner: 'kh', lines: [LE()], who: '' } }], chu.cookie)).status, 409);
+  assert.deepEqual([viec('d1').src, viec('d1').st, viec('m1').src, viec('m1').st, viec('z')], ['deliv', 'wait', 'move', 'wait', undefined]);
+  assert.equal((await di('d1', 'sent')).status, 409);
+}));
+
+test('nhân viên cắt không hủy được đơn mình lập hồi còn bán hàng; thủ kho không sửa được lời dặn trên phiếu bán', () => shop(async ({ s, ad, chu, ban, a, ok, post, ops, don, ban1, di, db, viec }) => {
+  ok(await don('d3', [LE()], { who: '' }, ban.cookie));
+  ok(await post('/api/accounts/' + ban.uid, { role: 'cutter' }, ad));
+  assert.equal((await di('d3', 'cancel', { why: 'x' }, ban.cookie)).status, 403); assert.equal(db('deliv').d3.st, 'wait');
+  const kho = await taoTk(s, ad, { username: 'thukho', role: 'stock' });
+  ok(await ban1('m1', [LE(5)], { cut: { to: a.uid, note: 'Cắt thẳng' } }, chu.cookie));
+  assert.equal((await ops([{ type: 'set', c: 'moves', id: 'm1', data: { ...db('moves').m1, cut: { note: 'Sai' } } }], kho.cookie)).status, 403);
+  assert.equal(viec('m1').note, 'Cắt thẳng');
+}));
