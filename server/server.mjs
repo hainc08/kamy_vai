@@ -258,7 +258,7 @@ function kick(uid, except) {
 const publicAccount = (a) => ({ uid: a.uid, username: a.username, name: a.name, email: a.email, role: a.role, locked: !!a.locked, at: a.at, by: a.by, rights: isMemberRole(a.role) ? rightsOf(db, a).rights : {} });
 const logOp = (u, what, ref) => ({ type: "set", c: "logs", id: newId(), data: { act: "account", what, ref, at: Date.now(), by: u.name } });
 // staff/<uid> có cả với chủ shop (không quyền nào được tích): máy của người đó thấy vai đổi thì tải lại app.
-const staffOp = (a, rights) => ({ type: "set", c: "staff", id: a.uid, data: { rights: cleanRights(a.role, rights), role: a.role, name: a.name, at: Date.now() } });
+const staffOp = (a, rights) => ({ type: "set", c: "staff", id: a.uid, data: { rights: cleanRights(a.role, rights), role: a.role, name: a.name, ...(a.locked ? { locked: 1 } : {}), at: Date.now() } });
 const DENIED = { status: 403, error: "Không có quyền với tài khoản này" };
 /**
  * Lưu tài khoản trước rồi mới lưu quyền: hỏng giữa chừng thì người mới chưa có quyền nào.

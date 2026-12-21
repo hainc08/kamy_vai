@@ -10,10 +10,10 @@ export function rightsOf(db, u) {
   if (!u) return { uid: '', owner: false, admin: false, member: false, rights: {} };
   const admin = u.role === 'admin';
   if (admin || u.role === 'owner') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
-  const rec = db.staff?.[u.uid];
+  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên giao): không có quyền nào
   const rights = {};
-  for (const k of RIGHT_KEYS) rights[k] = !!rec?.rights?.[k];
-  return { uid: u.uid, owner: false, admin: false, member: STAFF_ROLES.includes(u.role), rights };
+  for (const k of RIGHT_KEYS) rights[k] = member && !!rec?.rights?.[k];
+  return { uid: u.uid, owner: false, admin: false, member, rights };
 }
 
 // Ghi (set) theo bảng; moves theo type.

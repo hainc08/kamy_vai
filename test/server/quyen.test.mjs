@@ -52,6 +52,8 @@ test('rightsOf: theo vai; nhân viên lấy quyền từ staff, chưa có thì k
   assert.deepEqual([c('owner'), c('admin')], [[true, false], [true, true]]);
   assert.equal(rightsOf(db, null).member, false);
   assert.equal(rightsOf(db, { uid: 'u1', role: 'vai-la' }).member, false);
+  const g = rightsOf(db, { uid: 'u1', role: 'shipper' });
+  assert.deepEqual([g.member, g.rights.b_out], [false, false], 'nhân viên giao không có quyền nào (CR-019)');
 });
 
 test('bán hàng ghi được một phiếu bán', () => {
