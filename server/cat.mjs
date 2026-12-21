@@ -1,0 +1,78 @@
+// Luật việc cắt (CR-004 đợt 2): bảng cutjobs, id = id đơn bàn giao hoặc id phiếu lập thẳng. Hàm thuần: server.mjs gọi rồi ghi
+// cùng gói với đơn, phiếu. Trạng thái: wait Chờ cắt, doing Đang cắt, done Đã cắt, cancel Đã bỏ (was: bước trước khi bỏ).
+// Việc cắt chỉ là trạng thái: không có giá, không đụng tới tồn kho.
+import { rollName, placeName, vnDay } from "./giao.mjs";
+
+const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const fail = (error) => ({ error });
+const hist = (j, who, now, act, txt = "") => [...(j?.hist || []), { at: now, by: who.name, act, txt }];
+const without = (j, ...keys) => { const n = { ...j }; for (const k of keys) delete n[k]; return n; };
+const nameOf = (c, uid) => (uid && Object.hasOwn(c.crew, uid) ? c.crew[uid] : "");
+
+/** Việc còn phải làm. */
+export const cutOpen = (j) => ["wait", "doing"].includes(j?.st);
+/** Phần phải cắt của các dòng hàng: mọi phần không lấy cả cây. */
+export const cutLines = (lines) => (lines || []).map((l) => ({ fab: l.fab, color: l.color || "", cuts: (l.cuts || []).filter((x) => !x.whole).map((x) => ({ roll: x.roll, qty: x.qty })) })).filter((l) => l.cuts.length);
+export const sameCut = (a, b) => JSON.stringify(cutLines(a)) === JSON.stringify(cutLines(b));
+
+/**
+ * Việc cắt của một đơn hoặc phiếu vừa lập hay vừa sửa. Trả {} khi không phải ghi gì.
+ * @param s { src: "deliv"|"move", no, br, lines } @param prev việc đang có (hoặc việc của phiếu bị thay)
+ * @param pick { to?, note? } do người lập chọn @param who { uid, name, owner } @param c { now, crew: {uid: tên} }
+ */
+export function planCut(s, prev, pick, who, c) {
+  if (pick?.to !== undefined && !who.owner) return fail("permission-denied");
+  if (pick?.to && !nameOf(c, pick.to)) return fail("cat-who");
+  const lines = cutLines(s.lines), was = prev && (prev.st === "cancel" ? prev.was : prev.st);
+  if (!lines.length) return prev && prev.st !== "cancel" ? { cut: cancelCut(prev, who, c.now) } : {};
+  if (!prev && !Object.keys(c.crew).length) return {}; // cửa hàng chưa có tài khoản cắt: làm như trước giờ
+  const same = !!prev && JSON.stringify(prev.lines) === JSON.stringify(lines), done = same && was === "done";
+  const old = prev?.who || "", to = done ? old : pick?.to ?? (nameOf(c, old) ? old : "");
+  const st = done || (same && to === old) ? was : "wait", note = pick?.note !== undefined ? text(pick.note, 200) : prev?.note || "";
+  if (same && st === prev.st && to === old && note === prev.note && s.no === prev.no) return {};
+  return { cut: { ...(st === "wait" ? without(prev, "was", "startAt", "endAt", "say") : without(prev, "was")), src: s.src, no: s.no, br: s.br || "", lines, note, st,
+    who: to, whoName: done ? prev.whoName : nameOf(c, to), at: prev?.at ?? c.now, hist: hist(prev, who, c.now, prev ? "edit" : "new") } };
+}
+export const cancelCut = (j, who, now) => ({ ...j, st: "cancel", was: j.st, hist: hist(j, who, now, "cancel") });
+/** Đơn được chốt, hàng đã nhận: việc cắt coi như xong. */
+export const finishCut = (j, who, now) => ({ ...j, st: "done", endAt: now, hist: hist(j, who, now, "done", "chốt đơn") });
+/** Khôi phục phiếu đã hủy: việc về đúng bước cũ. */
+export function reviveCut(j, who, c) {
+  const off = j.was !== "done" && j.who && !nameOf(c, j.who);
+  return { ...without(j, "was", ...(off ? ["startAt"] : [])), st: off ? "wait" : j.was || "wait", ...(off ? { who: "", whoName: "" } : {}), hist: hist(j, who, c.now, "back") };
+}
+
+const FROM = { assign: ["wait", "doing"], start: ["wait"], done: ["doing"], reopen: ["done"] };
+/** Một bước của việc cắt. `who.cutter`: người gọi là nhân viên cắt. `c.gone`: hàng của đơn đã giao hoặc đơn đã đóng. */
+export function stepCut(j, act, args, who, c) {
+  if (!Object.hasOwn(FROM, act)) return fail("invalid-argument");
+  if (!j) return fail("conflict");
+  const mine = !!who.cutter && j.who === who.uid;
+  if (!(who.owner ? act !== "start" : mine && (act === "start" || act === "done"))) return fail("permission-denied");
+  if (!(who.owner && act === "done" ? cutOpen(j) : FROM[act].includes(j.st)) || (act === "reopen" && c.gone)) return fail("conflict");
+  // from: số dòng lịch sử máy đó đang thấy; việc vừa được sửa thì không nhận, kẻo cắt theo số cũ.
+  if (args?.from !== undefined && args.from !== (j.hist || []).length) return fail("conflict");
+  if (act === "start") return { cut: { ...j, st: "doing", startAt: c.now, hist: hist(j, who, c.now, act) } };
+  if (act === "done") return { cut: { ...j, st: "done", endAt: c.now, say: text(args?.say, 200), hist: hist(j, who, c.now, act) } };
+  if (act === "reopen") return { cut: { ...without(j, "startAt", "endAt", "say"), st: "wait", hist: hist(j, who, c.now, act) } };
+  const to = text(args?.to, 200);
+  if (to && !nameOf(c, to)) return fail("cat-who");
+  return { cut: { ...without(j, "startAt"), st: "wait", who: to, whoName: nameOf(c, to), hist: hist(j, who, c.now, act, nameOf(c, to) || "chưa giao cho ai") } };
+}
+
+/** Tài khoản người cắt bị khóa hoặc xóa: việc chưa xong về "Chưa giao cho ai". Trả [{ id, cut }]. */
+export function freeCutter(jobs, uid, by, now) {
+  return Object.entries(jobs || {}).filter(([, j]) => j.who === uid && cutOpen(j))
+    .map(([id, j]) => ({ id, cut: { ...without(j, "startAt"), st: "wait", who: "", whoName: "", hist: hist(j, { name: by }, now, "free", `tài khoản ${j.whoName} ngừng dùng`) } }));
+}
+
+/** Phần dữ liệu duy nhất gửi xuống máy của người cắt `uid`: việc chưa xong của mình, và việc xong trong hôm nay (giờ Việt Nam). Liệt kê từng trường. */
+export function cutView(uid, db, now) {
+  const out = {};
+  for (const [id, j] of Object.entries(db.cutjobs || {})) {
+    if (j.who !== uid || !(cutOpen(j) || (j.st === "done" && vnDay(j.endAt) === vnDay(now)))) continue;
+    out[id] = { no: j.no, st: j.st, from: placeName(db, j.br || ""), note: j.note || "", say: j.say || "", n: (j.hist || []).length, at: j.at, ...(j.st === "done" ? { end: j.endAt } : {}),
+      lines: j.lines.map((l) => { const f = db.fabrics?.[l.fab]; return { name: [f?.code, f?.name].filter(Boolean).join(" "), color: l.color, unit: f?.unit || "m", cuts: l.cuts.map((x) => ({ roll: rollName(db.rolls?.[x.roll]), qty: x.qty })) }; }) };
+  }
+  return out;
+}
