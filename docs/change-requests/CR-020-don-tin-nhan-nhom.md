@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 21/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ trả lời câu hỏi cuối trang
+- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đang làm
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -21,13 +21,13 @@ Phần sau của cùng tin nhắn nằm ở [CR-021](CR-021-ban-giao-chon-nguoi-
 | # | Ý | Cách hiểu, đề xuất | Còn mơ hồ / cần hỏi |
 |---|---|---|---|
 | 1 | Xóa tất cả | Nút **Xóa hết tin nhắn** trong khung nhắn tin, chỉ chủ shop và admin thấy. Hỏi lại một lần rồi xóa ở mọi máy, gồm cả dòng tự động báo đơn. Không lấy lại được trong app | Không |
-| 2 | Tự xóa theo ngày | Chủ shop chọn giữ tin bao lâu: không tự xóa, 1, 3, 7, 30 hoặc 90 ngày. Server tự xóa tin quá hạn, không cần mở app | Câu 1 |
+| 2 | Tự xóa theo ngày | Chủ shop chọn giữ tin bao lâu: không tự xóa, 1, 3, 7, 30 hoặc 90 ngày. Server tự xóa tin quá hạn, không cần mở app | Không (câu 1) |
 | 3 | Không đụng số liệu | Chỉ xóa bảng tin nhắn. Đơn bàn giao, phiếu, kho, tiền, công nợ, lịch sử đơn giữ nguyên | Không |
 | 4 | Ghi vết | Nhật ký ghi một dòng: ai xóa hết, lúc nào, bao nhiêu tin; ai đổi hạn tự xóa. Không ghi nội dung tin | Không |
 
 ## Câu hỏi
 
-1. Tin nhắn mặc định giữ mấy ngày? Đề xuất: ban đầu **không tự xóa**, chủ shop tự chọn hạn khi cần.
+1. Tin nhắn mặc định giữ mấy ngày? Đề xuất: ban đầu **không tự xóa**, chủ shop tự chọn hạn khi cần. **Trả lời 21/12/2026: đồng ý.**
 
 ## Ảnh hưởng
 

@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 21/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ trả lời câu hỏi cuối trang
+- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đang làm
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -16,9 +16,9 @@ Phần đầu của cùng tin nhắn nằm ở [CR-020](CR-020-don-tin-nhan-nhom
 | # | Ý | Hiện nay | Cách hiểu, đề xuất | Còn mơ hồ / cần hỏi |
 |---|---|---|---|---|
 | 1 | Chủ shop xác nhận, sửa lần cuối | Đã có với đơn đi khách. Đơn đi chi nhánh do hai nơi duyệt ([CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md)) | Giữ nguyên | Không |
-| 2 | Phải chọn người giao mới cho xác nhận | Không bắt buộc, bỏ trống thì đơn nằm ở "Chưa giao cho ai". Bán hàng, Thủ kho không chọn được người giao, theo [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | Bắt buộc với mọi người lập đơn, có thêm lựa chọn **Shop tự giao** (chủ shop chốt một bước). Shop chưa có tài khoản giao thì như cũ | Câu 1 |
-| 3 | Người giao tự lập đơn cho shop duyệt | Người giao chỉ nhận đơn, không lập được | Màn Đơn giao có thêm nút **+ Lập đơn giao**: chọn khách, vải, số mét thật, bấm gửi là xong phần của họ, không qua bước báo hàng. Đơn vào "Chờ xác nhận", chủ shop sửa, điền giá rồi chốt | Câu 2, 3 |
-| 4 | Người được tin tưởng bán thẳng | Tài khoản **Bán hàng** đã bán thẳng được, phiếu tự hiện ở lịch sử Bàn giao | Không cần làm: người đó dùng tài khoản vai Bán hàng | Câu 4 |
+| 2 | Phải chọn người giao mới cho xác nhận | Không bắt buộc, bỏ trống thì đơn nằm ở "Chưa giao cho ai". Bán hàng, Thủ kho không chọn được người giao, theo [CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) | Bắt buộc với mọi người lập đơn, có thêm lựa chọn **Shop tự giao** (chủ shop chốt một bước). Shop chưa có tài khoản giao thì như cũ | Không (câu 1) |
+| 3 | Người giao tự lập đơn cho shop duyệt | Người giao chỉ nhận đơn, không lập được | Màn Đơn giao có thêm nút **+ Lập đơn giao**: chọn khách, vải, số mét thật, bấm gửi là xong phần của họ, không qua bước báo hàng. Đơn vào "Chờ xác nhận", chủ shop sửa, điền giá rồi chốt | Không (câu 2, 3) |
+| 4 | Người được tin tưởng bán thẳng | Tài khoản **Bán hàng** đã bán thẳng được, phiếu tự hiện ở lịch sử Bàn giao | Không cần làm: người đó dùng tài khoản vai Bán hàng | Không (câu 4) |
 | 5 | Không cần quản lý việc cắt | Đã có trên dev, chỉ chạy khi shop tạo tài khoản Nhân viên cắt | Không cần làm: không tạo tài khoản đó thì phần cắt không hiện ở đâu cả | Không |
 
 ## Câu hỏi
@@ -27,6 +27,25 @@ Phần đầu của cùng tin nhắn nằm ở [CR-020](CR-020-don-tin-nhan-nhom
 2. Người giao tự lập đơn thì kho trừ lúc nào? Đề xuất: **trừ ngay khi họ gửi**, giống lúc bấm Hoàn thành, vì hàng đã rời kho; chủ shop không duyệt thì hàng cộng lại.
 3. Để tự lập đơn, máy người giao phải thấy **danh sách tên khách** và **số tồn từng mã**; giá và công nợ vẫn không thấy. Có đồng ý không?
 4. Người được tin tưởng bán thẳng sẽ thấy giá và thu tiền như nhân viên bán hàng. Dùng vai Bán hàng cho người đó có được không?
+
+## Trả lời (21/12/2026)
+
+> Nhân viên bán hàng tự giao hàng đi bỏ qua 1 khâu từ shop sang, thì cho phép điền tên khách hàng , chọn mã hàng, số lượng mọi thứ như bt ngoài giá bán không phải thao tác, vì chủ shop sẽ xác nhận đơn đó lần cuối chỉnh sửa trước khi hoàn thành đơn hàng , mọi cái khác bạn nói duyệt hêt nhe
+
+Chốt: cả 4 đề xuất đều được duyệt. Bổ sung: **nhân viên bán hàng** cũng tự giao được, không chỉ tài khoản Nhân viên giao. Điền khách, mã hàng, số lượng, không có ô giá.
+
+| | Nhân viên bán hàng | Nhân viên giao |
+|---|---|---|
+| Chỗ lập | Bàn giao → Báo hàng trở, ô Người giao chọn **Tôi tự giao** | Nút **+ Lập đơn giao** ở màn Đơn giao |
+| Khách | Chọn trong danh sách | Chọn trong danh sách tên, hoặc gõ tên khách mới |
+| Bấm lưu | Kho trừ ngay, đơn vào "Chờ xác nhận" | Như bên trái |
+| Chủ shop | Sửa, điền giá, chốt thành phiếu bán; hoặc trả lại, hủy thì hàng về kho | Như bên trái |
+
+Người viết CR tự chọn, chủ dự án sửa được:
+- Tự giao chỉ dùng cho đơn đi **khách**. Hàng đi chi nhánh vẫn chọn người giao, hoặc lập phiếu chuyển.
+- Máy người giao chỉ tải danh sách tên khách và cây còn hàng khi bấm nút lập đơn; không kèm số điện thoại khách, giá, giá vốn, công nợ. Điện thoại, địa chỉ để trống thì server lấy theo khách.
+- Tên khách mới trùng tên đã có ở bất kỳ nơi nào thì không nhận, theo [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md).
+- Tự giao thì không sinh việc cắt, vì hàng đã đi rồi.
 
 ## Ảnh hưởng
 

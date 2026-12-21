@@ -198,12 +198,13 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 ### 4.13. Bàn giao
 [CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Vào từ nút ở trang chủ; mỗi nơi có đơn riêng.
 1. **Báo hàng trở** (`b_out`): khách hoặc chi nhánh nhận, vải, số cây hoặc mét, bên vận chuyển, cước, địa chỉ, ghi chú. Không có giá. Kho chưa trừ, kho hiện "đang chờ giao"; bán vượt thì cảnh báo.
-2. **Phiếu giao hàng**: đơn hiện ngay ở đây. Chủ shop chọn người giao; chưa chọn thì nằm ở "Chưa giao cho ai". Người giao sửa số thực tế, bấm **Hoàn thành** (kho trừ lúc này) hoặc **Không giao được** kèm lý do.
+2. **Phiếu giao hàng**: đơn hiện ngay ở đây. Người lập đơn phải chọn **người giao** hoặc **Shop tự giao** mới xác nhận được (shop chưa có tài khoản giao thì không hỏi); sau đó chỉ chủ shop đổi được. Đơn có người giao bị khóa, và đơn cũ chưa chọn, nằm ở "Chưa giao cho ai" ([CR-021](change-requests/CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md)). Người giao sửa số thực tế, bấm **Hoàn thành** (kho trừ lúc này) hoặc **Không giao được** kèm lý do.
 3. **Chốt**: đơn đi khách do chủ shop xác nhận, điền giá (gợi ý giá lần trước), sửa lần cuối, thành phiếu bán. Đơn đi chi nhánh thành phiếu chuyển ngay khi người giao hoàn thành, rồi theo mục 4.11. Không có người giao thì chủ shop chốt một bước. Cước ghi nợ bên vận chuyển lúc này.
 4. **Lịch sử**: đơn bàn giao và cả phiếu bán, phiếu chuyển lập thẳng; số báo và số chốt cạnh nhau, lệch thì tô màu; ai làm, lúc nào. Hủy, trả lại đều phải ghi lý do.
-5. **Nhắn tin nhóm**: admin, chủ shop, Bán hàng, Thủ kho ở mọi nơi; chỉ chữ, chia theo ngày, tìm được, báo số tin chưa đọc. Người gửi xóa tin mình; chủ shop, admin xóa mọi tin.
+5. **Tự giao, bỏ qua bước báo hàng** (CR-021), chỉ cho đơn đi khách: Nhân viên giao bấm **+ Lập đơn giao**, nhân viên bán hàng chọn **Tôi tự giao** khi báo hàng. Điền khách, vải, số lượng thật, không có giá. Lưu là kho trừ ngay, đơn vào "Chờ xác nhận" để chủ shop sửa, điền giá, chốt; chủ shop trả lại hoặc hủy thì hàng về kho.
+6. **Nhắn tin nhóm**: admin, chủ shop, Bán hàng, Thủ kho ở mọi nơi; chỉ chữ, chia theo ngày, tìm được, báo số tin chưa đọc. Người gửi xóa tin mình; chủ shop, admin xóa mọi tin, **xóa hết** một lần, hoặc đặt hạn **tự xóa** sau 1, 3, 7, 30, 90 ngày (ban đầu: không tự xóa). Xóa tin không đụng đơn, phiếu, kho, tiền ([CR-020](change-requests/CR-020-don-tin-nhan-nhom.md)).
 
-Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm.
+Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm. Khi bấm lập đơn thì máy họ tải tên khách và số còn của từng cây.
 
 ### 4.14. Việc cắt
 [CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) đợt 2. Chỉ có khi shop đã tạo ít nhất một tài khoản **Nhân viên cắt**; chưa có thì mọi màn như cũ.
