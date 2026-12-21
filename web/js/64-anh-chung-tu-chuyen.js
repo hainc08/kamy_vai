@@ -19,9 +19,9 @@ async function dimgAdd(key,files){const [col,id]=key.split('/');const {d,imgs}=d
 async function dimgDel(key,i){const [col,id]=key.split('/');const {d,imgs}=dimgList(col,id);if(!d)return;if(!await gate('Xóa ảnh chứng từ này?','Xóa ảnh'))return;
  try{const nl=imgs.filter((_,k)=>k!==+i);const nd={...stripId(d),imgs:nl};await db.doc(col+'/'+id).set(nd);d.imgs=nl;logIt('del','Ảnh chứng từ · '+(col==='moves'?(d.no||'phiếu')+' · '+money(d.total||0):money(d.amount))+' · '+pName(d.partner,d.type),id);dimgRefresh(key);toast('Đã xóa ảnh')}catch(er){toast('Chưa xóa được: '+wErr(er))}}
 /* danh sách chứng từ */
-const DCAT={cin:'Khách trả tiền',dep:'Tiền cọc giữ hàng',cout:'Trả lại tiền khách',sout:'Trả tiền NCC',sin:'NCC hoàn tiền',svc:'Trả phí vận chuyển, hoa hồng',exp:'Chi phí',inv:'Chi đầu tư',inc:'Thu khác'};
+const DCAT={cin:'Khách trả tiền',dep:'Tiền cọc giữ hàng',cout:'Trả lại tiền khách',sout:'Trả tiền NCC',sin:'NCC hoàn tiền',svc:'Trả vận chuyển, dịch vụ',exp:'Chi phí',inv:'Chi đầu tư',inc:'Thu khác'};
 function docItems(a,z,cat,onlyT){const L=[];
- for(const y of PY){if(y.at<a||y.at>=z||y.method==='none')continue;const k=PA[y.partner]?.kind;const c=y.hold&&y.dir==='in'?'dep':y.dir==='in'?(k==='supplier'?'sin':'cin'):(k==='supplier'?'sout':k==='service'?'svc':'cout');
+ for(const y of PY){if(y.at<a||y.at>=z||y.method==='none')continue;const k=PA[y.partner]?.kind;const c=y.hold&&y.dir==='in'?'dep':y.dir==='in'?(k==='supplier'?'sin':'cin'):(k==='supplier'?'sout':k==='service'?(payInv(y)?'inv':'svc'):'cout');
   const m=y.move&&MV.find(x=>x.id===y.move);L.push({col:'payments',id:y.id,at:y.at,cat:c,no:m?.no||'',who:pName(y.partner,k==='supplier'?'in':''),amt:+y.amount||0,sign:y.dir==='in'?1:-1,method:y.method,note:y.note||'',by:y.by||'',imgs:Array.isArray(y.imgs)?y.imgs:[]})}
  for(const e of EX){if(e.at<a||e.at>=z||e.partner||e.hold)continue;L.push({col:'expenses',id:e.id,at:e.at,cat:isCost(e)?'exp':e.cat,no:'',who:ECAT[e.cat]||'Chi phí',amt:incAmt(e),sign:e.cat==='inc'?1:-1,method:e.method,note:e.note||'',by:e.by||'',imgs:Array.isArray(e.imgs)?e.imgs:[]})}
  return L.filter(x=>(!cat||x.cat===cat)&&(!onlyT||x.method==='transfer'||x.imgs.length)).sort((x,y)=>x.at-y.at)}

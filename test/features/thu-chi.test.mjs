@@ -209,3 +209,48 @@ test('trang chủ: Thu chi thay hai nút Bán, Nhập; thanh menu vẫn mở đ�
   assert.doesNotMatch(t, /Bán vải|Nhập vải/); assert.match(t, /Thu chi/); assert.match(t, /Chi nhánh/);
   for (const v of ['ban', 'nhap']) { await p.click(`#nav [data-v="${v}"]`); assert.equal(await p.isVisible('#v-' + v), true); }
 }));
+
+test('chi phí cố định: mạng chậm, màn vẽ lại, bấm lần nữa vẫn không ghi đôi', () => shop(async ({ p, mo, goi }) => {
+  await p.route(/\/api\/(set|batch)$/, async r => { await new Promise(x => setTimeout(x, 300)); await r.continue(); });
+  await mo(); await p.click('#tcfix [data-fixgo]');
+  for (let i = 0; i < 8; i++) { await p.waitForTimeout(100); await p.evaluate(() => document.querySelector('#tcfix [data-fixgo]')?.click()); await p.fill('#tcq', String(i % 2 || '')); }
+  await p.waitForFunction(() => !document.querySelector('#tcfix [data-fixgo]')); await p.waitForTimeout(700);
+  assert.deepEqual(await p.evaluate(() => window.__kamy.EX.filter(e => e.fixed).map(e => e.fixed).sort()), ['k1', 'k2', 'k3', 'k4']);
+  assert.equal(goi.filter(g => JSON.stringify(g).includes('"fixed"')).length, 1);
+}, { extra: { settings: { costs: { items: [1, 2, 3, 4].map(i => ({ key: 'k' + i, cat: 'rent', name: 'Khoản ' + i, amount: 1000 * i })) } } } }));
+
+const traNgay = {
+  expenses: { may: { cat: 'inv', amount: 500000, method: 'cash', note: 'Máy may', partner: 'xe', at: phut(2), by: 'Demo' } },
+  payments: { pm: { partner: 'xe', dir: 'out', amount: 500000, method: 'cash', exp: 'may', note: 'Trả Máy may', at: phut(2), by: 'Demo' } },
+};
+const khoan = p => p.evaluate(() => { const k = window.__kamy, y = k.PY.find(x => x.id === 'pm'); return { y: y && [y.amount, y.method, y.partner], no: k.balance('xe') }; });
+
+test('khoản "Trả ngay": bấm dòng mở khoản gốc; sửa, xóa thì khoản trả đi theo', () => shop(async ({ p, mo, pin, het, quy }) => {
+  const [m0, b0] = await quy();
+  await mo(); await p.locator('#tclist .pr', { hasText: 'Máy may' }).click();
+  assert.match(await p.innerText('#sh h2'), /Sửa chi phí/);
+  await p.fill('#ex-a', '700000'); await p.click('#ex-m [data-m="transfer"]'); await p.click('#sh [data-sv]'); await pin(); await het();
+  assert.deepEqual(await khoan(p), { y: [700000, 'transfer', 'xe'], no: 0 });
+  assert.deepEqual(await quy(), [m0 + 500000, b0 - 700000]);
+  await p.locator('#tclist .pr', { hasText: 'Máy may' }).click(); await p.click('#sh [data-del]'); await pin(); await het();
+  assert.deepEqual(await khoan(p), { y: undefined, no: 0 });
+  assert.deepEqual(await quy(), [m0 + 500000, b0]);
+}, { extra: traNgay }));
+
+test('khoản "Trả ngay" bỏ tên người nhận: quỹ chỉ trừ một lần', () => shop(async ({ p, mo, pin, het, quy }) => {
+  const q0 = await quy();
+  await mo(); await p.locator('#tclist .pr', { hasText: 'Máy may' }).click();
+  await p.selectOption('#ex-p', ''); await p.click('#sh [data-sv]'); await pin(); await het();
+  assert.deepEqual(await quy(), q0); assert.equal((await khoan(p)).y, undefined);
+}, { extra: traNgay }));
+
+test('tên bên vận chuyển có mã HTML không chạy ở hộp trả tiền', () => shop(async ({ p, mo }) => {
+  await mo(); await p.click('[data-tc="out"]'); await p.click('#tcpl [data-pid="xau"]'); await p.waitForTimeout(200);
+  assert.equal(await p.locator('#sh h2 img').count(), 0);
+  assert.match(await p.innerText('#sh h2'), /<img/);
+}, { extra: { partners: { xau: { kind: 'service', role: 'other', name: 'Thợ <img src=x>', at: 1 } } } }));
+
+test('chỉ có quyền ghi chi phí: không xuất được báo cáo kinh doanh', () => shop(async ({ p }) => {
+  await p.evaluate(() => { location.hash = '#baocao'; }); await p.waitForSelector('#v-baocao.on');
+  assert.equal(await p.locator('#rxp').isVisible(), false);
+}, { rights: ['e_edit'] }));

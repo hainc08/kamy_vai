@@ -46,7 +46,7 @@ Quan hệ giữa các bản ghi trong `docs` do app giữ, DB không có khóa n
 | `v_phieu` | phiếu |
 | `v_phieu_dong` | dòng hàng của phiếu |
 | `v_thu_chi` | khoản thu, trả |
-| `v_chi_phi` | chi phí |
+| `v_chi_phi` | mọi dòng bảng `expenses`. Tính riêng chi phí thì lọc `loai NOT IN ('inc','inv')`: `inc` là thu khác (số âm), `inv` là chi đầu tư |
 
 ## Nâng cấp cấu trúc
 

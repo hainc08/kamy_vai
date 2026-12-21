@@ -1,5 +1,5 @@
 /* ================= THU CHI (CR-018): gom mọi khoản tiền vào, ra về một màn. Chỉ đọc fundLines() nên luôn khớp tồn quỹ; các nút mở lại hộp đã có ================= */
-const TCK={cin:'Khách trả',sout:'Trả NCC',svc:'Trả vận chuyển, hoa hồng',rout:'Hoàn tiền khách',sin:'Được hoàn tiền',exp:'Chi phí',inv:'Chi đầu tư',inc:'Thu khác',fund:'Góp, rút quỹ'};
+const TCK={cin:'Khách trả',sout:'Trả NCC',svc:'Trả vận chuyển, dịch vụ',rout:'Hoàn tiền khách',sin:'Được hoàn tiền',exp:'Chi phí',inv:'Chi đầu tư',inc:'Thu khác',fund:'Góp, rút quỹ'};
 const TCEX=['svc','exp','inv','inc'];
 let TCP='month',TCF='',TCA='',TCN=100;
 /* chỉ có quyền ghi chi phí: chỉ thấy khoản chi phí, đầu tư, thu khác, không thấy tiền của khách, NCC và tồn quỹ */
@@ -32,7 +32,7 @@ $('#tcq').oninput=()=>{TCN=100;renderThuChi()};
 $('#tclist').onclick=e=>{if(e.target.closest('[data-tcmore]')){TCN+=300;return renderThuChi()}const r=e.target.closest('[data-tci]'),l=r&&$('#tclist')._L?.[+r.dataset.tci];if(l)tcOpen(l.ref)};
 /* mở phiếu hoặc khoản gốc của một dòng */
 function tcOpen({k,x}){if(k==='fu')return fundHist();const m=x.move&&MV.find(y=>y.id===x.move);if(m&&R('d_view'))return slipView(m.id,m);
- if(k==='ex')return R('e_edit')?expForm(x.id):toast('Bạn chưa được cấp quyền sửa chi phí');BKTC=1;payView(x.id)}
+ if(k==='ex')return R('e_edit')?expForm(x.id):toast('Bạn chưa được cấp quyền sửa chi phí');if(R('e_edit')&&EX.some(e=>e.id===x.exp))return expForm(x.exp);BKTC=1;payView(x.id)}
 $('#tcb').onclick=e=>{const t=e.target.closest('[data-tc]')?.dataset.tc;if(!t)return;
  ({in:()=>tcWho('in'),out:()=>tcWho('out'),ex:()=>expForm(),many:tcMulti,inc:()=>expForm(null,{cat:'inc'}),sal:()=>expForm(null,{cat:'salary'}),fix:fixForm,fund:()=>fundForm()})[t]()};
 /* Thu tiền khách, trả tiền NCC và bên vận chuyển: chọn người (người còn nợ nhiều ở trên) rồi mở hộp thu, trả đã có */

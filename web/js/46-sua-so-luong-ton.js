@@ -101,9 +101,9 @@ function fundHist(n=100){const A=fundLines().sort((a,b)=>b.at-a.at||(b.k==='fu')
 $('#rcapw').onclick=e=>{if(e.target.closest('[data-vtd]')){const d=$('#rvtd');d.open=true;return d.scrollIntoView&&d.scrollIntoView({behavior:'smooth',block:'start'})}
  if(e.target.closest('[data-ob]'))e.preventDefault();else if(!e.target.closest('[data-obh],[data-fadd],[data-fhist]')&&!(canFund()&&e.target.closest('[data-fq]')))return;atOne(()=>rcapGo(e))};
 function rcapGo(e){if(e.target.closest('[data-obh]'))return obHub();if(e.target.closest('[data-fq]')&&!e.target.closest('[data-fac]')){if(!canFund())return;return fundLines().length?fundHist():fundForm()}if(e.target.closest('[data-ob]'))return obView();const t=e.target.closest('[data-fac]');if(t)return canFund()?fundForm(t.dataset.fac):null;if(e.target.closest('[data-fadd]'))return fundForm();if(e.target.closest('[data-fhist]'))return fundHist()}
-let EP='month';
+let EP='month',FIXB=false;/* đang ghi chi phí cố định: màn vẽ lại giữa chừng nút vẫn khóa */
 /* nhắc ghi chi phí cố định của tháng, hiện ở Chi phí cửa hàng và Thu chi */
-function fixNote(){const miss=fixMissing();return R('e_edit')&&miss.length?`<div class="note">Tháng ${new Date().getMonth()+1} chưa ghi chi phí cố định: ${miss.map(x=>esc(x.name||ECAT[x.cat])+' '+money(x.amount)).join(', ')}. <button class="btn s" data-fixgo style="margin-top:6px">Ghi ${miss.length} khoản, tổng ${money(miss.reduce((a,x)=>a+(+x.amount||0),0))}</button></div>`:''}
+function fixNote(){const miss=fixMissing();return R('e_edit')&&miss.length?`<div class="note">Tháng ${new Date().getMonth()+1} chưa ghi chi phí cố định: ${miss.map(x=>esc(x.name||ECAT[x.cat])+' '+money(x.amount)).join(', ')}. <button class="btn s" data-fixgo style="margin-top:6px"${FIXB?' disabled':''}>Ghi ${miss.length} khoản, tổng ${money(miss.reduce((a,x)=>a+(+x.amount||0),0))}</button></div>`:''}
 function renderCost(){perSeg($('#eper'),EP,p=>{EP=p;renderCost()});const [a,z]=rng(EP);const inR=t=>t>=a&&t<z;const P=pnl(a,z);
  const ft=fixTot(),nL=EX.filter(e=>inR(e.at)&&isCost(e)).length;
  $('#ekp').innerHTML=`<div class="${P.exT?'bad':''}"><b>${money(P.exT)}</b><span>tổng chi phí (${nL} khoản)</span></div><div><b>${money(ft)}</b><span>chi phí cố định mỗi tháng</span></div>${P.inv?`<div><b>${money(P.inv)}</b><span>chi đầu tư (không tính vào chi phí)</span></div>`:''}`;
@@ -150,7 +150,7 @@ function renderReport(){perSeg($('#rper'),RP,p=>{RP=p;renderReport()});try{rende
  $('#rcus').innerHTML=tc.map(([id,v])=>`<div class="b"><span>${esc(RAW.PA[id]?.name||'Khách lẻ')}${id&&repAll()&&RAW.PA[id]?' · '+esc(brName(brOf(RAW.PA[id]))):''}</span><b>${money(v)}</b><i style="width:${Math.max(2,v/mc*100)}%"></i></div>`).join('')||'<div class="hint">Chưa có.</div>';
  const {kd,nk,sd,xd,cny,cnyV}=repAt(debtSum),sv=repAt(()=>realCap().sv)+(repAll()?goVal():0);
  $('#rdebt').innerHTML=`<div data-dk="customer" class="${kd?'bad':''}"><b>${money(kd)}</b><span>khách đang nợ shop (${nk} khách)</span></div><div data-dk="supplier"><b>${money(sd)}</b><span>shop đang nợ nhà cung cấp</span>${cny>0?`<span class="cyl">trong đó NCC tính theo tệ: ${cnyF(cny)} · ${money(cnyV)}</span>`:''}</div>${xd?`<div data-dk="service"><b>${money(xd)}</b><span>shop đang nợ phí vận chuyển, hoa hồng</span></div>`:''}${seeC?`<div><b>${money(Math.round(sv))}</b><span>vốn đang nằm trong kho${repAll()?', gồm hàng đang chuyển':''}</span></div>`:''}`;
- for(const id of ['rtop','rcus','rdebt','rbe','rkp'])$('#'+id).closest('.rsec').hidden=!R('r_view');$('#rpl').closest('.rsec').hidden=!R('r_view');
+ $('#rxp').hidden=!R('r_view');for(const id of ['rtop','rcus','rdebt','rbe','rkp'])$('#'+id).closest('.rsec').hidden=!R('r_view');$('#rpl').closest('.rsec').hidden=!R('r_view');
  $('#rpk').hidden=!seeC;$('#rpk').innerHTML=seeC?`<div><b>${money(P.rev)}</b><span>Doanh thu thuần · ${P.nOut} phiếu bán</span></div><div class="${P.gp<0?'bad':''}"><b>${money(P.gp)}</b><span>Lãi gộp${P.rev>0?' · '+Math.round(P.gp/P.rev*100)+'%':''}</span></div><div><b>${money(P.exT)}</b><span>Chi phí trong kỳ</span></div><div class="${P.np<0?'bad':'ok'}"><b>${money(Math.round(P.np))}</b><span>Lợi nhuận ròng${P.rev>0?' · '+Math.round(P.np/P.rev*100)+'%':''}</span></div>`:''}
 $('#rdebt').onclick=e=>{const t=e.target.closest('[data-dk]');if(t)atOne(()=>debtList(t.dataset.dk,false,''))};
 $('#eadd').onclick=()=>expForm();$('#esal').onclick=()=>expForm(null,{cat:'salary'});
@@ -160,6 +160,7 @@ $('#rclose').onclick=()=>R('p_pay')||R('r_view')?atOne(()=>closeDay()):toast('B�
 $('#dlog').onclick=()=>R('d_cancel')||R('r_view')?logView():toast('Bạn chưa được cấp quyền xem nhật ký');
 $('#efix').onclick=()=>fixForm();
 $('#elist').onclick=e=>{const r=e.target.closest('[data-ex]');if(r&&R('e_edit'))expForm(r.dataset.ex)};
-$('#efixn').onclick=$('#tcfix').onclick=async e=>{const b=e.target.closest('[data-fixgo]');if(!b||!need())return;const miss=fixMissing();if(!miss.length)return;b.disabled=true;const at=Date.now(),m=ym(at);
- try{for(const x of miss){const ref=db.collection('expenses').doc();const d={cat:x.cat||'other',amount:+x.amount||0,method:'cash',note:x.name||ECAT[x.cat]||'',fixed:x.key,month:m,at,by:myName};await ref.set(d);upd1(EX,{...d,id:ref.id})}
-  toast('Đã ghi '+miss.length+' khoản chi phí tháng '+(new Date().getMonth()+1));render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}};
+$('#efixn').onclick=$('#tcfix').onclick=async e=>{const b=e.target.closest('[data-fixgo]');if(!b||FIXB||!need())return;const miss=fixMissing();if(!miss.length)return;FIXB=b.disabled=true;const at=Date.now(),m=ym(at),br=BR;
+ try{const W=miss.map(x=>({ref:db.collection('expenses').doc(),d:{cat:x.cat||'other',amount:+x.amount||0,method:'cash',note:x.name||ECAT[x.cat]||'',fixed:x.key,month:m,at,by:myName}}));
+  await Promise.all(W.map(w=>w.ref.set(w.d)));FIXB=false;if(BR===br)for(const w of W)upd1(EX,{...w.d,...(br?{br}:{}),id:w.ref.id});
+  toast('Đã ghi '+miss.length+' khoản chi phí tháng '+(new Date().getMonth()+1));render()}catch(er){FIXB=false;render();toast('Chưa lưu được: '+wErr(er))}};

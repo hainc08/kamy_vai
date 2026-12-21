@@ -39,6 +39,8 @@ test('chi đầu tư ghi nợ: quỹ chỉ trừ khi trả, chi phí không đ�
   assert.deepEqual([k.fundBal().cash, k.balance('m'), k.pnl(0, Infinity).exT], [-1000000, 0, 0]);
   const S = sach(k.cashFlow(0, Infinity));
   assert.deepEqual([S.inv, S.exPaid], [2000000, 0]);
+  const N = sach(k.daySum(D0)); // chốt sổ cũng xếp vào Chi đầu tư
+  assert.deepEqual([N.ivC, N.outC, N.netC], [2000000, 0, -1000000]);
 });
 
 test('dòng tiền trong kỳ tách thu khác, chi đầu tư khỏi chi phí đã trả', () => {
