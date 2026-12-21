@@ -21,7 +21,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 - CR-014: đã lên dev 20/12/2026.
 - CR-015: đã lên dev 20/12/2026.
 - CR-017: đã lên dev 20/12/2026.
-- CR-018, CR-019: mới ghi 20/12/2026, chờ khách trả lời câu hỏi; chưa code.
+- CR-018, CR-019: khách đã chốt 21/12/2026, đã có spec và kế hoạch, chờ chủ dự án duyệt; chưa code.
 - CR-009, CR-010, CR-011, CR-012, CR-016: đã lên dev 20/12/2026; phần tổng nợ toàn hệ thống của CR-016 làm cùng CR-014, cũng đã lên dev.
 
 ## Danh sách
@@ -45,8 +45,8 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-015](CR-015-khoi-phuc-phieu-da-huy.md) | 20/12/2026 | Xem và khôi phục phiếu đã hủy; kho, tiền, công nợ về đúng như trước khi hủy | Đã có trên dev | đã |
 | [CR-016](CR-016-doi-tac-rieng-tung-noi-khong-trung-ten.md) | 20/12/2026 | Khách, nhà cung cấp, đơn vị vận chuyển riêng từng nơi; không cho đặt trùng tên; xem chéo công nợ của cùng một người | Đã có trên dev | đã |
 | [CR-017](CR-017-dung-kinh-doanh-ma-vai.md) | 20/12/2026 | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt | Đã có trên dev | đã |
-| [CR-018](CR-018-trang-chu-thu-chi.md) | 20/12/2026 | Trang chủ thay hai nút Nhập, Bán bằng Thu chi, Bàn giao; màn Thu chi gom mọi khoản thu, chi | Mới, chờ khách trả lời | chưa |
-| [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md) | 20/12/2026 | Bàn giao: báo hàng trở cho khách hoặc chi nhánh, phiếu giao hàng, lịch sử; cước ghi nợ bên vận chuyển | Mới, chờ khách trả lời | chưa |
+| [CR-018](CR-018-trang-chu-thu-chi.md) | 20/12/2026 | Trang chủ thay hai nút Nhập, Bán bằng Thu chi, Bàn giao; màn Thu chi gom mọi khoản thu, chi | Đã chốt với khách, chưa code | chưa |
+| [CR-019](CR-019-ban-giao-bao-hang-phieu-giao.md) | 20/12/2026 | Bàn giao: báo hàng trở cho khách hoặc chi nhánh, phiếu giao hàng, lịch sử; cước ghi nợ bên vận chuyển | Đã chốt với khách, chưa code | chưa |
 
 ## Mẫu
 

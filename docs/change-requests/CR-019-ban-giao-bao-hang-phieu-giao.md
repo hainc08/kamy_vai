@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026, bổ sung phần chi nhánh cùng ngày
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ khách trả lời 5 câu; chưa code
+- **Trạng thái**: đã chốt với khách 21/12/2026, đã cập nhật spec; [kế hoạch](../superpowers/plans/2026-12-21-cr-019-ban-giao.md) chờ chủ dự án duyệt; chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -29,7 +29,7 @@ Bổ sung:
 | Đơn vị vận chuyển, cước ghi nợ | Chưa có | Có trên phiếu bán, phiếu chuyển | Điền ngay ở bước báo |
 | Số lượng | Cái, theo size | Mét, theo cây hoặc cắt lẻ | Như Kamy vải |
 | Phiếu cắt cho xưởng | Có | | Không làm; việc cắt vải thuộc CR-004 |
-| Nhắn tin nhóm | Có | Không | Câu 5 |
+| Nhắn tin nhóm | Có | Không | Có |
 
 kamy_home cũng có một yêu cầu đã ghi, chưa làm: người giao chốt số thực tế, chủ shop xác nhận cuối. Để hai app giống nhau về sau, CR này đề xuất theo quy trình mới đó.
 
@@ -40,14 +40,14 @@ kamy_home cũng có một yêu cầu đã ghi, chưa làm: người giao chốt 
 | 1 | Màn Bàn giao | Hai mục **Báo hàng trở** và **Phiếu giao hàng**, mỗi mục ghi số đơn đang chờ; bên dưới là lịch sử | Không |
 | 2 | Báo hàng trở | Chọn nơi nhận (khách hoặc chi nhánh), mã, màu, số cây hoặc số mét, đơn vị vận chuyển, tiền cước, ghi chú. **Không có giá bán.** Lập bằng form; "nhắn" hiểu là gửi phiếu sang bên giao | Không |
 | 3 | Sang Phiếu giao hàng | Xác nhận báo hàng xong thì đơn hiện ngay ở Phiếu giao hàng. Người xử lý sửa được mã, cây, số mét thật, cước trước khi chốt | Không |
-| 4 | Chốt đơn đi khách | Tạo phiếu bán như bán trực tiếp: trừ kho, tính tiền, công nợ. Giá điền lúc chốt, gợi ý giá lần trước của khách | **Câu 1** (giá điền lúc nào) |
+| 4 | Chốt đơn đi khách | Tạo phiếu bán như bán trực tiếp: trừ kho, tính tiền, công nợ. Giá điền lúc chốt, gợi ý giá lần trước của khách | Không (câu 1) |
 | 5 | Chốt đơn đi chi nhánh | Tạo phiếu chuyển hàng. Từ đó giữ nguyên [CR-002](CR-002-chuyen-hang-chi-nhanh-duyet-don.md): nơi nhận duyệt, nơi gửi chốt. Không có giá, không tính doanh thu | Không (khách đã bổ sung) |
-| 6 | Ai chốt | Đề xuất: người giao sửa số thực tế và bấm hoàn thành, kho trừ lúc đó; chủ shop xác nhận cuối thì mới tính tiền. Chưa có tài khoản người giao thì chủ shop chốt một bước. Đơn đi chi nhánh không cần chủ shop xác nhận thêm, vì CR-002 đã có hai bên duyệt | **Câu 2** |
-| 7 | Cước vận chuyển | Điền lúc báo, sửa được lúc chốt, ghi nợ đơn vị vận chuyển **một lần**, khi đơn thành phiếu bán hoặc phiếu chuyển. Hủy trước đó thì không có nợ. Xem và trả nợ ở Khách, công nợ → Chi phí và màn Thu chi | **Câu 3** (shop chịu cước) |
-| 8 | Kho lúc mới báo | Chưa trừ. Kho ghi "đang chờ giao N m"; bán vượt phần còn lại thì cảnh báo, không chặn | **Câu 4** |
+| 6 | Ai chốt | Đề xuất: người giao sửa số thực tế và bấm hoàn thành, kho trừ lúc đó; chủ shop xác nhận cuối thì mới tính tiền. Chưa có tài khoản người giao thì chủ shop chốt một bước. Đơn đi chi nhánh không cần chủ shop xác nhận thêm, vì CR-002 đã có hai bên duyệt | Không (câu 2) |
+| 7 | Cước vận chuyển | Điền lúc báo, sửa được lúc chốt, ghi nợ đơn vị vận chuyển **một lần**, khi đơn thành phiếu bán hoặc phiếu chuyển. Hủy trước đó thì không có nợ. Xem và trả nợ ở Khách, công nợ → Chi phí và màn Thu chi | Không (câu 3) |
+| 8 | Kho lúc mới báo | Chưa trừ. Kho ghi "đang chờ giao N m"; bán vượt phần còn lại thì cảnh báo, không chặn | Không (câu 4) |
 | 9 | Báo cáo qua lại | Hai mục cùng thấy trạng thái: Chờ giao, Chờ xác nhận, Đã xong, Đã hủy. Số chốt khác số báo thì tô màu. Ghi ai làm, lúc nào. Trang chủ báo khi có đơn chờ xử lý. Hủy phải ghi lý do | Không |
 | 10 | Bán thẳng | Phiếu bán, phiếu chuyển lập ở màn Bán vải không qua hai bước trên, tự hiện ở lịch sử Bàn giao với nhãn "Bán thẳng" hoặc "Chuyển thẳng" | Không |
-| 11 | Nhắn tin nhóm | Đề xuất không làm, dùng trạng thái và thông báo của ý 9 | **Câu 5** |
+| 11 | Nhắn tin nhóm | Có khung nhắn tin nhóm trong màn Bàn giao: tin theo ngày, tìm được, báo số tin chưa đọc; đơn mới, chốt, hủy tự có một dòng bấm mở được đơn | Không (câu 5) |
 | 12 | Chi nhánh lập đơn | Mỗi nơi có Bàn giao riêng, chỉ lấy hàng từ kho của mình | Không |
 
 ## Quan hệ với CR-004
@@ -56,27 +56,42 @@ kamy_home cũng có một yêu cầu đã ghi, chưa làm: người giao chốt 
 - Vai Nhân viên giao vẫn chỉ thấy đơn của mình, không nhận giá, công nợ. Với đơn đi khách, giá chỉ chủ shop điền.
 - Phần **việc cắt** vẫn ở CR-004, nhưng phải thêm một điểm: đơn báo hàng có cắt lẻ thì cần cắt **trước khi** giao, nên việc cắt sinh từ Phiếu giao hàng chứ không đợi có phiếu bán.
 
-## Câu hỏi gửi khách
+## Trả lời của khách (21/12/2026)
 
-1. Giá bán điền lúc chốt phiếu giao, đúng không? (Lúc báo hàng thì không cần giá.)
-2. Ai chốt? Đề xuất: người giao sửa số thực tế, kho trừ lúc đó, chủ shop xác nhận cuối. Shop chưa có tài khoản người giao thì chủ shop chốt một bước.
-3. Cước vận chuyển do shop chịu, không cộng vào tiền khách, đúng không?
-4. Lúc mới báo hàng, kho chưa trừ, chỉ hiện "đang chờ giao" và cảnh báo nếu bán vượt, được không?
-5. Có cần khung nhắn tin nhóm như Kamyhome không?
+> 1 đúng
+> 2 ok
+> 3. Ok
+> 4 ok
+> 5 có cần
+
+| Câu | Nội dung đã hỏi | Chốt |
+|---|---|---|
+| 1 | Giá bán điền lúc chốt, lúc báo hàng không cần giá | Đúng |
+| 2 | Người giao sửa số thực tế và kho trừ lúc đó, chủ shop xác nhận cuối. Chưa có tài khoản người giao thì chủ shop chốt luôn | Đồng ý |
+| 3 | Cước do shop chịu, không cộng vào tiền khách | Đồng ý |
+| 4 | Lúc mới báo, kho chưa trừ, hiện "đang chờ giao", cảnh báo nếu bán vượt | Đồng ý |
+| 5 | Khung nhắn tin nhóm như Kamyhome | Có cần |
+
+## Người viết CR tự chọn, chủ dự án sửa được
+
+- Chủ shop chốt thẳng được cả khi đơn đã giao cho người giao, để đơn không kẹt khi họ quên bấm.
+- Người giao không thấy khung nhắn tin nhóm, vì tin nhắn có thể nhắc giá, công nợ. Họ chỉ thấy đơn của mình và ghi chú trên đơn.
+- Khung nhắn tin dùng chung cho cả cửa hàng và chi nhánh, chỉ có chữ, chưa gửi ảnh.
+- Khóa tài khoản người giao còn đơn dở: đơn về "Chưa giao cho ai".
 
 ## Ảnh hưởng
 
-- Spec tổng: `docs/01` mục trang chủ, 4.3, 4.11 và mục mới Bàn giao; `docs/02` nếu có bước hàng đã rời kho mà chưa xác nhận (hàng đó vẫn tính vào vốn thực tế, chưa tính doanh thu); `docs/03` bảng mới cho đơn bàn giao. Cập nhật sau khi chốt câu hỏi, trước khi code
+- Spec tổng: `docs/01` mục trang chủ, 4.3, 4.11 và mục mới Bàn giao; `docs/02` nếu có bước hàng đã rời kho mà chưa xác nhận (hàng đó vẫn tính vào vốn thực tế, chưa tính doanh thu); `docs/03` bảng mới cho đơn bàn giao. Đã cập nhật 21/12/2026: `docs/01` mục 4.13; `docs/02` mục 8, 14.1; `docs/03` mục 7b, 7c
 - Golden master số liệu: dữ liệu cũ không đổi
 - Mã cần sửa (dev): `server/quyen.mjs`, `server/server.mjs`, `web/js/26-ban-vai.js`, `27-chuyen-hang.js`, file mới cho Bàn giao, sao lưu `62-…`, hướng dẫn `66-…`
-- Kế hoạch [CR-004 đợt 2](../superpowers/plans/2026-12-20-cr-004-dot-2-viec-cat-giao.md) phải viết lại phần giao hàng
+- Kế hoạch [CR-004 đợt 2](../superpowers/plans/2026-12-20-cr-004-dot-2-viec-cat-giao.md) không còn dùng; phần việc cắt viết lại sau CR này
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời |
-| spec (dev) | | | |
+| CR (dev) | commit thêm CR này | 20/12/2026 | |
+| spec (dev) | commit ghi trả lời | 21/12/2026 | Kèm kế hoạch |
 | dev | | | |
 | prod | | | |
 

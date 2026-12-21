@@ -155,6 +155,15 @@ Loại chi phí (`expenses.cat`): rent (thuê mặt bằng), salary (lương), s
 
 **Hòa vốn** (theo tháng): `doanh thu cần bán = Σ chi phí cố định tháng (settings/costs.items) / tỷ lệ lãi gộp`, tỷ lệ lãi gộp = lãi gộp / doanh thu thuần của tháng này (tháng này chưa bán thì lấy toàn bộ thời gian). Hiện % đã đạt = doanh thu thuần tháng / doanh thu cần bán.
 
+### 9.1. Thu khác, chi đầu tư (CR-018, chưa code)
+```
+Thu khác       = Σ −amount các expenses cat 'inc' (lưu số âm)
+Chi đầu tư     = Σ amount các expenses cat 'inv'
+Chi phí        = Σ amount các loại còn lại
+Lợi nhuận ròng = Lãi gộp − Hao hụt − sLoss + sGain − Chi phí + Thu khác
+```
+Cả hai đi qua quỹ như chi phí (mục 6). Chi đầu tư không làm giảm lợi nhuận, nhưng làm vốn thực tế giảm đúng số tiền đã chi: app không theo dõi giá trị máy móc còn lại. Báo cáo hiện dòng riêng để giải thích.
+
 ## 10. Lương nhân viên (`stNet`)
 ```
 Còn lại = max(0, lương tháng − ngày nghỉ × lương tháng / ngày công)   (ngày công mặc định 30)
@@ -177,6 +186,15 @@ Cọc là `payments` `dir:'in'` gắn `hold`. Khách lấy hàng: phiếu bán t
 
 ## 14. Chuyển kho giữa chi nhánh
 Phiếu `tr` (`br` nơi gửi, `to` nơi nhận): mỗi cây cắt ở nơi gửi tạo cây mới ở nơi nhận (`br = to`, `tr:1`, `from`, cùng `cost`, `src` = id phiếu). Không doanh thu, không công nợ. Chi phí chuyển → `expenses` cat `ship` ở nơi gửi. Hủy chỉ khi các cây mới chưa bị bán, cắt.
+
+### 14.1. Đơn bàn giao (CR-019, chưa code)
+| Bước | Kho | Vốn hàng | Doanh thu, công nợ khách, cước |
+|---|---|---|---|
+| Chờ giao, Xin hủy | không đổi, hiện "đang chờ giao" | không đổi | không đổi |
+| Chờ xác nhận (người giao đã hoàn thành) | trừ theo số thật | không đổi: `realCap` cộng thêm giá vốn hàng ở bước này | không đổi |
+| Chốt, đi khách | bằng tồn trước đơn − số chốt | trừ giá vốn hàng bán | như phiếu bán thẳng |
+| Chốt, đi chi nhánh | trừ theo số thật | như phiếu `tr` | chỉ có cước, ở nơi gửi |
+| Hủy, trả lại | trả đủ số đã trừ | không đổi | không đổi |
 
 ## 15. Số dư đầu kỳ
 - Tồn đầu kỳ từ Excel/ảnh/AI: tạo phiếu `open` (DK) + cây `open:1`, lô "Đầu kỳ"; dòng chỉ có tổng tạo cây `bulk:1`, lô "Tồn kỳ trước". Mã mới tự tạo mẫu vải.

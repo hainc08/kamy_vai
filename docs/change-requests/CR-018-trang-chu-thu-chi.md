@@ -2,7 +2,7 @@
 
 - **Ngày nhận**: 20/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: mới, chờ khách trả lời 1 câu; chưa code
+- **Trạng thái**: đã chốt với khách 21/12/2026, đã cập nhật spec; [kế hoạch](../superpowers/plans/2026-12-21-cr-018-thu-chi.md) chờ chủ dự án duyệt; chưa code
 - **Gộp qua dev**: chưa
 
 ## Nguyên văn yêu cầu
@@ -38,18 +38,20 @@ Phần còn lại của cùng tin nhắn nằm ở [CR-019](CR-019-ban-giao-bao-
 | 2 | Hai nút mới | Đúng chỗ đó đặt **Thu chi** và **Bàn giao** (CR-019). Ai không có quyền thì không thấy nút | Không |
 | 3 | Màn Thu chi | Gom về một màn: tổng thu, tổng chi, tồn quỹ; danh sách mọi khoản; các nút Thu tiền, Trả tiền, Ghi chi phí, Lương, Chi phí cố định, Góp và rút quỹ | Không |
 | 4 | Bộ lọc | Loại (khách trả, trả NCC, trả vận chuyển và hoa hồng, hoàn tiền, chi phí, góp và rút quỹ), tiền mặt hay chuyển khoản, thời gian, tìm theo tên. Xuất PDF, Excel | Không |
-| 5 | Bù phần thiếu | Thêm ghi nhiều khoản chi một lần, và loại **Chi đầu tư**: trừ quỹ, không tính vào chi phí hoạt động | Cách tính lãi, vốn thực tế của chi đầu tư: chốt trong `docs/02` và có test trước khi code |
+| 5 | Bù phần thiếu | Thêm ghi nhiều khoản chi một lần, và loại **Chi đầu tư**: trừ quỹ, không tính vào chi phí hoạt động. Có dòng riêng trong báo cáo; vốn thực tế giảm đúng số tiền đã chi, không cộng lại giá trị máy móc | Không |
 | 6 | Không đưa sang | Tiền công xưởng, mua nguyên phụ liệu, giá thành của kamy_home, vì cửa hàng vải không dùng | Không |
 | 7 | Chỗ cũ | Các nút cũ ở Khách, công nợ và Báo cáo vẫn dùng được, cùng một dữ liệu nên không có hai sổ | Không |
-| 8 | Thu khác | Khoản thu không phải từ bán vải, ví dụ bán phế liệu. Cả hai app đều chưa có | **Câu 1** |
+| 8 | Thu khác | Khoản thu không phải từ bán vải, ví dụ bán phế liệu. Cả hai app đều chưa có. Cộng vào quỹ và lợi nhuận ròng, không tính vào doanh thu bán vải | Không (khách: có) |
 
-## Câu hỏi gửi khách
+## Trả lời của khách (21/12/2026)
 
-1. Thu chi có cần ghi khoản thu khác ngoài tiền bán hàng (ví dụ bán phế liệu) không?
+Câu hỏi: Thu chi có cần ghi khoản thu khác ngoài tiền bán hàng (ví dụ bán phế liệu) không?
+
+> 6 có nhé
 
 ## Ảnh hưởng
 
-- Spec tổng: `docs/01` mục trang chủ, 4.5, 4.7 và mục mới Thu chi; `docs/02` (chi đầu tư, thu khác nếu có); `docs/03` mục `expenses`. Cập nhật sau khi chốt câu hỏi, trước khi code
+- Spec tổng: `docs/01` mục trang chủ, 4.5, 4.7 và mục mới Thu chi; `docs/02` (chi đầu tư, thu khác nếu có); `docs/03` mục `expenses`. Đã cập nhật 21/12/2026: `docs/01` mục 4.1, 4.12; `docs/02` mục 9, 9.1; `docs/03` mục 6
 - Golden master số liệu: dữ liệu cũ không đổi. Ảnh chụp giao diện: đổi ở trang chủ
 - Mã cần sửa (dev): `web/index.html`, `web/js/10-cong-thuc.js`, `46-sua-so-luong-ton.js`, `86-nhan-vien-phan-quyen.js`, file mới cho màn Thu chi, `server/quyen.mjs`, hướng dẫn `66-…`, `80-…`
 
@@ -57,8 +59,8 @@ Phần còn lại của cùng tin nhắn nằm ở [CR-019](CR-019-ban-giao-bao-
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
-| CR (dev) | commit thêm CR này | 20/12/2026 | Chờ trả lời |
-| spec (dev) | | | |
+| CR (dev) | commit thêm CR này | 20/12/2026 |  |
+| spec (dev) | commit ghi trả lời | 21/12/2026 | Kèm kế hoạch |
 | dev | | | |
 | prod | | | |
 

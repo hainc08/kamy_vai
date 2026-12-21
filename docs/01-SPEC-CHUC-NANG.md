@@ -63,7 +63,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ## 4. Màn hình và chức năng
 
 ### 4.1. Kho vải (trang chủ)
-- Nút **Bán vải cho khách**, **Nhập vải về kho**, **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
+- *(CR-018, CR-019, chưa code: hai nút Bán vải, Nhập vải ở đây thay bằng **Thu chi**, **Bàn giao**.)* Nút **Bán vải cho khách**, **Nhập vải về kho**, **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
 - Trên cùng, trước các nút: khung **đỏ** đơn chuyển hàng mới cần duyệt (số phiếu, nơi gửi, tổng số lượng, giờ; nhiều đơn thì hiện số đơn và mở danh sách) và khung đỏ "… yêu cầu hủy đơn CK…" kèm lý do ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)). Nơi gửi thấy khung báo khi nơi nhận không đồng ý hủy.
 - Dưới đó, khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
@@ -187,6 +187,23 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 - Hủy đơn chuyển, dù bên nào hủy: bỏ chi phí vận chuyển ghi kèm, cả phần đã trả và ghi nợ; app nhắc tự ghi lại ở Chi phí cửa hàng nếu xe đã chạy.
 - Đơn chuyển đã hủy khôi phục được ở nơi gửi (mục 4.6), đi lại từ bước chờ duyệt.
 - Phiếu đã xong hủy như cũ, không cần bên kia đồng ý: chỉ khi nơi nhận chưa bán, chuyển tiếp hay kiểm kho cây nào. Phiếu chuyển cũ (không có trạng thái) coi như đã xong.
+
+### 4.12. Thu chi (chưa code)
+[CR-018](change-requests/CR-018-trang-chu-thu-chi.md). Vào từ nút ở trang chủ; cần `p_pay` hoặc `e_edit`.
+- Trên cùng: tổng thu, tổng chi trong kỳ, tồn quỹ tiền mặt và tài khoản.
+- Danh sách mọi dòng tiền của quỹ; lọc loại (khách trả, trả NCC, trả vận chuyển và hoa hồng, hoàn tiền, chi phí, chi đầu tư, thu khác, góp và rút quỹ), tiền mặt hay chuyển khoản, thời gian, tìm tên. Xuất PDF, Excel theo bộ lọc.
+- Nút: Thu tiền, Trả tiền, + Ghi chi phí, **Ghi nhiều khoản**, **+ Thu khác**, Lương, Chi phí cố định, Góp và rút quỹ. Các nút cũ ở Khách, công nợ và Báo cáo vẫn dùng được, cùng dữ liệu.
+- Chỉ có `e_edit`: chỉ thấy chi phí, đầu tư, thu khác, không thấy tồn quỹ và tiền của khách, NCC.
+
+### 4.13. Bàn giao (chưa code)
+[CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Vào từ nút ở trang chủ; mỗi nơi có đơn riêng.
+1. **Báo hàng trở** (`b_out`): khách hoặc chi nhánh nhận, vải, số cây hoặc mét, bên vận chuyển, cước, địa chỉ, ghi chú. Không có giá. Kho chưa trừ, kho hiện "đang chờ giao"; bán vượt thì cảnh báo.
+2. **Phiếu giao hàng**: đơn hiện ngay ở đây. Chủ shop chọn người giao; chưa chọn thì nằm ở "Chưa giao cho ai". Người giao sửa số thực tế, bấm **Hoàn thành** (kho trừ lúc này) hoặc **Không giao được** kèm lý do.
+3. **Chốt**: đơn đi khách do chủ shop xác nhận, điền giá (gợi ý giá lần trước), sửa lần cuối, thành phiếu bán. Đơn đi chi nhánh thành phiếu chuyển ngay khi người giao hoàn thành, rồi theo mục 4.11. Không có người giao thì chủ shop chốt một bước. Cước ghi nợ bên vận chuyển lúc này.
+4. **Lịch sử**: đơn bàn giao và cả phiếu bán, phiếu chuyển lập thẳng; số báo và số chốt cạnh nhau, lệch thì tô màu; ai làm, lúc nào. Hủy, trả lại đều phải ghi lý do.
+5. **Nhắn tin nhóm**: admin, chủ shop, Bán hàng, Thủ kho ở mọi nơi; chỉ chữ, chia theo ngày, tìm được, báo số tin chưa đọc. Người gửi xóa tin mình; chủ shop, admin xóa mọi tin.
+
+Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm.
 
 ## 5. Xuất file
 PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo (cửa hàng chính có phần Toàn hệ thống), chốt sổ, chứng từ, sao lưu.
