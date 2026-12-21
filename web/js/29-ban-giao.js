@@ -66,12 +66,15 @@ function dvWhoL(){if(!dvRep())return[];const nw=DVM.m==='new';if(full)return CRE
 const dvSelf=()=>dvRep()&&DVM.m==='new'&&!full&&!isTr()&&DVM.x.who==='@me';
 $('#dvx').addEventListener('input',e=>{const k=e.target.dataset.dv;if(k&&DVM)DVM.x[k]=e.target.value;if(k==='who'){dvBan();bSums();bMissUI();$('#dv-w')?.focus()}});
 $('#dvn').onclick=async e=>{if(!e.target.closest('[data-dvq]')||!await ask('Bỏ phần đang làm? Đơn đã lưu trước đó không đổi.','Bỏ'))return;dvEnd();show('bangiao')};
-async function dvSave(){if(!need()||dvStop()||bMissStop())return;const c=sCalc(),er=c.res.find(o=>o.err);if(er)return toast(er.err,5000);
+/* lần gửi trước đã tới server mà trả lời bị rớt (DVM.sid đã có đơn): không gửi nữa, kẻo thành hai đơn */
+const DVSENT=no=>`Đơn ${no} đã gửi từ lần trước. Vừa sửa gì sau đó thì chưa được lưu, nhắn chủ shop chỉnh khi chốt.`;
+function dvSent(){const d=DVM?.sid&&RAW.DL[DVM.sid];if(!d||d.byId!==me)return false;dvEnd();toast(DVSENT(d.no),8000);DVT='open';show('bangiao');return true}
+async function dvSave(){if(!need()||dvStop()||dvSent()||bMissStop())return;const c=sCalc(),er=c.res.find(o=>o.err);if(er)return toast(er.err,5000);
  const lines=SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0).map(({l,o})=>({fab:l.fab,color:l.color||'',whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.book??x.qty,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{})}))}));
  const old=DVM.id?RAW.DL[DVM.id]:null,x=DVM.x,b=$('#bsave'),ref=old?db.doc('deliv/'+DVM.id):db.collection('deliv').doc();
  const d={...(old||{}),lines,shipTo:TRX.pid||'',ship:mon(TRX.amt),phone:x.phone,addr:x.addr,note:x.note,who:x.who,st:'wait',...(ctNeed(c)?{cut:x.cut0?{...(x.cutTo!==x.cut0[0]?{to:x.cutTo}:{}),...(x.cutNote!==x.cut0[1]?{note:x.cutNote}:{})}:{to:x.cutTo,note:x.cutNote}}:{})};delete d.partner;delete d.dest;if(isTr())d.dest=trDest();else d.partner=BP;
  busy(b,true);DVBUSY=true;try{if(dvSelf()){/* gửi lại sau khi rớt mạng vẫn là đơn cũ, không trừ kho hai lần */
-   const id=DVM.sid=DVM.sid||ref.id;try{await claude.deliv(id,'self',{br:BR,partner:BP,lines,phone:x.phone,addr:x.addr,note:x.note,shipTo:d.shipTo,ship:d.ship})}catch(e){if(!(e.code==='conflict'&&RAW.DL[id]?.byId===me))throw e}
+   const id=DVM.sid=DVM.sid||ref.id;try{await claude.deliv(id,'self',{br:BR,partner:BP,lines,phone:x.phone,addr:x.addr,note:x.note,shipTo:d.shipTo,ship:d.ship})}catch(e){if(e.code==='conflict'&&dvSent())return;throw e}
    dvEnd();toast('Đã gửi chủ shop. Kho đã trừ, đơn chờ chốt',4500);DVT='open';return show('bangiao')}
   await ref.set(d);dvEnd();toast(old?'Đã sửa đơn '+old.no:'Đã báo hàng. Đơn nằm ở Phiếu giao hàng',4500);DVT='open';show('bangiao')}
  catch(e){toast('Chưa lưu được: '+dvErr(e),6000)}finally{busy(b,false);DVBUSY=false}}
@@ -88,18 +91,18 @@ const dvWho=d=>d.whoName||CREW.find(c=>c.uid===d.who)?.name||(dvShop(d)?'Shop t�
 const dvTag=st=>`<span class="dvt ${st}">${DVS[st]||st}</span>`;
 function dvView(id){const d=RAW.DL[id];if(!d)return toast('Không còn đơn này');const s=dvSlip(d),L=dvSum(d,s.m),b=!!d.real,c=!!s.m,pick=d.st==='wait'&&full&&CREW.length>0;
  const cell=(q,r,u)=>`<td class="r${dvNe(q,r)?' dvd':''}">${qf(q)} ${u}</td>`,kv=(k,v)=>v?`<span>${k}</span><b>${v}</b>`:'';
- const bt=(k,l,cl='g')=>`<button class="btn ${cl}" data-dvb="${k}">${l}</button>`,w=d.st==='wait',st=d.st==='sent',ak=d.st==='ask';
+ const bt=(k,l,cl='g')=>`<button class="btn ${cl}" data-dvb="${k}">${l}</button>`,w=d.st==='wait',st=d.st==='sent',ak=d.st==='ask',cg=CREW.some(c=>c.uid===d.who);
  sheet(`<div data-dvw><h2>Đơn ${esc(d.no)} ${dvTag(d.st)}</h2>
  <div class="dvk">${kv(dvBr(d)?'Chi nhánh nhận':'Khách',esc(dvTo(d)))}${kv('Điện thoại',d.phone?`<a href="tel:${esc(d.phone.replace(/[^\d+]/g,''))}">${esc(d.phone)}</a>`:'')}${kv('Địa chỉ',esc(d.addr||''))}${kv('Vận chuyển',d.shipTo||d.ship?esc(RAW.PA[d.shipTo]?.name||'')+(d.ship&&d.st!=='done'?' · '+money(d.ship)+(d.st==='cancel'?'':', ghi nợ khi chốt'):''):'')}${kv('Người giao',pick?'':esc(dvWho(d)))}${kv('Ghi chú',esc(d.note||''))}${kv('Lý do',esc(d.why||''))}</div>
  ${pick?`<label class="f" for="dv-as">Người giao</label>${dvSel([['','— Chưa giao cho ai —'],...dvCrewL()],d.who||(d.shop?'@shop':''),'id="dv-as"')}`:''}
  <table class="dvtb"><thead><tr><th>Vải, màu</th><th class="r">Báo</th>${b?'<th class="r">Đã giao</th>':''}${c?'<th class="r">Trên phiếu</th>':''}</tr></thead><tbody>${L.map(x=>{const u=un(F[x.fab]);return `<tr><td><b>${esc(fabName(x.fab))}</b><small>${esc(x.color)}</small></td><td class="r">${qf(x.a)} ${u}</td>${b?cell(x.b,x.a,u):''}${c?cell(x.c,b?x.b:x.a,u):''}</tr>`}).join('')}</tbody></table>
  ${ctBox(id)}${s.gone&&d.st==='done'?'<div class="note">Phiếu của đơn này đã hủy.</div>':''}
  <h3>Quá trình</h3><div class="dvh">${(d.hist||[]).map(h=>`<div><small>${when(h.at)}</small> <b>${esc(h.by||'?')}</b>: ${DVA[h.act]||esc(h.act)}${h.txt?' · '+esc(h.txt):''}</div>`).join('')}</div>
- <div class="row" style="margin-top:14px">${full&&(w||st)?bt('close','✓ Chốt đơn',''):''}${full&&ak?bt('keep','Giữ đơn, giao tiếp',''):''}${w&&R('b_out')?bt('edit','Sửa đơn'):''}${full&&st?bt('back','Trả lại người giao'):''}${c&&R('d_view')?bt('slip','Xem phiếu'):''}${(full&&(w||st||ak))||(w&&d.byId===me)?bt('cancel','Hủy đơn','r s'):''}<button class="btn back" data-x>Đóng</button></div></div>`);
+ <div class="row" style="margin-top:14px">${full&&(w||st)?bt('close','✓ Chốt đơn',''):''}${full&&ak?bt('keep','Giữ đơn, giao tiếp',''):''}${w&&R('b_out')?bt('edit','Sửa đơn'):''}${full&&st?bt('back',cg?'Trả lại người giao':'Trả lại, chưa chốt'):''}${c&&R('d_view')?bt('slip','Xem phiếu'):''}${(full&&(w||st||ak))||(w&&d.byId===me)?bt('cancel','Hủy đơn','r s'):''}<button class="btn back" data-x>Đóng</button></div></div>`);
  DVW=id;$('#sh').onchange=e=>{if(e.target.id==='dv-as')dvAct(id,'assign',{to:e.target.value},e.target)};
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return close();const k=b.dataset.dvb;
   if(k==='close')return dvClose(id);if(k==='edit')return dvEdit(id);if(k==='slip')return s.vo?voidView(s.id):slipView(s.id,s.m);if(k==='keep')return dvAct(id,k,{},b);
-  if(k==='back'||k==='cancel'){const why=await gate(k==='back'?`Trả đơn <b>${esc(d.no)}</b> lại cho người giao? Hàng cộng lại vào kho, đơn về Chờ giao.`:`Hủy đơn <b>${esc(d.no)}</b>?${st?' Hàng cộng lại vào kho.':''}${ctWarn(id)}`,k==='back'?'Trả lại':'Hủy đơn',{why:'Lý do',nopin:1});if(why)dvAct(id,k,{why},b)}}}
+  if(k==='back'||k==='cancel'){const why=await gate(k==='back'?`Trả đơn <b>${esc(d.no)}</b> ${cg?'lại cho người giao? Hàng cộng lại vào kho, đơn về Chờ giao.':'về Chưa giao cho ai? Hàng cộng lại vào kho, chọn người giao sau.'}`:`Hủy đơn <b>${esc(d.no)}</b>?${st?' Hàng cộng lại vào kho.':''}${ctWarn(id)}`,k==='back'?'Trả lại':'Hủy đơn',{why:'Lý do',nopin:1});if(why)dvAct(id,k,{why},b)}}}
 async function dvAct(id,act,args,b){const d=RAW.DL[id];if(!d||!need())return false;busy(b,true);try{await claude.deliv(id,act,{...args,from:(d.hist||[]).length});sheetDirty=false;dvGot();toast('Đơn '+d.no+': '+DVA[act].toLowerCase());return true}
  catch(er){toast('Chưa làm được: '+dvErr(er),6000);return false}finally{busy(b,false)}}
 /* dữ liệu đơn vừa về: hộp đơn đang mở thì vẽ lại */

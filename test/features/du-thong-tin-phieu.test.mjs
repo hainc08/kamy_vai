@@ -87,6 +87,7 @@ describe('phiếu phải đủ thông tin', () => {
     await p.fill('#bp-pay', '1500000'); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .inv');
     assert.deepEqual(await dem(), [t0[0] + 1, t0[1] + 1, t0[2]]);
     await dong();
+    await p.waitForFunction(() => document.querySelector('#bpart').value !== '@le'); // màn bán vẽ lại sau một nhịp
     assert.equal(await p.inputValue('#bpart'), '', 'phiếu sau không chọn sẵn Khách lẻ');
   });
 

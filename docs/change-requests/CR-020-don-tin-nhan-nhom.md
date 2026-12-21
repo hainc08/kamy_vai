@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 21/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đã có trên dev
+- **Gộp qua dev**: đã, 21/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -48,5 +48,5 @@ Phần sau của cùng tin nhắn nằm ở [CR-021](CR-021-ban-giao-chon-nguoi-
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 21/12/2026 | |
-| dev | | | |
+| dev | `a12371c` và bản sửa sau soát | 21/12/2026 | Dọn tin nhắn trong khung Nhắn tin; server xóa lúc đặt hạn, lúc khởi động và mỗi 10 phút. Test tự động ở `test/server.tu-giao.test.mjs`, `test/features/tu-giao.test.mjs`. Đã soát chất lượng, bảo mật. Golden không đổi |
 | prod | | | |

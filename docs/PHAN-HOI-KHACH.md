@@ -29,8 +29,8 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-019 | 20/12/2026 | Kho vải, Cài đặt | Không đổi, không xóa mã vải; dừng kinh doanh mã đã hết hàng, có mục lưu trữ trong Cài đặt ([CR-017](change-requests/CR-017-dung-kinh-doanh-ma-vai.md)) | sửa | 01 mục 2.4, 4.1, 4.2, 4.9; 03 mục 1 |
 | PH-020 | 20/12/2026 | Trang chủ, Thu chi | Thay hai nút Nhập, Bán ở trang chủ bằng Thu chi, Bàn giao; màn Thu chi giống Kamyhome ([CR-018](change-requests/CR-018-trang-chu-thu-chi.md)). Ảnh chụp giao diện chuẩn đổi ở vùng nút trang chủ; số liệu chuẩn không đổi | thêm | 01 mục 4.1, 4.12; 02 mục 9.1; 03 mục 6 |
 | PH-021 | 20/12/2026 | Bàn giao | Báo hàng trở cho khách hoặc chi nhánh, phiếu giao hàng, lịch sử ([CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md)) | thêm. Ảnh chụp giao diện đổi đúng một chỗ: trang chủ có thêm nút "Bàn giao" | 01 mục 4.13; 02 mục 14.1; 03 mục 7b, 7c |
-| PH-022 | 21/12/2026 | Bàn giao, nhắn tin | Chủ shop xóa hết tin nhắn hoặc hẹn ngày tự xóa ([CR-020](change-requests/CR-020-don-tin-nhan-nhom.md)) | thêm | chưa |
-| PH-023 | 21/12/2026 | Bàn giao | Phải chọn người giao mới xác nhận; người giao tự lập đơn cho chủ shop duyệt; không cần quản lý việc cắt ([CR-021](change-requests/CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md)) | thêm | chưa |
+| PH-022 | 21/12/2026 | Bàn giao, nhắn tin | Chủ shop xóa hết tin nhắn hoặc hẹn ngày tự xóa ([CR-020](change-requests/CR-020-don-tin-nhan-nhom.md)) | thêm | 01 mục 4.13; 03 mục 7b, 7c; 05 |
+| PH-023 | 21/12/2026 | Bàn giao | Phải chọn người giao mới xác nhận; người giao tự lập đơn cho chủ shop duyệt; không cần quản lý việc cắt ([CR-021](change-requests/CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md)) | thêm | 01 mục 4.13; 03 mục 7b, 7c; 05 |
 
 ## Lỗi phát hiện khi viết test
 

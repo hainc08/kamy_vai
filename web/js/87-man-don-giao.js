@@ -43,14 +43,16 @@ const wfUniq=(L,k)=>[...new Map(L.map(r=>[r[k],r])).values()];
 /* chia số mét vào cây: cây đã chọn, hoặc như màn Bán vải (một cây vừa đủ, không có thì gộp từ cây ít nhất) */
 function wfCalc(){const left={};for(const r of wfR())left[r.id]=r.left;let err='';const lines=[];
  WF.L.forEach((l,i)=>{const n=WF.L.length>1?`Dòng ${i+1}: `:'',q=r2(dec(l.qty));if(err)return;if(!l.fab)return void(err=n+'Chưa chọn vải.');
-  const all=wfR().filter(r=>r.fab===l.fab&&r.color===l.color),c=all.filter(r=>(l.roll?r.id===l.roll:true)&&left[r.id]>EPS).sort((a,b)=>(!!a.bulk-!!b.bulk)||left[a.id]-left[b.id]),u=wkU(wfR().find(r=>r.fab===l.fab)?.unit);
-  if(!all.length)return void(err=n+'Chưa chọn màu.');if(!(q>0))return void(err=n+'Chưa nhập số lượng đã giao.');
+  const all=wfR().filter(r=>r.fab===l.fab&&r.color===l.color),c=all.filter(r=>(l.roll?r.id===l.roll:true)&&left[r.id]>EPS).sort((a,b)=>(!!a.bulk-!!b.bulk)||(!!a.lost-!!b.lost)||left[a.id]-left[b.id]),u=wkU(wfR().find(r=>r.fab===l.fab)?.unit);
+  if(!all.length)return void(err=n+(l.color||!wfR().some(r=>r.fab===l.fab)?'Vải này vừa hết hàng, chọn lại.':'Chưa chọn màu.'));if(!(q>0))return void(err=n+'Chưa nhập số lượng đã giao.');
   const tot=r2(c.reduce((a,r)=>a+left[r.id],0));if(tot+EPS<q)return void(err=`${n}${l.roll?'Cây này':'Màu này'} chỉ còn ${qf(tot)} ${u}.`);
   const one=c.find(r=>left[r.id]+EPS>=q),cuts=[];let rest=q;for(const r of one?[one]:c){if(rest<=EPS)break;const t=r2(Math.min(rest,left[r.id]));cuts.push({roll:r.id,qty:t,unit:u});left[r.id]=r2(left[r.id]-t);rest=r2(rest-t)}
   lines.push({fab:l.fab,unit:u,qty:q,cuts})});return{err,lines}}
 const wfFind=t=>{const k=nameKey(t);return k?WF.D.customers.find(c=>c.br===WF.br&&nameKey(c.name)===k):null};
+/* cùng tên ở nơi khác: server không nhận tên trùng (CR-016), nói trước */
+const wfFar=()=>{const k=nameKey(WF.name),c=k&&!WF.cust?WF.D.customers.find(c=>c.br!==WF.br&&nameKey(c.name)===k):null;return c?`${c.name} là khách thuộc ${WF.D.places.find(x=>x.id===c.br)?.name||'nơi khác'}. Đổi ô Lấy hàng ở, hoặc hỏi chủ shop.`:''};
 function wfCust(){const q=norm(WF.name),L=WF.cust||!q?[]:WF.D.customers.filter(c=>c.br===WF.br&&norm(c.name).includes(q)).slice(0,8);
- $('#wk-f [data-cl]').innerHTML=L.map(c=>`<button class="chip" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('')+(q&&!WF.cust&&!wfFind(WF.name)?`<div class="hint">${L.length?'Bấm chọn khách, hoặc để nguyên':'Chưa có khách này. Để nguyên'} thì "${esc(WF.name.trim())}" được thêm làm khách mới.</div>`:'')}
+ $('#wk-f [data-cl]').innerHTML=L.map(c=>`<button class="chip" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('')+(wfFar()?`<div class="hint dvd">${esc(wfFar())}</div>`:q&&!WF.cust&&!wfFind(WF.name)?`<div class="hint">${L.length?'Bấm chọn khách, hoặc để nguyên':'Chưa có khách này. Để nguyên'} thì "${esc(WF.name.trim())}" được thêm làm khách mới.</div>`:'')}
 function wfDraw(){const B=$('#wk-f');B.hidden=!WF;$('#wk-new').hidden=!!WF;$('#wk-n').hidden=$('#wk-l').hidden=!!WF;if(!WF){B.innerHTML='';return}
  const R0=wfR(),op=(L,v,t)=>`<option value="">${t}</option>`+L.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(n)}</option>`).join(''),sum=L=>{const u=wkU(L[0]?.unit);return qf(L.reduce((a,r)=>a+r.left,0))+' '+u};
  B.innerHTML=`<h3>Đơn đã giao</h3><div class="note">Điền hàng <b>đã giao</b> cho khách. Gửi là kho trừ ngay; chủ shop kiểm lại và điền giá.</div>
@@ -67,6 +69,8 @@ function wfDraw(){const B=$('#wk-f');B.hidden=!WF;$('#wk-new').hidden=!!WF;$('#w
  <label class="f" for="wf-n">Ghi chú</label><input id="wf-n" class="in" data-f="note" maxlength="500" value="${esc(WF.note)}">
  <div class="wke" role="alert"${WF.e?'':' hidden'}>${esc(WF.e)}</div><button class="btn wkb" data-wfs>✓ Đã giao, gửi chủ shop</button><button class="btn g wkb" data-wfx>Bỏ, không lập nữa</button>`;wfCust()}
 const wfSay=t=>{WF.e=t;const a=$('#wk-f .wke');a.textContent=t;a.hidden=!t};
+/* như dvSent: lần gửi trước đã tới server */
+function wfSent(){const d=WK[WF.id];if(!d)return false;WF=null;wfDraw();toast(DVSENT(d.no),8000);return true}
 $('#wk-new').onclick=async e=>{const b=e.target;busy(b,true);try{const D=await claude.delivForm();WF={id:dbRaw.collection('deliv').doc().id,D,br:'',cust:'',name:'',L:[wfL()],phone:'',addr:'',note:'',e:''};wfDraw();$('#wk-f').scrollIntoView({block:'start'})}catch(er){toast(er.message,5000)}finally{busy(b,false)}};
 $('#wk-f').addEventListener('input',e=>{const k=e.target.dataset.f,i=e.target.closest('[data-i]')?.dataset.i;if(e.target.tagName==='SELECT'||!WF)return;if(k==='cust'){WF.name=e.target.value;WF.cust=wfFind(WF.name)?.id||'';wfCust()}else if(k)WF[k]=e.target.value;else if(i!==undefined)WF.L[i].qty=e.target.value});
 $('#wk-f').addEventListener('change',e=>{if(e.target.tagName!=='SELECT'||!WF)return;const v=e.target.value,k=e.target.dataset.l,id=e.target.id;
@@ -77,10 +81,10 @@ $('#wk-f').onclick=async e=>{const b=e.target.closest('button');if(!b||!WF)retur
  if(b.dataset.c){const c=WF.D.customers.find(x=>x.id===b.dataset.c);WF.cust=c.id;WF.name=c.name;$('#wf-c').value=c.name;return wfCust()}
  if('wfa' in b.dataset){WF.L.push(wfL());return wfDraw()}if('wfd' in b.dataset){WF.L.splice(+b.closest('[data-i]').dataset.i,1);return wfDraw()}
  if('wfx' in b.dataset){if((WF.name||WF.L.some(l=>l.fab))&&!await ask('Bỏ đơn đang lập?','Bỏ'))return;WF=null;return wfDraw()}
- if(!('wfs' in b.dataset))return;if(!nameKey(WF.name))return wfSay('Chưa có khách hàng.');const c=wfCalc();if(c.err)return wfSay(c.err);wfSay('');
+ if(!('wfs' in b.dataset)||wfSent())return;if(!nameKey(WF.name))return wfSay('Chưa có khách hàng.');if(wfFar())return wfSay(wfFar());const c=wfCalc();if(c.err)return wfSay(c.err);wfSay('');
  const o={};for(const l of c.lines)o[l.unit]=(o[l.unit]||0)+l.qty;
  if(!await ask(`Đã giao <b>${Object.entries(o).map(([u,q])=>qf(q)+' '+u).join(' · ')}</b> cho <b>${esc(WF.name.trim())}</b>${WF.cust?'':' (khách mới)'}?`,'Đã giao, gửi',false))return;
  $$('#wk-f button').forEach(x=>x.disabled=true);
- try{try{await claude.deliv(WF.id,'self',{br:WF.br,...(WF.cust?{partner:WF.cust}:{newName:WF.name}),phone:WF.phone,addr:WF.addr,note:WF.note,lines:c.lines.map(l=>({fab:l.fab,cuts:l.cuts.map(x=>({roll:x.roll,qty:x.qty}))}))})}catch(er){if(!(er.code==='conflict'&&WK[WF.id]))throw er}
+ try{try{await claude.deliv(WF.id,'self',{br:WF.br,...(WF.cust?{partner:WF.cust}:{newName:WF.name}),phone:WF.phone,addr:WF.addr,note:WF.note,lines:c.lines.map(l=>({fab:l.fab,cuts:l.cuts.map(x=>({roll:x.roll,qty:x.qty}))}))})}catch(er){if(er.code==='conflict'&&wfSent())return;throw er}
   WF=null;wfDraw();toast('Đã gửi chủ shop. Cảm ơn bạn!')}
- catch(er){const t=er?.code==='dup-name'?'Tên này đã có ở nơi khác. Ghi thêm cho khác, ví dụ tên đường.':er?.code==='giao-stock'?'Kho vừa đổi, hàng không còn đủ. Đã tải lại số còn, xem lại rồi gửi.':dvErr(er);if(er?.code==='giao-stock')try{WF.D=await claude.delivForm()}catch{}WF.e=t;wfDraw()}};
+ catch(er){const t=er?.code==='dup-name'?'Tên này đã có trong sổ của shop. Hỏi chủ shop, hoặc ghi tên khác.':er?.code==='giao-stock'?'Kho vừa đổi, hàng không còn đủ. Đã tải lại số còn, xem lại rồi gửi.':dvErr(er);if(er?.code==='giao-stock')try{WF.D=await claude.delivForm()}catch{}WF.e=t;wfDraw()}};

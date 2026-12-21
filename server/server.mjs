@@ -162,7 +162,7 @@ const delivWho = (u) => ({ uid: u.uid, name: u.name, owner: u.owner, worker: u.r
 const set = (c, id, data) => ({ type: "set", c, id, data });
 /** Tin nhắn nhóm: tên, vai, giờ do server ghi. */
 const chatOf = (u, text, more) => ({ text, by: u.name, byId: u.uid, role: u.role, at: Date.now(), ...more });
-const newsOf = (u, id, deliv) => { const t = delivNews(deliv, db); return t ? [set("chat", newId(), chatOf(u, t, { deliv: id, auto: 1 }))] : []; };
+const newsOf = (u, id, deliv, partners = db.partners) => { const t = delivNews(deliv, { ...db, partners }); return t ? [set("chat", newId(), chatOf(u, t, { deliv: id, auto: 1 }))] : []; };
 /* ---------- việc cắt (CR-004, server/cat.mjs) ---------- */
 const cutWho = (u) => ({ uid: u.uid, name: u.name, owner: u.owner, cutter: u.role === "cutter" });
 const cutCtx = () => ({ now: Date.now(), crew: crewOf("cutter") });
@@ -197,6 +197,8 @@ function cutOps(u, list, { raw = new Set(), back = new Set(), picks = new Map() 
       if (d.st === "cancel") drop();
       else if (d.st === "done") finish();
       else if (prev && !j && cu(prev.lines)) continue;
+      // Đơn tự giao: hàng đã đi, bị trả lại để sửa số thì cũng không cần cắt.
+      else if (!j && d.hist?.some((h) => h.act === "self") && !picks.get(o.id)?.to) continue;
       else if (d.st === "wait" && (!prev || picks.has(o.id) || !sameCut(prev.lines, d.lines))) error = plan(o, "deliv", j);
     } else if (d.deliv || !["out", "tr"].includes(d.type)) continue;
     else if (back.has(o.id)) { if (j?.st === "cancel") put(o.id, reviveCut(j, who, c)); }
@@ -233,10 +235,10 @@ async function selfStep(u, id, b) {
     c.partners = { ...c.partners, [partner]: p };
     more.push(set("partners", partner, p));
   }
-  if ((Array.isArray(b.lines) ? b.lines : []).some((l) => db.fabrics?.[l?.fab]?.off)) return { status: 409, error: "giao-stock" };
+  if ((Array.isArray(b.lines) ? b.lines : []).some((l) => typeof l?.fab === "string" && db.fabrics?.[l.fab]?.off)) return { status: 409, error: "giao-stock" };
   const { error, deliv, rolls } = selfDeliv(undefined, { ...b, partner }, who, c);
   if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error };
-  const { status, error: bad, ok } = await commit(u, [...more, set("deliv", id, deliv), ...Object.entries(rolls).map(([k, r]) => set("rolls", k, r)), ...(more.length ? [set("logs", newId(), { act: "edit", what: `Thêm khách ${c.partners[partner].name} khi lập đơn ${deliv.no}`, ref: partner, at: Date.now(), by: u.name })] : []), ...newsOf(u, id, deliv)]);
+  const { status, error: bad, ok } = await commit(u, [...more, set("deliv", id, deliv), ...Object.entries(rolls).map(([k, r]) => set("rolls", k, r)), ...(more.length ? [set("logs", newId(), { act: "edit", what: `Thêm khách ${c.partners[partner].name} khi lập đơn ${deliv.no}`, ref: partner, at: Date.now(), by: u.name })] : []), ...newsOf(u, id, deliv, c.partners)]);
   return { status, error: bad, ok };
 }
 /** Một bước của đơn bàn giao: đơn, kho, phiếu chuyển, cước ghi cùng lúc. */

@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 21/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
-- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã duyệt 21/12/2026, đã cập nhật spec, đã có trên dev
+- **Gộp qua dev**: đã, 21/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -67,5 +67,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 21/12/2026 | |
-| dev | | | |
+| dev | `a12371c` và bản sửa sau soát | 21/12/2026 | Ô Người giao bắt buộc, Shop tự giao, Tôi tự giao, + Lập đơn giao. Đơn tự giao bị trả lại để sửa số cũng không sinh việc cắt. Test tự động ở `test/server.tu-giao.test.mjs`, `test/features/tu-giao.test.mjs`. Đã soát chất lượng, bảo mật. Golden không đổi |
 | prod | | | |

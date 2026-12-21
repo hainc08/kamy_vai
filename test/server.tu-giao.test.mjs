@@ -100,3 +100,19 @@ test('tự xóa theo ngày: đặt hạn là xóa ngay tin quá hạn, khởi đ
     assert.equal((await don({ act: 'keep', days: 0 }, chu.cookie)).status, 200); await cu('e', 400); await don({ act: 'keep', days: 0 }, chu.cookie); assert.ok(db('chat').e);
   });
 });
+
+test('mã gửi lên sai kiểu thì bị từ chối 400, không trừ kho; tin tự động ghi đúng tên khách mới', () => shop(async ({ g1, ban, db, buoc, bao }) => {
+  const xau = [{ partner: ['kh'], lines: [L()] }, { partner: { toString: 1 }, lines: [L()] }, { partner: 'kh', lines: [{ ...L(), fab: { toString: 1 } }] }, { partner: 'kh', lines: [{ ...L(), fab: ['f1'] }] }, { partner: 'kh', lines: [{ ...L(), cuts: [{ roll: { toString: 1 }, qty: 1 }] }] }, { partner: 'kh', lines: [{ ...L(), cuts: [{ roll: ['c1'], qty: 1 }] }] }];
+  for (const b of xau) { for (const u of [g1, ban]) assert.equal((await buoc('s9', 'self', b, u.cookie)).status, 400, JSON.stringify(b)); assert.equal((await bao('s9', { ...b, who: '@shop' }, ban.cookie)).status, 400, JSON.stringify(b)); }
+  assert.deepEqual([db('deliv').s9, db('rolls').c1.left], [undefined, 50]);
+  assert.equal((await buoc('s1', 'self', { newName: 'Chị Mới', lines: [L()] }, g1.cookie)).status, 200);
+  assert.match(Object.values(db('chat')).at(-1).text, /Chị Mới/);
+}));
+
+test('đơn tự giao bị trả lại rồi sửa số: không sinh việc cắt, người giao bấm Hoàn thành được; chủ shop chọn người cắt thì có', () => shop(async ({ g1, cat, chu, db, buoc, goi }) => {
+  await buoc('s1', 'self', { partner: 'kh', lines: [L(12)] }, g1.cookie); await buoc('s1', 'back', { why: 'Sai số' }, chu.cookie);
+  const sua = (o) => goi([{ type: 'set', c: 'deliv', id: 's1', data: { ...db('deliv').s1, lines: [L(13)], ...o } }], chu.cookie);
+  assert.equal((await sua({})).status, 200); assert.deepEqual(db('cutjobs'), {});
+  assert.equal((await buoc('s1', 'sent', { real: [[13]] }, g1.cookie)).status, 200); assert.equal(db('rolls').c1.left, 37);
+  await buoc('s1', 'back', { why: 'Cắt thêm' }, chu.cookie); assert.equal((await sua({ lines: [L(14)], cut: { to: cat.uid } })).status, 200); assert.equal(db('cutjobs').s1.who, cat.uid);
+}));

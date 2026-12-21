@@ -32,7 +32,7 @@ function cleanLines(lines, fabrics) {
   if (!Array.isArray(lines) || !lines.length || lines.length > 200) return null;
   const out = [];
   for (const l of lines) {
-    if (!l || !Object.hasOwn(fabrics || {}, l.fab) || !Array.isArray(l.cuts) || !l.cuts.length || l.cuts.length > 500) return null;
+    if (typeof l?.fab !== "string" || !Object.hasOwn(fabrics || {}, l.fab) || !Array.isArray(l.cuts) || !l.cuts.length || l.cuts.length > 500) return null;
     const cuts = [];
     for (const x of l.cuts) {
       if (typeof x?.roll !== "string" || typeof x.qty !== "number" || !(r2(x.qty) > 0)) return null;
@@ -52,7 +52,7 @@ export function makeDeliv(data, prev, who, c) {
   const br = text(data.br, 200), to = isBranch(data);
   if (prev && br !== (prev.br || "")) return fail("giao-to");
   if (!Object.hasOwn(c.places, br)) return fail("giao-to");
-  const p = !to && Object.hasOwn(c.partners || {}, data.partner) ? c.partners[data.partner] : null;
+  const p = !to && typeof data.partner === "string" && Object.hasOwn(c.partners || {}, data.partner) ? c.partners[data.partner] : null;
   if (to ? data.dest === br || !Object.hasOwn(c.places, data.dest) : p?.kind !== "customer" || (p.br || "") !== br) return fail("giao-to");
   const lines = cleanLines(data.lines, c.fabrics);
   if (!lines) return fail("invalid-argument");
@@ -80,12 +80,12 @@ export function makeDeliv(data, prev, who, c) {
 export function selfDeliv(d, data, who, c) {
   if (!who.worker && !who.seller) return fail("permission-denied");
   if (d) return fail("conflict");
-  const p = !isBranch(data) && Object.hasOwn(c.partners || {}, data.partner) ? c.partners[data.partner] : null;
+  const p = !isBranch(data) && typeof data.partner === "string" && Object.hasOwn(c.partners || {}, data.partner) ? c.partners[data.partner] : null;
   if (!p) return fail("giao-to");
   // Máy người giao chỉ gửi cây và số mét; màu, cả cây, tồn kỳ trước lấy theo kho.
   const lines = !who.worker || !Array.isArray(data.lines) ? data.lines : data.lines.map((l) => {
-    const cuts = (Array.isArray(l?.cuts) ? l.cuts : []).map((x) => { const r = Object.hasOwn(c.rolls || {}, x?.roll) ? c.rolls[x.roll] : null; return { roll: x?.roll, qty: x?.qty, ...(r?.bulk ? { bulk: 1 } : r && x.qty >= num(r.left) - EPS ? { whole: 1 } : {}) }; });
-    return { fab: l?.fab, color: c.rolls?.[cuts[0]?.roll]?.color || "", whole: cuts.every((x) => x.whole) ? 1 : 0, cuts };
+    const cuts = (Array.isArray(l?.cuts) ? l.cuts : []).map((x) => { const r = typeof x?.roll === "string" && Object.hasOwn(c.rolls || {}, x.roll) ? c.rolls[x.roll] : null; return { roll: x?.roll, qty: x?.qty, ...(r?.bulk ? { bulk: 1 } : r && x.qty >= num(r.left) - EPS ? { whole: 1 } : {}) }; });
+    return { fab: l?.fab, color: (typeof cuts[0]?.roll === "string" && c.rolls?.[cuts[0].roll]?.color) || "", whole: cuts.every((x) => x.whole) ? 1 : 0, cuts };
   });
   const made = makeDeliv({ br: data.br, partner: data.partner, lines, note: data.note, phone: text(data.phone, 40) || p.phone, addr: text(data.addr, 300) || p.addr, who: SHOP,
     ...(who.seller ? { shipTo: data.shipTo, ship: data.ship } : {}) }, undefined, who, c);
@@ -102,7 +102,7 @@ export function delivForm(db) {
     customers: Object.entries(db.partners || {}).filter(([, p]) => p.kind === "customer").map(([id, p]) => ({ id, name: p.name || "", br: p.br || "" })),
     rolls: Object.entries(db.rolls || {}).filter(([, r]) => num(r.left) > EPS && db.fabrics?.[r.fab] && !db.fabrics[r.fab].off).map(([id, r]) => {
       const f = db.fabrics[r.fab];
-      return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(r.bulk ? { bulk: 1 } : {}) };
+      return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(r.bulk ? { bulk: 1 } : {}), ...(r.lost ? { lost: 1 } : {}) };
     }),
   };
 }
