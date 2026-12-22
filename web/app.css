@@ -62,7 +62,7 @@ h2{font-size:24px;margin:6px 0 12px;line-height:1.15}h3{font-size:18px;margin:16
 .btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--ac);color:#fff;font-weight:700}
 .btn.g{background:var(--soft);color:var(--ink);border:1px solid var(--line)}.btn.r{background:var(--bad);color:#fff}.btn.s{min-height:38px;padding:0 12px;font-size:14px}.btn:disabled{opacity:.45;cursor:not-allowed}
 .hgb{border:2px solid var(--hc)!important;color:var(--hc)!important;background:var(--hb,#fff)!important;font-weight:800;min-height:54px;font-size:17px}
-.go2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#hbr{grid-column:1/-1}
+.go2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.go2 [data-go=nhap]:not([hidden])+[data-go=ban]:not([hidden])+#hbr{grid-column:1/-1}
 #nav #hdv{position:relative}#nav .nbd{position:absolute;top:2px;right:2px;display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap}#nav .nbd .bdg{min-width:16px;padding:0 4px;font-size:10px;line-height:15px}
 @media(min-width:900px){#nav .nbd{position:static;flex-direction:row;align-items:center;gap:2px;margin-left:2px}#nav .nbd .bdg{font-size:11px;line-height:16px;padding:0 5px}}
 .trbox button{display:block;width:100%;text-align:left;border-radius:14px;padding:12px 14px;margin:0 0 12px;font:inherit;font-size:15px;font-weight:600;line-height:1.4;cursor:pointer;border:2px solid}

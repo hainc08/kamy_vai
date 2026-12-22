@@ -37,6 +37,7 @@ test('nhân viên chỉ có quyền nhập: thấy nút Nhập vải, không th�
   const nv = await taoTk(s, ad, { username: 'nvnhap', rights: ['n_in'] });
   const p = await moApp(nv.cookie);
   assert.deepEqual(await p.$$eval('#v-kho .go2 button', (L) => L.filter((b) => b.offsetParent).map((b) => b.dataset.go)), ['nhap', undefined]);
+  assert.equal(await p.evaluate(() => document.querySelector('#hbr').offsetTop === document.querySelector('.go2 [data-go=nhap]').offsetTop), true, 'Chi nhánh đứng cạnh Nhập vải, không để ô trống');
   assert.deepEqual((await navs(p)).filter((v) => ['thuchi', 'bangiao'].includes(v)), ['bangiao']);
 }));
 

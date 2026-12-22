@@ -113,7 +113,7 @@ const HELP=[
 <li>Tin nhắn soạn sẵn: số nợ, các đơn còn nợ, số tài khoản. Sửa được.</li><li>Bấm <b>Copy, mở Zalo</b> rồi dán, hoặc <b>Gửi SMS</b>.</li></ol>
 <div class="tip">💡 Ghi <b>số tài khoản</b> ở ⚙ để tin nhắn tự kèm.</div>`},
  {g:'Khách, tiền, chi phí',id:'tc',ic:'💰',t:'Thu chi: mọi khoản tiền vào, ra',ok:()=>viewOk('thuchi'),b:`
-<ol><li>Ở <b>trang chủ</b> bấm <b>💰 Thu chi</b>.</li><li>Xem tiền vào, tiền ra và từng khoản. Lọc theo thời gian, loại, tiền mặt hay chuyển khoản, hoặc gõ tên để tìm. Bấm một dòng để mở phiếu hoặc khoản gốc.</li>
+<ol><li>Ở <b>thanh menu</b> bấm <b>💰 Thu chi</b>.</li><li>Xem tiền vào, tiền ra và từng khoản. Lọc theo thời gian, loại, tiền mặt hay chuyển khoản, hoặc gõ tên để tìm. Bấm một dòng để mở phiếu hoặc khoản gốc.</li>
 <li><b>+ Ghi chi phí</b>: một khoản chi. <b>Ghi nhiều khoản</b>: mỗi dòng một khoản, lưu một lần.</li>
 <li><b>+ Thu khác</b>: tiền không phải từ bán vải, ví dụ bán phế liệu. Cộng vào quỹ và lợi nhuận.</li>
 <li>Mua máy móc, kệ tủ, sửa sang: <b>+ Ghi chi phí</b> rồi chọn loại <b>Chi đầu tư</b>. Trừ vào quỹ, không trừ vào lợi nhuận.</li>

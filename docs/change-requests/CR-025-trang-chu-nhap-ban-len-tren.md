@@ -45,5 +45,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | merge feat/cr-025-trang-chu-kenh-ban | 22/12/2026 | 612/612 test; review độc lập: không có lỗi nặng; đã sửa lời hướng dẫn Thu chi, nút Chi nhánh để ô trống khi nhân viên chỉ có một quyền. Để sau: điện thoại có đủ 3 ô đếm (đơn, việc cắt, tin) thì che bớt chữ Bàn giao |
 | prod | | | |
