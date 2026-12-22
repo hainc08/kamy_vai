@@ -3,7 +3,7 @@
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án (chọn từ danh sách gợi ý, mục 8)
 - **Trạng thái**: đã duyệt 22/12/2026, đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -39,24 +39,30 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - Khách sỉ mà mẫu chưa có giá sỉ thì để trống, không lấy giá lẻ, kẻo tính nhầm.
 - Người không có quyền sửa giá (`b_price`): khách sỉ lấy giá sỉ, còn lại lấy giá lẻ như giá niêm yết hiện nay.
 - Giá dùng chung mọi chi nhánh như giá bán hiện nay.
+- Giá máy tự điền đổi theo khi mẫu vải đổi giá hoặc khách đổi nhóm lúc phiếu còn mở. Giá trên phiếu cũ đang sửa, phần hàng khách đã giữ thì không đổi.
+- Khách trả lại: khách có nhóm thì gợi ý giá đã bán gần nhất cho khách đó, rồi giá theo nhóm; khách chưa chọn nhóm vẫn gợi ý giá lẻ.
+- Người không có quyền sửa khách (`p_edit`) lẫn sửa giá (`b_price`) thì không đặt được nhóm giá khi tạo khách mới, kẻo tự lấy được giá sỉ. Server cũng chặn.
+- Nhóm giá ghi riêng cho tên ở từng nơi; nối hai tên không chép nhóm giá.
+- Tạo mẫu mới ngay ở màn Nhập vải chỉ có ô Giá lẻ; giá sỉ ghi ở Kho, sửa mẫu vải. File xuất tồn kho chỉ có giá lẻ.
 
 ## Ảnh hưởng
 
 - Spec tổng: `docs/01` mục 4.1, 4.3, 4.5; `docs/02` (thứ tự gợi ý giá); `docs/03`
 - Công thức: thêm hàm chọn giá, không đổi số đã lưu
-- Quyền: không đổi
-- Giao diện: `20-kho`, `22-doi-tac`, `26-ban-vai`
+- Quyền: `server/quyen.mjs` chặn đổi `partners.tier` khi thiếu cả `p_edit` và `b_price`
+- Giao diện: `20-kho`, `22-doi-tac`, `24-nhap-vai`, `26-ban-vai`
 
 ## Nghiệm thu
 
-- [ ] Khách sỉ mới: ô giá tự điền giá sỉ; đã từng mua thì điền giá lần trước
-- [ ] Khách sỉ, mẫu không có giá sỉ: để trống
-- [ ] Khách chưa chọn nhóm: y như cũ
+- [x] Khách sỉ mới: ô giá tự điền giá sỉ; đã từng mua thì điền giá lần trước
+- [x] Khách sỉ, mẫu không có giá sỉ: để trống
+- [x] Khách chưa chọn nhóm: y như cũ
+- [x] Khách sỉ trả lại vải: gợi ý giá đã bán, không phải giá lẻ
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-033-gia-le-si` | 22/12/2026 | Test `test/core/gia-si.test.mjs`, `test/features/gia-si.test.mjs`, `test/server/quyen.test.mjs` |
 | prod | | | |

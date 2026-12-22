@@ -43,6 +43,7 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 - Tổng khối = tiền vải + cước. **Giá vốn 1 đơn vị kho** `ppu = round(tổng / Q)` → ghi vào `rolls.cost` của mọi cây trong khối.
 - Số tiền tệ của khối: `cy = q × giá_tệ`; tính cả cước theo tệ: `cyT = cy + cước / tỷ_giá`.
 - Phiếu khách trả (`ret`): giá vốn cây trả về = giá nhập hiện tại của mẫu (`fabrics.cost`), tiền trừ nợ = số × giá trả.
+- Giá trả lại gợi ý (`retPrice`, CR-033): khách có nhóm giá: `lastSale` → `tierPrice`; khách khác: `price`.
 - Lưu phiếu nhập cập nhật `fabrics.cost` = giá vốn mới, thêm màu mới, ảnh mới.
 - Giá vốn hàng nhập bằng tệ cố định theo tỷ giá lúc nhập, không tính lại khi trả tiền sau với tỷ giá khác. Chủ dự án chấp nhận sai số này (PH-035, 22/12/2026); trả tiền ngay lúc nhập thì không sai.
 
@@ -50,6 +51,7 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 
 - Dòng bán: `amt = qty × price`; `cost` = Σ(qty_cắt × cost_cây).
 - Phiếu: `sub` = Σ amt; `total = sub − disc`; `cost` = Σ cost dòng.
+- Giá tự điền (CR-033): `lastSale` (lần bán gần nhất cho đúng khách) → `tierPrice` (khách `si`: `priceSi`, khách `le`: `price`) → trống; thiếu quyền `b_price` thì cuối cùng lấy `listPrice`. Khách `si` mà mẫu chưa có `priceSi` thì luôn để trống. Chỉ là gợi ý, không đổi số đã lưu.
 - Bán dưới giá vốn (bất kỳ dòng nào giá < giá vốn) → cần PIN, phiếu có `liq:1` (Thanh lý).
 - Khách lẻ (`partner` rỗng, người bán tự chọn) phải trả đủ.
 - Phiếu mới `in`, `ret`, `rs` phải có `partner`; `in`, `out`, `ret`, `rs` phải có giá mọi dòng lớn hơn 0 (`in`: tiền vải từng khối, chưa kể cước, lớn hơn 0). Server cũng kiểm (`slipLack`), trừ admin, để khôi phục được sao lưu cũ (CR-008). Phiếu nhập cũ không ghi NCC giữ nguyên, vẫn coi như đã trả đủ.

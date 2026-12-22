@@ -16,10 +16,12 @@ const unitsOk=b=>{const f=b.fab&&F[b.fab];return f?(f.unit==='m'&&NMODE!=='ret'?
 const ymd=t=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 function newNB(fab){const f=fab&&F[fab];let unit=LSU()||'yd';if(f)unit=f.unit||'m';else if(!['yd','m','kg'].includes(unit))unit='yd';
  /* ok: người nhập đã chủ ý nhập thêm vào mã có sẵn; gõ hay AI đọc ra mã có sẵn thì phải bấm xác nhận (CR-009) */
- return{fab:f?fab:'',ok:!!f,code:f?f.code:'',name:f?(f.name||''):'',unit,imgs:[],nf:[],cols:[{color:'',rl:['']}],price:f&&NMODE==='ret'?String(f.price||''):'',sale:'',lot:'',cur:LSG('cur')||'cny',cny:'',rate:LSG('rate'),k:'',kg:'',kgp:LSG('kgp'),ship:''}}
+ return{fab:f?fab:'',ok:!!f,code:f?f.code:'',name:f?(f.name||''):'',unit,imgs:[],nf:[],cols:[{color:'',rl:['']}],price:'',sale:'',lot:'',cur:LSG('cur')||'cny',cny:'',rate:LSG('rate'),k:'',kg:'',kgp:LSG('kgp'),ship:''}}
+/* giá trả lại tự điền theo khách (CR-033); pa: số máy đã điền, khác đi là người dùng đã gõ thì giữ */
+function retFill(b){if(!b.fab||!F[b.fab]||(String(b.price||'').trim()&&b.price!==b.pa))return;const v=retPrice(b.fab,NP);b.price=b.pa=v>0?String(v):''}
 let NPAY='',NMETH='cash',NDATE='',NNOTE='',NSHIP='',NSPAY='',NSMETH='cash',NCHK=false;
 let NB=[newNB()];NB[0].code='';
-function setNMode(m){if(m!==NMODE){NMODE=m;NP='';NPAY='';NSHIP='';NSPAY='';NCHK=false;NB.forEach(b=>{if(b.fab&&F[b.fab])b.price=m==='ret'?String(F[b.fab].price||''):''})}
+function setNMode(m){if(m!==NMODE){NMODE=m;NP='';NPAY='';NSHIP='';NSPAY='';NCHK=false;NB.forEach(b=>{if(b.fab&&F[b.fab])b.price=b.pa=''})}
  $('#v-nhap').dataset.m=m;$$('#nmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 $('#nmode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){setNMode(b.dataset.m);renderNhap()}};
 function fabOpts(val){const ids=Object.keys(F).filter(id=>!F[id].off||id===val).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
@@ -33,7 +35,7 @@ function bCalc(b){let n=0,q=0;for(const c of b.cols){const a=rlQ(c);n+=a.length;
  const rt=b.cur==='cny'?mon(b.rate):0,cy=b.cur==='cny'?r2c(q*dec(b.cny)):0,cyT=rt>0?r2c(cy+ship/rt):0;
  return{n,q,Q,K,vnd,ship,tot,ppu:Q>0?Math.round(tot/Q):0,amt:tot,cy,cyT,rt}}
 function blkEmpty(b){return !b.fab&&!b.code.trim()&&!b.cols.some(c=>c.color.trim()||rlQ(c).length)}
-function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==='ret';later(()=>{try{qkNhap()}catch(e){console.warn(e)}});
+function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==='ret';if(ret)NB.forEach(retFill);later(()=>{try{qkNhap()}catch(e){console.warn(e)}});
  $('#ntitle').textContent=ret?'Khách trả lại vải':'Nhập vải · tạo mã vải';$('#npartl').textContent=ret?'Khách trả hàng, hoàn tiền':'Nhà cung cấp, thanh toán';
  partOpts($('#npart'),ret?'customer':'supplier',NP,ret?'— Chọn khách —':'— Chọn nhà cung cấp —');
  $('#nai').hidden=!sample&&!NAT.length&&false;
@@ -68,7 +70,7 @@ function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==
   <div><label class="f" for="br-${i}">Tỷ giá (đ/tệ)</label><input class="in" id="br-${i}" data-bk="rate" inputmode="numeric" value="${esc(b.rate)}" placeholder="VD: 3.650"></div>`:`<div><label class="f" for="bp-${i}">Giá 1 ${u} (đ)</label><input class="in" id="bp-${i}" data-bk="price" inputmode="numeric" value="${esc(b.price)}" placeholder="VD: 45k"></div>`}</div>
   <label class="f">Cước: số kg × giá 1 kg</label>
   <div class="fbship"><input class="in" data-bk="kg" inputmode="decimal" value="${esc(b.kg)}" placeholder="Số kg" aria-label="Số kg"><span class="op">×</span><input class="in" data-bk="kgp" inputmode="numeric" value="${esc(b.kgp)}" placeholder="Giá 1 kg" aria-label="Giá 1 kg"><span class="op">=</span><input class="in" data-bk="ship" data-ship="${i}" inputmode="numeric" value="${esc(String(b.ship).trim()!==''?b.ship:(shipAuto(b)?shipAuto(b).toLocaleString('vi-VN'):''))}" placeholder="Cước đ" aria-label="Tiền cước"></div>
-  <div class="fbg2">${f?'':`<div><label class="f" for="bs-${i}">Giá bán / ${USH[stU(b)]} (đ)</label><input class="in" id="bs-${i}" data-bk="sale" inputmode="numeric" value="${esc(b.sale)}" placeholder="VD: 65k"></div>`}
+  <div class="fbg2">${f?'':`<div><label class="f" for="bs-${i}">Giá lẻ / ${USH[stU(b)]} (đ)</label><input class="in" id="bs-${i}" data-bk="sale" inputmode="numeric" value="${esc(b.sale)}" placeholder="VD: 65k"></div>`}
   <div><label class="f" for="bl-${i}">Lô (không bắt buộc)</label><input class="in" id="bl-${i}" data-bk="lot" value="${esc(b.lot)}" placeholder="VD: A12"></div></div>`}
   <div class="fbres" data-bsum="${i}"></div></div>`}).join('');
  NB.forEach((b,i)=>bSum(i));nPayUI();nTot();const ne=$('#nedit');ne.hidden=!editHere('in');ne.innerHTML=editHere('in')?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.${editNote(EDITT||'in')}`:'';nMissUI()}
@@ -123,13 +125,13 @@ $('#nmeth').onclick=e=>{const b=e.target.closest('[data-m]');if(b){NMETH=b.datas
 $('#nspay').oninput=e=>{NSPAY=e.target.value;nOwe()};$('#nspay0').onclick=()=>{NSPAY='';nOwe()};$('#nspayf').onclick=()=>{NSPAY=nShipX().toLocaleString('vi-VN');nOwe()};
 $('#nsmeth').onclick=e=>{const b=e.target.closest('[data-m]');if(b){NSMETH=b.dataset.m;nOwe()}};
 $('#ndate').onchange=e=>NDATE=e.target.value;$('#nnote').oninput=e=>NNOTE=e.target.value;
-function setCode(i,v){const b=NB[i];b.code=v;const id=fabByCode(v);if(id){const f=F[id];if(b.fab!==id)b.ok=false;if(NB.some((x,k)=>k!==i&&x.fab===id)){toast('Mã '+f.code+' đã có ở trên, nhập thêm màu vào đó');}b.fab=id;b.code=f.code;b.name=f.name||'';if(!unitsOk(b).includes(b.unit))b.unit=f.unit||'m';if(NMODE==='ret'&&!b.price)b.price=String(f.price||'')}else if(b.fab){b.fab='';b.name='';b.ok=false}}
-$('#npart').onchange=e=>{NP=e.target.value;nPayUI();nOwe()};
+function setCode(i,v){const b=NB[i];b.code=v;const id=fabByCode(v);if(id){const f=F[id];if(b.fab!==id)b.ok=false;if(NB.some((x,k)=>k!==i&&x.fab===id)){toast('Mã '+f.code+' đã có ở trên, nhập thêm màu vào đó');}b.fab=id;b.code=f.code;b.name=f.name||'';if(!unitsOk(b).includes(b.unit))b.unit=f.unit||'m';if(NMODE==='ret')retFill(b)}else if(b.fab){b.fab='';b.name='';b.ok=false}}
+$('#npart').onchange=e=>{NP=e.target.value;if(NMODE==='ret')renderNhap();nPayUI();nOwe()};
 $('#npartn').onclick=()=>partnerForm(NMODE==='ret'?'customer':'supplier',null,id=>{NP=id;renderNhap()});
 $('#nadd').onclick=()=>{NB.push(newNB());renderNhap();$(`#bc-${NB.length-1}`)?.focus()};
 $('#nclear').onclick=async()=>{if(NB.some(b=>!blkEmpty(b))&&!await ask('Xóa hết các mẫu vải đang nhập?','Làm lại'))return;editEnd('in');NB=[newNB()];NP='';NPAY='';NSHIP='';NSPAY='';NNOTE='';NDATE='';NAT=[];NCHK=false;natDraw();renderNhap()};
 $('#nblocks').addEventListener('input',e=>{const t=e.target,d=t.dataset,bl=t.closest('[data-b]');if(!bl)return;const i=+bl.dataset.b,b=NB[i];
- if(d.bk&&d.bk!=='code'){b[d.bk]=t.value;
+ if(d.bk&&d.bk!=='code'){b[d.bk]=t.value;if(d.bk==='price')b.pa='';
   if(d.bk==='kg'||d.bk==='kgp'){b.ship='';const sh=$(`#nblocks [data-ship="${i}"]`);if(sh){const v=shipAuto(b);sh.value=v?v.toLocaleString('vi-VN'):''}}
   if(d.bk==='rate'&&t.value.trim())LSS('rate',t.value.trim());if(d.bk==='kgp'&&t.value.trim())LSS('kgp',t.value.trim());if(d.bk==='k'&&t.value.trim())LSS('k_yd',t.value.trim());
   if(d.bk==='k'||d.bk==='rate'||d.bk==='cny'){for(const x of NB){if(x!==b&&d.bk!=='cny'&&!String(x[d.bk]).trim())x[d.bk]=t.value}}
@@ -253,7 +255,7 @@ function applyIn(res,src){const msg=[],ret=NMODE==='ret';let added=0,rolls=0;con
   if(!fab&&ret){msg.push(`Không có mã vải <b>${esc(code||fx.name||'?')}</b> trong kho.`);continue}
   let b=NB.find(x=>(fab&&x.fab===fab)||(!fab&&code&&codeKey(x.code)===codeKey(code)));
   if(!b){b=newNB(fab);b.ok=false;if(!fab){b.code=code||autoCode();b.name=String(fx.name||'').trim();const u=String(fx.unit||'').toLowerCase();if(['yd','y','yard'].includes(u))b.unit='yd';else if(u==='kg')b.unit='kg';else if(u==='m')b.unit='m';msg.push(`<b>${esc(b.code)}</b> là mã mới, sẽ tạo mẫu vải khi lưu.`)}b.cols=[];NB.push(b);added++}
-  if(+fx.cny>0){b.cur='cny';b.cny=String(+fx.cny).replace('.',',')}else if(+fx.price>0){if(!ret)b.cur='vnd';b.price=String(Math.round(+fx.price))}
+  if(+fx.cny>0){b.cur='cny';b.cny=String(+fx.cny).replace('.',',')}else if(+fx.price>0){if(!ret)b.cur='vnd';b.price=String(Math.round(+fx.price));b.pa=''}
   if(+fx.rate>0)b.rate=String(Math.round(+fx.rate));if(+fx.kg>0)b.kg=String(+fx.kg).replace('.',',');if(+fx.kgp>0)b.kgp=String(Math.round(+fx.kgp));if(+fx.ship>0)b.ship=String(Math.round(+fx.ship));if(+fx.sale>0&&!b.fab)b.sale=String(Math.round(+fx.sale));if(fx.lot)b.lot=String(fx.lot);
   for(const c of fx.colors||[]){const L=(c.rolls||[]).map(Number).filter(x=>x>0).map(x=>String(r2(x)).replace('.',','));if(!L.length)continue;rolls+=L.length;
    const nm=(b.fab&&findColor(b.fab,c.color||''))||String(c.color||'').trim();let col=b.cols.find(x=>norm(x.color)===norm(nm));if(!col){col={color:nm,rl:[]};b.cols.push(col)}col.rl=[...col.rl.filter(x=>String(x).trim()!==''),...L]}

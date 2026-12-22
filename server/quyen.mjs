@@ -200,6 +200,8 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   // Nối với tên ở nơi khác (same) là cho hai nơi xem công nợ của nhau (CR-016).
   if (c === 'fabrics' && offMoved(data, prev)) return w.rights.k_edit;
   if (c === 'partners' && (data?.same || '') !== (prev?.same || '') && !(w.rights.p_edit && w.rights.p_view)) return false;
+  // Nhóm giá quyết định giá bán tự điền (CR-033): người bị khóa giá không tự đặt được.
+  if (c === 'partners' && (data?.tier || '') !== (prev?.tier || '') && !(w.rights.p_edit || w.rights.b_price)) return false;
   if (c === 'partners' && prev) {
     // Bán, nhập chỉ được tạo khách mới; sửa khách đã có cần p_edit, riêng nợ đầu kỳ cần p_pay.
     const skip = ['ob', 'obCny', 'obAt', 'obNote', ...(prev.phone ? [] : ['phone']),
