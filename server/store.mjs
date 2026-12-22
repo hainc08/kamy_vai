@@ -10,7 +10,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 const readJson = (f, def) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return def; } };
-const writeJson = (f, v) => { const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v)); fs.renameSync(t, f); };
+const writeJson = (f, v) => { const t = f + ".tmp"; fs.writeFileSync(t, JSON.stringify(v)); doiTen(t, f); };
+/** Windows không cho đổi tên đè lên file đang có chương trình khác đọc (test, phần mềm diệt virus): chờ một chút rồi thử lại. */
+function doiTen(t, f) {
+  for (let i = 0; ; i++) try { return fs.renameSync(t, f); } catch (e) {
+    if (i >= 20 || !["EPERM", "EACCES", "EBUSY"].includes(e.code)) throw e;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15);
+  }
+}
 
 export function fileStore(DATA) {
   const DB_DIR = path.join(DATA, "db");

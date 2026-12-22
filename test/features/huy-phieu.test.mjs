@@ -38,6 +38,8 @@ const NHAN = { st: 'recv', recvAt: 6, recvBy: 'B', recvNote: '', lines: [dong({ 
 const xem = (p, id = 'ck') => p.evaluate(i => window.__kamy.slipView(i), id);
 const phieu = (p, id = 'ck') => p.evaluate(i => window.__kamy.RAW.MV.find(m => m.id === i) || null, id);
 const st = (p, s, id = 'ck') => p.waitForFunction(([i, s]) => (window.__kamy.RAW.MV.find(m => m.id === i)?.st || 'mất') === s, [id, s]);
+/** Máy khác có thể nhận dữ liệu trước khi máy bấm đóng hộp: chờ hộp đóng rồi mới mở hộp khác. */
+const dongHop = p => p.waitForFunction(() => !document.querySelector('#ov').classList.contains('on'));
 const ton = p => p.evaluate(() => Object.values(window.__kamy.RAW.RL).reduce((a, r) => { a[r.br || ''] = (a[r.br || ''] || 0) + r.left; return a; }, {}));
 const phi = p => p.evaluate(() => [window.__kamy.RAW.EX.length, window.__kamy.RAW.PY.length]);
 /** Chờ khung cảnh báo ở trang chủ vẽ lại rồi trả chữ trong đó. */
@@ -110,10 +112,10 @@ for (const [ten, them, luc] of [['chưa duyệt', {}, 'wait'], ['đã nhận', N
 
   test('đơn ' + ten + ': bên kia không đồng ý hoặc nơi gửi rút lại thì về đúng bước cũ', () => shop(async (gui, nhan) => {
     const goc = await phieu(gui);
-    await xem(gui); await huy(gui, 'Bấm thử'); await st(nhan, 'ask');
-    await xem(gui); assert.equal(await gui.locator('#sh [data-cancel]').count(), 0); await gui.click('#sh [data-trw]'); await st(nhan, luc);
+    await xem(gui); await huy(gui, 'Bấm thử'); await st(nhan, 'ask'); await dongHop(gui);
+    await xem(gui); assert.equal(await gui.locator('#sh [data-cancel]').count(), 0); await gui.click('#sh [data-trw]'); await st(nhan, luc); await dongHop(gui);
     assert.deepEqual(await phieu(nhan), goc, 'rút lại thì phiếu y như trước');
-    await xem(gui); await huy(gui, 'Gửi nhầm'); await st(nhan, 'ask');
+    await xem(gui); await huy(gui, 'Gửi nhầm'); await st(nhan, 'ask'); await dongHop(gui);
     await nhan.click('#trn-kho [data-trlist="ask"]'); await nhan.fill('#ak-note', 'Hàng đang bán'); await nhan.click('#sh [data-kdy]'); await st(gui, luc);
     const t = await khung(gui, /không đồng ý/); assert.match(t, /Chi nhánh Thử không đồng ý hủy đơn CK1/); assert.match(t, /Hàng đang bán/);
     if (luc === 'wait') { await nhan.click('#trn-kho .red'); await nhan.click('#sh [data-ok]'); await st(gui, 'recv'); }
