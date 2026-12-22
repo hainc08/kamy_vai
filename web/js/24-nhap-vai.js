@@ -248,7 +248,8 @@ function atDraw(k){const w=$('#'+k+'ath');if(!w)return;w.innerHTML=AT[k].map((a,
 const atSplit=A=>({imgs:A.filter(a=>a.kind==='img'),txt:A.filter(a=>a.kind!=='img').map(a=>`[File ${a.name}]\n${a.text||''}`).join('\n').slice(0,50000)});
 $('#nath').onclick=e=>{const b=e.target.closest('[data-natx]');if(b){NAT.splice(+b.dataset.natx,1);natDraw()}};
 function applyIn(res,src){const msg=[],ret=NMODE==='ret';let added=0,rolls=0;const pk=ret?'customer':'supplier';
- if(res.partner){const pid=findPartner(res.partner,pk);if(pid)NP=pid;else msg.push(`Chưa có ${ret?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="n">＋ Tạo ${ret?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
+ if(res.partner&&ret&&isLe(res.partner)){NP='';msg.push('Khách lẻ trả hàng: phiếu trả phải có tên, hãy chọn hoặc thêm khách ở ô khách bên dưới.')}
+ else if(res.partner){const pid=findPartner(res.partner,pk);if(pid){if(NP&&NP!==pid&&NB.some(b=>!blkEmpty(b)))msg.push(`Phiếu đang làm dở đã đổi từ <b>${esc(PA[NP]?.name||'')}</b> sang <b>${esc(PA[pid].name)}</b>, kiểm tra lại các mẫu vải có sẵn.`);NP=pid}else msg.push(`Chưa có ${ret?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="n">＋ Tạo ${ret?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
  NB=NB.filter(b=>!blkEmpty(b));
  const imgs=NAT.filter(a=>a.kind==='img');
  for(const fx of res.fabrics||[]){const code=String(fx.code||'').trim().toUpperCase();const fab=code?fabByCode(code):fx.name?findFab(fx.name):null;
@@ -265,12 +266,31 @@ function applyIn(res,src){const msg=[],ret=NMODE==='ret';let added=0,rolls=0;con
  for(const u of res.unknown||[])if(u)msg.push('Chưa hiểu: '+esc(u));if(res.message)msg.push('<i>'+esc(res.message)+'</i>');
  const box=$('#nmsg');box.hidden=false;box.className='note'+(rolls?' ok':'');
  box.innerHTML=(rolls?`✓ ${src||'Đã'} điền <b>${rolls}</b> cây vải${added?' ('+added+' mẫu)':''}. Kiểm tra lại rồi mới bấm Tiếp tục.`:'Chưa đọc được cây vải nào.')+(msg.length?'<ul>'+msg.map(m=>'<li>'+m+'</li>').join('')+'</ul>':'');return rolls}
+/* Lệnh "khách trả lại", "nhập" quyết định loại phiếu, gõ ở ô nào cũng vậy (CR-038). k: ô đang gõ (k Kho, b Bán, n Nhập). Trả về true khi màn Nhập đã đúng loại */
+async function doiNhap(v,k){const box=$('#'+k+'msg'),bao=h=>{box.hidden=false;box.className='note';box.innerHTML=h;return false};
+ if(v==='ncc'){if(!R('n_in'))return bao('Bạn chưa được cấp quyền nhập, trả hàng NCC.');rsForm();return bao('Trả vải cho nhà cung cấp thì chọn cây vải ở khung Trả vải lỗi.')}
+ if(!R(v==='ret'?'n_ret':'n_in'))return bao('Bạn chưa được cấp quyền '+(v==='ret'?'nhận khách trả':'nhập vải')+'.');
+ const doi=v!==NMODE,ten=m=>m==='ret'?'Khách trả lại':'Nhập từ NCC';
+ if(editHere('in')&&(doi||k!=='n'))return bao('Màn Nhập vải đang sửa phiếu <b>'+esc(EDITNO)+'</b>. Lưu xong hoặc bấm Làm lại ở đó rồi gõ lại lệnh này.');
+ const cho=k!=='n'&&(NAT.length||$('#nq').value.trim()),dang=NB.some(b=>!blkEmpty(b));
+ if(cho&&!(doi&&dang)&&!await ask('Ô lệnh ở màn Nhập vải còn '+(NAT.length?NAT.length+' ảnh, file':'câu lệnh')+' chưa điền. Bỏ phần đó để làm lệnh này?','Bỏ, làm lệnh này'))return false;
+ const bo=()=>{if(k!=='n'){NAT=[];natDraw()}};
+ if(!doi){bo();return true}
+ if(dang||mon(NPAY)||NNOTE.trim()){if(!await ask('Màn Nhập vải đang có phiếu <b>'+ten(NMODE)+'</b> làm dở. Bỏ phần đó để lập phiếu <b>'+ten(v)+'</b>?','Bỏ, lập phiếu mới'))return false;
+  NB=[newNB()]}
+ bo();NNOTE='';NDATE='';NMETH=NSMETH='cash';setNMode(v);renderNhap();return true}
+/* chuyển lệnh và ảnh, file từ ô Kho, Bán sang màn Nhập rồi điền */
+async function sangNhap(v,k){const ta=$('#'+k+'q'),t=ta.value.trim();if(!await doiNhap(v,k))return;
+ if(AT[k].length){NAT.push(...AT[k]);natDraw();AT[k]=[];atDraw(k)}
+ ta.value='';fit(ta);$('#'+k+'msg').hidden=true;if(k==='k'){KCODES=null;renderKho()}else $('#bsug').innerHTML='';
+ show('nhap');const q=$('#nq');q.value=t;fit(q);return runIn()}
 async function runIn(){const ta=$('#nq'),text=ta.value.trim(),box=$('#nmsg');if(!text&&!NAT.length)return toast('Gõ, nói hoặc gắn ảnh, file lô vải trước');
+ const v=verbOf(text);if(v&&v!=='out'&&v!==NMODE&&!await doiNhap(v,'n'))return;
  if(!(R('n_in')||R('n_ret')))return;
- if(!NAT.length){const lp=localParse(text,'in');if(lp){const G={};for(const l of lp.lines){const k=norm(l.code);(G[k]=G[k]||{code:F[findFab(l.code)].code,colors:[],price:0}).colors.push({color:l.color,rolls:l.lens});if(l.price)G[k].price=l.price}
+ if(!NAT.length){const lp=localParse(text,'in'),th=lp?.lines.find(l=>l.thieu);if(th){const f=F[findFab(th.code)];box.hidden=false;box.className='note';box.innerHTML=`<b>${esc(f.code)}</b>: ${th.thieu} cây nhưng ${th.lens.length>th.thieu?'ghi '+th.lens.length+' số '+un(f)+', không khớp':th.lens.length?'mới ghi số '+un(f)+' của '+th.lens.length+' cây':'chưa có số '+un(f)}. Ghi đủ ${un(f)==='kg'?'số kg':un(f)==='yd'?'số yard':'số mét'} từng cây, ví dụ: <b>${esc(f.code)} đen 2 cây 45 48</b>.`;return}if(lp){const G={};for(const l of lp.lines){const k=norm(l.code);(G[k]=G[k]||{code:F[findFab(l.code)].code,colors:[],price:0}).colors.push({color:l.color,rolls:l.lens});if(l.price)G[k].price=l.price}
    if(applyIn({partner:lp.partner,fabrics:Object.values(G)},'Đã')){ta.value='';fit(ta);$('#nsug').innerHTML=''}return}}
  if(!sample){box.hidden=false;box.className='note';box.innerHTML='Chưa hiểu lệnh. Gõ theo mẫu: <b>K01 đen 50 48 52</b>. Máy này chưa dùng được AI để đọc câu tự do, ảnh hay file.';return}
- const go=$('#nago');go.disabled=true;go.textContent='AI đang đọc…';box.hidden=false;box.className='note';box.textContent='AI đang đọc'+(NAT.length?' '+NAT.length+' file':'')+'…';
+ const go=$('#nago'),m0=NMODE;go.disabled=true;go.textContent='AI đang đọc…';box.hidden=false;box.className='note';box.textContent='AI đang đọc'+(NAT.length?' '+NAT.length+' file':'')+'…';
  const ret=NMODE==='ret',imgs=NAT.filter(a=>a.kind==='img'),txt=NAT.filter(a=>a.kind!=='img').map(a=>`[File ${a.name}]\n${a.text||''}`).join('\n').slice(0,50000);
  const cat=Object.values(F).filter(f=>ret||!f.off).map(f=>({code:f.code,name:f.name||'',unit:un(f),colors:f.colors||[]})).slice(0,300);
  const pl=Object.values(PA).filter(p=>p.kind===(ret?'customer':'supplier')).map(p=>p.name).slice(0,300);
@@ -283,5 +303,6 @@ Số ảnh gắn kèm: ${imgs.length}.
 Lời người dùng: ${text||'(không có, chỉ đọc file)'}${txt?'\n'+txt:''}`;
  let r=null;try{r=await aiJSON(prompt,imgs.length?{modelTier:'default',images:imgs.map(a=>a.blob)}:{modelTier:'default'},()=>{box.textContent='AI chưa phản hồi, đang thử lại…'})}catch(e){box.innerHTML=aiErr(e,'đọc được')+fbLink();FBC={kind:'in',prompt,cmd:text,imgs:imgs.length,files:NAT.length-imgs.length};if(aiBusy(e))aiFallback()}
  go.disabled=false;go.textContent='AI điền';if(!r||typeof r!=='object'||!Array.isArray(r.fabrics))return;
+ if(NMODE!==m0){box.innerHTML='Loại phiếu đã đổi trong lúc AI đọc nên chưa điền gì. Bấm AI điền lại nếu vẫn cần.';return}
  if(applyIn(r,'AI đã')){ta.value='';fit(ta);NAT=[];natDraw();$('#nsug').innerHTML=''}}
 $('#nago').onclick=()=>runIn();
