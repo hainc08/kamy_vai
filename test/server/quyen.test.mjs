@@ -392,3 +392,9 @@ test('đơn bàn giao: ai được bán thì lập được; chỉ admin xóa (C
   for (const w of [nv(['n_in', 'k_edit', 'd_cancel']), LA]) assert.equal(set(w, 'deliv', 'd', { st: 'wait' }), false);
   assert.equal(del(AD, 'deliv', 'd', {}), true);
 });
+
+test('CR-033: nhóm giá của khách chỉ người sửa được khách hoặc sửa được giá mới đặt', () => {
+  const moi = (r) => set(nv(r), 'partners', 'kt', { kind: 'customer', name: 'Mới', tier: 'si' });
+  assert.equal(moi(ROLE.sales), false); assert.equal(moi(['b_out', 'b_price']), true); assert.equal(moi(['p_edit']), true);
+  assert.equal(set(nv(ROLE.sales), 'partners', 'kt', { name: 'A', tier: 'si', phone: '1' }, { name: 'A', tier: 'si' }), true, 'không đổi nhóm: như cũ');
+});

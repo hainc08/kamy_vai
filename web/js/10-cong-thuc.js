@@ -193,9 +193,10 @@ function fabPrice(r){const m=r&&MV.find(x=>x.id===r.src&&x.type==='in'),k=codeKe
 /* giá theo nhóm khách (CR-033): khách sỉ lấy giá sỉ, khách lẻ lấy giá lẻ; chưa chọn nhóm thì 0. Khách sỉ mà mẫu chưa có giá sỉ cũng là 0, không lấy giá lẻ */
 const tierPrice=(fab,pid=BP)=>{const t=PA[pid]?.tier;return t==='si'?+F[fab]?.priceSi||0:t==='le'?+F[fab]?.price||0:0};
 /* giá niêm yết cho người không được sửa giá */
+const retPrice=(fab,pid)=>PA[pid]?.tier?lastSale(fab,null,pid)?.price||tierPrice(fab,pid):+F[fab]?.price||0; // giá trả lại: khách có nhóm lấy giá đã bán gần nhất rồi giá theo nhóm, khách khác giá lẻ
 const listPrice=(fab,pid=BP)=>PA[pid]?.tier==='si'?tierPrice(fab,pid):+F[fab]?.price||0;
 /* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa giữ ngày gốc, ghi lúc sửa ở edAt nên vẫn tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
-function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.edAt||+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
+function lastSale(fab,color,pid=BP){if(!pid||!fab)return null;let same=null,any=null;const tm=m=>+m.edAt||+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===pid&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
  return same?{...same,same:true}:any?{...any,same:false}:null}/* ---------- rà soát dữ liệu (CR-023, docs/02 mục 17) ----------
    Phiếu đã lưu mà không làm đổi kho hay công nợ: tìm bản ghi trỏ tới thứ không còn, cây lệch số, tổng tiền sai. Xét bản ghi ở nơi đang xem,
    tìm thứ được trỏ tới trong dữ liệu mọi nơi (RAW). Trả [{k, c, id, msg}]; rỗng là ổn. */

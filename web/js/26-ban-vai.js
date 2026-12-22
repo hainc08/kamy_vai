@@ -35,8 +35,8 @@ $('#bx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 function freeColors(fab,i){return colorsWithStock(fab).filter(c=>!SL.some((o,j)=>j!==i&&o.fab===fab&&o.color===c))}
 function colorsWithStock(fab){return [...new Set(recsOf(fab).map(r=>r.color||''))]}
 /* tự điền giá lần bán gần nhất cho đúng khách, rồi giá theo nhóm khách (CR-033); không có thì để trống, riêng người không có quyền sửa giá thì điền giá niêm yết (LT-002).
-   Người bán sửa tay thì giữ số đã sửa */
-function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color+'|'+(PA[BP]?.tier||'');if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||isTr())return;const v=(BP&&lastSale(l.fab,l.color)?.price)||tierPrice(l.fab)||(!R('b_price')&&listPrice(l.fab))||0;if(v>0){l.price=String(v);l.pauto=key;l.pautoV=l.price}})}
+   Giá máy tự điền thì tính lại mỗi lần vẽ (đổi khách, nhóm, giá mẫu vải); người bán sửa tay thì giữ số đã sửa */
+function autoPrice(){SL.forEach(l=>{if(!l.fab)return;if(l.pauto){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||isTr())return;const v=(BP&&lastSale(l.fab,l.color)?.price)||tierPrice(l.fab)||(!R('b_price')&&listPrice(l.fab))||0;if(v>0){l.price=String(v);l.pauto=1;l.pautoV=l.price}})}
 function lastPrice(fab,color){return lastSale(fab,color)?.price||0}
 /* số mét đo thực tế khi bán nguyên cây (sửa tay nếu sổ ghi nhầm) */
 const actOf=(l,rid)=>{const v=l.act&&l.act[rid];return v!=null&&String(v).trim()!==''?r2(dec(v)):0};

@@ -49,3 +49,21 @@ test('ghi giá sỉ ở mẫu vải, nhóm giá ở khách; sửa thông tin kh�
   assert.equal(await p.evaluate(() => window.__kamy.PA.ko.tier), 'si'); assert.match(await p.innerText('#sh'), /Khách sỉ/);
   await p.click('#sh [data-edit]'); await p.click('#pf-t [data-tier=""]'); await luu(); assert.equal(await p.evaluate(() => 'tier' in window.__kamy.PA.ko), false);
 }));
+
+test('sau rà: giá mẫu vải đổi khi phiếu đang mở thì giá tự điền đổi theo, giá gõ tay thì giữ', () => shop(async ({ p, put, chon, gia, o }) => {
+  const doi = async (priceSi) => { await put('fabrics', 'f1', { code: 'Kf1', name: 'Kate', unit: 'm', colors: ['Đen'], price: 60000, cost: 40000, priceSi }); await p.waitForFunction((v) => window.__kamy.F.f1.priceSi === v, priceSi); };
+  assert.equal(await chon('si'), '52000'); await doi(50000); await p.waitForFunction((o) => document.querySelector(o).value === '50000', o);
+  await p.fill(o, '50000'); await doi(48000); await p.evaluate(() => window.__kamy.renderBan()); assert.equal(await gia(), '50000');
+}));
+
+test('sau rà: khách trả lại điền giá đúng khách; đổi khách điền lại; gõ tay thì giữ', () => shop(async ({ p }) => {
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.click('#nmode [data-m="ret"]'); await p.fill('#bc-0', 'Kf1'); await p.keyboard.press('Tab');
+  const cho = (v) => p.waitForFunction((v) => document.querySelector('#bp-0')?.value === v, v);
+  await cho('60000'); await p.selectOption('#npart', 'si'); await cho('52000'); await p.selectOption('#npart', 'cu'); await cho('55000'); await p.selectOption('#npart', 'ko'); await cho('60000');
+  await p.fill('#bp-0', '51000'); await p.selectOption('#npart', 'si'); await cho('51000');
+}));
+
+test('sau rà: người không sửa được giá, không sửa được khách thì không chọn được nhóm giá', () => shop(async ({ p }) => {
+  await p.click('#bpartn'); await p.waitForSelector('#pf-n'); assert.equal(await p.locator('#pf-t').count(), 0);
+  await p.fill('#pf-n', 'Mối mới'); await p.click('#sh [data-sv]'); await p.waitForFunction(() => Object.values(window.__kamy.PA).some((x) => x.name === 'Mối mới'));
+}, { role: 'sales' }));

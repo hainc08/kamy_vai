@@ -42,6 +42,7 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Bán cắt lẻ; sửa số mét thực tế từng cây: thiếu → hao hụt, dư → lợi nhuận phát sinh, báo cáo "Chênh lệch số mét" đúng.
 - ☐ Bán từ "📦 Tồn kỳ trước", ước ≈ N cây (95 yard/cây).
 - ☐ Khách cũ tự điền giá lần trước: bán mã A cho khách X giá 50.000 rồi 55.000 → phiếu mới cho X chọn A tự điền 55.000; sửa phiếu 55.000 thành 53.000 → phiếu mới tự điền 53.000; khách Y mới để trống; phiếu thanh lý không tính.
+- ☐ Giá sỉ: mẫu A giá lẻ 60.000, giá sỉ 52.000. Khách sỉ mới → tự điền 52.000; khách lẻ → 60.000; khách chưa chọn nhóm → trống. Mẫu chưa có giá sỉ, khách sỉ → trống. Khách sỉ trả lại vải → gợi ý giá đã bán.
 - ☐ Lặp lại bước trên khi đang xem một chi nhánh: chỉ dùng phiếu bán của chi nhánh đó.
 - ☐ Chiết khấu, phí ship, hoa hồng: tổng phiếu và chi phí đúng.
 - ☐ Thanh lý (cần PIN).

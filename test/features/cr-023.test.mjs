@@ -54,11 +54,11 @@ const BAN = async (p) => {
 test('bán lúc mất mạng: đầu trang báo phiếu chưa lưu, tải lại vẫn còn, Làm lại ra đúng phiếu, lưu được thì hết báo', () => shop(async put => { await put('rolls', 'r1', cay()); }, async p => {
   p.setDefaultTimeout(20000);
   await p.waitForFunction(() => window.__kamy.stockOf('f1').q === 50);
-  await p.route('**/api/batch', r => r.abort()); await BAN(p);
+  for (const u of ['**/api/batch', '**/api/me']) await p.route(u, r => r.abort()); await BAN(p); // chặn cả /api/me: còn hỏi thăm được thì app coi là có mạng lại
   await p.waitForSelector('#warn [data-fl]');
   assert.match(await p.innerText('#warn'), /1[\s\S]*phiếu chưa lưu được[\s\S]*Bán vải[\s\S]*Khách Thử[\s\S]*600\.000/);
   await p.waitForSelector('#warn [data-net]');                       // mất kết nối: dải đỏ
-  await p.unroute('**/api/batch');
+  for (const u of ['**/api/batch', '**/api/me']) await p.unroute(u);
   await p.waitForSelector('#warn [data-net]', { state: 'detached' }); // nối lại thì tự ẩn
   await p.reload(); await p.waitForFunction(() => window.__kamy?.loaded);
   await p.waitForSelector('#warn [data-fl]');

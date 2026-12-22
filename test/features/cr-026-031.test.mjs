@@ -39,7 +39,7 @@ test('CR-026: rút ra phải chọn lý do, Khác phải ghi chú; lịch sử q
   await p.selectOption('#fu-why', 'other'); await p.click('#sh [data-sv]'); await co(p, /ghi chú/, '#toast');
   await p.selectOption('#fu-why', 'profit'); await p.click('#sh [data-sv]');
   await p.waitForFunction(() => Object.values(window.__kamy.RAW.FU).some((x) => x.kind === 'out'));
-  const r = Object.values(db('funds')).find((x) => x.kind === 'out'); assert.deepEqual([r.why, r.amount], ['profit', -2000000]);
+  await den(() => Object.values(db('funds')).filter((x) => x.kind === 'out').map((r) => [r.why, r.amount]), [['profit', -2000000]]);
   await p.click('[data-fhist]'); await co(p, /Đã rút theo lý do[\s\S]*Chủ lấy lãi[\s\S]*2\.000\.000/, '#sh');
   await p.click('#sh [data-x]'); await p.evaluate(() => { document.querySelector('#rvtd').open = true; }); await co(p, /Chủ đã rút khỏi shop[\s\S]*2\.000\.000/, '#rvt');
 }));

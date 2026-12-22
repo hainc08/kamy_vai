@@ -49,7 +49,7 @@ function applyCmd(kind,res){const msg=[],ret=kind==='in'&&NMODE==='ret';let adde
  for(const l of res.lines||[]){const fab=findFab(String(l.code||''));if(!fab){msg.push(`Không có mã vải <b>${esc(l.code)}</b>. Kiểm tra lại mã, hoặc tạo mẫu vải mới.`);continue}const f=F[fab];if(f.off){msg.push(esc(offMsg(f.code)));continue}
   if(kind==='in'){const L=(l.lens||[]).map(Number).filter(x=>x>0);if(!L.length){msg.push(`${esc(f.code)}: chưa có số ${un(f)} từng cây.`);continue}
    const c=findColor(fab,l.color||'')||String(l.color||'').trim();
-   NL.push({fab,color:c,lot:'',lens:L.map(x=>String(r2(x)).replace('.',',')).join(' '),price:l.price||(ret?f.price:f.cost)||''});added++;if(c&&!(f.colors||[]).some(x=>norm(x)===norm(c)))msg.push(`${esc(f.code)}: màu <b>${esc(c)}</b> là màu mới, sẽ được thêm khi lưu.`)}
+   NL.push({fab,color:c,lot:'',lens:L.map(x=>String(r2(x)).replace('.',',')).join(' '),price:l.price||(ret?retPrice(fab,NP):f.cost)||''});added++;if(c&&!(f.colors||[]).some(x=>norm(x)===norm(c)))msg.push(`${esc(f.code)}: màu <b>${esc(c)}</b> là màu mới, sẽ được thêm khi lưu.`)}
   else{const cs=colorsWithStock(fab);let c=l.color?findColor(fab,l.color,cs):null;if(c==null&&!l.color&&cs.length===1)c=cs[0];
    const line={fab,color:c??'',mode:'roll',qty:'',roll:'',sel:[],price:l.price||''};
    if(c==null)msg.push(cs.length?`${esc(f.code)}: ${l.color?'không có màu <b>'+esc(l.color)+'</b>, ':''}hãy chọn màu (đang còn: ${esc(cs.filter(Boolean).join(', '))}).`:`${esc(f.code)} đã hết hàng.`);
