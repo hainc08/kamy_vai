@@ -61,7 +61,7 @@ function renderFund(){const w=$('#rcapw');if(!w)return;w.hidden=!R('r_view');if(
   <tr class="sub"><td>Trừ shop đang nợ chi phí (vận chuyển, hoa hồng, khác)</td><td class="r">−${money(V.xd)}</td></tr>
   ${V.cp?`<tr class="sub"><td>Trừ tiền khách trả trước, đặt cọc</td><td class="r">−${money(V.cp)}</td></tr>`:''}
   <tr class="t big"><td>Vốn thực tế sau khi trừ công nợ</td><td class="r ${V.net<0?'neg':'pos'}">${money(V.net)}</td></tr>
-  ${!all&&(G.in||G.out)?`<tr class="sub"><td>Trừ vốn ban đầu</td><td class="r">−${money(C.tot)}</td></tr>${G.in?`<tr class="sub"><td>Trừ hàng nhận từ nơi khác, theo giá vốn</td><td class="r">−${money(G.in)}</td></tr>`:''}${G.out?`<tr class="sub"><td>Cộng lại hàng chuyển đi nơi khác, theo giá vốn</td><td class="r">+${money(G.out)}</td></tr>`:''}<tr class="t big"><td>${G.d<0?'Giảm':'Tăng'} so với vốn ban đầu</td><td class="r ${G.d<0?'neg':'pos'}">${money(G.d)}</td></tr>`:''}${(D=>D.tot?`<tr class="sub"><td>Để biết: Chủ đã rút khỏi shop từ trước đến nay (${dwList(D).map(([k,v])=>dwName(k)+' '+money(v)).join(', ')}). Đã nằm trong số ở trên, không trừ thêm</td><td class="r">${money(D.tot)}</td></tr>`:'')(drawSum())}</tbody></table>
+  ${!all&&(G.in||G.out)?`<tr class="sub"><td>Trừ vốn ban đầu</td><td class="r">−${money(C.tot)}</td></tr>${G.in?`<tr class="sub"><td>Trừ hàng nhận từ nơi khác, theo giá vốn</td><td class="r">−${money(G.in)}</td></tr>`:''}${G.out?`<tr class="sub"><td>Cộng lại hàng chuyển đi nơi khác, theo giá vốn</td><td class="r">+${money(G.out)}</td></tr>`:''}<tr class="t big"><td>${G.d<0?'Giảm':'Tăng'} so với vốn ban đầu</td><td class="r ${G.d<0?'neg':'pos'}">${money(G.d)}</td></tr>`:''}${(D=>D.tot?`<tr class="sub"><td>Để biết: Chủ đã rút khỏi shop từ trước đến nay (${dwList(D).map(([k,v])=>dwName(k)+' '+money(v)).join(', ')}). Đã nằm trong số ở trên, không trừ thêm</td><td class="r">${money(D.tot)}</td></tr>`:'')(repAt(drawSum))}</tbody></table>
   <div class="hint" style="margin:4px 2px 8px">Tính theo số liệu hiện tại, không theo thời gian chọn bên dưới. NCC tính theo tệ thì trừ theo sổ tiền Việt.${miss!=null?` Chưa nhập số dư đầu${miss} nên quỹ chỉ gồm tiền thu, chi trong app: bấm ô 💵 hoặc 🏦 ở trên để nhập.`:''}</div>`:'';
  $('#rfundb').innerHTML=cf?`<button class="btn g s" data-fadd>💵 Bổ sung, rút, đặt lại quỹ</button><button class="btn g s" data-fhist>Lịch sử quỹ</button>`:'';
  $('#rcapd').hidden=!seeC;
@@ -83,7 +83,7 @@ function fundForm(acc0,mode0){if(!canFund())return toast('Bạn chưa được c
   <div class="seg" style="margin:0 0 8px"><button data-md="add" class="${mode==='add'?'on':''}">+ Bổ sung vào quỹ</button><button data-md="out" class="${mode==='out'?'on':''}">− Rút ra</button><button data-md="set" class="${mode==='set'?'on':''}">Đặt lại theo số thực tế</button></div>
   <label class="f" for="fu-a">${mode==='set'?'Số tiền '+FACC[acc].toLowerCase()+' thực tế đang có (đ)':mode==='add'?'Số tiền bổ sung (đ)':'Số tiền rút ra (đ)'}</label><input id="fu-a" class="in big" inputmode="numeric" placeholder="VD: 25tr hoặc 25.000.000">
   ${mode==='out'?`<label class="f" for="fu-why">Lý do rút</label><select id="fu-why" class="in"><option value="">— Chọn lý do —</option>${Object.entries(DWHY).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>`:''}
-  <label class="f" for="fu-n">Ghi chú</label><input id="fu-n" class="in" placeholder="${mode==='add'?'VD: chủ shop góp thêm vốn':mode==='out'?'VD: rút gửi ngân hàng, chủ shop lấy về':'VD: đếm két cuối ngày'}">`};
+  <label class="f" for="fu-n">Ghi chú</label><input id="fu-n" class="in" placeholder="${mode==='add'?'VD: chủ shop góp thêm vốn':mode==='out'?'VD: đóng học phí cho con':'VD: đếm két cuối ngày'}">`};
  sheet(`<h2>Tồn quỹ${BRS.length?' · '+esc(brName(BR)):''}</h2><div id="fu-b"></div><div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu</button><button class="btn back" data-x>Quay lại</button></div>`);draw();setTimeout(()=>$('#fu-a')?.focus(),50);
  $('#sh').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('#sh [data-sv]')?.click()}};
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -164,7 +164,7 @@ $('#rxp').onclick=()=>xpAsk('báo cáo kinh doanh',reportSpec);
 $('#rdocs').onclick=()=>atOne(docsView);
 $('#rclose').onclick=()=>R('p_pay')||R('r_view')?atOne(()=>closeDay()):toast('Bạn chưa được cấp quyền chốt sổ');
 /* CR-027: nút nhanh ở trang chủ */
-$('#hq').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;if(q==='close')return $('#rclose').click();if(q==='rs')return rsForm('');if(q==='ret'){show('nhap');$('#nmode [data-m="ret"]')?.click()}};
+$('#hq').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;if(q==='close')return R('p_pay')||R('r_view')?closeDay():toast('Bạn chưa được cấp quyền chốt sổ');if(q==='rs')return rsForm('');if(q==='ret'){show('nhap');$('#nmode [data-m="ret"]')?.click()}};
 $('#dlog').onclick=()=>R('d_cancel')||R('r_view')?logView():toast('Bạn chưa được cấp quyền xem nhật ký');
 $('#efix').onclick=()=>fixForm();
 $('#elist').onclick=e=>{const r=e.target.closest('[data-ex]');if(r&&R('e_edit'))expForm(r.dataset.ex)};

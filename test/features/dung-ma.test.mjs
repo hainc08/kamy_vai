@@ -74,6 +74,7 @@ test('server (CR-030): mẫu chưa từng dùng thì xóa được sau mật mã
   assert.equal((await goi([del('fabrics', 'f3')])).status, 200);
   const r = await goi([set('holds', 'h7', { partner: 'kh', status: 'open', lines: [{ fab: 'f3', color: 'Đen', qty: 1 }], at: 1 })]);
   assert.deepEqual([r.status, r.json.error], [409, 'fab-gone']);
+  assert.equal((await goi([set('moves', 'kt', { type: 'ret', no: 'KT1', partner: 'kh', total: 1, lines: [{ fab: 'f3', color: 'Đen', qty: 1, price: 1, rolls: ['rk'] }], at: 1 }), set('rolls', 'rk', cay(1, { fab: 'f3' }))])).json.error, 'fab-gone', 'khách trả');
 }, { may: [] }));
 
 test('server: dừng cần quyền Kho vải, mật mã, và hết hàng ở mọi nơi', () => shop(async ({ goi, pin, put, ad, s }) => {

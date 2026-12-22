@@ -27,6 +27,8 @@ async function shop(fn) {
     for (const a of mo) assert.deepEqual(a.errors.filter((e) => !/40[0-9]|requestfailed|ERR_FAILED/.test(e)), []);
   } finally { for (const a of mo) await a.close(); await s.stop(); }
 }
+// file dữ liệu ghi sau câu trả lời một nhịp: chờ tới khi đúng
+const den = async (get, want) => { for (let i = 0; i < 40 && JSON.stringify(get()) !== JSON.stringify(want); i++) await new Promise((r) => setTimeout(r, 50)); assert.deepEqual(get(), want); };
 const co = (p, re, sel) => p.waitForFunction(([r, q]) => new RegExp(r).test(document.querySelector(q)?.innerText || ''), [re.source, sel]);
 
 test('CR-026: rút ra phải chọn lý do, Khác phải ghi chú; lịch sử quỹ có tổng theo lý do; vốn thực tế có dòng đã rút', () => shop(async ({ chu, ok, moApp, db }) => {
@@ -77,10 +79,41 @@ test('CR-031: ghi vị trí từng nơi không hỏi mật mã; thẻ mã, Bán 
   await ok('settings', 'branches', { list: [{ id: 'b1', name: 'Chi nhánh Thử' }] });
   const p = await moApp(chu.cookie);
   await p.click('#klist [data-fab="f1"]'); await p.click('#sh [data-loc]'); await p.fill('#loc-i', '  Kệ A2 '); await p.click('#sh [data-sv]');
-  await p.waitForFunction(() => window.__kamy.F.f1.locs?.[''] === 'Kệ A2'); assert.deepEqual(db('fabrics').f1.locs, { '': 'Kệ A2' });
+  await p.waitForFunction(() => window.__kamy.F.f1.locs?.[''] === 'Kệ A2'); await den(() => db('fabrics').f1.locs, { '': 'Kệ A2' });
   await co(p, /📍 Kệ A2/, '#klist [data-fab="f1"]');
   await p.evaluate(() => { window.__kamy.go('ban'); window.__kamy.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '', roll: '', sel: [], price: '' }]; window.__kamy.renderBan(); });
   await co(p, /📍 Kệ A2/, '#v-ban');
   const g = await taoTk(s, ad, { username: 'giao1', role: 'shipper' }); const q = await moApp(g.cookie);
   await q.fill('#wk-q', 'k01'); await co(q, /Cửa hàng chính[^\n]*📍 Kệ A2/, '#wk-sr');
+}));
+
+test('CR-031: sửa thông tin mẫu vải không làm mất vị trí của nơi nào, kể cả vị trí máy khác vừa ghi', () => shop(async ({ ok, chu, moApp, db }) => {
+  await ok('settings', 'branches', { list: [{ id: 'b1', name: 'Chi nhánh Thử' }] });
+  const f = { ...db('fabrics').f1 }; await ok('fabrics', 'f1', { ...f, locs: { '': 'Kệ A2' } });
+  const p = await moApp(chu.cookie); await p.click('#klist [data-fab="f1"]'); await p.click('#sh [data-edit]'); await p.fill('#ff-name', 'Kate mới');
+  await ok('fabrics', 'f1', { ...f, locs: { '': 'Kệ A2', b1: 'Kho sau' } }); await p.waitForFunction(() => window.__kamy.F.f1.locs?.b1);
+  await p.click('#sh [data-sv]'); await p.waitForFunction(() => window.__kamy.F.f1.name === 'Kate mới');
+  await den(() => db('fabrics').f1.locs, { '': 'Kệ A2', b1: 'Kho sau' });
+}));
+
+test('CR-030: phiếu nhập đang điền dở có mẫu vừa bị xóa: báo, không ghi cây nào; lưu lại thì tạo mẫu mới', () => shop(async ({ s, ad, chu, moApp, db }) => {
+  const p = await moApp(chu.cookie), truoc = Object.keys(db('rolls')).length;
+  await p.evaluate(() => { const k = window.__kamy, b = (fab) => { const x = k.newNB(fab); x.price = '40000'; x.cols = [{ color: fab === 'f1' ? 'Đen' : 'Trắng', rl: ['50'] }]; x.ok = true; return x; }; k.go('nhap'); k.NB = [b('f1'), b('f3')]; k.renderNhap(); });
+  const xoa = await api(s.url, '/api/delete', { cookie: ad, body: { c: 'fabrics', id: 'f3' } }); assert.equal(xoa.status, 200, JSON.stringify(xoa.json));
+  await p.waitForFunction(() => !window.__kamy.F.f3);
+  await p.click('#nsave'); await co(p, /K03.*vừa bị xóa/, '#toast');
+  assert.equal(Object.keys(db('rolls')).length, truoc); assert.equal(Object.values(db('moves')).filter((m) => m.type === 'in').length, 0);
+  assert.equal(await p.evaluate(() => window.__kamy.NB[1].fab), '');
+}));
+
+test('CR-026: báo cáo Tất cả các nơi cộng tiền rút của mọi nơi', () => shop(async ({ ok, chu, moApp }) => {
+  await ok('settings', 'branches', { list: [{ id: 'b1', name: 'Chi nhánh Thử' }] });
+  await ok('funds', 'w1', { acc: 'cash', kind: 'out', amount: -1000000, why: 'self', at: D(2) }); await ok('funds', 'w2', { acc: 'cash', kind: 'out', amount: -3000000, why: 'profit', br: 'b1', at: D(2) });
+  const p = await moApp(chu.cookie); await p.evaluate(() => { window.__kamy.go('baocao'); document.querySelector('#rvtd').open = true; });
+  await co(p, /Chủ đã rút khỏi shop[\s\S]*4\.000\.000/, '#rvt');
+}));
+
+test('CR-027: shop có chi nhánh, Chốt sổ ở trang chủ mở thẳng sổ của nơi đang xem', () => shop(async ({ ok, chu, moApp }) => {
+  await ok('settings', 'branches', { list: [{ id: 'b1', name: 'Chi nhánh Thử' }] });
+  const p = await moApp(chu.cookie); await p.click('#hq [data-q="close"]'); await co(p, /Chốt sổ/, '#sh h2'); assert.doesNotMatch(await p.innerText('#sh'), /Làm ở nơi nào/);
 }));

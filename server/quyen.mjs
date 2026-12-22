@@ -243,7 +243,8 @@ export function fabRules(ops, db, post, back) {
     const fresh = o.type === 'set' && !prev && (o.c === 'moves' ? !back.has(o.id) && ['in', 'open', 'tr'].includes(data?.type) : o.c === 'holds' && data?.status === 'open') || (o.type === 'set' && o.c === 'deliv' && data?.st === 'wait');
     if (fresh && (data.lines || []).some((l) => isOff(l?.fab))) return { error: 'fab-off' };
     // Máy khác còn làm dở với mẫu vừa bị xóa (CR-030): không để phiếu trỏ vào mẫu không còn.
-    if (fresh && (data.lines || []).some((l) => l?.fab && !post.fabrics?.[l.fab])) return { error: 'fab-gone' };
+    const khTra = o.type === 'set' && !prev && o.c === 'moves' && !back.has(o.id) && data?.type === 'ret'; // khách trả mã đã dừng thì được, mã đã xóa thì không
+    if ((fresh || khTra) && (data.lines || []).some((l) => l?.fab && !post.fabrics?.[l.fab])) return { error: 'fab-gone' };
     if (o.c === 'rolls' && isOff(data?.fab)) stay.add(data.fab);
     if (o.c === 'moves' || o.c === 'holds') for (const l of data?.lines || []) if (isOff(l?.fab)) stay.add(l.fab);
   }
