@@ -111,7 +111,7 @@ export function delivForm(db) {
     customers: Object.entries(db.partners || {}).filter(([, p]) => p.kind === "customer").map(([id, p]) => ({ id, name: p.name || "", br: p.br || "" })),
     rolls: Object.entries(db.rolls || {}).filter(([, r]) => num(r.left) > EPS && db.fabrics?.[r.fab] && !db.fabrics[r.fab].off).map(([id, r]) => {
       const f = db.fabrics[r.fab];
-      return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(r.bulk ? { bulk: 1 } : {}), ...(r.lost ? { lost: 1 } : {}) };
+      return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(text(f.locs?.[r.br || ""], 60) ? { loc: text(f.locs[r.br || ""], 60) } : {}), ...(r.bulk ? { bulk: 1 } : {}), ...(r.lost ? { lost: 1 } : {}) };
     }),
   };
 }

@@ -157,7 +157,9 @@ $('#nblocks').addEventListener('click',e=>{const t=e.target.closest('button');if
  if(d.bnr){const [,k]=d.bnr.split('|');b.nf.splice(+k,1);return renderNhap()}});
 async function upImgs(files){if(!assets)return[];const r=await Promise.all(files.map(async f=>{try{const up=await assets.upload(await shrink(f));return up?.id||null}catch{return null}}));return r.filter(Boolean)}
 async function shrink(f){try{const b=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch{return f}}
-$('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã vừa được máy khác tạo trong lúc đang điền */let dup=false;NB.forEach((b,i)=>{if(!b.fab&&b.code.trim()&&fabByCode(b.code)){setCode(i,b.code);dup=true}});if(dup)renderNhap();NCHK=true;if(nMissUI().length){$('#nmiss').scrollIntoView({block:'center'});return}
+/* CR-030: mẫu trong phiếu đang điền vừa bị xóa: bỏ gắn, coi như mã mới, để người nhập xem lại */
+function nGone(){const L=NB.filter(b=>b.fab&&!F[b.fab]);if(!L.length)return false;L.forEach(b=>{b.fab='';b.ok=false});close();renderNhap();toast('Mẫu '+L.map(b=>b.code).join(', ')+' vừa bị xóa. Lưu tiếp thì app tạo lại mẫu mới, xem lại rồi bấm Lưu.',7000);return true}
+$('#nsave').onclick=async()=>{if(!need())return;if(nGone())return;const ret=NMODE==='ret';/* mã vừa được máy khác tạo trong lúc đang điền */let dup=false;NB.forEach((b,i)=>{if(!b.fab&&b.code.trim()&&fabByCode(b.code)){setCode(i,b.code);dup=true}});if(dup)renderNhap();NCHK=true;if(nMissUI().length){$('#nmiss').scrollIntoView({block:'center'});return}
  const blks=NB.map((b,i)=>({b,i,c:bCalc(b)})).filter(x=>!blkEmpty(x.b));
  const seen=new Set();
  for(const {b,c} of blks){if(!b.fab&&ret)return toast('Mã '+b.code+' chưa có trong kho, khách trả phải là mã có sẵn');
@@ -181,12 +183,13 @@ $('#nsave').onclick=async()=>{if(!need())return;const ret=NMODE==='ret';/* mã v
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu phiếu</button><button class="btn back" data-x>Quay lại sửa</button></div>`);
  const meth=NMETH,smeth=NSMETH;
  $('#sh').onclick=async e=>{const bt=e.target.closest('button');if(!bt)return;
-  if('x' in bt.dataset)return close();if(!('sv' in bt.dataset))return;if(editStop(ret?'ret':'in'))return;
+  if('x' in bt.dataset)return close();if(!('sv' in bt.dataset))return;if(editStop(ret?'ret':'in'))return;if(nGone())return;
   busy(bt,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);
   try{const mref=db.collection('moves').doc();const lines=[],W=[];
    await Promise.all(blks.filter(x=>x.b.nf.length).map(async({b})=>{b.imgs.push(...await upImgs(b.nf));b.nf=[]}));
    /* ảnh tải lên lâu: máy khác có thể vừa khôi phục phiếu cũ */
    if(editLost(ret?'ret':'in')){busy(bt,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return editStop(ret?'ret':'in')}
+   if(nGone())return;
    for(const {b,c} of blks){const pr=c.ppu;let fab=b.fab;
     const colsNow=b.cols.filter(x=>rlQ(x).length).map(x=>x.color.trim()).filter(Boolean);
     if(!fab){const ref=db.collection('fabrics').doc();const d={code:b.code.trim().toUpperCase(),name:b.name.trim(),comp:'',width:'',unit:stU(b),cost:pr,price:mon(b.sale),colors:[...new Set(colsNow)],min:0,note:'',imgs:b.imgs,at};W.push(ref.set(d));F[ref.id]=d;fab=ref.id}

@@ -122,6 +122,11 @@ function realCap(){let sv=0,kd=0,sd=0,xd=0,cp=0,ap=0;for(const r of Object.value
  for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<0){if(isOwe(p.kind))ap-=b;else cp-=b}if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
  const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);ap=Math.round(ap);const gross=sv+kd+ap+cash+bank;return{sv,kd,ap,cash,bank,fon:F0.on,sd,xd,cp,gross,net:gross-sd-xd-cp,tot:gross}}
 /* Vốn ban đầu = tồn vải đầu kỳ (phiếu DK, tồn kỳ trước, theo giá vốn) + nợ khách đầu kỳ − nợ NCC đầu kỳ − chi phí còn nợ đầu kỳ */
+/* CR-026: tổng tiền chủ rút khỏi quỹ ở nơi đang xem, theo lý do (why; phiếu rút cũ không lý do = none). Chỉ để biết, không trừ thêm vào vốn, không vào lãi lỗ */
+function drawSum(){const by={};let tot=0;for(const x of FU){if(x.kind!=='out')continue;const v=-(+x.amount||0);if(!(v>0))continue;const k=x.why||'none';by[k]=(by[k]||0)+v;tot+=v}return{tot,by}}
+/* CR-029: mã nên nhập lại ở nơi đang xem: bán (gồm thanh lý) trừ khách trả trong 30 ngày tới lúc t ≥ 10, số còn chỉ đủ bán ≤ 15 ngày. {fab:{b30,q,days,add}} */
+function restock(t=Date.now()){const a=t-30*864e5,b={};for(const m of MV){if(m.at<a||m.at>t||(m.type!=='out'&&m.type!=='ret'))continue;const g=m.type==='out'?1:-1;for(const l of m.lines||[])if(l.fab)b[l.fab]=(b[l.fab]||0)+g*(+l.qty||0)}
+ const o={};for(const[id,v]of Object.entries(b)){const b30=r2(v);if(b30<10-EPS||!F[id]||F[id].off)continue;const q=r2(Math.max(0,stockOf(id).q));if(q>b30/2+EPS)continue;o[id]={b30,q,days:Math.floor(q/(b30/30)+EPS),add:Math.ceil(b30-q-EPS)}}return o}
 function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inBr(m)){n++;for(const l of m.lines||[])st+=Math.round((+l.qty||0)*(+l.cost||0))}else if(m.type==='adj'&&m.ob&&inBr(m))for(const l of m.lines||[])adj+=Math.round(((+l.to||0)-(+l.from||0))*(+l.cost||0))}st+=adj;const c0=cash0();
  let kc=0,sc=0,xc=0,nk=0,ns=0,nx=0;for(const p of Object.values(PA)){const o=Math.round(+p.ob||0);if(!o)continue;if(p.kind==='supplier'){sc+=o;ns++}else if(p.kind==='service'){xc+=o;nx++}else{kc+=o;nk++}}
  return{st,n,adj,kc,sc,xc,nk,ns,nx,cash:c0.cash,bank:c0.bank,tot:c0.cash+c0.bank+st+kc-sc-xc}}

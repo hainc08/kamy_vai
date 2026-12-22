@@ -16,7 +16,7 @@ const HELP=[
 <div class="tip">🔑 Quên mật mã: báo admin đặt lại (admin bấm <b>Quên mật mã?</b> trong ⚙).</div>`},
  {g:'Việc hằng ngày',id:'kho',ic:'📦',t:'Xem kho vải, tìm vải',ok:()=>1,b:`
 <ol><li>Bấm <b>Kho vải</b> ở thanh dưới.</li><li>Trên cùng là các ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho. Ô <b>đỏ</b> là việc cần chú ý (sắp hết, cây mất số, khách nợ quá hạn). Bấm vào ô đó để xem.</li>
-<li>Gõ vào ô <b>Tìm vải</b>: mã, tên, màu. Danh sách lọc ngay.</li><li>Bấm <b>Tất cả / Còn hàng / Sắp hết / Hết hàng</b> để lọc.</li>
+<li>Gõ vào ô <b>Tìm vải</b>: mã, tên, màu. Danh sách lọc ngay.</li><li>Bấm <b>Tất cả / Còn hàng / Sắp hết / Hết hàng</b> để lọc. <b>Nên nhập</b> là mã bán chạy trong 30 ngày mà số còn chỉ đủ bán 15 ngày trở xuống, có gợi ý số nhập thêm.</li><li><b>Xếp theo</b>: mã, tồn ít hay tồn nhiều trước.</li><li>Ghi chỗ để hàng: bấm thẻ vải → <b>📍 Vị trí</b>, gõ theo cách gọi của shop. Mỗi nơi ghi riêng.</li>
 <li>Mỗi thẻ vải có: mã, tên, giá bán, số cây, số mét từng màu, <b>giá vốn trung bình</b>.</li><li>Bấm vào thẻ để xem <b>từng cây vải</b>, giá vốn <b>từng đợt nhập</b>.</li></ol>
 <div class="tip">💡 Giá vải mỗi đợt nhập khác nhau. Phần mềm nhớ giá vốn của <b>từng cây</b>, khi bán sẽ lấy đúng giá của cây được cắt.</div>`},
  {g:'Việc hằng ngày',id:'ai',ic:'✨',t:'Gõ lệnh, nói, gửi ảnh cho AI',ok:()=>1,b:`
@@ -73,13 +73,13 @@ const HELP=[
 <li>Quên gắn: mở lại khoản tiền hoặc phiếu, ở mục <b>📷 Ảnh chứng từ</b> bấm <b>＋</b>.</li><li>Bấm vào ảnh để xem to. Xóa ảnh cần mật mã.</li></ol>
 <div class="tip">💡 Khoản chuyển khoản chưa có ảnh sẽ báo đỏ để bạn nhớ bổ sung.</div>`},
  {g:'Việc hằng ngày',id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',ok:()=>R('p_pay')||R('r_view'),b:`
-<ol><li>Vào <b>Báo cáo</b> → <b>Chốt sổ cuối ngày</b>.</li><li>Xem: số phiếu bán, tiền bán, số mét, khách nợ thêm, tiền thu, tiền chi (tiền mặt và chuyển khoản riêng).</li>
+<ol><li>Bấm <b>🔒 Chốt sổ</b> ở trang chủ, hoặc vào <b>Báo cáo</b> → <b>Chốt sổ cuối ngày</b>.</li><li>Xem: số phiếu bán, tiền bán, số mét, khách nợ thêm, tiền thu, tiền chi (tiền mặt và chuyển khoản riêng).</li>
 <li>Ghi <b>tiền mặt đầu ngày</b> (tự lấy số đếm lần chốt trước, cộng thu chi tiền mặt từ lúc đó, kể cả ngày quên chốt).</li><li><b>Đếm tiền trong két</b>, ghi vào ô <b>đếm thực tế</b>. Phần mềm báo <b>khớp</b>, <b>dư</b> hay <b>thiếu</b>.</li>
 <li>Bấm <b>Chốt sổ</b>. Có thể <b>Copy gửi Zalo</b> cho chủ, hoặc xuất PDF, Excel.</li></ol>`},
  {g:'Kho, kiểm hàng',id:'mau',ic:'🏷️',t:'Thêm, sửa mẫu vải',ok:()=>R('k_edit'),b:`
 <ol><li>Ở Kho bấm <b>+ Thêm mẫu vải</b>.</li><li>Điền mã vải, tên, chất liệu, khổ, đơn vị bán, giá nhập, giá bán, các màu, mức báo sắp hết.</li><li>Bấm <b>Lưu mẫu vải</b>.</li>
 <li>Sửa: bấm thẻ vải → <b>Sửa thông tin</b>. Mã đã có phiếu hoặc cây vải thì không đổi được mã.</li></ol>
-<h4>Dừng kinh doanh một mã</h4><ol><li>Mã phải hết hàng ở mọi nơi. Bấm thẻ vải → <b>Dừng kinh doanh mã này</b>, nhập mật mã. Mẫu vải không xóa được.</li><li>Tìm lại ở <b>⚙ Cài đặt</b> → <b>🗂 Mã dừng kinh doanh</b>. Bấm <b>Kinh doanh lại</b> để mở.</li><li>Khách trả vải của mã đã dừng: nhận như thường, mã tự kinh doanh lại.</li></ol>
+<h4>Dừng kinh doanh một mã</h4><ol><li>Mã phải hết hàng ở mọi nơi. Bấm thẻ vải → <b>Dừng kinh doanh mã này</b>, nhập mật mã. Mẫu đã có cây vải hoặc phiếu thì không xóa được; mẫu tạo nhầm, chưa dùng lần nào, thì có nút <b>🗑 Xóa mẫu này</b>.</li><li>Tìm lại ở <b>⚙ Cài đặt</b> → <b>🗂 Mã dừng kinh doanh</b>. Bấm <b>Kinh doanh lại</b> để mở.</li><li>Khách trả vải của mã đã dừng: nhận như thường, mã tự kinh doanh lại.</li></ol>
 <div class="tip">💡 Khi nhập vải với mã mới, phần mềm tự tạo mẫu vải, không cần thêm trước.</div>`},
  {g:'Kho, kiểm hàng',id:'kiem',ic:'📏',t:'Kiểm kê, đo lại cây vải',ok:()=>R('k_edit'),b:`
 <h4>Kiểm cả mẫu vải</h4><ol><li>Ở Kho bấm <b>Kiểm kê</b> (hoặc trong thẻ vải).</li><li>Bỏ tích cây <b>không còn</b>. Cây còn thì gõ số <b>đo thực tế</b>.</li><li>Cây lệch nhiều báo đỏ. Chọn lý do. Bấm lưu.</li></ol>

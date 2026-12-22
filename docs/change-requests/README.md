@@ -16,8 +16,9 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
-- CR-026 … CR-031: chưa code.
-- CR-032 … CR-036: chưa code.
+- CR-026 … CR-031: xong trên dev 22/12/2026.
+- CR-036: xong trên dev 22/12/2026.
+- CR-032 … CR-035: chưa code.
 - CR-025: đã lên dev 22/12/2026.
 - CR-024: đã lên dev 22/12/2026.
 - CR-023: đã lên dev 22/12/2026.
@@ -59,17 +60,17 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-023](CR-023-canh-bao-phieu-loi-ra-soat.md) | 22/12/2026 | Vốn có tiền trả trước NCC, dải cảnh báo phiếu lưu lỗi, rà soát phiếu không ra công nợ hay số lượng, mất mạng và hết phiên, nhập Excel nhầm cột, tốc độ khi dữ liệu lớn | Đã có trên dev | đã |
 | [CR-024](CR-024-nguoi-giao-tim-hang-kenh-ban.md) | 22/12/2026 | Người giao tìm mã hàng xem tồn, vị trí; đơn giao có kênh bán; khổ vải | Đã có trên dev | đã |
 | [CR-025](CR-025-trang-chu-nhap-ban-len-tren.md) | 22/12/2026 | Trang chủ: Nhập vải, Bán vải lên đầu; Thu chi, Bàn giao xuống thanh menu; kênh bán người giao như màn Bán vải; bỏ khổ vải | Đã có trên dev | đã |
-| [CR-026](CR-026-rut-tien-co-ly-do.md) | 22/12/2026 | Rút tiền khỏi quỹ chọn lý do, tổng đã rút | Đã cập nhật spec | chưa |
-| [CR-027](CR-027-nut-nhanh-trang-chu.md) | 22/12/2026 | Nút nhanh Khách trả lại, Trả vải lỗi NCC, Chốt sổ ở trang chủ | Đã cập nhật spec | chưa |
-| [CR-028](CR-028-sap-xep-ton-kho.md) | 22/12/2026 | Sắp xếp bảng tồn kho | Đã cập nhật spec | chưa |
-| [CR-029](CR-029-nhac-nhap-lai.md) | 22/12/2026 | Nhắc nhập lại mã bán chạy sắp hết | Đã cập nhật spec | chưa |
-| [CR-030](CR-030-xoa-ma-vai-tao-nham.md) | 22/12/2026 | Xóa mẫu vải tạo nhầm khi chưa dùng | Đã cập nhật spec | chưa |
-| [CR-031](CR-031-vi-tri-de-hang.md) | 22/12/2026 | Ô vị trí để hàng ghi tự do | Đã cập nhật spec | chưa |
+| [CR-026](CR-026-rut-tien-co-ly-do.md) | 22/12/2026 | Rút tiền khỏi quỹ chọn lý do, tổng đã rút | Xong trên dev | 22/12/2026 |
+| [CR-027](CR-027-nut-nhanh-trang-chu.md) | 22/12/2026 | Nút nhanh Khách trả lại, Trả vải lỗi NCC, Chốt sổ ở trang chủ | Xong trên dev | 22/12/2026 |
+| [CR-028](CR-028-sap-xep-ton-kho.md) | 22/12/2026 | Sắp xếp bảng tồn kho | Xong trên dev | 22/12/2026 |
+| [CR-029](CR-029-nhac-nhap-lai.md) | 22/12/2026 | Nhắc nhập lại mã bán chạy sắp hết | Xong trên dev | 22/12/2026 |
+| [CR-030](CR-030-xoa-ma-vai-tao-nham.md) | 22/12/2026 | Xóa mẫu vải tạo nhầm khi chưa dùng | Xong trên dev | 22/12/2026 |
+| [CR-031](CR-031-vi-tri-de-hang.md) | 22/12/2026 | Ô vị trí để hàng ghi tự do | Xong trên dev | 22/12/2026 |
 | [CR-032](CR-032-in-nhiet-hoa-don-tem.md) | 22/12/2026 | In hóa đơn, tem gói bằng máy in nhiệt K80, K58 | Đã cập nhật spec | chưa |
 | [CR-033](CR-033-gia-le-gia-si.md) | 22/12/2026 | Giá lẻ, giá sỉ theo nhóm khách | Đã cập nhật spec | chưa |
 | [CR-034](CR-034-vai-quan-ly-ke-toan-xem-kho.md) | 22/12/2026 | Vai trò Quản lý, Kế toán, Chỉ xem kho | Đã cập nhật spec | chưa |
 | [CR-035](CR-035-nguoi-cat-ghi-so-met-that.md) | 22/12/2026 | Người cắt ghi số mét cắt thật | Đã cập nhật spec | chưa |
-| [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Đã cập nhật spec | chưa |
+| [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Xong trên dev | 22/12/2026 |
 
 ## Mẫu
 

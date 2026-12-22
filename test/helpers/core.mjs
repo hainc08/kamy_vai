@@ -14,7 +14,7 @@ export const CORE_FILES = ['00-nen.js', '10-cong-thuc.js'];
 // của trình duyệt mới mở: chưa chọn khách (BP, 26-ban-vai.js), chưa giữ hàng (H, 56), chưa chốt sổ (CL, 58),
 // localStorage trống (LSG, 24-nhap-vai.js).
 const STUBS = `let BP='',H={},CL={};const LSG=k=>'';\n`;
-const NAMES = ['stDue', 'stRest', 'stPay', 'stUsed', 'mon', 'stockOf', 'balance', 'cnyBal', 'pnl', 'fundBal', 'fundLines', 'realCap', 'capInfo', 'cash0', 'daySum', 'dkey', 'stNet', 'lastSale', 'paidOf', 'paidShip', 'scope', 'nameKey', 'nameClash', 'freeName', 'linkedOf', 'atPlace', 'stockAll', 'sumPlaces', 'repPlaces', 'capGap', 'debtSum', 'cashFlow', 'pnlR', 'sentVal', 'dueQ', 'qf', 'dec', 'money', 'tillOpen', 'fabPrice', 'audit', 'inPass'];
+const NAMES = ['drawSum', 'restock', 'stDue', 'stRest', 'stPay', 'stUsed', 'mon', 'stockOf', 'balance', 'cnyBal', 'pnl', 'fundBal', 'fundLines', 'realCap', 'capInfo', 'cash0', 'daySum', 'dkey', 'stNet', 'lastSale', 'paidOf', 'paidShip', 'scope', 'nameKey', 'nameClash', 'freeName', 'linkedOf', 'atPlace', 'stockAll', 'sumPlaces', 'repPlaces', 'capGap', 'debtSum', 'cashFlow', 'pnlR', 'sentVal', 'dueQ', 'qf', 'dec', 'money', 'tillOpen', 'fabPrice', 'audit', 'inPass'];
 
 const EXPORT = `;globalThis.__core = {
   set(s) {

@@ -36,7 +36,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-026 | 22/12/2026 | Đơn giao, Bán vải, Cài đặt | Người giao tìm mã hàng xem tồn, vị trí (chỉ xem, không giá); đơn giao chọn kênh bán, hiện khổ vải; chủ shop chốt giá như cũ ([CR-024](change-requests/CR-024-nguoi-giao-tim-hang-kenh-ban.md)) | sửa. Ảnh chụp giao diện đổi đúng một chỗ: màn Bán vải có thêm ô Kênh bán | 01 mục 4.13; 03 |
 | PH-027 | 22/12/2026 | Trang chủ, thanh menu, Đơn giao | Nhập vải, Bán vải thành nút to đầu trang chủ; Thu chi, Bàn giao vào thanh menu; kênh bán của người giao có sẵn như màn Bán vải; bỏ khổ vải ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)) | sửa. Ảnh chụp giao diện đổi đúng trang chủ và thanh menu | 01 mục 4.1, 4.13 |
 | PH-028 | 22/12/2026 | Thu chi, Báo cáo | Rút tiền khỏi quỹ phải chọn lý do, có tổng đã rút; lãi không trừ ([CR-026](change-requests/CR-026-rut-tien-co-ly-do.md)) | thêm | 01 mục 4.7; 02; 03 |
-| PH-029 | 22/12/2026 | Trang chủ | Nút nhanh Khách trả lại, Trả vải lỗi NCC, Chốt sổ ([CR-027](change-requests/CR-027-nut-nhanh-trang-chu.md)) | thêm | 01 mục 4.1 |
+| PH-029 | 22/12/2026 | Trang chủ | Nút nhanh Khách trả lại, Trả vải lỗi NCC, Chốt sổ; ảnh chụp giao diện chuẩn đổi ở màn Kho vải ([CR-027](change-requests/CR-027-nut-nhanh-trang-chu.md)) | thêm | 01 mục 4.1 |
 | PH-030 | 22/12/2026 | Kho vải | Xếp bảng tồn kho theo mã, tồn ít, tồn nhiều ([CR-028](change-requests/CR-028-sap-xep-ton-kho.md)) | thêm | 01 mục 4.1 |
 | PH-031 | 22/12/2026 | Kho vải | Nhắc nhập lại mã bán chạy sắp hết ([CR-029](change-requests/CR-029-nhac-nhap-lai.md)) | thêm | 01 mục 4.1; 02 |
 | PH-032 | 22/12/2026 | Kho vải | Xóa mẫu vải tạo nhầm khi chưa từng dùng ([CR-030](change-requests/CR-030-xoa-ma-vai-tao-nham.md)) | sửa | 01 mục 4.1; 03 |

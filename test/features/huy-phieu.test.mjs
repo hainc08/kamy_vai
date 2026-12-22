@@ -151,6 +151,7 @@ test('server: nhân viên chỉ có quyền nhập trả lời được yêu c�
   const s = await startServer();
   try {
     const chu = await admin(s), put = async (c, id, data) => assert.equal((await api(s.url, '/api/set', { body: { c, id, data }, cookie: chu })).status, 200);
+    await put('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: ['Đen'], price: 60000, cost: 40000 });
     const m = CK({ st: 'ask', was: 'wait', askAt: 7, askBy: 'A', askWhy: 'Nhầm' }); await dangDi()(put); await put('moves', 'ck', m);
     await put('expenses', 'e2', { cat: 'ship', amount: 9000, method: 'cash', partner: 'xe', move: 'khac', at: 5 });
     const nv = (await taoTk(s, chu, { username: 'kho', rights: ['n_in', 'd_view'] })).cookie;
