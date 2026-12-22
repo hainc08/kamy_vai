@@ -44,6 +44,7 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 - Số tiền tệ của khối: `cy = q × giá_tệ`; tính cả cước theo tệ: `cyT = cy + cước / tỷ_giá`.
 - Phiếu khách trả (`ret`): giá vốn cây trả về = giá nhập hiện tại của mẫu (`fabrics.cost`), tiền trừ nợ = số × giá trả.
 - Lưu phiếu nhập cập nhật `fabrics.cost` = giá vốn mới, thêm màu mới, ảnh mới.
+- Giá vốn hàng nhập bằng tệ cố định theo tỷ giá lúc nhập, không tính lại khi trả tiền sau với tỷ giá khác. Chủ dự án chấp nhận sai số này (PH-035, 22/12/2026); trả tiền ngay lúc nhập thì không sai.
 
 ## 4. Bán hàng
 
@@ -129,6 +130,9 @@ Trả trước NCC 10 triệu: quỹ giảm 10 triệu, `ap` tăng 10 triệu. H
 
 Hàng nhận, hàng chuyển đi (`capGap`) tính theo giá vốn trên phiếu `tr`, không tính phiếu đã hủy (`cx`). Hàng chuyển đi gồm cả đơn chưa xong; hàng nhận chỉ tính đơn đã xong. Nhờ vậy chuyển hàng giữa các nơi không làm vốn nơi nào trông như lãi hay lỗ (CR-014).
 
+### 8.0a. Đã rút khỏi shop (`drawSum`, CR-026)
+Tổng `−amount` các bản ghi `funds` kind `out` ở nơi đang xem, chia theo `why` (không có = "Chưa ghi lý do"). Chỉ để biết: rút đã làm giảm tiền mặt, tài khoản trong Vốn thực tế, không trừ thêm; không vào lãi lỗ.
+
 ## 8.1. Báo cáo tổng hợp mọi nơi (`sumPlaces`, `repPlaces`)
 ```
 Tổng = Σ số của từng nơi (mỗi nơi tính bằng đúng công thức của nơi đó)
@@ -181,6 +185,9 @@ Tổng còn lại điền vào số tiền chi phí loại `salary`; chi tiết 
 
 ## 11. Chi phí cố định
 `settings/costs.items` (key, cat, name, amount, br). Đầu tháng, mục nào chưa có chi phí `fixed = key` và `month = YYYY-MM` thì nhắc; bấm một lần tạo chi phí.
+
+## 11.1. Nên nhập lại (`restock`, CR-029)
+Với từng mẫu ở nơi đang xem: `b30` = tổng số lượng các phiếu bán (`out`, kể cả thanh lý) trong 30 ngày gần nhất − số lượng khách trả lại (`ret`) trong 30 ngày đó; `q` = số còn (`stockOf`). Nên nhập khi `b30 ≥ 10` và `q ≤ b30 / 30 × 15` (đủ bán 15 ngày trở xuống). Còn đủ bán `q / (b30/30)` ngày (làm tròn xuống); gợi ý nhập `ceil(b30 − q)`.
 
 ## 12. Chốt sổ cuối ngày (`daySum`, `closeDay`)
 Theo ngày: số phiếu bán, tiền bán, số lượng theo đơn vị, khách nợ thêm (Σ max(0, total − đã trả)), thu nợ cũ, tiền cọc; thu, chi, chi phí tách tiền mặt / chuyển khoản.

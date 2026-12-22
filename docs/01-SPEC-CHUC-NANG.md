@@ -70,16 +70,19 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 
 ### 4.1. Kho vải (trang chủ)
 - Hai nút to đầu trang: **⬇ Nhập vải**, **✂ Bán vải** ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)); ai không có quyền thì không thấy nút đó. Thanh menu (điện thoại ở dưới cùng, máy tính ở trên): Kho vải, **💰 Thu chi** (mục 4.12, [CR-018](change-requests/CR-018-trang-chu-thu-chi.md)), **🚚 Bàn giao** kèm số đơn đang chờ và số tin chưa đọc (mục 4.13), Khách, Phiếu, Báo cáo, Tài khoản. Nút **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
+- Dưới hai nút to, hàng nút nhỏ: **↩ Khách trả lại** (mở Nhập vải ở chế độ khách trả, n_ret), **⚠ Trả vải lỗi NCC** (n_in), **🔒 Chốt sổ** (p_pay hoặc r_view) ([CR-027](change-requests/CR-027-nut-nhanh-trang-chu.md)). Thiếu quyền thì ẩn nút.
 - Trên cùng, trước các nút: khung **đỏ** đơn chuyển hàng mới cần duyệt (số phiếu, nơi gửi, tổng số lượng, giờ; nhiều đơn thì hiện số đơn và mở danh sách) và khung đỏ "… yêu cầu hủy đơn CK…" kèm lý do ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)). Nơi gửi thấy khung báo khi nơi nhận không đồng ý hủy.
 - Dưới đó, khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
-- Tìm vải (mã, tên, màu); lọc Tất cả / Còn hàng / Sắp hết / Hết hàng.
+- Tìm vải (mã, tên, màu); lọc Tất cả / Còn hàng / Sắp hết / Hết hàng / **Nên nhập** ([CR-029](change-requests/CR-029-nhac-nhap-lai.md): bán từ 10 trong 30 ngày, còn đủ bán 15 ngày trở xuống; thẻ mã ghi bán 30 ngày, còn đủ mấy ngày, gợi ý nhập thêm). **Xếp theo**: Mã, Tồn ít → nhiều, Tồn nhiều → ít, máy nhớ lựa chọn ([CR-028](change-requests/CR-028-sap-xep-ton-kho.md)).
+- **📍 Vị trí để hàng** ([CR-031](change-requests/CR-031-vi-tri-de-hang.md)): mỗi mẫu một ô ghi tự do cho từng nơi (VD: Kệ A2), tối đa 60 chữ, sửa ở thẻ mẫu vải không hỏi mật mã. Hiện trên thẻ mã, thẻ mẫu vải, màn Bán vải khi chọn mã, ô Tìm mã hàng của người giao.
 - Bảng kho theo mã + màu: **Theo cây** (số cây + số mét), **📦 Tồn kỳ trước** (cột cam; bấm để nhập/sửa tổng mét + giá vốn; cho nhiều màu một lần; gõ 0 để bỏ; cột tự ẩn khi đã bán hết), **Tổng còn**.
 - Có chi nhánh thì mỗi mã có thêm dòng **tổng mọi nơi**: số còn ở từng nơi, hàng đang chuyển, Tổng ([CR-010](change-requests/CR-010-tong-ton-moi-noi.md)). Hết hàng, Sắp hết vẫn tính theo nơi đang làm.
 - Ô lệnh AI (gõ, nói, đính kèm) + hàng 📌 lệnh ghim (lưu theo máy).
 - Nút **📥 Số dư kỳ trước** (mở trung tâm số dư kỳ trước, xem 4.9).
 - **Thẻ mẫu vải** (fabView): mã, tên, giá bán, số cây, số mét từng màu, giá vốn trung bình; danh sách từng cây (lô, số thứ tự, số mét còn, giá vốn, mất số); giá vốn **từng đợt nhập**; ô **tổng mọi nơi** và bảng "🏪 Hàng ở các nơi" (có cột Đang chuyển) khi có chi nhánh, chỉ số lượng, không có giá vốn nơi khác; nút Sửa thông tin, Kiểm kê, Kiểm 1 cây, Trả NCC, 📦 Tồn kỳ trước, **✏️ Sửa số lượng tồn kho**.
 - **Thêm, sửa mẫu vải**: mã, tên, chất liệu, khổ, đơn vị (m, yd, kg), giá nhập, giá bán, các màu, mức báo sắp hết, ảnh. Mã đã có phiếu, cây vải hoặc phần giữ hàng (kể cả phiếu đã hủy) thì khóa, không sửa được; không có nút xóa mẫu vải, server cũng từ chối ([CR-017](change-requests/CR-017-dung-kinh-doanh-ma-vai.md)).
+- **🗑 Xóa mẫu này** ([CR-030](change-requests/CR-030-xoa-ma-vai-tao-nham.md)): chỉ khi mẫu chưa từng có cây vải, phiếu (kể cả đã hủy), giữ hàng, đơn giao, việc cắt; cần PIN; server cũng chặn.
 - **Dừng kinh doanh mã này** (k_edit, cần PIN): chỉ khi hết hàng ở mọi nơi, không còn hàng đang chuyển, không còn phần khách đang giữ; chưa đủ thì báo còn bao nhiêu, ở đâu. Mã đã dừng không còn ở Kho, các ô chọn mã, gợi ý AI, file tồn kho; phiếu cũ, báo cáo, công nợ không đổi. Riêng phiếu Khách trả vẫn chọn được mã đã dừng. Hàng quay về (khách trả, hủy phiếu bán, khôi phục phiếu nhập) thì mã tự kinh doanh lại và app báo.
 - **Mã vải không trùng** ([CR-009](change-requests/CR-009-khong-trung-ma-hang.md)): mỗi mã một mẫu, dùng chung mọi nơi. So mã bỏ qua hoa thường, dấu, khoảng trắng, chấm, gạch (`K01` = `k-01`). Áp dụng ở Kho, Nhập vải, AI điền nhanh, số dư kỳ trước; server từ chối cả gói nếu hai máy cùng tạo một mã. Mẫu đã trùng từ trước không bị gộp, vẫn sửa được thông tin khác; khôi phục sao lưu (admin) không kiểm trùng.
 - **Kiểm kê**: cả mẫu (bỏ tích cây không còn, gõ số đo thực tế, chọn lý do) hoặc 1 cây (số đo mới / cây đã hết). Sinh phiếu kiểm kho (`adj`).
@@ -142,6 +145,7 @@ Danh sách mọi phiếu, lọc loại (Nhập, Bán, Khách trả, Trả NCC, T
 ### 4.7. Báo cáo
 Xếp thành khung:
 1. **💼 Vốn, tiền**: 3 thẻ dọc: 💰 Tồn quỹ (tổng; ô tiền mặt | tài khoản; bổ sung, rút, đặt lại; lịch sử quỹ gồm cả tiền thu, chi từ phiếu; chạy ngay từ phiếu đầu tiên, chưa nhập số dư đầu thì có dòng nhắc, [CR-013](change-requests/CR-013-ton-quy-tu-chay.md)), 🏁 Vốn ban đầu (tiền + hàng kỳ trước | công nợ kỳ trước; bấm mở trung tâm số dư kỳ trước), 📊 Vốn thực tế (tiền, hàng, khách nợ; shop còn nợ; sau khi trừ công nợ; tăng/giảm so với vốn ban đầu; "Vốn thực tế tính thế nào").
+   - **Rút ra** phải chọn lý do: Chi tiêu cá nhân, Chủ lấy lãi, Việc chung ngoài shop, Trả nợ riêng, Cho mượn, Khác (Khác phải ghi chú). Lịch sử quỹ có tổng **Đã rút theo lý do**; bảng Vốn thực tế có dòng "Chủ đã rút khỏi shop từ trước đến nay" chỉ để biết, không trừ thêm; lãi lỗ không đổi ([CR-026](change-requests/CR-026-rut-tien-co-ly-do.md)).
 2. **📈 Kết quả kinh doanh**: chọn thời gian; 4 ô doanh thu thuần, lãi gộp, chi phí, lợi nhuận ròng; bảng lãi lỗ chi tiết; 📏 Chênh lệch số mét khi bán.
 3. Dòng tiền, công nợ hiện tại (bấm mở sổ công nợ), hòa vốn, vải bán chạy, khách mua nhiều.
 4. **🔐 Chốt sổ cuối ngày**: số phiếu, tiền bán, số mét, khách nợ thêm, thu, chi (tiền mặt và CK riêng), tiền mặt đầu ngày, đếm két, khớp/dư/thiếu; Copy Zalo, PDF, Excel.
@@ -213,7 +217,7 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm. Khi bấm lập đơn thì máy họ tải tên khách và số còn của từng cây.
 
 **Tìm mã hàng, kênh bán** ([CR-024](change-requests/CR-024-nguoi-giao-tim-hang-kenh-ban.md)):
-- Màn Đơn giao và màn lập đơn của người giao có ô **Tìm mã hàng**: gõ mã hoặc tên, ra từng màu còn bao nhiêu, ở nơi nào, lô, cây số mấy; phần đang giữ cho khách, đang chờ giao trừ riêng. Chỉ xem, không có giá, giá vốn, không sửa được.
+- Màn Đơn giao và màn lập đơn của người giao có ô **Tìm mã hàng**: gõ mã hoặc tên, ra từng màu còn bao nhiêu, ở nơi nào, lô, cây số mấy; phần đang giữ cho khách, đang chờ giao trừ riêng; vị trí để hàng từng nơi (CR-031). Chỉ xem, không có giá, giá vốn, không sửa được.
 - Đơn giao có ô **Kênh bán** như màn Bán vải: có sẵn kênh đầu danh sách, đổi được, không bắt chọn ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)) (mặc định: Tại shop, Zalo, Facebook, TikTok, Shopee, Khác; chủ shop sửa danh sách ở Cài đặt). Chủ shop chốt thì kênh đi theo sang phiếu bán, sửa được lúc chốt. Phiếu bán lập thẳng có ô Kênh bán, mặc định Tại shop. Màn người giao không hiện khổ vải (CR-025).
 
 ### 4.14. Việc cắt

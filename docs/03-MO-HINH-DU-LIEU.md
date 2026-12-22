@@ -21,12 +21,13 @@ Quy ước chung:
 | price | number | Giá bán gợi ý |
 | colors | string[] | Danh sách màu |
 | min | number | Mức báo sắp hết (0 = không báo) |
+| locs | object | Vị trí để hàng từng nơi, `{'' : 'Kệ A2', <mã chi nhánh>: '…'}`, chữ tự do tối đa 60 (CR-031) |
 | note | string | Ghi chú |
 | imgs | string[] | Ảnh vải |
 | at | number | Lúc tạo |
 | off, offBy | number, string | Lúc dừng kinh doanh và người dừng (CR-017). Không có = đang kinh doanh. Server tự bỏ khi mã có hàng trở lại |
 
-Không xóa mẫu vải, không đổi `code` khi đã có phiếu hoặc cây vải (server từ chối; trừ admin khôi phục sao lưu, xóa toàn bộ).
+Chỉ xóa mẫu vải chưa từng dùng (không cây, phiếu, phiếu đã hủy, giữ hàng, đơn giao, việc cắt; CR-030). Không đổi `code` khi đã có phiếu hoặc cây vải (server từ chối; trừ admin khôi phục sao lưu, xóa toàn bộ).
 
 ## 2. `rolls`: từng cây vải và tồn kỳ trước
 | Trường | Kiểu | Ý nghĩa |
@@ -133,7 +134,7 @@ Id = id đơn bàn giao hoặc id phiếu bán, phiếu chuyển lập thẳng. 
 `{text (tối đa 2.000 ký tự), by (tên), byId, role, at, deliv?, auto? (dòng server tự thêm khi đơn mới lập, xong, hủy)}`. Tên, vai, giờ do server ghi; không sửa được tin. Tin đã đọc nhớ trên từng máy. Dùng chung mọi nơi, không có `br`. Hạn tự xóa ở `settings/chat` `{keep: số ngày, 0 = không tự xóa; at, by}`; server xóa tin quá hạn lúc khởi động và mỗi 10 phút (CR-020).
 
 ## 8. `funds`: tồn quỹ
-`{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), moc?:1 (`open`: `at` là ngày chốt, tính quỹ từ ngày này), to? (số tiền thật lúc đặt), note, at, by, br}`
+`{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), moc?:1 (`open`: `at` là ngày chốt, tính quỹ từ ngày này), to? (số tiền thật lúc đặt), why? (lý do rút, chỉ với `out`: `self` chi tiêu cá nhân, `profit` chủ lấy lãi, `ext` việc chung ngoài shop, `debt` trả nợ riêng, `lend` cho mượn, `other` khác; CR-026), note, at, by, br}`
 
 ## 9. `closings`: chốt sổ cuối ngày
 Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
