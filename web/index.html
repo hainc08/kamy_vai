@@ -27,12 +27,14 @@
  <div class="trbox" id="audit" hidden></div>
  <div class="note" id="pend" hidden></div>
  <div class="go2"><button class="btn g hgb" data-go="nhap" style="--hc:#059669;--hb:#ecfdf5">⬇ Nhập vải</button><button class="btn g hgb" data-go="ban" style="--hc:#e11d48;--hb:#fff1f2">✂ Bán vải</button><button class="btn g hgb" id="hbr" style="--hc:#7c3aed;--hb:#f3effd">🏪 Chi nhánh cửa hàng</button></div>
+ <div class="go3" id="hq"><button class="btn g s" data-q="ret">↩ Khách trả lại</button><button class="btn g s" data-q="rs">⚠ Trả vải lỗi NCC</button><button class="btn g s" data-q="close">🔒 Chốt sổ</button></div>
  <div id="kkp" class="kp"></div>
  <div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">Tồn kho vải</h2><div class="row" style="margin:0;gap:6px"><button class="btn g xp" id="kxp">Xuất file</button><button class="btn g" id="fob" hidden>📥 Số dư kỳ trước</button><button class="btn g" id="fkk">Kiểm kê</button><button class="btn" id="fnew">+ Thêm mẫu vải</button></div></div>
  <div class="bar cmd" data-kind="k" style="margin-top:10px"><label class="ib att" aria-label="Gắn ảnh hoặc file cho AI" title="Gắn ảnh, PDF, Excel">📎<input type="file" id="kaif" accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt" multiple hidden></label><textarea id="kq" rows="1" class="grow" placeholder="Tìm vải, hỏi AI hoặc gõ lệnh…" autocomplete="off" enterkeyhint="go"></textarea><button class="ib mic" hidden aria-label="Nói"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="ib go" aria-label="Tìm, hỏi AI"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
  <div class="attl" id="kath"></div><div class="hint" id="khint" style="margin:0 2px 8px">Gõ để lọc ngay. Bấm Enter để hỏi AI, ví dụ <b>vải đen còn bao nhiêu mét?</b>, hoặc gõ lệnh bắt đầu bằng <b>nhập</b>, <b>bán</b>, <b>khách trả lại</b> để điền phiếu nhanh, hoặc lệnh xuất file như <b>xuất excel tồn kho</b>, <b>gửi pdf công nợ chị Lan</b>. Bấm 📎 để gửi ảnh tem, ảnh vải, đơn hàng (ảnh, PDF, Excel) cho AI tìm và đối chiếu tồn kho.</div>
  <div class="note" id="kmsg" hidden></div>
- <div class="seg" id="kf"><button data-f="" class="on">Tất cả</button><button data-f="in">Còn hàng</button><button data-f="low">Sắp hết</button><button data-f="out">Hết hàng</button></div>
+ <div class="seg" id="kf"><button data-f="" class="on">Tất cả</button><button data-f="in">Còn hàng</button><button data-f="low">Sắp hết</button><button data-f="out">Hết hàng</button><button data-f="re">Nên nhập</button></div>
+ <div class="row ksr"><label class="f" for="ksort" style="margin:0">Xếp theo</label><select id="ksort" class="in" style="flex:1;max-width:240px"><option value="code">Mã</option><option value="asc">Tồn ít → nhiều</option><option value="desc">Tồn nhiều → ít</option></select></div>
  <div id="klist" class="grid"></div>
 </section>
 

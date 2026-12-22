@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án (chọn từ danh sách gợi ý, mục 6)
-- **Trạng thái**: đã duyệt 22/12/2026, đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã làm xong trên dev 22/12/2026
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -33,7 +33,7 @@ Hiện nay: chỉ dừng kinh doanh được (`docs/change-requests/CR-017-dung-
 | 1 | Xóa mẫu tạo nhầm | CR-017: không xóa hẳn được, chỉ dừng kinh doanh khi hết hàng | Thẻ mẫu vải có nút **🗑 Xóa mẫu này** khi mẫu chưa từng có cây vải, phiếu (kể cả phiếu đã hủy), phần giữ hàng, đơn giao, việc cắt. Cần mật mã chung. Đã dùng rồi thì không có nút, vẫn dừng kinh doanh như CR-017 | Không |
 
 Người viết CR tự chọn, chủ dự án sửa được:
-- Server cũng kiểm: mẫu đã dùng thì từ chối xóa (mã lỗi `fab-used`), để máy cũ hay hai máy cùng lúc không xóa nhầm.
+- Server cũng kiểm: mẫu đã dùng thì từ chối xóa (mã lỗi `fab-del`), để máy cũ hay hai máy cùng lúc không xóa nhầm.
 
 ## Ảnh hưởng
 
@@ -51,5 +51,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-026-031-viec-nho` | 22/12/2026 | Có test `test/features/cr-026-031.test.mjs`, `test/core/cr-026-029.test.mjs` |
 | prod | | | |

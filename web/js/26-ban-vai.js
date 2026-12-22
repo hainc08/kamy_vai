@@ -67,7 +67,7 @@ function renderBan(){if(dvStop())return;if(isTr()&&(!BRS.length||trDest()===BR||
  autoPrice();$('#blines').innerHTML=SL.map((l,i)=>{const f=F[l.fab],u=un(f);const cs=l.fab?freeColors(l.fab,i):[];if(l.fab&&l.color&&!cs.includes(l.color))cs.push(l.color);const more=l.fab&&l.color&&!SL.some((o,j)=>j>i&&o.fab===l.fab)?freeColors(l.fab,i).filter(c=>c!==l.color):[];
   const rs=l.fab?rollsOf(l.fab,l.color):[],bq=l.fab?bulkQ(l.fab,l.color):0;const tq=r2(rs.reduce((a,r)=>a+r.left,0)+bq);if(l.fab&&l.mode==='roll'&&l.bon==null&&!rs.length&&bq>EPS)l.bon=true;const bqv=l.bon&&bq>EPS?r2(dec(l.bq)):0;
   return `<div class="ln" data-i="${i}">
-  <div class="lnh"><i>${i+1}</i><span>${l.fab?esc(F[l.fab]?.code||'')+' '+esc(F[l.fab]?.name||''):'Chọn mẫu vải'}${l.color?' · <span style="color:#f9a8d4">'+esc(l.color)+'</span>':''}</span></div>
+  <div class="lnh"><i>${i+1}</i><span>${l.fab?esc(F[l.fab]?.code||'')+' '+esc(F[l.fab]?.name||''):'Chọn mẫu vải'}${l.color?' · <span style="color:#f9a8d4">'+esc(l.color)+'</span>':''}${l.fab&&fabLoc(F[l.fab])?' · <span class="lloc">📍 '+esc(fabLoc(F[l.fab]))+'</span>':''}</span></div>
   <div class="ln1"><label>Mẫu vải<select data-k="fab">${fabOpts(l.fab).replace(/<option value="__new">.*?<\/option>/,'')}</select></label>
   <label>Màu<select data-k="color"${l.fab?'':' disabled'}>${l.fab?(cs.length?`<option value="">— Chọn màu —</option>`+cs.map(c=>`<option value="${esc(c)}"${c===l.color?' selected':''}>${esc(c||'(không màu)')}</option>`).join(''):(colorsWithStock(l.fab).length?'<option value="">Các màu đã có trong phiếu</option>':'<option value="">Hết hàng</option>')):'<option>—</option>'}</select></label>
   ${SL.length>1?`<button class="x" data-del aria-label="Xóa dòng">✕</button>`:''}</div>
