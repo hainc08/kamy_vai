@@ -27,7 +27,7 @@
 Người viết CR tự chọn, chủ dự án sửa được:
 - Dải phiếu lỗi lưu **trên máy đó**, của đúng người đó, tới khi làm lại được hoặc bấm Bỏ (Bỏ phải xác nhận). Phiếu ở màn Nhập, Bán (gồm chuyển hàng, giữ hàng): Làm lại mở lại phiếu điền sẵn. Khoản thu, chi, quỹ, chốt sổ, trả NCC: dải ghi rõ khoản đó, nút mở đúng màn để làm lại.
 - Dải rà soát hiện cho admin, chủ shop và người có quyền hủy phiếu, ở nơi đang xem. Rà soát chạy khi dữ liệu đổi, không làm chậm màn đang mở.
-- Mục 11 (lệnh "khách trả lại" ở màn Bán) và 13 (lỗi nhỏ) chưa làm.
+- Mục 11 (lệnh "khách trả lại" ở màn Bán) làm ở CR-038; mục 13 chủ dự án bỏ.
 
 ## Ảnh hưởng
 

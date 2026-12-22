@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -37,14 +37,14 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Ở Bán vải gõ "khách trả lại Lan K01 đen 12": mở phiếu Khách trả lại có khách Lan, 12 m; phiếu bán đang dở còn nguyên; lưu xong kho cộng 12 m, nợ của Lan giảm
-- [ ] Ở Nhập vải đang chọn NCC gõ lệnh đó: ra phiếu khách trả, không ra phiếu nhập
-- [ ] Đang nhập dở từ NCC: hỏi trước, bấm Không thì không mất gì
+- [x] Ở Bán vải gõ "khách trả lại Lan K01 đen 12": mở phiếu Khách trả lại có khách Lan, 12 m; phiếu bán đang dở còn nguyên; lưu xong kho cộng 12 m, nợ của Lan giảm
+- [x] Ở Nhập vải đang chọn NCC gõ lệnh đó: ra phiếu khách trả, không ra phiếu nhập
+- [x] Đang nhập dở từ NCC: hỏi trước, bấm Không thì không mất gì
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | fc501c2 | 22/12/2026 | 15 ca test riêng; toàn bộ 321 + 385 test qua; đã soát độc lập, sửa các lỗi tìm ra |
 | prod | | | |
