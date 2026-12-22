@@ -212,6 +212,10 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 
 Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm. Khi bấm lập đơn thì máy họ tải tên khách và số còn của từng cây.
 
+**Tìm mã hàng, kênh bán** ([CR-024](change-requests/CR-024-nguoi-giao-tim-hang-kenh-ban.md)):
+- Màn Đơn giao và màn lập đơn của người giao có ô **Tìm mã hàng**: gõ mã hoặc tên, ra từng màu còn bao nhiêu, ở nơi nào, lô, cây số mấy, khổ vải; phần đang giữ cho khách, đang chờ giao trừ riêng. Chỉ xem, không có giá, giá vốn, không sửa được.
+- Đơn giao phải chọn **Kênh bán** (mặc định: Tại shop, Zalo, Facebook, TikTok, Shopee, Khác; chủ shop sửa danh sách ở Cài đặt). Chủ shop chốt thì kênh đi theo sang phiếu bán, sửa được lúc chốt. Phiếu bán lập thẳng có ô Kênh bán, mặc định Tại shop. Khổ vải hiện khi chọn hàng, không bắt điền.
+
 ### 4.14. Việc cắt
 [CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) đợt 2. Chỉ có khi shop đã tạo ít nhất một tài khoản **Nhân viên cắt**; chưa có thì mọi màn như cũ.
 1. **Sinh việc**: đơn bàn giao, phiếu bán lập thẳng, phiếu chuyển lập thẳng có phần **cắt lẻ** thì có đúng một việc cắt; hàng nguyên cây thì không.
