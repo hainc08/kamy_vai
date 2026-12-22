@@ -285,12 +285,13 @@ async function sangNhap(v,k){const ta=$('#'+k+'q'),t=ta.value.trim();if(!await d
  ta.value='';fit(ta);$('#'+k+'msg').hidden=true;if(k==='k'){KCODES=null;renderKho()}else $('#bsug').innerHTML='';
  show('nhap');const q=$('#nq');q.value=t;fit(q);return runIn()}
 async function runIn(){const ta=$('#nq'),text=ta.value.trim(),box=$('#nmsg');if(!text&&!NAT.length)return toast('Gõ, nói hoặc gắn ảnh, file lô vải trước');
+ if(banONhap(text))return sangBan('n');
  const v=verbOf(text);if(v&&v!=='out'&&v!==NMODE&&!await doiNhap(v,'n'))return;
  if(!(R('n_in')||R('n_ret')))return;
  if(!NAT.length){const lp=localParse(text,'in'),th=lp?.lines.find(l=>l.thieu);if(th){const f=F[findFab(th.code)];box.hidden=false;box.className='note';box.innerHTML=`<b>${esc(f.code)}</b>: ${th.thieu} cây nhưng ${th.lens.length>th.thieu?'ghi '+th.lens.length+' số '+un(f)+', không khớp':th.lens.length?'mới ghi số '+un(f)+' của '+th.lens.length+' cây':'chưa có số '+un(f)}. Ghi đủ ${un(f)==='kg'?'số kg':un(f)==='yd'?'số yard':'số mét'} từng cây, ví dụ: <b>${esc(f.code)} đen 2 cây 45 48</b>.`;return}if(lp){const G={};for(const l of lp.lines){const k=norm(l.code);(G[k]=G[k]||{code:F[findFab(l.code)].code,colors:[],price:0}).colors.push({color:l.color,rolls:l.lens});if(l.price)G[k].price=l.price}
    if(applyIn({partner:lp.partner,fabrics:Object.values(G)},'Đã')){ta.value='';fit(ta);$('#nsug').innerHTML=''}return}}
  if(!sample){box.hidden=false;box.className='note';box.innerHTML='Chưa hiểu lệnh. Gõ theo mẫu: <b>K01 đen 50 48 52</b>. Máy này chưa dùng được AI để đọc câu tự do, ảnh hay file.';return}
- const go=$('#nago'),m0=NMODE;go.disabled=true;go.textContent='AI đang đọc…';box.hidden=false;box.className='note';box.textContent='AI đang đọc'+(NAT.length?' '+NAT.length+' file':'')+'…';
+ const go=$('#nago'),m0=NMODE,n0=NAT;go.disabled=true;go.textContent='AI đang đọc…';box.hidden=false;box.className='note';box.textContent='AI đang đọc'+(NAT.length?' '+NAT.length+' file':'')+'…';
  const ret=NMODE==='ret',imgs=NAT.filter(a=>a.kind==='img'),txt=NAT.filter(a=>a.kind!=='img').map(a=>`[File ${a.name}]\n${a.text||''}`).join('\n').slice(0,50000);
  const cat=Object.values(F).filter(f=>ret||!f.off).map(f=>({code:f.code,name:f.name||'',unit:un(f),colors:f.colors||[]})).slice(0,300);
  const pl=Object.values(PA).filter(p=>p.kind===(ret?'customer':'supplier')).map(p=>p.name).slice(0,300);
@@ -303,6 +304,7 @@ Số ảnh gắn kèm: ${imgs.length}.
 Lời người dùng: ${text||'(không có, chỉ đọc file)'}${txt?'\n'+txt:''}`;
  let r=null;try{r=await aiJSON(prompt,imgs.length?{modelTier:'default',images:imgs.map(a=>a.blob)}:{modelTier:'default'},()=>{box.textContent='AI chưa phản hồi, đang thử lại…'})}catch(e){box.innerHTML=aiErr(e,'đọc được')+fbLink();FBC={kind:'in',prompt,cmd:text,imgs:imgs.length,files:NAT.length-imgs.length};if(aiBusy(e))aiFallback()}
  go.disabled=false;go.textContent='AI điền';if(!r||typeof r!=='object'||!Array.isArray(r.fabrics))return;
+ if(NAT!==n0){box.textContent='Ảnh, file đã chuyển sang phiếu khác trong lúc AI đọc nên chưa điền gì.';return}
  if(NMODE!==m0){box.innerHTML='Loại phiếu đã đổi trong lúc AI đọc nên chưa điền gì. Bấm AI điền lại nếu vẫn cần.';return}
  if(applyIn(r,'AI đã')){ta.value='';fit(ta);NAT=[];natDraw();$('#nsug').innerHTML=''}}
 $('#nago').onclick=()=>runIn();

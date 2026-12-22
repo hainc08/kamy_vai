@@ -48,7 +48,10 @@ Lệnh: ${text||'(không gõ, chỉ đọc ảnh, file)'}${txt?'\n'+txt:''}`;
 function pickRolls(fab,color,n){return rollsOf(fab,color).sort((a,b)=>((Math.abs(b.left-b.len)<EPS)-(Math.abs(a.left-a.len)<EPS))||b.left-a.left).slice(0,n)}
 function applyCmd(kind,res){const msg=[],ret=kind==='in'&&NMODE==='ret';let added=0;
  const pk=kind==='out'||ret?'customer':'supplier';
- if(kind==='out'&&isLe(res.partner)){BP='';BLE=true}else if(res.partner){const pid=findPartner(res.partner,pk);if(pid){if(kind==='out')BP=pid;else NP=pid}else msg.push(`Chưa có ${pk==='customer'?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="${kind==='out'?'b':'n'}">＋ Tạo ${pk==='customer'?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
+ /* phiếu bán đang dở mà lệnh ghi khách khác: báo, để không ghi nhầm nợ (CR-039) */
+ const cu=kind==='out'&&SL.some(l=>l.fab)?(BLE?'Khách lẻ':PA[BP]?.name||''):'';
+ if(kind==='out'&&isLe(res.partner)){BP='';BLE=true}else if(res.partner){const pid=findPartner(res.partner,pk);if(pid){if(kind==='out'){BP=pid;BLE=false}else NP=pid}else msg.push(`Chưa có ${pk==='customer'?'khách':'nhà cung cấp'} "${esc(res.partner)}" trong danh sách. <button class="btn s mkp" data-mkp="${pk}" data-mkn="${esc(res.partner)}" data-mkt="${kind==='out'?'b':'n'}">＋ Tạo ${pk==='customer'?'khách':'NCC'} “${esc(res.partner)}”</button>`)}
+ if(cu&&res.partner){const moi=BLE?'Khách lẻ':PA[BP]?.name||'';msg.push(...(moi!==cu?[`Phiếu đang bán dở đã đổi từ <b>${esc(cu)}</b> sang <b>${esc(moi)}</b>, kiểm tra lại các dòng vải có sẵn.`]:!isLe(res.partner)&&!findPartner(res.partner,pk)?[`Phiếu vẫn đang ghi cho <b>${esc(cu)}</b>. Chọn hoặc tạo khách khác thì cả phiếu đổi sang khách đó.`]:[]))}
  if(kind==='in'&&NL.length===1&&!NL[0].fab&&!NL[0].lens.trim())NL=[];if(kind==='out'&&SL.length===1&&!SL[0].fab)SL=[];
  for(const l of res.lines||[]){const fab=findFab(String(l.code||''));if(!fab){msg.push(`Không có mã vải <b>${esc(l.code)}</b>. Kiểm tra lại mã, hoặc tạo mẫu vải mới.`);continue}const f=F[fab];if(f.off){msg.push(esc(offMsg(f.code)));continue}
   if(kind==='in'){const L=(l.lens||[]).map(Number).filter(x=>x>0);if(!L.length){msg.push(`${esc(f.code)}: chưa có số ${un(f)} từng cây.`);continue}
@@ -66,10 +69,12 @@ function applyCmd(kind,res){const msg=[],ret=kind==='in'&&NMODE==='ret';let adde
  box.innerHTML=(added?`Đã thêm <b>${added}</b> dòng vải. Kiểm tra lại rồi bấm Tiếp tục.`:'Chưa thêm được dòng nào.')+(msg.length?'<ul>'+msg.map(m=>'<li>'+m+'</li>').join('')+'</ul>':'');return added}
 async function runCmd(kind){if(kind==='in')return runIn();const ta=$('#'+(kind==='in'?'n':'b')+'q'),text=ta.value.trim(),box=$('#'+(kind==='in'?'n':'b')+'msg');const v=verbOf(text);if(v&&v!=='out')return sangNhap(v,'b');const A=AT.b;if(!text&&!A.length)return;
  if(kind==='in'?!(R('n_in')||R('n_ret')):!R('b_out'))return;
- let res=A.length?null:localParse(text,kind);
+ const e0=EDITNO,d0=DVM;let res=A.length?null:localParse(text,kind);
  if(!res){if(!sample){box.hidden=false;box.className='note';box.innerHTML='Chưa hiểu lệnh. Gõ theo mẫu: <b>K01 đen 50 48 52</b>'+(kind==='out'?' (bán: <b>K01 đen 12,5</b> hoặc <b>K01 đen 2 cây</b>)':'')+'. Máy này chưa dùng được AI để hiểu câu tự do.';return}
   const go=ta.closest('.bar').querySelector('.go');go.disabled=true;box.hidden=false;box.className='note';box.textContent=A.length?'AI đang đọc '+A.length+' ảnh, file…':'AI đang đọc lệnh…';
-  try{res=await aiParse(text,kind,A)}catch(e){go.disabled=false;box.innerHTML=aiErr(e,'đọc được lệnh')+fbLink();if(aiBusy(e))aiFallback();return}go.disabled=false}
+  try{res=await aiParse(text,kind,A)}catch(e){go.disabled=false;box.innerHTML=aiErr(e,'đọc được lệnh')+fbLink();if(aiBusy(e))aiFallback();return}go.disabled=false;
+  /* trong lúc AI đọc đã có lệnh khác hoặc mở phiếu khác: bỏ câu trả lời này (CR-039) */
+  if(ta.value.trim()!==text||AT.b!==A||EDITNO!==e0||DVM!==d0){if(ta.value.trim()===text&&box.textContent.startsWith('AI '))box.textContent='Phiếu bán đã đổi trong lúc AI đọc nên chưa điền gì. Bấm lại nếu vẫn cần.';return}}
  if(!res||!Array.isArray(res.lines)){box.textContent='AI chưa đọc được lệnh, thử gõ lại.';return}
  if(applyCmd(kind,res)){ta.value='';fit(ta);$('#'+(kind==='in'?'n':'b')+'sug').innerHTML='';AT.b=[];atDraw('b')}}
 function fit(t){t.style.height='auto';t.style.height=Math.min(180,Math.max(52,t.scrollHeight+4))+'px';t.style.overflowY=t.scrollHeight>180?'auto':'hidden'}
