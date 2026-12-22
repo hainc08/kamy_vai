@@ -67,3 +67,7 @@ function auView(){const L=AU;if(!L.length)return;const box='display:flex;gap:10p
 function auSee(x){if(x.c==='moves')return slipView(x.id);if(x.c==='rolls'&&RL[x.id])return fabView(RL[x.id].fab);if(x.c==='holds'&&H[x.id])return holdView(x.id);
  const r=(x.c==='payments'?PY:EX).find(y=>y.id===x.id);if(r?.partner&&PA[r.partner])return partnerView(r.partner);close();show('thuchi')}
 $('#audit').onclick=e=>{if(e.target.closest('[data-au]'))auView()};
+
+/* ---------- tốc độ (CR-023): màn vẽ lại thẳng (gõ tìm, đổi kỳ báo cáo…) cũng dùng chỉ mục của một lượt vẽ (inPass, 10) ---------- */
+renderKho=(f=>(...a)=>inPass(()=>f(...a)))(renderKho);renderPartners=(f=>(...a)=>inPass(()=>f(...a)))(renderPartners);renderReport=(f=>(...a)=>inPass(()=>f(...a)))(renderReport);
+renderSlips=(f=>(...a)=>inPass(()=>f(...a)))(renderSlips);renderThuChi=(f=>(...a)=>inPass(()=>f(...a)))(renderThuChi);renderBan=(f=>(...a)=>inPass(()=>f(...a)))(renderBan);

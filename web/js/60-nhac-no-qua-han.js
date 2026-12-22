@@ -1,7 +1,7 @@
 /* ================= NHẮC NỢ QUÁ HẠN ================= */
 const dueDays=()=>+SHOP.dueDays||30;
 function dueInfo(pid){const p=PA[pid];if(!p||p.kind!=='customer')return null;const b=balance(pid);if(b<=0)return null;
- const outs=MV.filter(m=>m.partner===pid&&m.type==='out').sort((x,y)=>y.at-x.at);let acc=0,since=0;const un2=[];for(const m of outs){acc+=+m.total||0;since=m.at;un2.push(m);if(acc>=b)break}if(acc<b&&+p.ob>0){since=p.obAt||p.at||since;un2.push({at:since,no:'Nợ đầu kỳ',total:+p.ob})}
+ const outs=mvOf(pid).filter(m=>m.partner===pid&&m.type==='out').sort((x,y)=>y.at-x.at);let acc=0,since=0;const un2=[];for(const m of outs){acc+=+m.total||0;since=m.at;un2.push(m);if(acc>=b)break}if(acc<b&&+p.ob>0){since=p.obAt||p.at||since;un2.push({at:since,no:'Nợ đầu kỳ',total:+p.ob})}
  const days=since?Math.floor((Date.now()-since)/864e5):0;return{b,since,days,over:days>dueDays(),slips:un2.reverse()}}
 function remindText(pid){const p=PA[pid],d=dueInfo(pid);if(!d)return '';const sh=SHOP.name||'Kamy vải';
  return [`Chào ${p.name}, ${sh} xin gửi thông báo công nợ:`,`Tổng còn nợ: ${money(d.b)}`,d.since?`(tính từ đơn ngày ${fdate(d.since)}, đã ${d.days} ngày)`:'',...d.slips.slice(-8).map(m=>`- ${fdate(m.at)} ${m.no}: ${money(m.total)}`),`Mong anh/chị sắp xếp thanh toán giúp shop. ${SHOP.bank?'\nChuyển khoản: '+SHOP.bank:''}`,`Cảm ơn anh/chị!${SHOP.phone?' - '+sh+' '+SHOP.phone:''}`].filter(Boolean).join('\n')}

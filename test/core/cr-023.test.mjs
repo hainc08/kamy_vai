@@ -74,3 +74,16 @@ test('rà soát: bộ mẫu shop-basic (app thật tạo ra) không báo gì, �
   const { set, k } = loadCore();
   for (const br of ['', ...(s.settings?.branches?.list || []).map(b => b.id)]) { set({ ...s, br }); assert.equal(k.audit().length, 0, br + ': ' + JSON.stringify(k.audit())); }
 });
+
+test('tốc độ: trong một lượt vẽ (chỉ mục) và ngoài lượt vẽ ra số y hệt, mọi nơi, mọi khách, mọi mẫu vải', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const dir = path.join(import.meta.dirname, '../fixtures/shop-basic/db'), s = {};
+  for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) s[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const { set, k } = loadCore();
+  for (const br of ['', ...(s.settings?.branches?.list || []).map(b => b.id)]) {
+    set({ ...s, br });
+    const all = () => JSON.stringify({ b: Object.keys(k.PA).map(id => k.balance(id)), st: Object.keys(k.F).map(f => [k.stockOf(f)]), cap: k.realCap(), d: k.debtSum() });
+    const a = all(), b = k.inPass(all);
+    assert.equal(b, a, br); if (!br) assert.ok(Object.keys(k.PA).length > 2);
+  }
+});

@@ -33,7 +33,7 @@ const VIEWS=['kho','nhap','ban','khach','don','baocao','nhanvien','thuchi','bang
 const cur=()=>VIEWS.find(v=>$('#v-'+v).classList.contains('on'))||'kho';
 function show(v){if(!VIEWS.includes(v))v='kho';if(!viewOk(v)){if(v!=='kho')toast('Bạn chưa được cấp quyền xem mục này');v='kho'}$$('main>section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render(v);scrollTo(0,0)}
-function render(v=cur()){try{dvScope(v);({kho:renderKho,nhap:renderNhap,ban:renderBan,khach:renderPartners,don:renderSlips,baocao:renderReport,nhanvien:renderStaff,thuchi:renderThuChi,bangiao:renderBanGiao})[v]()}catch(e){console.error(e)}try{renderWarn();auLater()}catch(e){console.warn(e)}}
+function render(v=cur()){try{dvScope(v);inPass(({kho:renderKho,nhap:renderNhap,ban:renderBan,khach:renderPartners,don:renderSlips,baocao:renderReport,nhanvien:renderStaff,thuchi:renderThuChi,bangiao:renderBanGiao})[v])}catch(e){console.error(e)}try{renderWarn();auLater()}catch(e){console.warn(e)}}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){close();show(b.dataset.v)}};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&g.dataset.go){close();show(g.dataset.go)}});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
