@@ -17,6 +17,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 ## Chưa gộp qua dev
 
 - CR-026 … CR-031: chưa code.
+- CR-032 … CR-036: chưa code.
 - CR-025: đã lên dev 22/12/2026.
 - CR-024: đã lên dev 22/12/2026.
 - CR-023: đã lên dev 22/12/2026.
@@ -64,6 +65,11 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-029](CR-029-nhac-nhap-lai.md) | 22/12/2026 | Nhắc nhập lại mã bán chạy sắp hết | Đã cập nhật spec | chưa |
 | [CR-030](CR-030-xoa-ma-vai-tao-nham.md) | 22/12/2026 | Xóa mẫu vải tạo nhầm khi chưa dùng | Đã cập nhật spec | chưa |
 | [CR-031](CR-031-vi-tri-de-hang.md) | 22/12/2026 | Ô vị trí để hàng ghi tự do | Đã cập nhật spec | chưa |
+| [CR-032](CR-032-in-nhiet-hoa-don-tem.md) | 22/12/2026 | In hóa đơn, tem gói bằng máy in nhiệt K80, K58 | Đã cập nhật spec | chưa |
+| [CR-033](CR-033-gia-le-gia-si.md) | 22/12/2026 | Giá lẻ, giá sỉ theo nhóm khách | Đã cập nhật spec | chưa |
+| [CR-034](CR-034-vai-quan-ly-ke-toan-xem-kho.md) | 22/12/2026 | Vai trò Quản lý, Kế toán, Chỉ xem kho | Đã cập nhật spec | chưa |
+| [CR-035](CR-035-nguoi-cat-ghi-so-met-that.md) | 22/12/2026 | Người cắt ghi số mét cắt thật | Đã cập nhật spec | chưa |
+| [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Đã cập nhật spec | chưa |
 
 ## Mẫu
 

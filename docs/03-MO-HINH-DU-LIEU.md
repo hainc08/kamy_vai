@@ -18,7 +18,8 @@ Quy ước chung:
 | width | string | Khổ |
 | unit | `m` \| `yd` \| `kg` | Đơn vị bán |
 | cost | number | Giá nhập gần nhất / 1 đơn vị |
-| price | number | Giá bán gợi ý |
+| price | number | Giá bán gợi ý (giá lẻ) |
+| priceSi | number? | Giá sỉ (CR-033) |
 | colors | string[] | Danh sách màu |
 | min | number | Mức báo sắp hết (0 = không báo) |
 | locs | object | Vị trí để hàng từng nơi, `{'' : 'Kệ A2', <mã chi nhánh>: '…'}`, chữ tự do tối đa 60 (CR-031) |
@@ -84,6 +85,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 | name, phone, addr, note | string | Thông tin. `name` là duy nhất ở mọi nơi, mọi loại (CR-016); dữ liệu cũ có thể còn trùng |
 | same | string? | Mã nhóm của những tên là cùng một người ở các nơi khác nhau, cùng `kind`, mỗi nơi một tên (CR-016) |
 | role | `ship` \| `comm` \| `other` | Chỉ `service`: vận chuyển, hoa hồng, khác |
+| tier | `le` \| `si`? | Khách: nhóm giá (CR-033) |
 | ob | number? | Nợ đầu kỳ (VND) |
 | obAt | number? | Ngày nợ đầu kỳ |
 | obNote | string? | Ghi chú nợ đầu kỳ |
@@ -117,7 +119,8 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 | move | id? | Phí của phiếu bán, phiếu chuyển kho |
 | rate, qty | number? | Hoa hồng: giá / mét, số mét |
 | fixed, month | string? | Chi phí cố định: key, `YYYY-MM` |
-| staff | {days, list:[{name, sal, off, net}]}? | Chi tiết lương |
+| staff | {days, list:[{name, sal, off, adv?, advs?, owe?, net}]}? | Chi tiết lương; `adv` tiền ứng đã trừ, `advs` id các khoản ứng, `owe` phần âm tháng trước, `net` âm được (CR-036) |
+| adv | string? | Khoản ứng lương: tên nhân viên (CR-036) |
 | hold | id? | Gắn giữ hàng |
 | imgs, note, at, by, br | | |
 
@@ -128,7 +131,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 `{no, br, partner | dest (chi nhánh nhận), lines:[{fab, color, whole, cuts:[{roll, qty, whole?, bulk?}]}], real? (cùng dạng, số người giao đã giao), shipTo, ship (cước), phone, addr, note, who, whoName (người giao, rỗng = chưa giao cho ai), shop? (1 = Shop tự giao), chan (kênh bán, CR-024), st:'wait'|'sent'|'ask'|'done'|'cancel', why?, move? (phiếu bán hoặc phiếu chuyển), hist:[{at, by, act, txt}], at, by, byId}`. Không có giá. Lập, sửa đơn chờ giao ghi như bản ghi thường; mọi bước khác qua `POST /api/deliv/<id>`; lịch sử của đơn nằm ngay trong đơn, không ghi thêm vào Nhật ký. Phiếu sinh ra có trường `deliv` = id đơn.
 
 ## 7d. `cutjobs`: việc cắt (CR-004)
-Id = id đơn bàn giao hoặc id phiếu bán, phiếu chuyển lập thẳng. `{src:'deliv'|'move', no, br, lines:[{fab, color, cuts:[{roll, qty}]}] (chỉ phần cắt lẻ), note (lời dặn), who, whoName (người cắt, rỗng = chưa giao cho ai), st:'wait'|'doing'|'done'|'cancel', was? (bước trước khi hủy), startAt?, endAt?, say? (ghi chú của người cắt), at, hist:[{at, by, act, txt}]}`. Chỉ server ghi (`server/cat.mjs`), cùng gói với đơn, phiếu; các bước qua `POST /api/cut/<id>`. Khi lập, sửa đơn hay phiếu, app gửi kèm trường tạm `cut:{to?, note?}`; server đọc rồi bỏ, không lưu. Phiếu, đơn có từ trước khi có tính năng này thì không có việc cắt.
+Id = id đơn bàn giao hoặc id phiếu bán, phiếu chuyển lập thẳng. `{src:'deliv'|'move', no, br, lines:[{fab, color, cuts:[{roll, qty, real? (số cắt thật, CR-035)}]}] (chỉ phần cắt lẻ), note (lời dặn), who, whoName (người cắt, rỗng = chưa giao cho ai), st:'wait'|'doing'|'done'|'cancel', was? (bước trước khi hủy), startAt?, endAt?, say? (ghi chú của người cắt), at, hist:[{at, by, act, txt}]}`. Chỉ server ghi (`server/cat.mjs`), cùng gói với đơn, phiếu; các bước qua `POST /api/cut/<id>`. Khi lập, sửa đơn hay phiếu, app gửi kèm trường tạm `cut:{to?, note?}`; server đọc rồi bỏ, không lưu. Phiếu, đơn có từ trước khi có tính năng này thì không có việc cắt.
 
 ## 7c. `chat`: tin nhắn nhóm (CR-019)
 `{text (tối đa 2.000 ký tự), by (tên), byId, role, at, deliv?, auto? (dòng server tự thêm khi đơn mới lập, xong, hủy)}`. Tên, vai, giờ do server ghi; không sửa được tin. Tin đã đọc nhớ trên từng máy. Dùng chung mọi nơi, không có `br`. Hạn tự xóa ở `settings/chat` `{keep: số ngày, 0 = không tự xóa; at, by}`; server xóa tin quá hạn lúc khởi động và mỗi 10 phút (CR-020).

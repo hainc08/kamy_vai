@@ -183,6 +183,13 @@ Còn lại = max(0, lương tháng − ngày nghỉ × lương tháng / ngày c�
 ```
 Tổng còn lại điền vào số tiền chi phí loại `salary`; chi tiết lưu ở `expenses.staff`. Danh sách tên + lương tháng nhớ ở `settings/costs.staff[<mã chi nhánh hoặc "_">]`.
 
+**Ứng lương (CR-036)**: mỗi lần ứng là một `expenses` loại `salary` có `adv` = tên, ghi đúng ngày ứng (trừ quỹ, vào chi phí ngày đó).
+```
+Nhận thêm = Còn lại (công thức trên) − tổng tiền ứng chưa trừ − phần âm của lần ghi lương trước
+Số tiền khoản lương = tổng các "Nhận thêm" dương
+```
+Ứng chưa trừ = khoản ứng chưa nằm trong `staff.list[].advs` của khoản lương nào. Nhận thêm âm: người đó nhận 0, phần âm trừ tiếp ở lần ghi lương sau.
+
 ## 11. Chi phí cố định
 `settings/costs.items` (key, cat, name, amount, br). Đầu tháng, mục nào chưa có chi phí `fixed = key` và `month = YYYY-MM` thì nhắc; bấm một lần tạo chi phí.
 

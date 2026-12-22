@@ -43,6 +43,9 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 |---|---|
 | Bán hàng (`sales`) | b_out, p_view, d_view |
 | Thủ kho (`stock`) | k_edit, n_in, n_ret, d_view |
+| Kế toán (`accountant`, CR-034) | k_cost, p_view, p_edit, p_pay, d_view, e_edit, r_view |
+| Quản lý (`manager`, CR-034) | Cố định: như chủ shop, trừ mọi việc tài khoản |
+| Chỉ xem kho (`viewer`, CR-034) | Cố định: chỉ màn Kho vải, không giá vốn; máy không nhận khách, phiếu, tiền |
 
 Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền. Ai cũng xem được tồn kho. Đổi quyền áp dụng ngay trên máy nhân viên; đổi vai thì máy đó tự tải lại app.
 
@@ -111,6 +114,7 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - **Số m thực tế từng cây** sửa được: thiếu → hao hụt, dư → lợi nhuận phát sinh.
 - Giá bán bắt buộc gõ (gợi ý mờ; khách cũ tự điền giá lần trước). Người không có quyền **Sửa giá bán**: ô giá khóa, tự điền giá lần trước của khách, khách mới hoặc khách lẻ thì giá niêm yết của mẫu. Mẫu chưa có giá thì app nhắc báo chủ shop.
 - **Nhớ giá theo khách**: chọn khách và mã vải (màu) thì giá tự điền là giá của **lần bán hoặc lần sửa phiếu gần nhất** của đúng mã đó cho đúng khách đó (theo thời điểm lưu phiếu; phiếu sửa giữ ngày gốc nhưng ghi thêm lúc sửa `edAt`, nên giá đã sửa thành giá nhớ mới). Giá này dùng cho mọi phiếu sau tới khi có lần bán/sửa mới hơn. Ưu tiên cùng màu, không có thì cùng mã khác màu. Bỏ qua phiếu thanh lý, dòng giá 0 và phiếu chuyển hàng nội bộ. Khách mới để trống. Người bán sửa tay trên phiếu đang làm thì giữ số đã sửa; đổi sang khách khác thì giá tự điền cũ bị xóa và điền lại theo khách mới.
+- **Giá lẻ, giá sỉ** ([CR-033](change-requests/CR-033-gia-le-gia-si.md)): mẫu vải có giá lẻ (`price`) và giá sỉ (`priceSi`); khách có nhóm giá Lẻ hoặc Sỉ. Tự điền: giá lần gần nhất của khách → giá theo nhóm → để trống. Khách sỉ mà mẫu chưa có giá sỉ thì để trống. Khách chưa chọn nhóm: như cũ.
 - Áp dụng ở cả cửa hàng chính (xưởng) và từng chi nhánh: mỗi nơi nhớ giá theo phiếu bán và khách của nơi đó (mục 4.11). Giá bán theo khách của từng đơn vị là riêng, không dùng chung giữa xưởng và chi nhánh, chỉ lưu giá lần bán gần nhất (chốt 18/12/2026, [CR-001](change-requests/CR-001-phieu-ban-ngon-ngu-co-chu.md)).
 - Phí **🚚 vận chuyển**, **🤝 hoa hồng (cò)**: số tiền, người nhận, mặc định **ghi nợ**, đổi được sang trả ngay. Trống cả tên và tiền thì bỏ qua; có một thì phải đủ cả hai (áp dụng cả phiếu chuyển hàng).
 - Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
@@ -128,7 +132,7 @@ Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu**
 - **Cùng một người ở hai nơi**: hai tên riêng, nối với nhau (lúc đặt tên trùng app hỏi, hoặc nút **Nối với tên ở nơi khác**; mỗi nơi một tên trong nhóm; chỉ nối cùng loại). Trang người đó và sổ công nợ có thêm khung **chỉ xem** cho từng nơi kia: số nợ, phiếu, các lần trả. Không cộng hai số nợ; báo cáo, vốn, quỹ không đọc khung này. Xem cần `p_view`, nối và bỏ nối cần thêm `p_edit`.
 - Khách quá hạn nợ (mặc định 30 ngày, đổi ở ⚙) báo đỏ.
 - **📥 Nhập … đầu kỳ** ở mỗi tab: số nợ cạnh từng tên, ngày chốt, thêm người mới; đổi số đã có cần PIN.
-- Tab **🧾 Chi phí cửa hàng**: + Ghi chi phí (loại, số tiền, nội dung, ngày, cách trả, ảnh, trả cho ai, trả ngay hay ghi nợ), **👥 Lương nhân viên** (ngày công/tháng, mỗi người lương tháng, ngày nghỉ; danh sách nhớ theo chi nhánh), **Chi phí cố định** hằng tháng (nhắc đầu tháng, bấm một lần ghi), kỳ xem riêng, tổng, danh sách.
+- Tab **🧾 Chi phí cửa hàng**: + Ghi chi phí (loại, số tiền, nội dung, ngày, cách trả, ảnh, trả cho ai, trả ngay hay ghi nợ), **👥 Lương nhân viên** (ngày công/tháng, mỗi người lương tháng, ngày nghỉ; danh sách nhớ theo chi nhánh), **Chi phí cố định** hằng tháng (nhắc đầu tháng, bấm một lần ghi), kỳ xem riêng, tổng, danh sách. **Ứng lương** ([CR-036](change-requests/CR-036-ung-luong.md)): mỗi nhân viên có ô ứng, xác nhận là lưu ngay thành khoản chi lương của ngày đó, ô trống lại; từng lần ứng ghi chữ nhỏ dưới tên; còn lại trừ tiền ứng, âm thì chữ đỏ có dấu −, chuyển trừ tháng sau.
 - Khoản chuyển khoản chưa có ảnh chứng từ báo đỏ.
 - AI gặp tên chưa có: nút **＋ Tạo khách "tên"** / **＋ Tạo NCC**.
 
@@ -224,11 +228,11 @@ Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận gi
 [CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) đợt 2. Chỉ có khi shop đã tạo ít nhất một tài khoản **Nhân viên cắt**; chưa có thì mọi màn như cũ.
 1. **Sinh việc**: đơn bàn giao, phiếu bán lập thẳng, phiếu chuyển lập thẳng có phần **cắt lẻ** thì có đúng một việc cắt; hàng nguyên cây thì không.
 2. **Giao việc**: admin, chủ shop chọn người cắt và lời dặn lúc báo hàng, lúc tính tiền, hoặc sau đó trong đơn, trong phiếu, trong **Bàn giao → Việc cắt**. Người khác lập thì việc nằm ở "Chưa giao cho ai", nút Bàn giao ở trang chủ hiện số việc này cho chủ shop. Bán hàng, Thủ kho chỉ xem.
-3. **Trạng thái**: Chờ cắt → Đang cắt → Đã cắt. Người cắt bấm Bắt đầu, rồi Đã cắt xong kèm ghi chú (không sửa số mét). Chủ shop bấm xong hộ, mở lại khi hàng chưa giao, đổi người (việc về Chờ cắt).
+3. **Trạng thái**: Chờ cắt → Đang cắt → Đã cắt. Người cắt bấm Bắt đầu, rồi Đã cắt xong kèm ghi chú (không sửa số mét). Chủ shop bấm xong hộ, mở lại khi hàng chưa giao, đổi người (việc về Chờ cắt). **Số cắt thật** ([CR-035](change-requests/CR-035-nguoi-cat-ghi-so-met-that.md)): lúc Đang cắt, người cắt sửa được số mét thật từng phần. Đơn bàn giao: số này điền sẵn cho người giao. Phiếu lập thẳng: không tự đổi tiền, phiếu báo "Cắt lệch" để chủ shop sửa phiếu hoặc bấm Đã xem.
 4. **Liên quan tới đơn**: chưa cắt xong thì người giao chưa bấm Hoàn thành được. Chủ shop chốt đơn, nơi nhận nhận hàng thì việc tự xong. Đổi phần cắt lẻ của đơn thì phải cắt lại, giữ người cắt. Hủy đơn, hủy phiếu thì bỏ việc; khôi phục phiếu thì việc về bước cũ. Sửa phiếu thì giữ người cắt cũ và cây đã chọn.
 5. Khóa, xóa tài khoản người cắt: việc chưa xong về "Chưa giao cho ai". Còn việc dở thì không đổi vai được.
 
 Việc cắt không đổi kho, tiền hay công thức nào. Vai **Nhân viên cắt** chỉ có màn Việc cắt của mình (Tổng cần làm, Đang làm, Chưa làm; việc xong trong ngày), không nhận giá, tên khách, công nợ, tin nhắn nhóm.
 
 ## 5. Xuất file
-PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo (cửa hàng chính có phần Toàn hệ thống), chốt sổ, chứng từ, sao lưu.
+PDF (jsPDF + html2canvas), Excel (SheetJS): hóa đơn, sao kê công nợ (bảng ¥ và đ cạnh nhau cho NCC tệ), tồn kho, danh sách phiếu, báo cáo (cửa hàng chính có phần Toàn hệ thống), chốt sổ, chứng từ, sao lưu. **In nhiệt** ([CR-032](change-requests/CR-032-in-nhiet-hoa-don-tem.md)): từ trang phiếu, khổ K80 hoặc K58, in hóa đơn hoặc tem dán gói (tem không có giá); in thẳng, lưu ảnh hoặc PDF đúng khổ.
