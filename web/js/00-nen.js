@@ -50,13 +50,17 @@ const RGR=[['Kho vải',[['k_edit','Thêm, sửa mẫu vải, kiểm kho'],['k_c
  ['Chi phí, báo cáo, cài đặt',[['e_edit','Ghi chi phí (thuê, lương, vận chuyển…)'],['r_view','Xem báo cáo'],['r_all','Xem báo cáo tổng hợp mọi nơi'],['a_shop','Sửa thông tin cửa hàng']]]];
 const RK=RGR.flatMap(g=>g[1].map(x=>x[0]));
 /* quyền mẫu của từng vai nhân viên, giống MEMBER trong server/tai-khoan.mjs */
-const ROLES={sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']],cutter:['Nhân viên cắt',[]],shipper:['Nhân viên giao',[]]};
+const ROLES={manager:['Quản lý',[]],accountant:['Kế toán',['k_cost','p_view','p_edit','p_pay','d_view','e_edit','r_view']],sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']],viewer:['Chỉ xem kho',[]],cutter:['Nhân viên cắt',[]],shipper:['Nhân viên giao',[]]};
 /* vai chỉ nhận việc được giao (CR-019): không có quyền nào để tích */
 const isWorker=r=>r==='shipper'||r==='cutter';
-const TKR={admin:'Admin',owner:'Chủ shop',sales:ROLES.sales[0],stock:ROLES.stock[0],cutter:ROLES.cutter[0],shipper:ROLES.shipper[0]};
+/* vai có quyền cố định, không có ô tích (CR-034) */
+const isFixed=r=>isWorker(r)||r==='manager'||r==='viewer';
+/* phần tài khoản: chủ shop, admin; quản lý thì không */
+const canAcc=()=>full&&myRole!=='manager';
+const TKR={admin:'Admin',owner:'Chủ shop',...Object.fromEntries(Object.entries(ROLES).map(([k,v])=>[k,v[0]]))};
 const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
 let RT=rOf(RK);const R=k=>!!RT[k];
-const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:full&&!!db,bangiao:RK.some(R)}[v]??true);
+const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:canAcc()&&!!db,bangiao:RK.some(R)}[v]??true);
 let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
 /* mã đang kinh doanh; mã đã dừng (off, CR-017) chỉ còn ở ⚙ Cài đặt và phiếu cũ */
 const fabLive=()=>Object.keys(F).filter(id=>!F[id].off);

@@ -18,7 +18,8 @@ import { makeLimiter } from "./gioi-han.mjs";
 import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
 import { makeDeliv, selfDeliv, delivForm, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutOpen, sameCut, cutView } from "./cat.mjs";
-import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, isWorker as workerRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
+import { stockView, isFabImg } from "./xem-kho.mjs";
+import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, hasAccounts, isWorker as workerRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -85,7 +86,7 @@ const cookieOf = (req, k) => {
   const m = (req.headers.cookie || "").split(/;\s*/).find((c) => c.startsWith(k + "="));
   return m ? decodeURIComponent(m.slice(k.length + 1)) : "";
 };
-const userOf = (a) => ({ uid: a.uid, username: a.username, name: a.name || a.username, role: a.role, admin: a.role === "admin", owner: a.role === "admin" || a.role === "owner" });
+const userOf = (a) => ({ uid: a.uid, username: a.username, name: a.name || a.username, role: a.role, admin: a.role === "admin", owner: hasAccounts(a.role) || a.role === "manager", accounts: hasAccounts(a.role) });
 const DEMO = userOf({ uid: "demo-owner", username: "demo", name: "Demo", role: "admin" });
 function userByUid(uid) {
   if (NO_AUTH) return DEMO;
@@ -224,6 +225,7 @@ function cutOps(u, list, { raw = new Set(), back = new Set(), picks = new Map() 
 }
 /** Một bước của việc cắt: bắt đầu, xong, đổi người, mở lại. */
 async function cutStep(u, id, b) {
+  if (u.role !== "cutter" && !isMember(u)) return { status: 403, error: "permission-denied" };
   const j = db.cutjobs?.[id], d = db.deliv?.[id], m = db.moves?.[id];
   const gone = j?.src === "deliv" ? !["wait", "ask"].includes(d?.st) : !m || (m.type === "tr" && m.st !== "wait");
   // Số cắt thật không quá số còn của cây; phiếu lập thẳng đã trừ kho phần này rồi thì cộng lại.
@@ -256,7 +258,7 @@ async function selfStep(u, id, b) {
 }
 /** Một bước của đơn bàn giao: đơn, kho, phiếu chuyển, cước ghi cùng lúc. */
 async function delivStep(u, id, b) {
-  if (u.role === "cutter") return { status: 403, error: "permission-denied" };
+  if (u.role !== "shipper" && !isMember(u)) return { status: 403, error: "permission-denied" };
   if (b.act === "self") return selfStep(u, id, b);
   if (b.act === "sent" && u.role === "shipper" && db.deliv?.[id]?.who === u.uid && cutOpen(db.cutjobs?.[id])) return { status: 409, error: "giao-cut" };
   const c = delivCtx(id), { error, lack, deliv, rolls, move, expense } = stepDeliv(db.deliv?.[id], b.act, b, delivWho(u), c);
@@ -417,15 +419,19 @@ function pinMatches(v) {
 }
 // Mã băm PIN không bao giờ gửi xuống trình duyệt.
 const hidePin = (c, id, d) => (c === "settings" && id === "shop" && d && "liqh" in d ? (({ liqh, ...rest }) => rest)(d) : d);
-const isWorker = (u) => workerRole(u.role);
+/** Vai chỉ nhận dữ liệu đã lọc: nhân viên cắt, giao, chỉ xem kho. */
+const isWorker = (u) => workerRole(u.role) || u.role === "viewer";
 // Nhân viên cắt, giao: chỉ việc của mình, đã lọc từng trường (cutView, workView); không phiên bản, không bảng nào khác. staff của mình để máy biết khi đổi vai.
-const workFor = (u) => ({ work: (u.role === "cutter" ? cutView : workView)(u.uid, db, Date.now()), staff: { [u.uid]: { role: u.role } }, $v: { start: START, docs: {} } });
+const workFor = (u) => ({ ...(u.role === "viewer" ? stockView(db) : { work: (u.role === "cutter" ? cutView : workView)(u.uid, db, Date.now()) }), staff: { [u.uid]: { role: u.role } }, $v: { start: START, docs: {} } });
+/** Nhật ký tài khoản và quyền của người khác chỉ dành cho người quản tài khoản (admin, chủ shop). */
+const accLog = (u, c, d) => !u.accounts && c === "logs" && d?.act === "account";
+const hideAcc = (u, c, id, d) => (u.accounts || c !== "staff" || id === u.uid || !d ? d : { role: d.role, name: d.name, ...(d.locked ? { locked: 1 } : {}) });
 function snapshotFor(u) {
   if (isWorker(u)) return workFor(u);
   const out = {}, read = canRead(u);
   for (const [c, docs] of Object.entries(db)) {
     const o = {};
-    if (read) for (const [id, d] of Object.entries(docs)) o[id] = hidePin(c, id, d);
+    if (read) for (const [id, d] of Object.entries(docs)) if (!accLog(u, c, d)) o[id] = hideAcc(u, c, id, hidePin(c, id, d));
     out[c] = o;
   }
   out.$v = versionsFor(u); // "$" không hợp lệ trong tên bảng nên không trùng bảng nào
@@ -437,9 +443,11 @@ const clients = new Set(); // { res, uid, token }
 const sse = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
 function broadcast(list, origin) {
   const permsChanged = list.some((o) => o.c === "staff" || o.c === "invites");
+  const stock = list.some((o) => ["fabrics", "rolls", "settings", "staff"].includes(o.c)); // máy Chỉ xem kho chỉ cần khi các bảng này đổi
   for (const cl of clients) {
     const u = userByUid(cl.uid);
     if (!u) continue;
+    if (u.role === "viewer" && !stock) continue;
     if (isWorker(u)) {
       const x = JSON.stringify(workFor(u)); // chỉ gửi khi đơn của người này đổi: việc khác của cửa hàng không lộ ra
       if (x !== cl.work) { cl.work = x; cl.res.write(`event: snapshot\ndata: ${x}\n\n`); }
@@ -448,8 +456,8 @@ function broadcast(list, origin) {
     if (!canRead(u)) continue;
     if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
     else {
-      const ops = list.map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
-      sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
+      const ops = list.filter((o) => !accLog(u, o.c, o.data)).map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
+      if (ops.length) sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
     }
   }
 }
@@ -673,7 +681,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (p === "/api/accounts" || p.startsWith("/api/accounts/")) {
-      if (!u.owner) return send(res, 403, { error: "permission-denied" });
+      if (!u.accounts) return send(res, 403, { error: "permission-denied" });
       const [uid, what, more] = p.slice("/api/accounts/".length).split("/");
       if (req.method === "GET" && !uid) return send(res, 200, { list: Object.values(accounts).filter((a) => u.admin || canManage(u, a.role)).map(publicAccount) });
       if (req.method !== "POST" || more !== undefined || (what !== undefined && what !== "password" && what !== "delete")) return send(res, 404, { error: "not_found" });
@@ -681,7 +689,7 @@ const server = http.createServer(async (req, res) => {
       if (!isObj(b)) return send(res, 400, { error: "invalid-argument" });
       const { status, ...out } = await inTurn(async () => {
         const now = who(req); // đọc lại khi tới lượt: người gọi có thể vừa bị khóa hoặc đổi vai
-        if (!now?.owner) return DENIED;
+        if (!now?.accounts) return DENIED;
         if (!uid) return createAccount(now, b);
         if (what === "delete") return deleteAccount(now, uid);
         return what ? setPassword(now, uid, b, cookieOf(req, "kamy_sid")) : updateAccount(now, uid, b);
@@ -731,8 +739,8 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { id });
     }
     if (req.method === "GET" && p.startsWith("/_blob/")) {
-      if (!isMember(u)) return send(res, 403, { error: "permission-denied" });
       const id = decodeURIComponent(p.slice(7));
+      if (!isMember(u) && !(u.role === "viewer" && isFabImg(db, id))) return send(res, 403, { error: "permission-denied" });
       const f = id.startsWith("local/") ? id.slice(6) : "";
       if (!okName(f)) return send(res, 404, { error: "not_found" });
       const file = path.join(ASSET_DIR, f);

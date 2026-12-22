@@ -19,6 +19,9 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Admin đổi PIN ngay lần đầu; PIN cũ không còn dùng được. Chủ shop không thấy ô đổi PIN, khôi phục, xóa toàn bộ.
 - ☐ Chủ shop tạo tài khoản Bán hàng, Thủ kho; mỗi người đăng nhập bằng tên tài khoản và thấy đúng nút được phép, không thấy mục Tài khoản.
 - ☐ Tài khoản: bấm vào một người thấy đúng quyền đang gán; đổi quyền thì máy người đó đổi theo ngay; đặt lại mật khẩu hoặc khóa thì máy người đó về màn đăng nhập.
+- ☐ Quản lý (CR-034): làm được mọi việc của cửa hàng, không thấy mục Tài khoản, Nhật ký không có dòng về tài khoản; hủy phiếu vẫn hỏi mật mã.
+- ☐ Kế toán (CR-034): thu chi, xem công nợ, báo cáo được; không thấy nút Nhập, Bán.
+- ☐ Chỉ xem kho (CR-034): chỉ có màn Kho, xem được ảnh vải, tồn từng nơi; không thấy giá vốn, khách, tiền.
 - ☐ Sửa tên đăng nhập của một nhân viên: máy đang mở vẫn dùng tiếp, lần đăng nhập sau phải dùng tên mới; đặt trùng tên người khác thì báo lỗi.
 - ☐ Tạo nhân viên không có email: được. Tạo chủ shop không có email, hoặc đổi nhân viên không email thành chủ shop: báo lỗi.
 - ☐ Xóa tài khoản nhân viên: hỏi mật mã, máy người đó bị đăng xuất ngay, phiếu cũ vẫn ghi tên người làm, tạo lại tên đó thì chỉ có quyền mẫu.

@@ -18,7 +18,7 @@ MySQL 8.4 trên máy (Docker), MariaDB trên Hostinger. Mọi câu SQL phải ch
 |---|---|---|---|
 | `docs` | `(coll, id)` | `data` JSON, `updated_at` | Dữ liệu của app, từng `coll` ở [03](03-MO-HINH-DU-LIEU.md) |
 | `doc_history` | `seq` tự tăng; chỉ mục `(coll, id, seq)`, `(at)` | `op` (`set`, `del`), `data` = bản **trước** khi đổi, `by_uid`, `by_name`, `at` | Ghi cùng giao dịch với `docs`. Không ghi cho `logs`, `members`. Giữ 180 ngày. Tạo mới không sinh dòng (chưa có bản cũ) |
-| `accounts` | `uid`; `username` duy nhất | `name`, `email`, `role` (`admin`, `owner`, `sales`, `stock`), `locked`, `salt`, `hash` (scrypt), `created_at`, `created_by` | Từ CR-004 |
+| `accounts` | `uid`; `username` duy nhất | `name`, `email`, `role` (`admin`, `owner`, `manager`, `accountant`, `sales`, `stock`, `viewer`, `cutter`, `shipper`), `locked`, `salt`, `hash` (scrypt), `created_at`, `created_by` | Từ CR-004 |
 | `account_sessions` | `token` | `uid`, `created_at` | Hết hạn sau 180 ngày, server dọn hằng ngày |
 | `users`, `sessions`, `meta` | – | – | Đăng nhập bằng email của bản trước CR-004. Giữ nguyên, không dùng nữa |
 | `schema_migrations` | `name` | `applied_at` | File đã chạy trong `server/db/` |

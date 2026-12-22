@@ -3,7 +3,7 @@ const PIN0={k:['vải nào sắp hết hàng?','còn bao nhiêu mét mã ','bán
 const pinGet=k=>{try{const v=JSON.parse(LSG('pin_'+k)||'null');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()):PIN0[k].slice()}catch{return PIN0[k].slice()}};
 const pinSet=(k,a)=>LSS('pin_'+k,JSON.stringify(a.slice(0,12)));
 const PINE={};
-function pinDraw(k){const w=$('#pin-'+k);if(!w)return;const L=pinGet(k),ed=PINE[k];
+function pinDraw(k){const w=$('#pin-'+k);if(!w)return;w.hidden=myRole==='viewer';const L=pinGet(k),ed=PINE[k];
  w.innerHTML=`<span class="pinl">📌</span>${L.map((t,i)=>`<button class="chip pinc${ed?' ed':''}" data-pi="${i}" title="${esc(t)}">${esc(t.trim().length>28?t.trim().slice(0,27)+'…':t.trim())}${ed?' <b aria-label="Bỏ ghim">✕</b>':''}</button>`).join('')}${ed?'<button class="chip pinx" data-pdone>Xong</button>':`<button class="chip pinx" data-padd>＋ Ghim lệnh</button>${L.length?'<button class="chip pinx" data-ped aria-label="Bỏ bớt lệnh ghim">✎</button>':''}`}`}
 function pinWire(k,ta){const b=ta.closest('.bar.cmd');if(!b||$('#pin-'+k))return;const w=document.createElement('div');w.className='pinr';w.id='pin-'+k;b.after(w);pinDraw(k);
  w.onclick=e=>{const bt=e.target.closest('button');if(!bt)return;const d=bt.dataset,L=pinGet(k);
