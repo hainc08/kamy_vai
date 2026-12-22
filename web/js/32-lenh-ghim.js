@@ -21,9 +21,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mkp]');if(
  toast('Đã thêm '+F[fab].code+(b.dataset.ac?' '+b.dataset.ac:''))});
 let vt=null;
 /* ô tìm ở Kho: lọc, hỏi AI, hoặc chuyển lệnh sang Nhập/Bán */
-/* ret khách trả, ncc trả cho nhà cung cấp, in nhập, out bán. "Trà" là tên người, "trả tiền" không phải trả vải */
-function verbOf(t){const n=norm(String(t||'').normalize('NFC').replace(/(^|\s)trà(?=\s|$)/gi,'$1_'));if(/^(ban|xuat)\b/.test(n))return 'out';
- if(/\btra lai\b|^khach tra\b(?! (tien|no)\b)|^tra hang\b/.test(n))return /\bncc\b|\bnha cung cap\b/.test(n)&&!/^khach\b/.test(n)?'ncc':'ret';if(/^(nhap|nhan hang)\b/.test(n))return 'in';if(/^(ban|xuat|lay|cat)\b|\bban cho\b|\bxuat cho\b/.test(n))return 'out';return ''}
+/* ret khách trả, ncc trả cho nhà cung cấp, in nhập, out bán. "Trà" là tên người, "bạn" không phải "bán", trả tiền, trả nợ không phải trả vải */
+function verbOf(t){const n=norm(String(t||'').normalize('NFC').replace(/(^|\s)(trà|bạn)(?=\s|$)/gi,'$1_'));if(/^ban\b/.test(n))return 'out';
+ const m=/^nhap\b/.test(n)?n.split(/\d/)[0]:n;
+ if(/\btra (lai|hang)\b(?! (tien|no)\b)|\bkhach\b[^\d]*\btra\b(?! (lai )?(tien|no)\b)(?! *\d+ ?(k|tr|trieu|nghin)\b)/.test(m))return /^xuat\b/.test(n)||/\bncc\b|\bnha cung cap\b/.test(n)&&!/^khach\b/.test(n)?'ncc':'ret';
+ if(/^(nhap|nhan hang)\b/.test(n))return 'in';if(/^(ban|xuat|lay|cat)\b|\bban cho\b|\bxuat cho\b/.test(n))return 'out';return ''}
 function kMsg(h,ok){const b=$('#kmsg');b.hidden=!h;b.className='note'+(ok?' ok':'');b.innerHTML=h}
 async function khoGo(){const ta=$('#kq'),t=ta.value.trim(),A=AT.k;if(!t&&!A.length)return;const v=t?verbOf(t):null;if(v==='out'&&!await dvFree())return;
  if(v&&v!=='out')return sangNhap(v,'k');

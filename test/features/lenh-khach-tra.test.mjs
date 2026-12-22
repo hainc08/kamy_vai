@@ -100,3 +100,28 @@ test('màn Nhập đang sửa phiếu cũ: không chuyển, câu lệnh còn đ�
     assert.equal(await p.inputValue('#bq'), t); assert.deepEqual({ ...(await nhap()), v: 'nhap' }, cu);
   }
 }));
+
+test('câu nói nào ra loại phiếu nào', () => shop(async ({ p }) => {
+  const C = { ret: ['Lan trả hàng K01 đen 12', 'khách Lan trả K01 đen 12', 'nhập hàng khách trả Lan K01 đen 12', 'nhận hàng khách trả lại Lan K01 đen 12', 'bạn Lan trả lại K01 đen 12', 'Lan K01 đen 12 trả lại'],
+    in: ['nhập từ Xưởng Thử K01 đen 45, hàng lỗi trả lại sau', 'nhap K01 den 45'], ncc: ['xuất trả lại NCC K01 đen 12', 'trả hàng nhà cung cấp K01'],
+    out: ['bán cho Lan K01 đen 5', 'xuất cho Lan K01 đen 5'], '': ['Lan K01 đen 5, trả lại tiền thừa 20k', 'khách Lan lấy K01 đen 5 trả 200k', 'khách trả tiền Lan', 'khách Trà K01 đen 5', 'K01 đen 5'] };
+  for (const [v, L] of Object.entries(C)) for (const t of L) assert.equal(await p.evaluate((x) => window.__kamy.verbOf(x), t), v, t);
+}));
+
+test('cửa hàng Lan, bạn Lan vẫn là Lan; khách tên Minh không bị bỏ', () => shop(async ({ p, go, lenh }) => {
+  await go('ban');
+  for (const t of ['bán cho cửa hàng Lan K01 đen 5', 'bán cho bạn Lan K01 đen 5']) { await lenh('#bq', t); assert.equal(await p.evaluate(() => { const b = window.__kamy.BP; window.__kamy.BP = ''; return b; }), 'lan', t); }
+  await lenh('#bq', 'bán cho Minh K01 đen 5'); assert.match(await p.innerText('#bmsg'), /Chưa có khách "Minh"/);
+}));
+
+test('nhập: "3 cây x 50" là ba cây; đếm lệch thì nói không khớp', () => shop(async ({ p, go, lenh, nhap }) => {
+  await go('nhap'); await lenh('#nq', 'K01 đen 10x50 2 cây 45 48'); assert.match(await p.innerText('#nmsg'), /không khớp/); assert.deepEqual((await nhap()).vai, []);
+  await lenh('#nq', 'K01 đen 3 cây x 50'); assert.deepEqual((await nhap()).vai[0][2], [['Đen', ['50', '50', '50']]]);
+}));
+
+test('màn Nhập còn file hoặc câu lệnh chưa điền: hỏi trước, Đồng ý thì không lẫn vào phiếu trả; ngày và ghi chú không theo sang', () => shop(async ({ p, go, lenh, nhap, man }) => {
+  await go('nhap'); await p.setInputFiles('#naif', { name: 'bang-ke.txt', mimeType: 'text/plain', buffer: Buffer.from('K01 xanh 99') }); await p.waitForSelector('#nath .attc');
+  await go('ban'); await lenh('#bq', 'khách trả lại Lan K01 đen 12'); await p.click('#sh2 [data-n]'); assert.equal(await p.locator('#nath .attc').count(), 1);
+  await p.press('#bq', 'Enter'); await p.click('#sh2 [data-y]'); await man('nhap'); assert.deepEqual(bo(await nhap()), TRA); assert.equal(await p.locator('#nath .attc').count(), 0);
+  await p.fill('#nq', 'K01 đen 7'); await go('ban'); await lenh('#bq', 'khách trả lại Lan K01 đen 5'); await p.click('#sh2 [data-n]'); assert.equal(await p.inputValue('#nq'), 'K01 đen 7');
+}));
