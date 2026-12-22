@@ -46,7 +46,7 @@ const HELP=[
 <li>Bấm <b>Tiếp tục: tính tiền</b>. Nếu chưa tích phí, có <b>chữ đỏ nhắc</b>.</li><li>Ghi <b>chiết khấu</b> nếu có. Ô <b>Khách đưa</b> mặc định để trống, nghĩa là khách <b>chưa trả, ghi nợ cả phiếu</b>. Khách trả bao nhiêu thì gõ số đó, hoặc bấm <b>Khách trả đủ</b>. Khách lẻ thì app điền sẵn đủ tiền.</li>
 <li>Chọn tiền mặt hay chuyển khoản (chuyển khoản thì gắn ảnh 📎). Bấm <b>Lưu phiếu bán</b>.</li></ol>
 <div class="warn">⚠ Bán <b>thấp hơn giá vốn</b> sẽ bị chặn. Muốn thanh lý phải nhập mật mã chung. Phiếu đó vào mục <b>Thanh lý</b>.</div>`},
- {g:'Việc hằng ngày',id:'giao',ic:'🚚',t:'Bàn giao: báo hàng trở, việc cắt, phiếu giao hàng, nhắn tin',ok:()=>1,b:`
+ {g:'Việc hằng ngày',id:'giao',ic:'🚚',t:'Bàn giao: báo hàng trở, việc cắt, phiếu giao hàng, nhắn tin',ok:()=>myRole!=='viewer',b:`
 <p>Vào <b>thanh menu → 🚚 Bàn giao</b>. Dùng khi hàng cần người chở đi, giá tính sau. Bán ngay tại quầy thì cứ làm ở <b>Bán vải</b>, phiếu tự có trong Lịch sử của Bàn giao.</p>
 <h4>Các bước</h4><ol><li>Bấm <b>+ Báo hàng trở</b>, chọn khách hoặc chi nhánh, chọn vải, bên vận chuyển, tiền cước (nếu có), chọn <b>Người giao</b> hoặc <b>Shop tự giao</b> → <b>Xác nhận báo hàng</b>. Không cần giá, kho chưa trừ.</li>
 <li>Người giao thấy đơn trên điện thoại của mình, sửa số thật rồi bấm <b>Hoàn thành</b>: kho trừ lúc này.</li>
@@ -60,7 +60,7 @@ const HELP=[
 <li>Kho sẽ báo "đang giữ cho khách". Bán cho người khác mà lấn vào phần giữ thì có nhắc.</li>
 <li>Khách đến lấy: ở <b>Bán vải</b>, bấm vào đơn trong khung <b>Đang giữ hàng</b> → <b>Khách lấy hàng, làm phiếu bán</b>. Tiền cọc tự trừ, chỉ thu thêm phần còn lại.</li>
 <li>Khách không lấy: bấm đơn → <b>Hủy giữ hàng</b> (cần mật mã) → chọn trả lại cọc, giữ cọc lần sau, hoặc khách bỏ cọc.</li></ol>`},
- {g:'Việc hằng ngày',id:'slip',ic:'🧾',t:'Sau khi lưu phiếu: gửi, in, sửa, hủy',ok:()=>1,b:`
+ {g:'Việc hằng ngày',id:'slip',ic:'🧾',t:'Sau khi lưu phiếu: gửi, in, sửa, hủy',ok:()=>myRole!=='viewer',b:`
 <ol><li>Lưu xong, hóa đơn hiện ngay với dấu ✓.</li><li><b>Copy gửi Zalo</b>: dán vào Zalo cho khách.</li><li><b>📄 PDF</b> để in hoặc gửi. <b>📊 Excel</b> để lưu trữ.</li>
 <li><b>Sửa phiếu</b> (cần mật mã): phiếu cũ hủy, mở lại phiếu điền sẵn, sửa rồi lưu. Phiếu và tiền giữ <b>ngày cũ</b>, nên doanh thu tháng cũ đổi theo.</li><li><b>Hủy phiếu</b> (cần mật mã và lý do): vải trả lại kho, tiền và công nợ tự tính lại.</li><li><b>Khôi phục phiếu đã hủy</b>: vào <b>Phiếu</b> → <b>Đã hủy</b>, bấm phiếu, xem các thay đổi ở kho, công nợ, quỹ rồi bấm <b>Khôi phục phiếu</b> (cần mật mã). Cây vải đã bán cho người khác thì không khôi phục được, máy ghi rõ thiếu gì.</li>
 <li>Xem lại phiếu cũ: vào <b>Phiếu</b>, bấm vào phiếu. Hoặc vào <b>Khách, công nợ</b>, bấm tên khách (khách không ghi tên thì bấm <b>Khách lẻ</b>), bấm vào phiếu rồi <b>Sửa phiếu</b>.</li><li><b>📷 Thêm ảnh vào hóa đơn cũ</b>: mở phiếu, kéo xuống ô <b>Ảnh hóa đơn, chứng từ của phiếu</b>, bấm <b>＋</b> chọn ảnh. Bấm ✕ trên ảnh để xóa (cần mật mã). Sửa phiếu vẫn giữ ảnh.</li></ol>`},
@@ -136,9 +136,9 @@ const HELP=[
 <h4>Trang Báo cáo xếp thành từng khung</h4><ul><li><b>💼 Vốn, tiền</b>: 3 thẻ xếp dọc. <b>💰 Tồn quỹ</b>: tổng tiền đang có, chia ô tiền mặt và tài khoản (bấm ô để nhập, bổ sung, rút). <b>🏁 Vốn ban đầu</b>: chia tiền + hàng kỳ trước và công nợ kỳ trước (bấm để xem, nhập). <b>📊 Vốn thực tế</b>: tiền, hàng, khách nợ đang có; bên dưới là số shop còn nợ, số sau khi trừ công nợ và tăng/giảm so với vốn ban đầu (bấm để xem cách tính).</li><li><b>📈 Kết quả kinh doanh</b>: chọn thời gian, 4 ô doanh thu thuần, lãi gộp, chi phí, lợi nhuận ròng, rồi bảng lãi lỗ chi tiết.</li><li>Tiếp theo: dòng tiền, công nợ hiện tại (bấm ô để mở sổ công nợ), chi phí cửa hàng, hòa vốn, vải bán chạy, khách mua nhiều.</li></ul>
 <h4>Vốn ban đầu</h4><p><b>Vốn ban đầu</b> = tiền mặt kỳ trước + tiền tài khoản kỳ trước + hàng tồn kho kỳ trước (theo giá vốn) + khách nợ kỳ trước − nợ NCC kỳ trước − chi phí còn nợ kỳ trước. Số này <b>giữ nguyên</b>, chỉ đổi khi bạn sửa hoặc bổ sung số dư kỳ trước (bấm ô Vốn ban đầu hoặc nút <b>📥 Nhập, bổ sung số dư kỳ trước</b>), hoặc khi sửa số lượng tồn kho và chọn lý do “tồn kho đầu kỳ”. Không theo thời gian chọn.</p>
 <h4>Gom chứng từ để báo cáo thuế</h4><ol><li><b>Báo cáo</b> → <b>📷 Chứng từ CK</b>. Chọn kỳ, hạng mục.</li><li><b>📄 PDF gom ảnh</b>: trang đầu là bảng kê, sau đó mỗi trang 2 ảnh có ghi ngày, số tiền, người.</li><li><b>📊 Excel</b>: danh sách đầy đủ.</li></ol>`},
- {g:'Chủ shop',id:'nv',ic:'🧑‍💼',t:'Tài khoản nhân viên, phân quyền',ok:()=>full,b:`
+ {g:'Chủ shop',id:'nv',ic:'🧑‍💼',t:'Tài khoản nhân viên, phân quyền',ok:canAcc,b:`
 <h4>Thêm nhân viên</h4><ol><li>Vào <b>Tài khoản</b> → <b>+ Tạo tài khoản</b>.</li><li>Gõ tên tài khoản (để đăng nhập), tên hiển thị, email, mật khẩu ban đầu.</li>
-<li>Chọn vai <b>Bán hàng</b> hoặc <b>Thủ kho</b>, tích thêm bớt quyền nếu cần. Bấm <b>Tạo tài khoản</b>.</li><li>Báo tên tài khoản và mật khẩu cho nhân viên để đăng nhập.</li></ol>
+<li>Chọn vai. <b>Bán hàng</b>, <b>Thủ kho</b>, <b>Kế toán</b> tích thêm bớt quyền được. <b>Quản lý</b> làm mọi việc như chủ shop, trừ phần Tài khoản. <b>Chỉ xem kho</b> chỉ thấy tồn kho và giá lẻ. Bấm <b>Tạo tài khoản</b>.</li><li>Báo tên tài khoản và mật khẩu cho nhân viên để đăng nhập.</li></ol>
 <h4>Sửa quyền, đặt lại mật khẩu, khóa</h4><ol><li>Vào <b>Tài khoản</b>, bấm vào người cần sửa.</li><li>Đổi tên, email, vai, quyền rồi bấm <b>Lưu thay đổi</b>. Quyền mới có hiệu lực ngay.</li><li>Nhân viên quên mật khẩu: gõ mật khẩu mới → <b>Đặt lại mật khẩu</b>.</li><li>Nhân viên nghỉ việc: <b>Khóa tài khoản</b>. Phiếu cũ giữ nguyên.</li></ol>
 <div class="tip">💡 Nhân viên chỉ thấy và làm được phần được cấp quyền. Hướng dẫn này cũng chỉ hiện phần họ dùng.</div>`},
  {g:'Chủ shop',id:'cn',ic:'🏪',t:'Chi nhánh: kho, khách, công nợ riêng, chuyển hàng',ok:()=>1,b:`

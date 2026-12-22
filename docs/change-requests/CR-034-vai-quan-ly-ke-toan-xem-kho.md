@@ -38,6 +38,8 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - Kế toán: chủ shop tích thêm, bớt từng quyền được như Bán hàng, Thủ kho. Quản lý và Chỉ xem kho có quyền cố định.
 - Quản lý vẫn phải nhập mật mã chung khi sửa, hủy, xóa; không đổi được mật mã chung, không xóa hay khôi phục toàn bộ dữ liệu (vẫn chỉ admin).
 - Chỉ chủ shop và admin tạo được ba vai này.
+- Quản lý xem được giá vốn, lãi, vốn như chủ shop.
+- Chỉ xem kho thấy tồn kho mọi nơi, giá lẻ, ảnh, vị trí để hàng. Không nhận giá sỉ, ghi chú mẫu vải, số phần khách đang giữ, hàng đang chuyển, tin nhắn nhóm; không thấy mã đã dừng kinh doanh.
 
 ## Ảnh hưởng
 
@@ -47,14 +49,14 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Quản lý làm được việc của chủ shop nhưng mọi API tài khoản trả 403
-- [ ] Kế toán không bán, nhập, hủy phiếu được, kể cả gọi thẳng API
-- [ ] Chỉ xem kho: dữ liệu tải về không có khách, tiền, giá vốn
+- [x] Quản lý làm được việc của chủ shop nhưng mọi API tài khoản trả 403
+- [x] Kế toán không bán, nhập, hủy phiếu được, kể cả gọi thẳng API
+- [x] Chỉ xem kho: dữ liệu tải về không có khách, tiền, giá vốn
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-034-vai-tro` | 22/12/2026 | Test `test/server.vai-tro.test.mjs`, `test/features/vai-tro.test.mjs`. Dữ liệu cho Chỉ xem kho lọc ở `server/xem-kho.mjs` |
 | prod | | | |
