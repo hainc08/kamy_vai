@@ -150,3 +150,24 @@ test('CR-035: phiếu lập thẳng chỉ ghi thêm số cắt thật, số lư�
   await co(p, /Cắt thật[\s\S]*9,5 m/i); assert.doesNotMatch(await p.innerText('#sh'), /Cắt lệch|Đã xem/);
   assert.deepEqual(await p.evaluate((id) => [window.__kamy.RAW.MV.find((m) => m.id === id).total, window.__kamy.RL.r1.left], id), [700000, 40]);
 }));
+
+const HAI = [{ fab: 'f1', color: 'Đen', whole: 0, cuts: [{ roll: 'r1', qty: 10 }] }, { fab: 'f1', color: 'Đen', whole: 1, cuts: [{ roll: 'r2', qty: 30, whole: 1 }] }];
+test('CR-035 sau rà: cắt xong lúc người giao đang gõ thì chỉ điền ô chưa sửa', () => shop(async ({ a, giao, don, cat, moApp }) => {
+  await don('d1', { cut: { to: a.uid }, lines: HAI }); const g = await moApp(giao.cookie); await g.waitForSelector('[data-w="d1"] [data-q="1"]'); await g.fill('[data-w="d1"] [data-q="1"]', '28');
+  await cat('d1', 'start', {}, a.cookie); await cat('d1', 'done', { real: [[9.5]] }, a.cookie);
+  await g.waitForFunction(() => document.querySelector('[data-w="d1"] [data-q="0"]')?.value === '9,5'); assert.equal(await g.inputValue('[data-w="d1"] [data-q="1"]'), '28');
+}));
+
+test('CR-035 sau rà: đang mở màn chốt mà cắt xong thì điền số cắt thật, báo rõ; số chủ shop đã sửa thì giữ', () => shop(async ({ p, a, don, cat, go }) => {
+  await don('d1', { cut: { to: a.uid } }); await cat('d1', 'start', {}, a.cookie);
+  await go(); await p.click('#dv-open [data-dvo="d1"]'); await p.click('#sh [data-dvb="close"]'); await p.waitForSelector('#v-ban.dvc');
+  await cat('d1', 'done', { real: [[9.5]] }, a.cookie); await co(p, /Người cắt ghi[\s\S]*9,5 m/, '#dvn'); assert.equal(await p.evaluate(() => window.__kamy.SL[0].qty), '9,5');
+  await p.evaluate(() => { window.__kamy.SL[0].qty = '10'; window.__kamy.renderBan(); }); assert.equal(await p.evaluate(() => window.__kamy.SL[0].qty), '10', 'chủ shop gõ lại 10 thì giữ 10');
+}));
+
+test('CR-035 sau rà: màn chốt đã sửa số thì số cắt thật về sau không đè', () => shop(async ({ p, a, don, cat, go }) => {
+  await don('d1', { cut: { to: a.uid } }); await cat('d1', 'start', {}, a.cookie);
+  await go(); await p.click('#dv-open [data-dvo="d1"]'); await p.click('#sh [data-dvb="close"]'); await p.waitForSelector('#v-ban.dvc');
+  await p.evaluate(() => { window.__kamy.SL[0].qty = '9'; window.__kamy.renderBan(); });
+  await cat('d1', 'done', { real: [[9.5]] }, a.cookie); await co(p, /Người cắt ghi/, '#dvn'); assert.equal(await p.evaluate(() => window.__kamy.SL[0].qty), '9');
+}));

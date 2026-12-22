@@ -66,3 +66,8 @@ test('CR-035: số cắt thật điền sẵn, sửa được; gõ sai thì báo
   await p.click('[data-w="d1"] [data-cd]'); assert.match(await p.innerText('#sh2'), /9,5 m[\s\S]*10 m/); await p.click('#sh2 [data-y]'); await cho([1, 0, 1]);
   await p.click('#ct-l summary'); assert.match(await p.innerText('#ct-l details'), /cắt thật 9,5 m/i);
 }));
+
+test('CR-035 sau rà: chủ shop đổi lời dặn thì số cắt thật đang gõ vẫn còn', () => shop(async ({ p, don, cho }) => {
+  await p.click('[data-w="d1"] [data-cs]'); await cho([1, 1, 0]); const o = '[data-w="d1"] [data-cq]'; await p.fill(o, '9,5');
+  await don('d1', undefined, 'Lời dặn mới'); await p.waitForFunction(() => /Lời dặn mới/.test(document.querySelector('[data-w="d1"]').innerText)); assert.equal(await p.inputValue(o), '9,5');
+}));

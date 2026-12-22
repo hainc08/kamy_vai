@@ -18,6 +18,7 @@ const ctWarn=id=>{const s=RAW.CJ[id]?.st;return s==='doing'?' <b>Vải đang c�
 /* số cắt thật (CR-035): điền vào các dòng hàng của đơn, đúng phần cắt; chưa cắt xong thì giữ số báo */
 function ctReal(id,lines){const j=RAW.CJ[id],P=j?.st==='done'?dvCuts(j.lines):[];return (lines||[]).map(l=>({...l,cuts:(l.cuts||[]).map(x=>{const i=x.whole?-1:P.findIndex(y=>y.fab===l.fab&&y.color===(l.color||'')&&y.roll===x.roll&&y.qty===x.qty),r=i<0?undefined:P.splice(i,1)[0].real;return r===undefined?x:{...x,qty:r}})}))}
 const ctRealT=j=>dvCuts(j.lines).some(x=>x.real!==undefined)?dvTxt(dvSum({lines:j.lines.map(l=>({...l,cuts:l.cuts.map(x=>({...x,qty:x.real??x.qty}))}))}),'a'):'';
+const ctLech=j=>!!j&&j.st==='done'&&dvCuts(j.lines).some(x=>x.real!==undefined&&dvNe(x.real,x.qty));
 const ctBox=id=>`<div data-ctb="${esc(id)}">${ctIn(id)}</div>`;
 function ctIn(id){const j=RAW.CJ[id];if(!j||!CTS[j.st])return '';const o=ctOpen(j),d=RAW.DL[id],m=d?null:RAW.MV.find(x=>x.id===id),gone=d?!['wait','ask'].includes(d.st):!m||(m.type==='tr'&&trSt(m)!=='wait'),kv=(k,v)=>v?`<span>${k}</span><b>${v}</b>`:'';
  return `<h3>Cắt vải ${ctTag(id)}</h3><div class="dvk">${kv('Phải cắt',esc(dvTxt(dvSum(j),'a')))}${kv('Cắt thật',esc(ctRealT(j)))}${full&&o?'':kv('Người cắt',esc(j.whoName||(o?'Chưa giao cho ai':'')))}${kv('Dặn người cắt',esc(j.note))}${kv('Người cắt ghi',esc(j.say||''))}${j.startAt?kv('Bắt đầu',when(j.startAt)):''}${j.endAt?kv('Xong',when(j.endAt)):''}</div>

@@ -17,6 +17,14 @@ export const cutLines = (lines) => (lines || []).map((l) => ({ fab: l.fab, color
 /** Từng phần phải cắt, không kể cách chia và thứ tự dòng: mở lại đơn để sửa thì mỗi cây thành một dòng. */
 const pieces = (lines) => cutLines(lines).flatMap((l) => l.cuts.map((x) => JSON.stringify([l.fab, l.color, x.roll, x.qty]))).sort().join();
 export const sameCut = (a, b) => pieces(a) === pieces(b);
+/** Phiếu mới lấy đúng số phải cắt hoặc số đã cắt thật của từng phần (CR-035): trả dòng cắt cũ theo số mới, giữ `real`; phần nào khác hẳn thì null. */
+function asCut(old, lines) {
+  const want = cutLines(lines).flatMap((l) => l.cuts.map((x) => ({ fab: l.fab, color: l.color, ...x })));
+  const take = (l, x, q) => { const i = q === undefined ? -1 : want.findIndex((y) => y.fab === l.fab && y.color === l.color && y.roll === x.roll && y.qty === q); return i >= 0 && !!want.splice(i, 1); };
+  let ok = true;
+  const out = old.map((l) => ({ ...l, cuts: l.cuts.map((x) => { if (take(l, x, x.qty)) return x; if (take(l, x, x.real)) return { ...x, qty: x.real }; ok = false; return x; }) }));
+  return ok && !want.length ? out : null;
+}
 
 /**
  * Việc cắt của một đơn hoặc phiếu vừa lập hay vừa sửa. Trả {} khi không phải ghi gì.
@@ -30,11 +38,11 @@ export function planCut(s, prev, pick, who, c) {
   const lines = cutLines(s.lines), was = prev && (prev.st === "cancel" ? prev.was : prev.st);
   if (!lines.length) return prev && prev.st !== "cancel" ? { cut: cancelCut(prev, who, c.now) } : {};
   if (!prev && !Object.keys(c.crew).length) return {}; // cửa hàng chưa có tài khoản cắt: làm như trước giờ
-  const same = !!prev && sameCut(prev.lines, lines), done = same && was === "done";
+  const y = !!prev && sameCut(prev.lines, lines), kept = y ? prev.lines : prev && was === "done" ? asCut(prev.lines, s.lines) : null, same = !!kept, done = same && was === "done";
   const old = prev?.who || "", to = done ? old : pick?.to ?? (nameOf(c, old) ? old : "");
   const st = done || (same && to === old) ? was : "wait", note = pick?.note !== undefined ? text(pick.note, 200) : prev?.note || "";
-  if (same && st === prev.st && to === old && note === prev.note && s.no === prev.no) return {};
-  return { cut: { ...(st === "wait" ? without(prev, "was", "startAt", "endAt", "say") : without(prev, "was")), src: s.src, no: s.no, br: s.br || "", lines: done ? prev.lines : lines, note, st,
+  if (y && st === prev.st && to === old && note === prev.note && s.no === prev.no) return {};
+  return { cut: { ...(st === "wait" ? without(prev, "was", "startAt", "endAt", "say") : without(prev, "was")), src: s.src, no: s.no, br: s.br || "", lines: done ? kept : lines, note, st,
     who: to, whoName: done ? prev.whoName : nameOf(c, to), at: prev?.at ?? c.now, hist: hist(prev, who, c.now, prev ? "edit" : "new") } };
 }
 export const cancelCut = (j, who, now) => ({ ...j, st: "cancel", was: j.st, hist: hist(j, who, now, "cancel") });
