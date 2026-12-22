@@ -24,6 +24,12 @@
 
 (Trả lời danh sách gợi ý so sánh với kamy_home, 22/12/2026. Số thứ tự theo danh sách gợi ý.)
 
+Chủ dự án nói rõ thêm 22/12/2026, khi được hỏi cắt lệch thì tiền có tự đổi không:
+
+> Người quyết định cuối cùng xác nhận chính là quyết định đơn hàng cuối cùng, mấy cái kia không quan trọng vì chỉ khi số lượng và tiền khớp , người xác nhận  cuối cùng mới xác nhận, sẽ ko có sai số, và quan trọng hơn có thể sửa lại phiếu được  du đã bán rôi ở trong phần lịch sử của từng khách hàng cũng như khách lẻ,
+
+Vì vậy bỏ phần nhắc "Cắt lệch" và nút "Đã xem" đã ghi trước đó. Phần sửa phiếu đã bán từ lịch sử khách: [CR-037](CR-037-lich-su-khach-le.md).
+
 Hiện nay: người cắt chỉ bấm Bắt đầu, Đã cắt xong và ghi chú, không sửa số mét ([CR-004](CR-004-tai-khoan-phan-quyen-viec-cat-giao.md)); việc cắt không đổi kho, tiền.
 
 ## Các ý
@@ -32,11 +38,12 @@ Hiện nay: người cắt chỉ bấm Bắt đầu, Đã cắt xong và ghi ch�
 |---|---|---|---|---|
 | 1 | Ghi số thật | Chỉ ghi chú chữ | Lúc Đang cắt, mỗi phần cắt có ô số điền sẵn số phải cắt; cắt lệch thì sửa, rồi Đã cắt xong. Lưu cả số giao và số thật | Không |
 | 2 | Đơn bàn giao chưa giao | Người giao tự sửa số thực tế | Số cắt thật điền sẵn vào ô số thực tế của người giao; người giao vẫn sửa được. Kho trừ lúc Hoàn thành như cũ | Không |
-| 3 | Phiếu bán, phiếu chuyển lập thẳng | Kho và tiền đã tính lúc lưu phiếu | Không tự đổi tiền, công nợ của khách. Phiếu hiện **⚠ Cắt lệch: phiếu 10 m, cắt thật 9,5 m**, và chủ shop thấy ở Bàn giao → Việc cắt; chủ shop bấm Sửa phiếu (mật mã) để sửa theo số thật, hoặc bấm Đã xem để bỏ nhắc | Không |
+| 3 | Phiếu bán, phiếu chuyển lập thẳng | Kho và tiền đã tính lúc lưu phiếu | Số trên phiếu là số chốt, không đổi theo số cắt. Phiếu chỉ ghi thêm số cắt thật để đối chiếu, không báo lệch, không có nút Đã xem. Cần đổi thì bấm Sửa phiếu như thường | Không |
+| 4 | Ai quyết định | Chủ shop chốt đơn | Người xác nhận cuối cùng (chủ shop chốt đơn) quyết định số lượng, tiền. Số của người cắt, người giao chỉ điền sẵn hoặc để đối chiếu | Không |
 
 Người viết CR tự chọn, chủ dự án sửa được:
 - Số thật phải lớn hơn 0 và không quá số còn của cây cộng phần đang cắt; server kiểm.
-- Tiền của khách chỉ đổi khi chủ shop đồng ý, vì khách có thể đã trả tiền hoặc nhận phiếu.
+- Đơn chưa giao mà chủ shop chốt luôn thì màn chốt cũng điền sẵn số cắt thật, sửa được.
 - Chủ shop mở lại việc cắt thì số thật cũ bỏ đi.
 
 ## Ảnh hưởng
@@ -49,7 +56,8 @@ Người viết CR tự chọn, chủ dự án sửa được:
 ## Nghiệm thu
 
 - [ ] Cắt lệch ở đơn bàn giao: người giao thấy sẵn số thật
-- [ ] Cắt lệch ở phiếu lập thẳng: chủ shop được nhắc, tiền không tự đổi
+- [ ] Cắt lệch ở phiếu lập thẳng: phiếu ghi số cắt thật, số lượng và tiền không đổi
+- [ ] Chủ shop chốt số khác số cắt thật: phiếu theo số chủ shop chốt
 - [ ] Số thật quá số còn của cây bị từ chối
 
 ## Tiến độ
