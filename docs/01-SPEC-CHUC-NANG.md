@@ -69,7 +69,7 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 ## 4. Màn hình và chức năng
 
 ### 4.1. Kho vải (trang chủ)
-- Nút **🚚 Bàn giao** kèm số đơn đang chờ và số tin chưa đọc (mục 4.13). Nút **💰 Thu chi** (mục 4.12, [CR-018](change-requests/CR-018-trang-chu-thu-chi.md); Bán vải, Nhập vải vào từ thanh menu), **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
+- Hai nút to đầu trang: **⬇ Nhập vải**, **✂ Bán vải** ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)); ai không có quyền thì không thấy nút đó. Thanh menu (điện thoại ở dưới cùng, máy tính ở trên): Kho vải, **💰 Thu chi** (mục 4.12, [CR-018](change-requests/CR-018-trang-chu-thu-chi.md)), **🚚 Bàn giao** kèm số đơn đang chờ và số tin chưa đọc (mục 4.13), Khách, Phiếu, Báo cáo, Tài khoản. Nút **🏪 Chi nhánh cửa hàng** (danh sách cửa hàng chính và các chi nhánh, tồn kho từng nơi, đơn chuyển đang chờ; bấm để làm ở nơi đó) ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)).
 - Trên cùng, trước các nút: khung **đỏ** đơn chuyển hàng mới cần duyệt (số phiếu, nơi gửi, tổng số lượng, giờ; nhiều đơn thì hiện số đơn và mở danh sách) và khung đỏ "… yêu cầu hủy đơn CK…" kèm lý do ([CR-011](change-requests/CR-011-canh-bao-trang-chu-huy-hai-ben.md)). Nơi gửi thấy khung báo khi nơi nhận không đồng ý hủy.
 - Dưới đó, khung **cam nhấp nháy** "Có N đơn hàng từ chi nhánh chờ xác nhận" khi nơi nhận đã xác nhận hoặc hủy đơn chuyển của nơi đang xem; bấm để chốt (mục 4.11).
 - Ô tổng: số mẫu vải, số cây, tổng mét, tiền vốn trong kho (cần k_cost). Ô đỏ: sắp hết, cây mất số, khách nợ quá hạn (bấm để xem).
@@ -213,8 +213,8 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 Vai **Nhân viên giao** chỉ có màn Đơn giao của mình, không nhận giá, công nợ, cước, tin nhắn nhóm. Khi bấm lập đơn thì máy họ tải tên khách và số còn của từng cây.
 
 **Tìm mã hàng, kênh bán** ([CR-024](change-requests/CR-024-nguoi-giao-tim-hang-kenh-ban.md)):
-- Màn Đơn giao và màn lập đơn của người giao có ô **Tìm mã hàng**: gõ mã hoặc tên, ra từng màu còn bao nhiêu, ở nơi nào, lô, cây số mấy, khổ vải; phần đang giữ cho khách, đang chờ giao trừ riêng. Chỉ xem, không có giá, giá vốn, không sửa được.
-- Đơn giao phải chọn **Kênh bán** (mặc định: Tại shop, Zalo, Facebook, TikTok, Shopee, Khác; chủ shop sửa danh sách ở Cài đặt). Chủ shop chốt thì kênh đi theo sang phiếu bán, sửa được lúc chốt. Phiếu bán lập thẳng có ô Kênh bán, mặc định Tại shop. Khổ vải hiện khi chọn hàng, không bắt điền.
+- Màn Đơn giao và màn lập đơn của người giao có ô **Tìm mã hàng**: gõ mã hoặc tên, ra từng màu còn bao nhiêu, ở nơi nào, lô, cây số mấy; phần đang giữ cho khách, đang chờ giao trừ riêng. Chỉ xem, không có giá, giá vốn, không sửa được.
+- Đơn giao có ô **Kênh bán** như màn Bán vải: có sẵn kênh đầu danh sách, đổi được, không bắt chọn ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)) (mặc định: Tại shop, Zalo, Facebook, TikTok, Shopee, Khác; chủ shop sửa danh sách ở Cài đặt). Chủ shop chốt thì kênh đi theo sang phiếu bán, sửa được lúc chốt. Phiếu bán lập thẳng có ô Kênh bán, mặc định Tại shop. Màn người giao không hiện khổ vải (CR-025).
 
 ### 4.14. Việc cắt
 [CR-004](change-requests/CR-004-tai-khoan-phan-quyen-viec-cat-giao.md) đợt 2. Chỉ có khi shop đã tạo ít nhất một tài khoản **Nhân viên cắt**; chưa có thì mọi màn như cũ.
