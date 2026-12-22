@@ -49,6 +49,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-039 | 22/12/2026 | Việc cắt, Đơn giao | Người cắt ghi số mét cắt thật ([CR-035](change-requests/CR-035-nguoi-cat-ghi-so-met-that.md)) | thêm | 01 mục 4.14; 03 |
 | PH-040 | 22/12/2026 | Chi phí, lương | Ứng lương nhân viên, trừ vào lương cuối tháng ([CR-036](change-requests/CR-036-ung-luong.md)) | thêm | 01 mục 4.5; 02 mục 10; 03 |
 | PH-041 | 22/12/2026 | Khách, công nợ | Lịch sử khách lẻ, sửa phiếu đã bán từ lịch sử từng khách ([CR-037](change-requests/CR-037-lich-su-khach-le.md)); số chốt là số của người xác nhận cuối cùng | thêm | 01 mục 4.5, 4.14 |
+| PH-042 | 22/12/2026 | Bán vải, Nhập vải | Lệnh "khách trả lại" lập phiếu khách trả ở mọi ô lệnh ([CR-038](change-requests/CR-038-lenh-khach-tra-lai.md)) | sửa lỗi | 01 mục 4.1, 4.2, 4.3 |
 
 ## Lỗi phát hiện khi viết test
 

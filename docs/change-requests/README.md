@@ -16,6 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
+- CR-038: chưa gộp.
 - CR-026 … CR-031: xong trên dev 22/12/2026.
 - CR-036: xong trên dev 22/12/2026.
 - CR-035, CR-037: xong trên dev 22/12/2026.
@@ -74,6 +75,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-035](CR-035-nguoi-cat-ghi-so-met-that.md) | 22/12/2026 | Người cắt ghi số mét cắt thật | Xong trên dev | 22/12/2026 |
 | [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Xong trên dev | 22/12/2026 |
 | [CR-037](CR-037-lich-su-khach-le.md) | 22/12/2026 | Lịch sử khách lẻ, sửa phiếu đã bán từ lịch sử | Xong trên dev | 22/12/2026 |
+| [CR-038](CR-038-lenh-khach-tra-lai.md) | 22/12/2026 | Lệnh "khách trả lại" lập phiếu khách trả ở mọi ô lệnh | Đã cập nhật spec | chưa |
 
 ## Mẫu
 

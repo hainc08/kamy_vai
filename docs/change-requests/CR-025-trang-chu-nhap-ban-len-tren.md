@@ -3,7 +3,7 @@
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: khách (qua chủ dự án)
 - **Trạng thái**: đã duyệt 22/12/2026, đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Gộp qua dev**: đã, 22/12/2026
 
 ## Nguyên văn yêu cầu
 
