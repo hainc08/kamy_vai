@@ -53,7 +53,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-020](CR-020-don-tin-nhan-nhom.md) | 21/12/2026 | Chủ shop xóa hết tin nhắn nhóm, hẹn ngày tự xóa | Đã có trên dev | đã |
 | [CR-021](CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md) | 21/12/2026 | Bàn giao phải chọn người giao; người giao tự lập đơn cho chủ shop duyệt | Đã có trên dev | đã |
 | [CR-022](CR-022-chinh-sau-chay-thu.md) | 21/12/2026 | Chỉnh sau đợt chạy thử: sửa phiếu giữ ngày gốc, trả NCC theo giá vải, chốt sổ tự cộng ngày quên, vốn trừ tiền khách trả trước, khôi phục sao lưu | Đã có trên dev | đã |
-| [CR-023](CR-023-canh-bao-phieu-loi-ra-soat.md) | 22/12/2026 | Vốn có tiền trả trước NCC, dải cảnh báo phiếu lưu lỗi, rà soát phiếu không ra công nợ hay số lượng, mất mạng và hết phiên, nhập Excel nhầm cột, tốc độ khi dữ liệu lớn | Đã cập nhật spec | chưa |
+| [CR-023](CR-023-canh-bao-phieu-loi-ra-soat.md) | 22/12/2026 | Vốn có tiền trả trước NCC, dải cảnh báo phiếu lưu lỗi, rà soát phiếu không ra công nợ hay số lượng, mất mạng và hết phiên, nhập Excel nhầm cột, tốc độ khi dữ liệu lớn | Đã có trên dev | đã |
 | [CR-024](CR-024-nguoi-giao-tim-hang-kenh-ban.md) | 22/12/2026 | Người giao tìm mã hàng xem tồn, vị trí; đơn giao có kênh bán; khổ vải | Đã cập nhật spec | chưa |
 
 ## Mẫu
