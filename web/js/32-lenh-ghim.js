@@ -26,10 +26,15 @@ function verbOf(t){const n=norm(String(t||'').normalize('NFC').replace(/(^|\s)(t
  const m=/^nhap\b/.test(n)?n.split(/\d/)[0]:n;
  if(/\btra (lai|hang)\b(?! (tien|no)\b)|\bkhach\b[^\d]*\btra\b(?! (lai )?(tien|no)\b)(?! *\d+ ?(k|tr|trieu|nghin)\b)/.test(m))return /^xuat\b/.test(n)||/\bncc\b|\bnha cung cap\b/.test(n)&&!/^khach\b/.test(n)?'ncc':'ret';
  if(/^(nhap|nhan hang)\b/.test(n))return 'in';if(/^(ban|xuat|lay|cat)\b|\bban cho\b|\bxuat cho\b/.test(n))return 'out';return ''}
-/* Ô lệnh màn Nhập: câu nào thật sự là bán. Vẫn là nhập: "lấy từ xưởng", "xuất xứ", "giá bán cho khách", tên như Cát Tường, câu mở đầu bằng tên NCC đã có (CR-039) */
-function banONhap(t){if(verbOf(t)!=='out')return false;const s=t.normalize('NFC').toLowerCase().trim(),n=norm(s);
- if(Object.values(PA).some(p=>p.kind==='supplier'&&norm(p.name)&&(n+' ').startsWith(norm(p.name)+' ')))return false;
- return /^(bán|ban|xuất|xuat|cắt|cat)(?=\s|$)/.test(s)&&!/^xuat xu\b/.test(n)||/^lay (vai |hang )?cho\b/.test(n)||/(^|[^a-z])(?<!gia )(ban|xuat) cho\b/.test(n)}
+/* Ô lệnh màn Nhập: câu nào thật sự là bán (CR-039).
+   Mở đầu "bán, xuất, cắt" có dấu là bán; không dấu thì trừ khi là tên NCC đã có (Ban Mai, cat tuong). "… bán cho", "lấy cho" ở giữa câu chỉ tính khi sau đó là khách đã có, để không nhầm "để bán cho khách", "bán cho mình" */
+function banONhap(t){const s=String(t||'').normalize('NFC').toLowerCase().trim(),n=norm(s).replace(/[^\p{L}\d]+/gu,' ').trim();if(!n||/^nhap\b/.test(n)||isXp(t)||['ret','ncc'].includes(verbOf(t)))return false;
+ if(/^(bán|xuất|cắt)(?![\p{L}\d])/u.test(s))return !/^xuat (xu|tu|xuong)\b/.test(n);
+ if(/^(ban|xuat|cat)(?![\p{L}\d])/u.test(s)&&!/^xuat (xu|tu|xuong)\b/.test(n)){const w=n.split(' '),w2=w.slice(0,2).join(' ');
+  if(!Object.values(PA).some(p=>{if(p.kind!=='supplier')return false;const x=norm(p.name);return (' '+x+' ').includes(' '+w2+' ')||x===w[0]}))return true}
+ const m=s.match(/^(.*?)(?:^|\s)(?:bán|ban|xuất|xuat|lấy|lay)(?:\s+(?:vải|vai|hàng|hang))?\s+cho\s+(.+)$/);if(!m||/(^|\s)(gia|de)$/.test(norm(m[1])))return false;
+ const w=[];for(const x of m[2].split(/[\s,;:]+/)){if(/\d/.test(x)||fabByCode(x))break;w.push(x)}
+ const ten=w.join(' ');if(isLe(ten)||ten==='lẻ')return !/\d/.test(m[1]);const kh=w.filter(x=>!isStop(x,true)).join(' ');return !!kh&&!!findPartner(kh,'customer')}
 /* chuyển lệnh bán và ảnh, file từ ô Kho (k), Nhập (n) sang màn Bán rồi điền; phần đang nhập dở không đụng tới (CR-039) */
 async function sangBan(k){const ta=$('#'+k+'q'),t=ta.value.trim(),bao=h=>{const b=$('#'+k+'msg');b.hidden=false;b.className='note';b.innerHTML=h};
  if(!R('b_out'))return bao('Bạn chưa được cấp quyền bán vải.');

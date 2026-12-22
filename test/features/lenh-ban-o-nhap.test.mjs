@@ -84,3 +84,34 @@ test('không có quyền bán: báo, không điền gì', () => shop(async ({ p,
   await go('nhap'); await lenh('#nq', 'bán cho Lan K01 đen 5'); await p.waitForSelector('#nmsg:not([hidden])');
   assert.match(await p.innerText('#nmsg'), /chưa được cấp quyền bán/); const n = await xem(); assert.deepEqual([n.vai, n.ban], [[], []]);
 }, { role: 'stock' }));
+
+test('nhận câu bán, câu nhập ở màn Nhập: tên NCC gõ tắt, bán có dấu, bán cho giữa câu', () => shop(async ({ p }) => {
+  await p.evaluate(async () => { const db = window.__kamy.db; const S = [['xb', 'Xưởng Ban Mai'], ['xc', 'Công ty Cát Tường'], ['c', 'Cát']]; for (const [i, name] of S) await db.doc('partners/' + i).set({ kind: 'supplier', name, at: 1 }); await db.doc('partners/mai').set({ kind: 'customer', name: 'Mai', at: 1 }); });
+  await p.waitForFunction(() => window.__kamy.PA.mai && window.__kamy.PA.xc);
+  const C = { true: ['bán Mai K01 đen 5', 'cắt K01 đen 5', 'bán: K01 đen 5', 'Bán, Lan K01 đen 5', 'ban cho Mai K01 den 5', 'ban Lan K01 den 5', 'hôm nay bán cho Lan K01 đen 5', 'K01 đen 5 bán cho chị Lan', 'giúp mình bán cho khách lẻ K01 đen 5', 'lấy hàng cho Lan K01 đen 5'],
+    false: ['Ban Mai K01 đen 45', 'ban mai K01 den 45', 'cat tuong K01 den 45', 'Cát K01 đen 45', 'K01 đen 45 giá 60k bán cho khách 90k', 'K01 đen 45 để bán cho khách', 'chị Hoa bán cho mình K01 đen 45', 'mua của Xưởng Thử bán cho mình K01 đen 45', 'xuất từ Xưởng Thử K01 đen 45', 'xuất xưởng hôm nay K01 đen 45', 'lấy hàng cho shop từ Xưởng Thử K01 đen 45', 'giá bán cho Lan 90k, K01 đen 45', 'nhập K01 đen 45 bán cho Lan', 'K01 đen 45', ''] };
+  for (const [v, L] of Object.entries(C)) for (const t of L) assert.equal(String(await p.evaluate((x) => window.__kamy.banONhap(x), t)), v, t);
+}));
+
+test('đang bán dở cho Lan: sang khách lẻ thì báo đổi; khách chưa có thì báo phiếu vẫn của Lan', () => shop(async ({ p, go, lenh, xem }) => {
+  await go('ban'); await lenh('#bq', 'bán cho Lan K01 đen 3'); await lenh('#bq', 'bán cho Hoa K01 đen 2');
+  assert.equal((await xem()).kh, 'lan'); assert.match(await p.innerText('#bmsg'), /vẫn đang ghi cho Lan/);
+  await lenh('#bq', 'bán cho khách lẻ K01 đen 1'); assert.equal((await xem()).kh, ''); assert.match(await p.innerText('#bmsg'), /đổi từ Lan sang Khách lẻ/);
+  await lenh('#bq', 'bán cho Trà K01 đen 1'); assert.match(await p.innerText('#bmsg'), /đổi từ Khách lẻ sang Trà/);
+}));
+
+test('AI đang đọc lệnh cũ mà đã bỏ để làm lệnh khác: câu trả lời cũ không chen vào', () => shop(async ({ p, go, lenh, xem, man }) => {
+  await p.evaluate(() => { window.__kamy.sample = { json: () => new Promise((r) => { window.__tra = r; }) }; });
+  await go('ban'); await lenh('#bq', 'bán cho Lan vải đen loại hôm qua'); await p.waitForFunction(() => !!window.__tra);
+  await go('nhap'); await lenh('#nq', 'bán cho Trà K01 đen 5'); await p.click('#sh2 [data-y]'); await man('ban'); assert.deepEqual((await xem()).ban, BAN);
+  await p.evaluate(() => window.__tra({ partner: 'Lan', lines: [{ code: 'K01', color: 'Đen', qty: 9 }] })); await p.waitForTimeout(200);
+  const n = await xem(); assert.deepEqual([n.kh, n.ban], ['tra', BAN]); assert.equal(await p.isDisabled('.bar.cmd[data-kind="b"] .go'), false);
+}));
+
+test('đang lấy hàng khách giữ: hỏi trước, đồng ý thì không gắn phiếu giữ vào phiếu bán mới', () => shop(async ({ p, go, lenh, xem, man }) => {
+  await p.evaluate(() => window.__kamy.db.doc('holds/h1').set({ partner: 'tra', status: 'open', at: 1, lines: [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: 4 }] }));
+  await go('ban'); await p.click('#bholds [data-hid="h1"]'); await p.click('#sh [data-take]'); await p.waitForFunction(() => window.__kamy.BP === 'tra');
+  await go('nhap'); await lenh('#nq', 'bán cho Lan K01 đen 5'); await p.click('#sh2 [data-n]'); assert.equal((await xem()).kh, 'tra');
+  await p.press('#nq', 'Enter'); await p.click('#sh2 [data-y]'); await man('ban'); const n = await xem(); assert.deepEqual([n.kh, n.ban], ['lan', BAN]);
+  assert.equal(await p.evaluate(() => JSON.parse(window.__kamy.dSnap()).b.BHOLD), '');
+}));
