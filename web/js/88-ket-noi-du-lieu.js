@@ -4,7 +4,7 @@ show(location.hash.slice(1)||'kho');
 (async()=>{
  if(!window.claude){status('Hãy mở phần mềm này trên claude.ai để lưu và dùng chung dữ liệu.');$('#who').textContent='';return}
  const tm=setTimeout(()=>status('Chưa kết nối được dữ liệu, kiểm tra mạng…'),10000);
- [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(db){dbRaw=db;db=scopeDb(db)}
+ [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(db){dbRaw=db;db=scopeDb(db,wTrack)}
  if(!db){clearTimeout(tm);status('Cần đăng nhập claude.ai để dùng kho chung.');$('#who').textContent='';return}
  try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myUser=mv?.username||'';myRole=mv?.role||'';isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());}}catch{}
  computePerm();if(isWorker(myRole)){clearTimeout(tm);status('');let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai)location.reload();vai=v||vai},()=>{});return wkStart()}

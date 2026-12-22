@@ -3,6 +3,16 @@
 const ECAT={rent:'Thuê mặt bằng',salary:'Lương nhân công',ship:'Vận chuyển, giao hàng',util:'Điện, nước, mạng',comm:'Hoa hồng, cò',mkt:'Quảng cáo, khuyến mãi',pack:'Bao bì, dụng cụ',tax:'Thuế, phí',other:'Khác',inv:'Chi đầu tư',inc:'Thu khác'};
 /* CR-018: inv, inc cũng là bản ghi expenses nhưng không phải chi phí hoạt động; inc lưu số âm nên quỹ tự cộng (docs/02 mục 9.1) */
 const isCost=e=>e.cat!=='inv'&&e.cat!=='inc';
+/* Bộ nhớ một lượt vẽ (CR-023, tốc độ): trong inPass(fn) dữ liệu không đổi nên chỉ mục theo mẫu vải, theo người lập một lần.
+   Ngoài lượt vẽ (lúc lưu, app sửa thẳng RL, MV…) tính thẳng như cũ. Chỉ mục giữ đúng thứ tự gốc nên số ra y hệt. */
+let PASS=null;
+function inPass(fn){if(PASS)return fn();PASS={};try{return fn()}finally{PASS=null}}
+const passGet=(k,mk)=>PASS?(PASS[k]??=mk()):null;
+const grp=(L,key)=>{const m=new Map();for(const x of L)for(const k of key(x))if(k){const a=m.get(k);a?a.push(x):m.set(k,[x])}return m};
+const rlOf=fab=>{const M=passGet('rl',()=>grp(Object.entries(RL),([,r])=>[r.fab]));return M?M.get(fab)||[]:Object.entries(RL)};
+const mvOf=pid=>{const M=passGet('mv',()=>grp(MV,m=>m.shipTo&&m.shipTo!==m.partner?[m.partner,m.shipTo]:[m.partner]));return M?M.get(pid)||[]:MV};
+const pyOf=pid=>{const M=passGet('py',()=>grp(PY,y=>[y.partner]));return M?M.get(pid)||[]:PY};
+const exOf=pid=>{const M=passGet('ex',()=>grp(EX,e=>[e.partner]));return M?M.get(pid)||[]:EX};
 const incAmt=e=>e.cat==='inc'?-(+e.amount||0):+e.amount||0;
 /* ---------- tồn kho ---------- */
 /* Tồn kỳ trước: bản ghi trong rolls có bulk:1, là tổng số mét tồn không chia cây (nhập tồn cũ), bán dần theo số mét */
@@ -12,7 +22,7 @@ const bulksOf=(fab,color)=>recsOf(fab,color).filter(r=>r.bulk).sort((a,b)=>(a.at
 const bulkQ=(fab,color)=>r2(bulksOf(fab,color).reduce((a,r)=>a+r.left,0));
 const isBulkCut=x=>!!(x.bulk||RL[x.roll]?.bulk);
 const cutsLab=(cuts,p)=>{const c=cuts||[],nc=c.filter(x=>!isBulkCut(x)).length,hb=c.some(isBulkCut);const t=nc>1||c.some(x=>x.whole&&!isBulkCut(x))?nc+' cây'+(hb?' + tồn kỳ trước':''):hb?'từ tồn kỳ trước':'';return t?(p?' ('+t+')':' · '+t):''};
-function stockOf(fab){const by={};let n=0,q=0,v=0,ln=0,lq=0,bq=0;for(const r of Object.values(RL)){if(r.fab!==fab||r.left<=EPS)continue;const c=r.color||'—';by[c]=by[c]||{n:0,q:0};if(r.bulk){by[c].bq=(by[c].bq||0)+r.left;bq+=r.left}else{by[c].n++;n++}by[c].q+=r.left;q+=r.left;v+=r.left*(+r.cost||0);if(r.lost){ln++;lq+=r.left;by[c].ln=(by[c].ln||0)+1}}
+function stockOf(fab){const by={};let n=0,q=0,v=0,ln=0,lq=0,bq=0;for(const [,r] of rlOf(fab)){if(r.fab!==fab||r.left<=EPS)continue;const c=r.color||'—';by[c]=by[c]||{n:0,q:0};if(r.bulk){by[c].bq=(by[c].bq||0)+r.left;bq+=r.left}else{by[c].n++;n++}by[c].q+=r.left;q+=r.left;v+=r.left*(+r.cost||0);if(r.lost){ln++;lq+=r.left;by[c].ln=(by[c].ln||0)+1}}
  for(const c of F[fab]?.colors||[])if(!by[c])by[c]={n:0,q:0};return{by,n,q:r2(q),v,ln,lq:r2(lq),bq:r2(bq)}}
 /* Tồn mọi nơi (CR-010), mã nào có hàng mới có: {at:{nơi:{q,n}}, go: số đang chuyển, goBy:{màu:số}, q: tổng gồm đang chuyển, n: số cây trong kho}. Chỉ để xem, không có giá vốn */
 const trGoing=m=>m.type==='tr'&&['wait','recv','rej','ask'].includes(m.st);
@@ -21,7 +31,7 @@ function stockAll(){const A={},L=new Set(LOCS().map(l=>l.id)),of=f=>A[f]=A[f]||{
  for(const m of RAW.MV)if(trGoing(m))for(const l of m.lines||[])for(const c of l.cuts||[]){const s=of(l.fab),q=+c.qty||0,k=l.color||'—';s.go+=q;s.q+=q;s.goBy[k]=(s.goBy[k]||0)+q}
  for(const s of Object.values(A)){s.q=r2(s.q);s.go=r2(s.go);for(const x of Object.values(s.at))x.q=r2(x.q)}return A}
 function costInfo(fab){const G={};let q=0,v=0;
- for(const [id,r] of Object.entries(RL)){if(r.fab!==fab)continue;const k=r.src||('lot:'+(r.lot||''));const g=(G[k]=G[k]||{src:r.src,at:r.at,lot:r.lot,ret:r.ret,cost:0,n:0,len:0,ln:0,left:0,lv:0});
+ for(const [id,r] of rlOf(fab)){if(r.fab!==fab)continue;const k=r.src||('lot:'+(r.lot||''));const g=(G[k]=G[k]||{src:r.src,at:r.at,lot:r.lot,ret:r.ret,cost:0,n:0,len:0,ln:0,left:0,lv:0});
   g.len+=+r.len||0;g.cost+=(+r.len||0)*(+r.cost||0);g.n++;if(r.left>EPS){g.ln++;g.left+=r.left;g.lv+=r.left*(+r.cost||0);q+=r.left;v+=r.left*(+r.cost||0)}if(r.at<g.at)g.at=r.at}
  const B=Object.values(G).map(g=>({...g,uc:g.len?Math.round(g.cost/g.len):0})).sort((a,b)=>b.at-a.at);
  return{avg:q>EPS?Math.round(v/q):0,val:v,q,B,live:B.filter(g=>g.left>EPS)}}
@@ -40,7 +50,7 @@ const freeName=n=>{n=String(n||'').trim();let i=2;while(nameClash(n+' '+i))i++;r
 /* các tên khác của cùng một người (partners.same) */
 const linkedOf=id=>{const p=RAW.PA[id];return p&&p.same?Object.keys(RAW.PA).filter(k=>k!==id&&RAW.PA[k].same===p.same&&RAW.PA[k].kind===p.kind):[]};
 /* chạy fn với dữ liệu của nơi br (chỉ đọc) rồi trả lại đúng dữ liệu nơi đang làm */
-function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV];try{BR=br;scope();return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV]=o}}
+function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV],ps=PASS;try{BR=br;scope();if(ps)PASS={};return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV]=o;PASS=ps}} /* mỗi nơi chỉ mục riêng (CR-023) */
 /* cộng kết quả của fn ở mọi nơi: số cộng số, danh sách nối nhau, đối tượng cộng từng mục */
 function sumUp(L){const k=L.find(x=>x!=null);if(typeof k==='number')return L.reduce((a,x)=>a+(+x||0),0);if(Array.isArray(k))return L.flatMap(x=>x||[]);if(!k||typeof k!=='object')return k;
  const o={};for(const x of new Set(L.flatMap(x=>Object.keys(x||{}))))o[x]=sumUp(L.map(y=>y?.[x]));return o}
@@ -48,11 +58,11 @@ const sumPlaces=fn=>sumUp(LOCS().map(l=>atPlace(l.id,fn)));
 const pName=(id,t)=>id&&PA[id]?PA[id].name:t==='open'?'Hàng tồn đầu kỳ':t==='in'?'Không ghi NCC':'Khách lẻ';
 
 /* ---------- công nợ ---------- */
-function balance(pid){const p=PA[pid];if(!p)return 0;let b=+p.ob||0;const sup=isOwe(p.kind);
- if(p.kind==='service')for(const e of EX)if(e.partner===pid)b+=+e.amount||0;
- for(const m of MV){if(m.shipTo===pid&&m.type==='in')b+=+m.ship||0;if(m.partner!==pid)continue;if(sup){if(m.type==='in')b+=(+m.total||0)-shipOf(m);if(m.type==='rs')b-=+m.total||0}else{if(m.type==='out')b+=+m.total||0;if(m.type==='ret')b-=+m.total||0}}
- for(const y of PY){if(y.partner!==pid)continue;const a=+y.amount||0;if(sup)b+=y.dir==='out'?-a:a;else b+=y.dir==='in'?-a:a}
- return Math.round(b)}
+function balance(pid){const p=PA[pid];if(!p)return 0;const B=passGet('bal',()=>new Map());if(B?.has(pid))return B.get(pid);let b=+p.ob||0;const sup=isOwe(p.kind);
+ if(p.kind==='service')for(const e of exOf(pid))if(e.partner===pid)b+=+e.amount||0;
+ for(const m of mvOf(pid)){if(m.shipTo===pid&&m.type==='in')b+=+m.ship||0;if(m.partner!==pid)continue;if(sup){if(m.type==='in')b+=(+m.total||0)-shipOf(m);if(m.type==='rs')b-=+m.total||0}else{if(m.type==='out')b+=+m.total||0;if(m.type==='ret')b-=+m.total||0}}
+ for(const y of pyOf(pid)){if(y.partner!==pid)continue;const a=+y.amount||0;if(sup)b+=y.dir==='out'?-a:a;else b+=y.dir==='in'?-a:a}
+ b=Math.round(b);B?.set(pid,b);return b}
 
 /* cước phiếu nhập ghi nợ riêng cho đơn vị vận chuyển (m.shipTo, m.ship) */
 const shipOf=m=>m&&m.type==='in'&&m.shipTo?(+m.ship||0):0;
@@ -108,9 +118,9 @@ function fundBal(){const b={cash:0,bank:0},t0={cash:null,bank:null};for(const l 
  for(const a in t0){const m=fundMark(a);if(m)t0[a]=+m.at||0}
  return{cash:Math.round(b.cash),bank:Math.round(b.bank),t0,on:t0.cash!=null||t0.bank!=null}}
 /* Vốn thực tế: chưa trừ công nợ = hàng trong kho và hàng đã giao chờ chốt (giá vốn) + khách đang nợ + tiền mặt + tài khoản; sau khi trừ công nợ = trừ tiếp nợ NCC, chi phí còn nợ và tiền khách trả trước, cọc (cp, CR-022) */
-function realCap(){let sv=0,kd=0,sd=0,xd=0,cp=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
- for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<0&&!isOwe(p.kind))cp-=b;if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
- const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);const gross=sv+kd+cash+bank;return{sv,kd,cash,bank,fon:F0.on,sd,xd,cp,gross,net:gross-sd-xd-cp,tot:gross}}
+function realCap(){let sv=0,kd=0,sd=0,xd=0,cp=0,ap=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
+ for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<0){if(isOwe(p.kind))ap-=b;else cp-=b}if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
+ const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);ap=Math.round(ap);const gross=sv+kd+ap+cash+bank;return{sv,kd,ap,cash,bank,fon:F0.on,sd,xd,cp,gross,net:gross-sd-xd-cp,tot:gross}}
 /* Vốn ban đầu = tồn vải đầu kỳ (phiếu DK, tồn kỳ trước, theo giá vốn) + nợ khách đầu kỳ − nợ NCC đầu kỳ − chi phí còn nợ đầu kỳ */
 function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inBr(m)){n++;for(const l of m.lines||[])st+=Math.round((+l.qty||0)*(+l.cost||0))}else if(m.type==='adj'&&m.ob&&inBr(m))for(const l of m.lines||[])adj+=Math.round(((+l.to||0)-(+l.from||0))*(+l.cost||0))}st+=adj;const c0=cash0();
  let kc=0,sc=0,xc=0,nk=0,ns=0,nx=0;for(const p of Object.values(PA)){const o=Math.round(+p.ob||0);if(!o)continue;if(p.kind==='supplier'){sc+=o;ns++}else if(p.kind==='service'){xc+=o;nx++}else{kc+=o;nk++}}
@@ -166,4 +176,25 @@ function tillOpen(c,d,a){const counted=+c?.counted||0;if(!c)return{counted,more:
 function fabPrice(r){const m=r&&MV.find(x=>x.id===r.src&&x.type==='in'),k=codeKey(F[r?.fab]?.code),b=m&&(m.buy||[]).find(b=>codeKey(b.code)===k),q=b?(m.lines||[]).reduce((s,l)=>s+(l.fab===r.fab?+l.qty||0:0),0):0,v=q>0?Math.round((+b.vnd||0)/q):0;return v>0?v:Math.round(+r?.cost||0)}
 /* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa giữ ngày gốc, ghi lúc sửa ở edAt nên vẫn tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
 function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.edAt||+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
- return same?{...same,same:true}:any?{...any,same:false}:null}
+ return same?{...same,same:true}:any?{...any,same:false}:null}/* ---------- rà soát dữ liệu (CR-023, docs/02 mục 17) ----------
+   Phiếu đã lưu mà không làm đổi kho hay công nợ: tìm bản ghi trỏ tới thứ không còn, cây lệch số, tổng tiền sai. Xét bản ghi ở nơi đang xem,
+   tìm thứ được trỏ tới trong dữ liệu mọi nơi (RAW). Trả [{k, c, id, msg}]; rỗng là ổn. */
+const auDay=t=>new Date(+t||0).toLocaleDateString('vi-VN');
+function audit(){const out=[],add=(k,c,id,msg)=>out.push({k,c,id,msg}),MI=new Set(RAW.MV.map(m=>m.id)),lab=m=>(m.no||'không số'),adjR=new Set();
+ for(const m of RAW.MV)if(m.type==='adj')for(const l of m.lines||[])if(l.roll)adjR.add(l.roll);
+ const sold=new Set();
+ for(const m of MV){const L=m.lines||[];
+  if(['out','rs','tr'].includes(m.type)&&m.st!=='cx'){const miss=new Set();for(const l of L)for(const c of l.cuts||[]){if(!(+c.qty>EPS))continue;if(c.roll&&!RAW.RL[c.roll])miss.add(c.roll);else if(m.type==='out'&&c.whole&&!isBulkCut(c))sold.add(c.roll)}
+   if(miss.size)add('cut-miss','moves',m.id,'Phiếu '+lab(m)+' lấy hàng từ '+miss.size+' cây không còn trong kho: kho không trừ đúng số')}
+  if(m.type==='adj'&&L.some(l=>l.roll&&!RAW.RL[l.roll]))add('cut-miss','moves',m.id,'Phiếu kiểm kho '+lab(m)+' sửa cây không còn trong kho');
+  if(['in','ret','open'].includes(m.type)){let n=0;for(const l of L)for(const r of l.rolls||[])if(!RAW.RL[r])n++;if(n)add('in-miss','moves',m.id,'Phiếu '+lab(m)+' thiếu '+n+' cây trong kho: hàng chưa vào kho đủ')}
+  if(m.partner&&!RAW.PA[m.partner])add('partner-miss','moves',m.id,'Phiếu '+lab(m)+' ghi cho khách hoặc NCC không còn trong danh sách: công nợ không hiện ở ai');
+  if(m.type==='out'&&L.some(l=>l.amt!=null)){const s=L.reduce((a,l)=>a+(+l.amt||0),0)-(+m.disc||0);if(Math.abs(s-(+m.total||0))>1)add('total','moves',m.id,'Phiếu '+lab(m)+': tổng tiền '+money(+m.total||0)+' khác cộng các dòng trừ giảm giá '+money(s))}}
+ for(const [id,r] of Object.entries(RL)){if(r.bulk)continue;const left=+r.left||0,len=+r.len||0;
+  if(left<-EPS)add('left-neg','rolls',id,'Cây '+rollLab(r)+' của '+fabName(r.fab)+' còn số âm ('+qf(left)+')');
+  else if(left>len+0.01&&!adjR.has(id))add('left-over','rolls',id,'Cây '+rollLab(r)+' của '+fabName(r.fab)+' còn '+qf(left)+', nhiều hơn lúc vào kho ('+qf(len)+')');
+  else if(sold.has(id)&&len>0&&left>=len-EPS)add('whole-left','rolls',id,'Cây '+rollLab(r)+' của '+fabName(r.fab)+' đã bán nguyên cây mà kho vẫn còn đủ '+qf(left)+': kho chưa trừ')}
+ for(const y of PY)if(y.move&&!MI.has(y.move))add('pay-orphan','payments',y.id,'Khoản '+(y.dir==='in'?'thu':'chi')+' '+money(+y.amount||0)+' ngày '+auDay(y.at)+' gắn với phiếu không còn');
+ for(const e of EX)if(e.move&&!MI.has(e.move))add('exp-orphan','expenses',e.id,'Chi phí '+money(+e.amount||0)+' ngày '+auDay(e.at)+' gắn với phiếu không còn');
+ for(const [id,h] of Object.entries(H))if(h.status==='done'&&h.move&&!MI.has(h.move))add('hold-orphan','holds',id,'Phần giữ hàng đã lấy mà không còn phiếu bán');
+ return out}

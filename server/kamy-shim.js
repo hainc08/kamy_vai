@@ -16,14 +16,15 @@
   };
 
   /* ---------- đăng nhập ---------- */
-  function loginForm() {
+  /** again: phiên vừa hết lúc đang làm (CR-023): khung nằm chồng lên app, phần đang gõ giữ nguyên */
+  function loginForm(again) {
     return new Promise((resolve) => {
       const show = () => {
         const w = document.createElement("div");
-        w.style.cssText = "position:fixed;inset:0;z-index:99999;background:#f4f1ec;display:flex;align-items:center;justify-content:center;font:16px system-ui,sans-serif";
+        w.style.cssText = "position:fixed;inset:0;z-index:99999;background:" + (again ? "#0008" : "#f4f1ec") + ";display:flex;align-items:center;justify-content:center;font:16px system-ui,sans-serif";
         w.innerHTML =
           '<form style="background:#fff;padding:28px;border-radius:14px;box-shadow:0 6px 30px #0002;width:min(360px,92vw);display:grid;gap:12px">' +
-          '<h2 style="margin:0 0 4px">Kamy vải – đăng nhập</h2>' +
+          (again ? '<h2 style="margin:0 0 4px">Phiên đăng nhập đã hết</h2><p style="margin:0;color:#444">Đăng nhập lại để lưu tiếp. Phần đang làm vẫn giữ nguyên.</p>' : '<h2 style="margin:0 0 4px">Kamy vải – đăng nhập</h2>') +
           '<input name="username" placeholder="Tên tài khoản" aria-label="Tên tài khoản" required autocomplete="username" autocapitalize="none" spellcheck="false" style="padding:10px;font-size:16px;min-height:46px;box-sizing:border-box">' +
           '<input name="password" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required autocomplete="current-password" style="padding:10px;font-size:16px;min-height:46px;box-sizing:border-box">' +
           '<button style="padding:11px;font-size:16px;min-height:46px;background:#2d6a4f;color:#fff;border:0;border-radius:8px">Đăng nhập</button>' +
@@ -51,6 +52,36 @@
     }
   }
   const ready = getMe();
+  let meUid = "", relog = null;
+  ready.then((u) => { meUid = u.uid; });
+  /** Phiên hết khi đang làm: hiện khung đăng nhập, không tải lại trang. Đăng nhập tài khoản khác thì tải lại. */
+  function relogin() {
+    return relog || (relog = (async () => {
+      for (;;) {
+        await loginForm(true);
+        const r = await fetch("/api/me", { cache: "no-store" }).catch(() => null);
+        if (r && r.ok) { const u = await r.json(); if (u.uid !== meUid) { location.reload(); await new Promise(() => {}); } return; }
+      }
+    })().finally(() => { relog = null; }));
+  }
+  /* Kết nối máy chủ (CR-023): báo app bằng sự kiện "kamy-net"; mất quá 1,5 giây mới báo, tránh nháy. Mất rồi thì cứ 4 giây hỏi lại. */
+  let netOn = true, netT = null, ping = null;
+  const netEmit = () => dispatchEvent(new CustomEvent("kamy-net", { detail: { on: netOn } }));
+  function setNet(on) {
+    if (on) { clearTimeout(netT); netT = null; if (ping) { clearInterval(ping); ping = null; } if (!netOn) { netOn = true; netEmit(); } return; }
+    if (!netOn || netT) return;
+    netT = setTimeout(() => {
+      netT = null; netOn = false; netEmit();
+      ping = ping || setInterval(async () => { const r = await fetch("/api/me", { cache: "no-store" }).catch(() => null); if (r && r.ok) { setNet(true); connect(); } }, 4000);
+    }, 1500);
+  }
+  /** fetch có xử lý hết phiên: đăng nhập lại rồi gửi lại một lần */
+  async function fetch401(go) {
+    let r = await go().catch(() => null);
+    if (r && r.status === 401) { await relogin(); r = await go().catch(() => null); }
+    setNet(!!r);
+    return r;
+  }
 
   /* ---------- bộ nhớ đệm + realtime ---------- */
   let cache = {}; // bảng -> { id: data }
@@ -122,14 +153,16 @@
       cache = docs; start = $v.start; vers = new Map(Object.entries($v.docs));
       for (const [key, o] of last) { real.set(key, cache[o.c] && cache[o.c][o.id]); view(o, o.data); }
       if (!loaded) { loaded = true; loadedResolve(); }
+      setNet(true);
       notify("*");
     });
     es.addEventListener("op", (e) => take(JSON.parse(e.data)));
     es.addEventListener("ops", (e) => JSON.parse(e.data).forEach(take));
     es.onerror = async () => {
+      setNet(false);
       if (es.readyState !== EventSource.CLOSED) return; // trình duyệt tự kết nối lại
       const r = await fetch("/api/me").catch(() => null);
-      if (r && r.status === 401) location.reload();
+      if (r && r.status === 401) { setNet(true); await relogin(); connect(); }
       else setTimeout(connect, 3000);
     };
   }
@@ -178,7 +211,9 @@
       const r = await fetch("/api/batch", { signal: stop.signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(i ? { ...body, again: 1 } : body) }).catch(() => null);
       const b = r ? await r.json().catch(() => null) : null;
       clearTimeout(t);
-      if (b && typeof b === "object") return { ok: r.ok, b };
+      if (r && r.status === 401) { setNet(true); await relogin(); i--; continue; } // hết phiên: đăng nhập lại rồi gửi đúng gói đó
+      if (b && typeof b === "object") { setNet(true); return { ok: r.ok, b }; }
+      setNet(false);
       if (i >= waits.length) return null;
       await new Promise((ok) => setTimeout(ok, waits[i]));
     }
@@ -238,26 +273,23 @@
 
   /** Một bước của đơn bàn giao (what = "deliv") hoặc của việc cắt ("cut"). Kết quả về qua /api/events; lỗi có thể kèm `lack`: các cây thiếu. */
   async function step(what, id, act, args) {
-    const r = await fetch("/api/" + what + "/" + id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }).catch(() => null);
+    const r = await fetch401(() => fetch("/api/" + what + "/" + id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }));
     const b = r ? await r.json().catch(() => ({})) : {};
     if (r && r.ok) return;
-    if (r && r.status === 401) location.reload();
     throw Object.assign(err(b.error || "unavailable", MSG[b.error] || "Không lưu được, kiểm tra mạng rồi thử lại"), { lack: b.lack });
   }
 
   /** Danh sách khách, cây còn hàng cho người giao lập đơn (không giá). */
   const delivForm = async () => {
-    const r = await fetch("/api/deliv-form").catch(() => null);
+    const r = await fetch401(() => fetch("/api/deliv-form"));
     if (r && r.ok) return r.json();
-    if (r && r.status === 401) location.reload();
     throw err("unavailable", "Chưa tải được danh sách, kiểm tra mạng rồi thử lại");
   };
   /** Dọn tin nhắn nhóm: act 'all' xóa hết, 'keep' đặt số ngày giữ. */
   const chatClean = async (act, args) => {
-    const r = await fetch("/api/chat-clean", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }).catch(() => null);
+    const r = await fetch401(() => fetch("/api/chat-clean", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }));
     const b = r ? await r.json().catch(() => ({})) : {};
     if (r && r.ok) return;
-    if (r && r.status === 401) location.reload();
     throw err(b.error || "unavailable", MSG[b.error] || "Không lưu được, kiểm tra mạng rồi thử lại");
   };
   const deliv = (id, act, args) => step("deliv", id, act, args), cut = (id, act, args) => step("cut", id, act, args);
@@ -276,7 +308,7 @@
 
   /* ---------- tài khoản (server kiểm quyền) ---------- */
   async function accApi(path, data) {
-    const r = await fetch("/api/accounts" + path, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : { cache: "no-store" }).catch(() => null);
+    const r = await fetch401(() => fetch("/api/accounts" + path, data ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : { cache: "no-store" }));
     const b = r ? await r.json().catch(() => ({})) : {};
     if (!r || r.status >= 500) throw err("unavailable", b.error && b.error !== "unavailable" ? b.error : "Không lưu được, kiểm tra mạng rồi thử lại");
     if (!r.ok) throw err("failed", b.error === "permission-denied" ? "Bạn không có quyền làm việc này" : b.error === "session_expired" ? "Phiên đăng nhập đã hết, tải lại trang" : b.error === "pin-required" ? "Cần nhập lại mật mã chung" : b.error);
@@ -293,7 +325,8 @@
   /* ---------- ảnh ---------- */
   const assets = {
     upload: async (blob) => {
-      const r = await fetch("/api/assets", { method: "POST", headers: { "Content-Type": blob.type || "image/jpeg" }, body: blob });
+      const r = await fetch401(() => fetch("/api/assets", { method: "POST", headers: { "Content-Type": blob.type || "image/jpeg" }, body: blob }));
+      if (!r) throw err("unavailable", "Mất kết nối máy chủ, thử lại");
       const b = await r.json().catch(() => ({}));
       if (!r.ok) throw err(b.error || "upstream_error");
       return { id: b.id };

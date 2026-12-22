@@ -11,7 +11,11 @@ const obKL=k=>k==='supplier'?'NCC':k==='service'?'Chi phí':'Khách';
 /* đọc file mẫu (Excel, CSV) ngay trên máy, không cần AI */
 async function obReadSheet(f){await xlsLoad();const X=window.XLSX;const wb=X.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});const out=[];
  for(const n of wb.SheetNames){const rows=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false});out.push(rows)}return out}
-function obFindCols(rows,want){for(let i=0;i<Math.min(rows.length,12);i++){const h=obHead(rows[i]||[]);const c={};for(const [k,keys] of Object.entries(want)){const j=h.findIndex(x=>keys.some(w=>x.includes(w)));if(j>=0)c[k]=j}if(c.name!=null||c.code!=null)return{i,c}}return null}
+/* Tìm cột theo cả chữ (CR-023): "mau" không khớp "ma", "noi dung" không khớp "no". Lượt 1 tiêu đề trùng hẳn, lượt 2 tiêu đề chứa đủ các chữ liền nhau; mỗi cột chỉ cho một ô. */
+const obHas=(x,w)=>(' '+x+' ').includes(' '+w+' ');
+function obFindCols(rows,want){for(let i=0;i<Math.min(rows.length,12);i++){const h=obHead(rows[i]||[]);const c={},used=new Set();
+ for(const fit of [(x,w)=>x===w,obHas])for(const [k,keys] of Object.entries(want)){if(c[k]!=null)continue;for(const w of keys){const j=h.findIndex((x,j)=>!used.has(j)&&fit(x,w));if(j>=0){c[k]=j;used.add(j);break}}}
+ if(c.name!=null||c.code!=null)return{i,c}}return null}
 function obStockFromRows(rows){const f=obFindCols(rows,{code:['ma vai','ma hang','ma'],name:['ten vai','ten hang','ten'],unit:['don vi','dvt'],color:['mau'],lens:['tung cay','so met','so yard','so luong cay','cay'],bulk:['ton ky truoc','ton gop'],cost:['gia von','gia nhap','von'],price:['gia ban']});if(f&&f.c.lens!=null&&f.c.lens===f.c.bulk)delete f.c.lens;if(!f||f.c.code==null||(f.c.lens==null&&f.c.bulk==null))return null;
  const o=[];for(const r of rows.slice(f.i+1)){const g=k=>f.c[k]!=null?r[f.c[k]]:'';const code=String(g('code')??'').trim().toUpperCase();if(!code)continue;
   const L=f.c.lens==null?[]:typeof g('lens')==='number'?[g('lens')]:lens(g('lens')),bv=g('bulk'),B=r2(typeof bv==='number'?bv:dec(bv));o.push({code,name:String(g('name')??'').trim(),unit:obUnit(g('unit')),color:String(g('color')??'').trim(),lens:L,bulk:B>0?B:0,cost:obNum(g('cost')),price:obNum(g('price'))})}return o}

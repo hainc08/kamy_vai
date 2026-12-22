@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã có trên dev
+- **Gộp qua dev**: đã, 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -38,18 +38,18 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Trả trước NCC 10 triệu rồi nhập hàng 10 triệu: vốn thực tế sau khi trừ công nợ không đổi ở cả hai bước
-- [ ] Lưu phiếu bán lúc mất mạng: dải cảnh báo hiện; tải lại trang vẫn còn; bấm Làm lại ra đúng phiếu; lưu được thì dải mất
-- [ ] Phiếu bán có cây không còn, phiếu nhập thiếu cây, cây lệch sổ, tiền mồ côi: rà soát báo đủ; dữ liệu đúng thì không báo gì
-- [ ] Mất mạng: dải đỏ hiện, có mạng lại thì ẩn
-- [ ] Hết phiên khi đang gõ chi phí: đăng nhập lại, phần đã gõ còn, lưu được
-- [ ] File Excel cột Màu đứng trước Mã vải, Nội dung trước Số tiền: nhận đúng
-- [ ] Kho, Khách, Báo cáo dưới 1,5 giây trên bộ dữ liệu lớn, máy chậm gấp 4
+- [x] Trả trước NCC 10 triệu rồi nhập hàng 10 triệu: vốn thực tế sau khi trừ công nợ không đổi ở cả hai bước
+- [x] Lưu phiếu bán lúc mất mạng: dải cảnh báo hiện; tải lại trang vẫn còn; bấm Làm lại ra đúng phiếu; lưu được thì dải mất
+- [x] Phiếu bán có cây không còn, phiếu nhập thiếu cây, cây lệch sổ, tiền mồ côi: rà soát báo đủ; dữ liệu đúng thì không báo gì
+- [x] Mất mạng: dải đỏ hiện, có mạng lại thì ẩn
+- [x] Hết phiên khi đang gõ chi phí: đăng nhập lại, phần đã gõ còn, lưu được
+- [x] File Excel cột Màu đứng trước Mã vải, Nội dung trước Số tiền: nhận đúng
+- [x] Kho, Khách, Báo cáo dưới 1,5 giây trên bộ dữ liệu lớn, máy chậm gấp 4
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | merge feat/cr-023-canh-bao-ra-soat | 22/12/2026 | 602/602 test; review độc lập: 4 lỗi đã sửa (tổng mọi nơi sai số khi có chỉ mục, rà soát báo nhầm phiếu chuyển đã hủy, phiếu lỗi bị bỏ khi lưu phiếu người khác, tên phiếu hủy). Đo: Kho 4,5 s → 0,27 s, Khách 2,5 s → 0,28 s, Báo cáo 1,5 s → 0,3 s (8.000 cây, 6.000 phiếu, máy chậm gấp 4). Mô phỏng 27 bước kinh doanh: rà soát không báo nhầm |
 | prod | | | |
