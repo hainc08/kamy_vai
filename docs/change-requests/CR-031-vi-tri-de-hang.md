@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án (chọn từ danh sách gợi ý, mục 11)
-- **Trạng thái**: đã duyệt 22/12/2026, đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã làm xong trên dev 22/12/2026
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -52,5 +52,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-026-031-viec-nho` | 22/12/2026 | Có test `test/features/cr-026-031.test.mjs`, `test/core/cr-026-029.test.mjs` |
 | prod | | | |

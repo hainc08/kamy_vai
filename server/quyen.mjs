@@ -235,13 +235,16 @@ export function fabRules(ops, db, post, back) {
   for (const o of ops) {
     const prev = db[o.c]?.[o.id], data = post[o.c]?.[o.id];
     if (o.c === 'fabrics') {
-      if (o.type === 'del') { if (prev) return { error: 'fab-del' }; continue; }
+      if (o.type === 'del') { if (prev && (fabUsed(o.id, db) || fabUsed(o.id, post))) return { error: 'fab-del' }; continue; } // CR-030: chưa từng dùng thì xóa được
       if (prev && String(data?.code ?? '') !== String(prev.code ?? '') && (fabUsed(o.id, db) || fabUsed(o.id, post))) return { error: 'fab-lock' };
       if (data?.off && !prev?.off && fabBusy(o.id, post)) return { error: 'fab-stock' };
     }
     // Phiếu nhập, đầu kỳ, chuyển hàng, giữ hàng lập mới không được dùng mã đã dừng; khôi phục phiếu cũ thì được.
     const fresh = o.type === 'set' && !prev && (o.c === 'moves' ? !back.has(o.id) && ['in', 'open', 'tr'].includes(data?.type) : o.c === 'holds' && data?.status === 'open') || (o.type === 'set' && o.c === 'deliv' && data?.st === 'wait');
     if (fresh && (data.lines || []).some((l) => isOff(l?.fab))) return { error: 'fab-off' };
+    // Máy khác còn làm dở với mẫu vừa bị xóa (CR-030): không để phiếu trỏ vào mẫu không còn.
+    const khTra = o.type === 'set' && !prev && o.c === 'moves' && !back.has(o.id) && data?.type === 'ret'; // khách trả mã đã dừng thì được, mã đã xóa thì không
+    if ((fresh || khTra) && (data.lines || []).some((l) => l?.fab && !post.fabrics?.[l.fab])) return { error: 'fab-gone' };
     if (o.c === 'rolls' && isOff(data?.fab)) stay.add(data.fab);
     if (o.c === 'moves' || o.c === 'holds') for (const l of data?.lines || []) if (isOff(l?.fab)) stay.add(l.fab);
   }

@@ -54,11 +54,27 @@ test('server: đổi mã đã phát sinh bị từ chối, thông tin khác sử
   }
 }, { may: [] }));
 
-test('server: không ai xóa được mẫu vải, trừ admin xóa toàn bộ dữ liệu', () => shop(async ({ goi, pin, ad }) => {
+test('server: không ai xóa được mẫu vải đã dùng, trừ admin xóa toàn bộ dữ liệu', () => shop(async ({ goi, pin, ad }) => {
   await pin();
   for (const ck of [undefined, ad]) { const r = await goi([del('fabrics', 'f1')], ck); assert.deepEqual([r.status, r.json.error], [409, 'fab-del']); }
   assert.equal((await goi([{ ...del('fabrics', 'f1'), raw: true }])).json.error, 'fab-del', 'chủ shop gửi raw');
   assert.equal((await goi([{ ...del('fabrics', 'f1'), raw: true }], ad)).status, 200);
+}, { may: [] }));
+
+test('server (CR-030): mẫu chưa từng dùng thì xóa được sau mật mã; có giữ hàng, phiếu đã hủy thì không; phiếu mới trỏ vào mẫu đã xóa bị từ chối', () => shop(async ({ goi, pin, put, ad, s }) => {
+  await put('fabrics', 'f3', VAI({ code: 'K3' }));
+  assert.equal((await goi([del('fabrics', 'f3')])).json.error, 'pin-required');
+  await pin();
+  const L = { lines: [{ fab: 'f3', qty: 1 }] };
+  for (const [c, id, d] of [['holds', 'hx', { partner: 'kh', status: 'cancel', at: 1, ...L }], ['voids', 'vx', { no: 'X', type: 'in', m: L }]]) {
+    await put(c, id, d); assert.equal((await goi([del('fabrics', 'f3')])).json.error, 'fab-del', c);
+    assert.equal((await api(s.url, '/api/delete', { cookie: ad, body: { c, id } })).status, 200);
+  }
+  assert.equal((await goi([del('fabrics', 'f3'), set('rolls', 'r7', cay(4, { fab: 'f3' }))])).json.error, 'fab-del', 'xóa mẫu cùng gói với cây mới');
+  assert.equal((await goi([del('fabrics', 'f3')])).status, 200);
+  const r = await goi([set('holds', 'h7', { partner: 'kh', status: 'open', lines: [{ fab: 'f3', color: 'Đen', qty: 1 }], at: 1 })]);
+  assert.deepEqual([r.status, r.json.error], [409, 'fab-gone']);
+  assert.equal((await goi([set('moves', 'kt', { type: 'ret', no: 'KT1', partner: 'kh', total: 1, lines: [{ fab: 'f3', color: 'Đen', qty: 1, price: 1, rolls: ['rk'] }], at: 1 }), set('rolls', 'rk', cay(1, { fab: 'f3' }))])).json.error, 'fab-gone', 'khách trả');
 }, { may: [] }));
 
 test('server: dừng cần quyền Kho vải, mật mã, và hết hàng ở mọi nơi', () => shop(async ({ goi, pin, put, ad, s }) => {

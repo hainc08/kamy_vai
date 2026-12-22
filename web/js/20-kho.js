@@ -1,23 +1,31 @@
 /* ================= KHO ================= */
-let KF='',KCODES=null;const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+let KF='',KCODES=null;
+/* CR-028: cách xếp bảng kho, nhớ trên máy */
+let KSORT=(()=>{try{return localStorage.getItem('kv_ksort')||'code'}catch{return 'code'}})();const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+$('#ksort').onchange=e=>{KSORT=e.target.value;try{localStorage.setItem('kv_ksort',KSORT)}catch{}renderKho()};
+/* CR-031: vị trí để hàng của mẫu ở nơi đang xem */
+const fabLoc=(f,br=BR)=>String(f?.locs?.[br||'']||'').trim();
+/* CR-030: mẫu chưa từng dùng (fabUsed ở 51-…) thì xóa được */
 $('#kf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;KF=b.dataset.f;$$('#kf button').forEach(x=>x.classList.toggle('on',x===b));renderKho()};
 $('#kq').addEventListener('input',()=>{KCODES=null;$('#kmsg').hidden=true;renderKho()});
 $('#kkp').addEventListener('click',e=>{if(e.target.closest('[data-od]')){PK='customer';$$('#kkind button').forEach(x=>x.classList.toggle('on',x.dataset.k==='customer'));$('#pdebt').checked=true;show('khach')}if(e.target.closest('[data-hd]'))show('ban')});
 function renderKho(){try{trBanners();dvHome()}catch(e){console.warn(e)}const HB=new Set(),AL=BRS.length?stockAll():null;for(const r of Object.values(RL))if(r.bulk)HB.add(r.fab);$('#fob').hidden=!(full||canFund()||canBulk());
- const ids=fabLive().sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
+ const byCode=(a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}),ids=fabLive().sort(byCode),RS=restock();
+ {const n=Object.keys(RS).filter(id=>F[id]&&!F[id].off).length,b=$('#kf [data-f="re"]');if(b)b.textContent='Nên nhập'+(n?` (${n})`:'');if($('#ksort').value!==KSORT)$('#ksort').value=KSORT}
  let tn=0,tv=0,low=0,out=0;const tq={};
  const S={};let lsn=0;for(const id of ids){const s=S[id]=stockOf(id);tn+=s.n;tv+=s.v;lsn+=s.ln;tq[un(F[id])]=(tq[un(F[id])]||0)+s.q;if(s.q<=EPS)out++;else if(isLow(F[id],s))low++}
  setH($('#kkp'),`<div><b>${ids.length}</b><span>mẫu vải</span></div><div><b>${tn}</b><span>cây, cuộn đang còn</span></div><div><b>${Object.entries(tq).filter(([,q])=>q>EPS).map(([u,q])=>qf(q)+' '+u).join(' · ')||'0'}</b><span>tổng số đang tồn</span></div>${R('k_cost')?`<div><b>${money(tv)}</b><span>tiền vốn nằm trong kho</span></div>`:''}${lsn?`<div class="bad"><b>${lsn}</b><span>cây mất số mét, cần đo lại</span></div>`:''}${R('p_view')?(()=>{const n=Object.keys(PA).filter(id=>dueInfo(id)?.over).length;return n?`<div class="bad" data-od style="cursor:pointer"><b>${n}</b><span>khách nợ quá hạn, bấm để xem</span></div>`:''})():''}${(()=>{const n=holdsOpen().length;return n&&R('b_out')?`<div data-hd style="cursor:pointer"><b>${n}</b><span>đơn đang giữ hàng</span></div>`:''})()}${low?`<div class="bad"><b>${low}</b><span>mẫu sắp hết</span></div>`:''}${out?`<div class="bad"><b>${out}</b><span>mẫu đã hết</span></div>`:''}`);
  const q=KCODES?'':norm($('#kq').value);
  const list=ids.filter(id=>{const f=F[id],s=S[id];if(KCODES)return KCODES.has(norm(f.code));
-  if(KF==='in'&&s.q<=EPS)return false;if(KF==='out'&&s.q>EPS)return false;if(KF==='low'&&!isLow(f,s))return false;
+  if(KF==='in'&&s.q<=EPS)return false;if(KF==='out'&&s.q>EPS)return false;if(KF==='low'&&!isLow(f,s))return false;if(KF==='re'&&!RS[id])return false;
   if(!q)return true;return norm([f.code,f.name,f.comp,f.width,(f.colors||[]).join(' '),f.note].join(' ')).includes(q)});
  if(!loaded&&db){setH($('#klist'),'<div class="empty">Đang tải dữ liệu…</div>');return}
  if(!ids.length){setH($('#klist'),`<div class="empty">Chưa có mẫu vải nào.<br>Bấm <b>+ Thêm mẫu vải</b> để tạo, rồi vào <b>Nhập vải</b> để nhập cây vải về kho.</div>`);return}
+ if(KSORT!=='code'){const g=KSORT==='asc'?1:-1;list.sort((a,b)=>g*(S[a].q-S[b].q)||byCode(a,b))}
  setH($('#klist'),list.map(id=>{const f=F[id],s=S[id],u=un(f);const cs=Object.entries(s.by).sort((a,b)=>b[1].q-a[1].q);
   return `<div class="tag" data-fab="${esc(id)}"><div class="hd">${fabImgs(f).length?`<img class="sw" src="${blobUrl(fabImgs(f)[0])}" alt="" loading="lazy">`:`<div class="sw" style="--swc:${swc(f.code)}">${esc(String(f.code).slice(0,6))}</div>`}<div style="flex:1">
   <div class="cd">${esc(f.code)} <span style="font-weight:500">${esc(f.name||'')}</span></div>
-  <div class="nm">${esc([f.comp,f.width?'khổ '+f.width:'',f.price?money(f.price)+'/'+u:''].filter(Boolean).join(' · '))}</div>${s.ln?`<div class="lostt">⚠ ${s.ln} cây mất số (${qf(s.lq)} ${u} theo sổ), cần đo lại</div>`:''}${(()=>{const hq=heldQ(id);return hq?`<div class="lostt" style="color:#b45309">📌 Đang giữ cho khách ${qf(hq)} ${u}</div>`:''})()}${(()=>{const dq=dueQ(id);return dq?`<div class="lostt" style="color:#0f766e">🚚 Đang chờ giao ${qf(dq)} ${u}</div>`:''})()}
+  <div class="nm">${esc([f.comp,f.width?'khổ '+f.width:'',f.price?money(f.price)+'/'+u:''].filter(Boolean).join(' · '))}</div>${fabLoc(f)?`<div class="loc">📍 ${esc(fabLoc(f))}</div>`:''}${RS[id]?`<div class="rst">🛒 Nên nhập: bán 30 ngày ${qf(RS[id].b30)} ${u} · còn đủ khoảng ${RS[id].days} ngày · gợi ý nhập thêm ${qf(RS[id].add)} ${u}</div>`:''}${s.ln?`<div class="lostt">⚠ ${s.ln} cây mất số (${qf(s.lq)} ${u} theo sổ), cần đo lại</div>`:''}${(()=>{const hq=heldQ(id);return hq?`<div class="lostt" style="color:#b45309">📌 Đang giữ cho khách ${qf(hq)} ${u}</div>`:''})()}${(()=>{const dq=dueQ(id);return dq?`<div class="lostt" style="color:#0f766e">🚚 Đang chờ giao ${qf(dq)} ${u}</div>`:''})()}
   <div class="tt"><b>${s.n}</b> cây · <b>${qf(r2(s.q-(s.bq||0)))}</b> ${u}${s.bq>EPS?`<span class="bkh">📦 Tồn kỳ trước <b>${qf(s.bq)}</b> ${u}</span><span class="tsum">Tổng còn <b>${qf(s.q)}</b> ${u}</span>`:''}</div>${s.q<=EPS?'<div class="lowt">Hết hàng</div>':isLow(f,s)?'<div class="lowt">Sắp hết</div>':''}</div>${R('k_cost')?(()=>{const ci=costInfo(id),a=ci.avg||+f.cost||0;return a?`<div class="vc"><span>giá vốn TB</span><b>${money(a)}</b><span>/${u}${ci.live.length>1?' · '+ci.live.length+' đợt nhập':''}</span></div>`:''})():''}</div>${allLocLine(AL?.[id],u)}
   ${cs.length?`<table class="mx"><thead><tr><th>Màu</th><th>Theo cây</th>${s.bq>EPS||!HB.has(id)?'<th class="bkth">📦 Tồn kỳ trước</th>':''}<th>Tổng còn (${u})</th></tr></thead><tbody>${cs.map(([c,x])=>`<tr><td>${esc(c)}</td><td class="rc${x.n?'':' z'}"><b>${x.n}</b> cây<small>${qf(r2(x.q-(x.bq||0)))} ${u}</small></td>${s.bq>EPS||!HB.has(id)?`<td class="bkc${x.bq>EPS?' on':''}"${canBulk()?` data-bkf="${esc(id)}" data-bkc="${esc(c==='—'?'':c)}" title="Bấm để nhập hoặc sửa tồn kỳ trước"`:''}>${x.bq>EPS?qf(x.bq)+' '+u+'<small>'+estR(x.bq,f)+'</small>':canBulk()?'＋':'·'}</td>`:''}<td class="${x.q>EPS?'':'z'}">${qf(x.q)}</td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('')||'<div class="empty">Không có mẫu nào khớp.</div>')}
 $('#klist').onclick=e=>{const k=e.target.closest('[data-bkf]');if(k){e.stopPropagation();return bulkForm(k.dataset.bkf,k.dataset.bkc,null)}const t=e.target.closest('[data-fab]');if(t)fabView(t.dataset.fab)};
@@ -41,7 +49,7 @@ function fabView(id){const f=F[id];if(!f)return;if(f.off)return offView(id);cons
  <div class="row">${R('b_out')?'<button class="btn" data-sell>Bán mẫu này</button>':''}${R('n_in')?'<button class="btn g" data-buy>Nhập thêm</button><button class="btn g" data-rs>Trả NCC</button>':''}${R('k_edit')?'<button class="btn g" data-edit>Sửa thông tin</button><button class="btn g" data-kk>Kiểm kê</button>':''}${canBulk()?'<button class="btn g" data-bulkt>📦 Nhập tồn kỳ trước nhiều màu</button>':''}${R('k_edit')||canBulk()?'<button class="btn g" data-qadj>✏️ Sửa số lượng tồn kho</button>':''}</div>
  ${cs.map(c=>{const cc=c==='—'?'':c,list=rollsOf(id,cc),bq=bulkQ(id,cc);
   return `<h3>${esc(c)} <span style="font-weight:500;font-size:14px;color:var(--mut)">· ${s.by[c].n} cây · ${qf(r2(s.by[c].q-bq))} ${u}${bq>EPS?` · <b style="color:#b45309">📦 kỳ trước ${qf(bq)} ${u}</b> · tổng ${qf(s.by[c].q)} ${u}`:''}</span></h3>${bq>EPS?`<div class="rl bk"><div>📦 <b>Tồn kỳ trước</b> (không chia cây)<br><small>bán dần theo số ${u}${R('k_cost')?' · vốn '+money(Math.round(bulksOf(id,cc).reduce((a,r)=>a+r.left*(+r.cost||0),0)/bq))+'/'+u:''}</small></div><div class="q">${qf(bq)} ${u}<small style="display:block;font-weight:500;color:#92400e">${estR(bq,f)}</small></div>${canBulk()?`<button class="btn g s" data-bulk="${esc(cc)}">Sửa</button>`:'<span></span>'}</div>`:''}${list.map(r=>`<div class="rl${r.lost?' lost':''}"><div>${esc(rollLab(r))}<br><small>nhập ${day(r.at)}${r.ret?' · khách trả':''} · dài ban đầu ${qf(r.len)} ${u}${R('k_cost')&&r.cost?' · vốn '+money(r.cost)+'/'+u:''}${r.lostOld?' · đã ướm lại từ số cũ '+qf(r.lostOld.left)+' '+u:''}</small>${r.lost?`<div class="lostn">⚠ Mất số mét${r.lost.note?': '+esc(r.lost.note):''}. Đo lại rồi bấm "Ghi số đo".</div>`:''}</div><div class="q">${r.lost?'~':''}${qf(r.left)} ${u}</div>${R('k_edit')?(r.lost?`<button class="btn s" data-meas="${esc(r.id)}">Ghi số đo</button>`:`<button class="btn g s" data-adj="${esc(r.id)}">Kiểm</button>`):'<span></span>'}</div>`).join('')||(bq>EPS?'':'<div class="hint">Hết hàng màu này.</div>')}`}).join('')}
- ${R('k_edit')?'<div class="row" style="margin-top:18px"><button class="btn r s" data-stop>Dừng kinh doanh mã này</button></div>':''}`);
+ ${R('k_edit')||R('n_in')?`<div class="row" style="margin-top:14px"><button class="btn g s" data-loc>📍 Vị trí${fabLoc(f)?': '+esc(fabLoc(f)):''}</button></div>`:''}${R('k_edit')?`<div class="row" style="margin-top:18px"><button class="btn r s" data-stop>Dừng kinh doanh mã này</button>${fabUsed(id)?'':'<button class="btn r s" data-fdel>🗑 Xóa mẫu này</button>'}</div>`:''}`);
  $('#sh').onclick=async e=>{const tr=e.target.closest('tr[data-mid]');if(tr){const m=MV.find(x=>x.id===tr.dataset.mid);if(m)return slipView(m.id,m)}const b=e.target.closest('button');if(!b)return;
   if('x' in b.dataset)return close();
   if('sell' in b.dataset){if(!await dvFree())return;close();show('ban');if(!SL.some(l=>l.fab===id)){if(SL.length===1&&!SL[0].fab)SL=[];SL.push(newSL(id))}renderBan();return}
@@ -53,7 +61,7 @@ function fabView(id){const f=F[id];if(!f)return;if(f.off)return offView(id);cons
   if(b.dataset.meas)return rollMeasure(b.dataset.meas);
   if('rs' in b.dataset)return rsForm('',id);
   if('kk' in b.dataset)return fabCount(id);
-  if('stop' in b.dataset)return fabStop(id)}}
+  if('stop' in b.dataset)return fabStop(id);if('fdel' in b.dataset)return fabDel(id);if('loc' in b.dataset)return locForm(id)}}
 
 function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit||'m';const lock=!!id&&fabUsed(id);
  sheet(`<h2>${id?'Sửa mẫu vải':'Thêm mẫu vải mới'}</h2>
@@ -77,7 +85,7 @@ function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit
   if(id&&F[id]?.off)return toast(offMsg(f.code),5000);if(id&&code!==String(f.code).toUpperCase()&&fabUsed(id))return toast('Mã '+f.code+' đã có phiếu hoặc cây vải, không đổi được mã',4500);
   if((!id||codeKey(f.code)!==codeKey(code))&&Object.entries(F).some(([k,x])=>k!==id&&codeKey(x.code)===codeKey(code)))return toast(F[fabByCode(code)]?.off?offMsg(F[fabByCode(code)].code):'Mã '+code+' đã có rồi',5000);
   const colors=[...new Set($('#ff-colors').value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean))];
-  const d={code:lock?f.code:code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};
+  const d={code:lock?f.code:code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};if(id&&F[id]?.locs)d.locs=F[id].locs;/* CR-031: lấy bản mới nhất, máy khác có thể vừa ghi */
   b.disabled=true;try{const ref=id?db.doc('fabrics/'+id):db.collection('fabrics').doc();await ref.set(d);F[ref.id]=d;sheetDirty=false;toast('Đã lưu mẫu '+code);if(after){close();after(ref.id)}else fabView(ref.id);render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}}}
 
 /* màn kiểm kho mở sẵn mà máy khác vừa bán, nhập: không ghi đè bằng số cũ (LT-012) */
@@ -240,3 +248,13 @@ function fabCount(f0){if(!R('k_edit'))return toast('Bạn chưa có quyền ki�
    await Promise.all(W);Object.assign(RL,upd);for(const x of D)delete V[x.r.id];upd1(MV,{...mv,id:ref.id},1);sheetDirty=false;
    slipView(ref.id,mv,'Đã lưu kiểm kê '+F[f].code+': '+(t<0?'giảm ':'tăng ')+qf(Math.abs(t))+' '+u);later(render)}
   catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
+/* CR-030: xóa mẫu tạo nhầm, cần mật mã chung; server cũng chặn mẫu đã dùng */
+async function fabDel(id){const f=F[id];if(!f||!need())return;if(fabUsed(id))return toast('Mẫu này đã có cây vải hoặc phiếu, không xóa được. Dùng Dừng kinh doanh.',5000);
+ if(!await gate(`Xóa hẳn mẫu <b>${esc(f.code)} ${esc(f.name||'')}</b>? Mẫu chưa từng có cây vải, phiếu nào.`,'Xóa mẫu'))return;
+ try{await db.doc('fabrics/'+id).delete();delete F[id];logIt('fab','Xóa mẫu tạo nhầm '+f.code,id);close();toast('Đã xóa mẫu '+f.code);later(render)}catch(er){toast(er?.code==='fab-del'?'Mẫu này vừa có cây vải hoặc phiếu ở máy khác, không xóa được.':'Chưa xóa được: '+wErr(er),6000)}}
+/* CR-031: vị trí để hàng ở nơi đang xem, ghi tự do, không hỏi mật mã */
+function locForm(id){const f=F[id];if(!f)return;sheet(`<h2>📍 Vị trí để hàng</h2><p class="hint">${esc(f.code)} ${esc(f.name||'')} · ${esc(brName(BR))}. Ghi theo cách gọi của shop, VD: Kệ A2, kho sau.</p>
+ <input id="loc-i" class="in" maxlength="60" autocomplete="off" value="${esc(fabLoc(f))}"><div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu</button><button class="btn back" data-x>Quay lại</button></div>`);setTimeout(()=>$('#loc-i')?.focus(),50);
+ $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return fabView(id);if(!('sv' in b.dataset)||!need())return;
+  const v=$('#loc-i').value.trim().slice(0,60),cur=F[id];if(!cur)return close();const locs={...(cur.locs||{})};if(v)locs[BR||'']=v;else delete locs[BR||''];const d={...cur};if(Object.keys(locs).length)d.locs=locs;else delete d.locs;
+  busy(b,true);try{await db.doc('fabrics/'+id).set(d);F[id]=d;sheetDirty=false;toast(v?'Đã ghi vị trí '+v:'Đã bỏ vị trí');fabView(id);later(render)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
