@@ -1,9 +1,10 @@
 // Luật việc cắt (CR-004 đợt 2): bảng cutjobs, id = id đơn bàn giao hoặc id phiếu lập thẳng. Hàm thuần: server.mjs gọi rồi ghi
 // cùng gói với đơn, phiếu. Trạng thái: wait Chờ cắt, doing Đang cắt, done Đã cắt, cancel Đã bỏ (was: bước trước khi bỏ).
-// Việc cắt chỉ là trạng thái: không có giá, không đụng tới tồn kho.
+// Việc cắt chỉ là trạng thái: không có giá, không đụng tới tồn kho. Số cắt thật (`real`, CR-035) chỉ để điền sẵn và đối chiếu, số chốt là số trên phiếu.
 import { rollName, placeName, vnDay } from "./giao.mjs";
 
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const fail = (error) => ({ error });
 const hist = (j, who, now, act, txt = "") => [...(j?.hist || []), { at: now, by: who.name, act, txt }];
 const without = (j, ...keys) => { const n = { ...j }; for (const k of keys) delete n[k]; return n; };
@@ -33,7 +34,7 @@ export function planCut(s, prev, pick, who, c) {
   const old = prev?.who || "", to = done ? old : pick?.to ?? (nameOf(c, old) ? old : "");
   const st = done || (same && to === old) ? was : "wait", note = pick?.note !== undefined ? text(pick.note, 200) : prev?.note || "";
   if (same && st === prev.st && to === old && note === prev.note && s.no === prev.no) return {};
-  return { cut: { ...(st === "wait" ? without(prev, "was", "startAt", "endAt", "say") : without(prev, "was")), src: s.src, no: s.no, br: s.br || "", lines, note, st,
+  return { cut: { ...(st === "wait" ? without(prev, "was", "startAt", "endAt", "say") : without(prev, "was")), src: s.src, no: s.no, br: s.br || "", lines: done ? prev.lines : lines, note, st,
     who: to, whoName: done ? prev.whoName : nameOf(c, to), at: prev?.at ?? c.now, hist: hist(prev, who, c.now, prev ? "edit" : "new") } };
 }
 export const cancelCut = (j, who, now) => ({ ...j, st: "cancel", was: j.st, hist: hist(j, who, now, "cancel") });
@@ -45,8 +46,18 @@ export function reviveCut(j, who, c) {
   return { ...without(j, "was", ...(off ? ["startAt"] : [])), st: off ? "wait" : j.was || "wait", ...(off ? { who: "", whoName: "" } : {}), hist: hist(j, who, c.now, "back") };
 }
 
+/** Ghi số cắt thật vào từng phần (real: mảng số theo dòng, theo phần). avail: { cây: số mét lấy được }. */
+function withReal(lines, real, avail) {
+  const good = Array.isArray(real) && real.length === lines.length && real.every((a, i) => Array.isArray(a) && a.length === lines[i].cuts.length && a.every((q) => typeof q === "number" && Number.isFinite(q) && r2(q) > 0));
+  if (!good) return fail("cat-real");
+  const out = lines.map((l, i) => ({ ...l, cuts: l.cuts.map((x, k) => ({ ...x, real: r2(real[i][k]) })) })), sum = {};
+  for (const l of out) for (const x of l.cuts) sum[x.roll] = r2((sum[x.roll] || 0) + x.real);
+  return Object.entries(sum).some(([id, q]) => q > (+avail?.[id] || 0) + 0.005) ? fail("cat-stock") : { lines: out };
+}
+const noReal = (lines) => lines.map((l) => ({ ...l, cuts: l.cuts.map(({ real, ...x }) => x) }));
+
 const FROM = { assign: ["wait", "doing"], start: ["wait"], done: ["doing"], reopen: ["done"] };
-/** Một bước của việc cắt. `who.cutter`: người gọi là nhân viên cắt. `c.gone`: hàng của đơn đã giao hoặc đơn đã đóng. */
+/** Một bước của việc cắt. `who.cutter`: người gọi là nhân viên cắt. `c.gone`: hàng của đơn đã giao hoặc đơn đã đóng. `c.avail`: số mét lấy được ở từng cây, để kiểm số cắt thật. */
 export function stepCut(j, act, args, who, c) {
   if (!Object.hasOwn(FROM, act)) return fail("invalid-argument");
   if (!j) return fail("conflict");
@@ -57,8 +68,10 @@ export function stepCut(j, act, args, who, c) {
   // from: số dòng lịch sử máy đó đang thấy; việc vừa được sửa thì không nhận, kẻo cắt theo số cũ.
   if (args?.from !== undefined && args.from !== (j.hist || []).length) return fail("conflict");
   if (act === "start") return { cut: { ...j, st: "doing", startAt: c.now, hist: hist(j, who, c.now, act) } };
-  if (act === "done") return { cut: { ...j, st: "done", endAt: c.now, say: text(args?.say, 200), hist: hist(j, who, c.now, act) } };
-  if (act === "reopen") return { cut: { ...without(j, "startAt", "endAt", "say"), st: "wait", ...(nameOf(c, j.who) ? {} : { who: "", whoName: "" }), hist: hist(j, who, c.now, act) } };
+  let lines = j.lines;
+  if (act === "done" && mine && args?.real !== undefined) { const r = withReal(j.lines, args.real, c.avail); if (r.error) return r; lines = r.lines; }
+  if (act === "done") return { cut: { ...j, lines, st: "done", endAt: c.now, say: text(args?.say, 200), hist: hist(j, who, c.now, act) } };
+  if (act === "reopen") return { cut: { ...without(j, "startAt", "endAt", "say"), lines: noReal(j.lines), st: "wait", ...(nameOf(c, j.who) ? {} : { who: "", whoName: "" }), hist: hist(j, who, c.now, act) } };
   const to = text(args?.to, 200);
   if (to && !nameOf(c, to)) return fail("cat-who");
   return { cut: { ...without(j, "startAt"), st: "wait", who: to, whoName: nameOf(c, to), hist: hist(j, who, c.now, act, nameOf(c, to) || "chưa giao cho ai") } };
@@ -76,7 +89,7 @@ export function cutView(uid, db, now) {
   for (const [id, j] of Object.entries(db.cutjobs || {})) {
     if (j.who !== uid || !(cutOpen(j) || (j.st === "done" && vnDay(j.endAt) === vnDay(now)))) continue;
     out[id] = { no: j.no, st: j.st, from: placeName(db, j.br || ""), note: j.note || "", say: j.say || "", n: (j.hist || []).length, at: j.at, ...(j.st === "done" ? { end: j.endAt } : {}),
-      lines: j.lines.map((l) => { const f = db.fabrics?.[l.fab]; return { name: [f?.code, f?.name].filter(Boolean).join(" "), color: l.color, unit: f?.unit || "m", cuts: l.cuts.map((x) => ({ roll: rollName(db.rolls?.[x.roll]), qty: x.qty })) }; }) };
+      lines: j.lines.map((l) => { const f = db.fabrics?.[l.fab]; return { name: [f?.code, f?.name].filter(Boolean).join(" "), color: l.color, unit: f?.unit || "m", cuts: l.cuts.map((x) => ({ roll: rollName(db.rolls?.[x.roll]), qty: x.qty, ...(x.real !== undefined ? { real: x.real } : {}) })) }; }) };
   }
   return out;
 }

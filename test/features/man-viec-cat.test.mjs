@@ -56,3 +56,13 @@ for (const width of [375, 1366]) test('bố cục ' + width + ': không tràn ng
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   for (const h of await p.$$eval('#v-cat button, #who', (L) => L.map((x) => x.getBoundingClientRect().height))) assert.ok(h >= 44, h);
 }, { width, height: 800 }));
+
+test('CR-035: số cắt thật điền sẵn, sửa được; gõ sai thì báo; giữ số đang gõ khi dữ liệu về', () => shop(async ({ p, s, don, cho }) => {
+  await p.click('[data-w="d1"] [data-cs]'); await cho([1, 1, 0]);
+  const o = '[data-w="d1"] [data-cq]'; assert.equal(await p.inputValue(o), '10');
+  await p.fill(o, '0'); await p.click('[data-w="d1"] [data-cd]'); await p.waitForFunction(() => /phải lớn hơn 0/.test(document.querySelector('[data-w="d1"]').innerText));
+  await p.fill(o, '60'); await p.click('[data-w="d1"] [data-cd]'); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => /không còn đủ/.test(document.body.innerText)); await cho([1, 1, 0]);
+  await p.fill(o, '9,5'); await don('d2'); await cho([2, 1, 1]); assert.equal(await p.inputValue(o), '9,5');
+  await p.click('[data-w="d1"] [data-cd]'); assert.match(await p.innerText('#sh2'), /9,5 m[\s\S]*10 m/); await p.click('#sh2 [data-y]'); await cho([1, 0, 1]);
+  await p.click('#ct-l summary'); assert.match(await p.innerText('#ct-l details'), /cắt thật 9,5 m/i);
+}));

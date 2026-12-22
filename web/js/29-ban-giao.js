@@ -40,7 +40,7 @@ function dvEdit(id){if(!R('b_out'))return;const d=id&&RAW.DL[id];if(!d)return dv
 /* chủ shop chốt: điền sẵn số người giao đã nhập (chưa giao thì số báo), giá theo lần bán trước */
 function dvClose(id){const d=RAW.DL[id];if(!full||!d||!['wait','sent'].includes(d.st))return dvView(id);
  return dvStart({m:'close',id,no:d.no,n:(d.hist||[]).length,x:dvNew()},()=>{
-  if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false};BCH=d.chan||''}SL=dvLines(d.real||d.lines)})}
+  if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false};BCH=d.chan||''}SL=dvLines(d.real||ctReal(id,d.lines))})}
 /* nơi khác muốn mở màn Bán vải để bán (ô lệnh ở Kho, trang mã vải, trang khách): đang báo hàng, chốt đơn thì hỏi trước, không lẫn vào đơn */
 async function dvFree(){if(!DVM)return true;if(!await ask('Màn Bán vải đang '+(dvCls()?'chốt đơn '+esc(DVM.no):dvRep()&&DVM.id?'sửa đơn '+esc(DVM.no):'báo hàng trở')+' làm dở. Bỏ phần đó để lập phiếu bán?','Bỏ, lập phiếu bán'))return false;dvEnd();return true}
 /* đơn vừa được máy khác sửa, chốt hoặc hủy: phần đang mở không còn đúng */

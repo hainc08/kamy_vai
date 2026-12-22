@@ -226,7 +226,10 @@ function cutOps(u, list, { raw = new Set(), back = new Set(), picks = new Map() 
 async function cutStep(u, id, b) {
   const j = db.cutjobs?.[id], d = db.deliv?.[id], m = db.moves?.[id];
   const gone = j?.src === "deliv" ? !["wait", "ask"].includes(d?.st) : !m || (m.type === "tr" && m.st !== "wait");
-  const { error, cut } = stepCut(j, b.act, b, cutWho(u), { ...cutCtx(), gone });
+  // Số cắt thật không quá số còn của cây; phiếu lập thẳng đã trừ kho phần này rồi thì cộng lại.
+  const avail = {};
+  for (const l of j?.lines || []) for (const x of l.cuts) avail[x.roll] = (avail[x.roll] ?? (+db.rolls?.[x.roll]?.left || 0)) + (j.src === "move" ? x.qty : 0);
+  const { error, cut } = stepCut(j, b.act, b, cutWho(u), { ...cutCtx(), gone, avail });
   if (error) return { status: { "permission-denied": 403, conflict: 409 }[error] || 400, error };
   const { status, error: bad, ok } = await commit(u, [set("cutjobs", id, cut)]);
   return { status, error: bad, ok };

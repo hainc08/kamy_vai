@@ -1,16 +1,17 @@
 /* ================= ĐƠN GIAO CỦA TÔI (CR-019): màn duy nhất của nhân viên giao ================= */
 /* Máy này chỉ nhận bảng `work` (workView trong server/giao.mjs): không giá, không nợ, không cước, không đơn người khác */
-let WK={};const WKE={}; /* WKE: số đang gõ theo đơn, {n: số dòng lịch sử lúc gõ, v: ['10',…]}; đơn đổi thì bỏ */
+let WK={};const WKE={}; /* WKE: số đang gõ theo đơn, {n: số dòng lịch sử và số cắt thật lúc gõ, v: ['10',…]}; đơn đổi thì bỏ */
 const wkCuts=d=>d.lines.flatMap((l,i)=>l.cuts.map((x,j)=>({...x,i,j,unit:l.unit})));
 const wkU=u=>UN[u]||'m';
 /* tổng theo đơn vị: "38,5 m · 10 yard" */
 const wkSum=(d,k)=>{const o={};for(const x of wkCuts(d)){const u=wkU(x.unit);o[u]=(o[u]||0)+(+x[k]||0)}return Object.entries(o).map(([u,q])=>qf(q)+' '+u).join(' · ')};
-const wkVal=id=>{const d=WK[id];if(WKE[id]?.n!==d.n)WKE[id]={n:d.n,v:wkCuts(d).map(x=>cutN(x.qty)),e:''};return WKE[id]};
+/* số người cắt ghi (cr) điền sẵn; cắt xong sau khi màn đã mở thì điền lại */
+const wkVal=id=>{const d=WK[id],C=wkCuts(d),n=d.n+'|'+C.map(x=>x.cr??'').join();if(WKE[id]?.n!==n)WKE[id]={n,v:C.map(x=>cutN(x.cr??x.qty)),e:''};return WKE[id]};
 function wkCard(id,d){const w=d.st==='wait',gone=d.st==='sent'||d.st==='done',E=w?wkVal(id):null;let k=0;const kv=(a,b)=>b?`<span>${a}</span><b>${b}</b>`:'';
  return `<div class="wk${gone?' ok':''}" data-w="${esc(id)}"><h3>${esc(d.to||'?')}</h3><div class="sb">${esc(d.no)} · lấy hàng ở ${esc(d.from)}</div>
  <div class="dvk">${kv('Điện thoại',d.phone?`<a class="wktel" href="tel:${esc(d.phone.replace(/[^\d+]/g,''))}">${esc(d.phone)}</a>`:'')}${kv('Địa chỉ',esc(d.addr))}${kv('Vận chuyển',esc(d.ship))}${kv('Ghi chú',esc(d.note))}</div>
  ${w&&d.why?`<div class="note">Chủ shop trả lại: ${esc(d.why)}</div>`:''}
- ${d.lines.map(l=>`<div class="wkl"><b>${esc(l.name)}${l.color?' · '+esc(l.color):''}</b>${l.cuts.map(x=>{const i=k++,u=wkU(l.unit);return `<div class="wkr"><span>${esc(x.roll)}<small>báo ${qf(x.qty)} ${u}${w&&x.left<x.qty-EPS?`, <b class="dvd">còn ${qf(x.left)} ${u}</b>`:''}</small></span>${w?`<label><input class="in" data-q="${i}" inputmode="decimal" aria-label="Số giao thật ${esc(x.roll)}" value="${esc(E.v[i])}"> ${u}</label>`:gone?`<b class="${x.real!==undefined&&Math.abs(x.real-x.qty)>EPS?'dvd':''}">${qf(x.real??x.qty)} ${u}</b>`:''}</div>`}).join('')}</div>`).join('')}
+ ${d.lines.map(l=>`<div class="wkl"><b>${esc(l.name)}${l.color?' · '+esc(l.color):''}</b>${l.cuts.map(x=>{const i=k++,u=wkU(l.unit);return `<div class="wkr"><span>${esc(x.roll)}<small>báo ${qf(x.qty)} ${u}${x.cr!==undefined?` · cắt thật ${qf(x.cr)} ${u}`:''}${w&&x.left<x.qty-EPS?`, <b class="dvd">còn ${qf(x.left)} ${u}</b>`:''}</small></span>${w?`<label><input class="in" data-q="${i}" inputmode="decimal" aria-label="Số giao thật ${esc(x.roll)}" value="${esc(E.v[i])}"> ${u}</label>`:gone?`<b class="${x.real!==undefined&&Math.abs(x.real-x.qty)>EPS?'dvd':''}">${qf(x.real??x.qty)} ${u}</b>`:''}</div>`}).join('')}</div>`).join('')}
  ${w?`${d.cut?`<div class="note"><b>Chờ cắt.</b> ${d.cut==='doing'?'Vải đang được cắt':'Vải chưa cắt'}, cắt xong thì bấm Hoàn thành được.</div>`:''}<div class="wke" role="alert"${E.e?'':' hidden'}>${esc(E.e)}</div><button class="btn wkb" data-wd${d.cut?' disabled':''}>✓ Hoàn thành</button><button class="btn g wkb" data-wn>Không giao được</button>`:d.st==='ask'?`<div class="note">Đã báo không giao được: ${esc(d.why)}. Đang chờ chủ shop trả lời.</div>`:`<div class="sb">Xong lúc ${when(d.end)}</div>`}</div>`}
 function wkRender(){const L=Object.entries(WK).sort((a,b)=>a[1].at-b[1].at),o=L.filter(([,d])=>d.st==='wait'||d.st==='ask'),z=L.filter(([,d])=>d.st==='sent'||d.st==='done').sort((a,b)=>b[1].end-a[1].end);
  for(const id in WKE)if(!WK[id])delete WKE[id];
