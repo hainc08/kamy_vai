@@ -66,7 +66,7 @@ test('hai máy: tin hiện ngay, đếm chưa đọc ở nút Bàn giao, chuông
     await q.click('#hdv'); await q.click('#dvtab [data-dvt="chat"]');
     await q.fill('#cht', '<img src=x onerror=alert(1)> Chiều nay giao nhé'); await q.click('#chs');
     await q.waitForFunction(() => document.querySelector('#cht').value === '');
-    await p.waitForFunction(() => /💬 1/.test(document.querySelector('#hdv').textContent));
+    await p.waitForFunction(() => /💬\s*1/.test(document.querySelector('#hdv').textContent));
     await p.click('#hdv');
     assert.match(await p.innerText('#dvtab [data-dvt="chat"]'), /1/);
     await p.click('#dvtab [data-dvt="chat"]');
@@ -124,6 +124,6 @@ test('đồng hồ máy chạy nhanh 10 phút: gửi tin xong vẫn đếm đư�
     await p.click('#hdv'); await p.click('#dvtab [data-dvt="chat"]'); await p.fill('#cht', 'Chào'); await p.click('#chs');
     await p.waitForFunction(() => document.querySelector('#cht').value === '');
     await p.click('#nav [data-v="kho"]'); await tin('t1', 'Chào lại', ban.cookie);
-    await p.waitForFunction(() => /💬 1/.test(document.querySelector('#hdv').textContent), null, { timeout: 3000 });
+    await p.waitForFunction(() => /💬\s*1/.test(document.querySelector('#hdv').textContent), null, { timeout: 3000 });
   } finally { await a.close(); }
 }));

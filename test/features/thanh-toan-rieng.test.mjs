@@ -13,7 +13,7 @@ const closed = () => p.waitForFunction(() => !document.querySelector('#ov').clas
 const pays = () => p.evaluate(() => Object.values(window.__kamy.RAW.PY).map(y => [y.partner, y.amount, y.method, y.ship || 0]).sort());
 
 async function dien({ code, ship = true }) {
-  await p.click('#nav [data-v="nhap"]'); await p.waitForSelector('#v-nhap.on');
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.waitForSelector('#v-nhap.on');
   await p.selectOption('#npart', 'ncc');
   await p.fill('#bc-0', code); await p.locator('#bc-0').press('Tab');
   await p.waitForFunction(() => /đã có|Mã mới/.test(document.querySelector('#nblocks').innerText));

@@ -8,7 +8,7 @@ let s, app, p;
 const set = (c, id, data) => api(s.url, '/api/set', { body: { c, id, data } });
 const soMau = () => p.evaluate(() => Object.keys(window.__kamy.F).length);
 const thieu = () => p.$$eval('#nmiss button', L => L.map(x => x.textContent));
-const moNhap = async () => { await p.click('#nav [data-v="nhap"]'); await p.waitForSelector('#v-nhap.on'); };
+const moNhap = async () => { await p.evaluate(() => window.__kamy.go('nhap')); await p.waitForSelector('#v-nhap.on'); };
 const goMa = async v => { await p.fill('#bc-0', v); await p.locator('#bc-0').press('Tab'); await p.waitForFunction(() => /đã có|Mã mới/.test(document.querySelector('#nblocks').innerText)); };
 const dien = async () => {
   await p.click('[data-bu="0|m"]'); await p.click('[data-bcur="0|vnd"]');

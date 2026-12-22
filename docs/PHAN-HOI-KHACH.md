@@ -34,7 +34,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-024 | 21/12/2026 | Phiếu, Trả NCC, Chốt sổ, Báo cáo, Sao lưu | Chỉnh sau đợt chạy thử cả doanh nghiệp ([CR-022](change-requests/CR-022-chinh-sau-chay-thu.md)) | sửa | 01 mục 4.2, 4.3, 4.4, 4.5, 4.9; 02 mục 1, 8, 12, 16 |
 | PH-025 | 22/12/2026 | Báo cáo, Nhập, Bán, Thu chi, Đầu trang, Nhập Excel | Vốn tính tiền trả trước NCC; phiếu lưu lỗi hiện ở đầu trang để làm lại; rà soát phiếu đã lưu mà không ra công nợ, số lượng; mất mạng, hết phiên; nhập Excel nhầm cột; tốc độ ([CR-023](change-requests/CR-023-canh-bao-phieu-loi-ra-soat.md)) | sửa | 01 mục 3; 02 mục 8, 17; 05 |
 | PH-026 | 22/12/2026 | Đơn giao, Bán vải, Cài đặt | Người giao tìm mã hàng xem tồn, vị trí (chỉ xem, không giá); đơn giao chọn kênh bán, hiện khổ vải; chủ shop chốt giá như cũ ([CR-024](change-requests/CR-024-nguoi-giao-tim-hang-kenh-ban.md)) | sửa. Ảnh chụp giao diện đổi đúng một chỗ: màn Bán vải có thêm ô Kênh bán | 01 mục 4.13; 03 |
-| PH-027 | 22/12/2026 | Trang chủ, thanh menu, Đơn giao | Nhập vải, Bán vải thành nút to đầu trang chủ; Thu chi, Bàn giao vào thanh menu; kênh bán của người giao có sẵn như màn Bán vải; bỏ khổ vải ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)) | sửa | 01 mục 4.1, 4.13 |
+| PH-027 | 22/12/2026 | Trang chủ, thanh menu, Đơn giao | Nhập vải, Bán vải thành nút to đầu trang chủ; Thu chi, Bàn giao vào thanh menu; kênh bán của người giao có sẵn như màn Bán vải; bỏ khổ vải ([CR-025](change-requests/CR-025-trang-chu-nhap-ban-len-tren.md)) | sửa. Ảnh chụp giao diện đổi đúng trang chủ và thanh menu | 01 mục 4.1, 4.13 |
 
 ## Lỗi phát hiện khi viết test
 

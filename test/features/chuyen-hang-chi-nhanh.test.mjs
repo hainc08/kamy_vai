@@ -28,7 +28,7 @@ function ui(p) {
     go: async (br, view) => {
       await p.evaluate(b => window.__kamy.brSet(b), br);
       await p.waitForFunction(b => window.__kamy.BR === b, br);
-      await p.click(`#nav [data-v="${view}"]`);
+      await p.evaluate((v) => window.__kamy.go(v), view);
       await p.waitForSelector(`#v-${view}.on`);
     },
     /** Lập phiếu chuyển các cây `sel` từ nơi đang xem; `before` chỉnh thêm trước khi lưu. */
@@ -155,7 +155,7 @@ test('nhân viên bán hàng và thủ kho làm được cả luồng, người 
     const login = async (k) => (await taoTk(s, chu, { username: k, rights: moi[k] })).cookie;
     const ban = await open(await login('ban'), ''), kho = await open(await login('kho'), CN), xem = await open(await login('xem'), '');
     const ub = ui(ban), uk = ui(kho);
-    await ban.click('#nav [data-v="ban"]');
+    await ban.evaluate(() => window.__kamy.go('ban'));
     await ub.send(['r1']);
     await kho.click('#nav [data-v="kho"]');
     await kho.click('#trn-kho .red');

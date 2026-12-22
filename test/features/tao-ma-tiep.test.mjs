@@ -20,7 +20,7 @@ async function closeSheet() {
 
 /** Mở màn Nhập (chế độ mode) và chờ màn hiện. */
 async function goNhap(mode = 'in') {
-  await p.click('#nav [data-v="nhap"]'); await p.waitForSelector('#v-nhap.on');
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.waitForSelector('#v-nhap.on');
   if (mode === 'ret') { await p.click('#nmode [data-m="ret"]'); await p.waitForFunction(() => document.querySelector('#ntitle').textContent === 'Khách trả lại vải'); }
 }
 

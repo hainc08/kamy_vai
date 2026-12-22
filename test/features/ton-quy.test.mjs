@@ -19,7 +19,7 @@ async function shop(run) {
     const closed = () => p.waitForFunction(() => !document.querySelector('#ov').classList.contains('on'));
     const go = async (br, v) => {
       await p.evaluate(b => window.__kamy.brSet(b), br); await p.waitForFunction(b => window.__kamy.BR === b, br);
-      await p.click(`#nav [data-v="${v}"]`); await p.waitForSelector(`#v-${v}.on`);
+      await p.evaluate((v) => window.__kamy.go(v), v); await p.waitForSelector(`#v-${v}.on`);
       // các ca ở đây xem số của riêng cửa hàng chính (CR-014: mặc định là Tất cả)
       if (v === 'baocao' && !br && await p.locator('#rall').isVisible()) await p.click('#rscope [data-s="one"]');
     };

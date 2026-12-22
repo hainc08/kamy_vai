@@ -29,7 +29,7 @@ async function staffApp(rights) {
 
 /** Bán 2 m vải A cho khách X qua màn Bán, lưu phiếu. */
 async function sell(p) {
-  await p.click('#nav [data-v="ban"]');
+  await p.evaluate(() => window.__kamy.go('ban'));
   await p.selectOption('#bpart', X);
   const ln = p.locator('#blines .ln').first();
   await ln.locator('select[data-k="fab"]').selectOption(A);
@@ -72,7 +72,7 @@ test('nhân viên có quyền hủy phiếu hủy được bằng PIN', async ()
 test('nhân viên chỉ xem không thấy màn bán và không ghi được qua API', async () => {
   const t = await staffApp(ROLE.viewer);
   try {
-    assert.equal(await t.page.isVisible('#nav [data-v="ban"]'), false);
+    assert.equal(await t.page.isVisible('#v-kho [data-go="ban"]'), false);
     assert.deepEqual(t.app.errors, [], 'mở app không lỗi');
     const st = await t.page.evaluate(async () => (await fetch('/api/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ c: 'moves', id: 'x1', data: { type: 'out' } }) })).status);
     assert.equal(st, 403); // trình duyệt ghi lỗi 403 này vào console: có chủ ý

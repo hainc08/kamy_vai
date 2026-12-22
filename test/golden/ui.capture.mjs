@@ -14,7 +14,7 @@ export async function captureUi(url, { viewport, clock }) {
   try {
     const views = {};
     for (const v of VIEWS) {
-      await app.page.click(`#nav [data-v="${v}"]`);
+      await app.page.evaluate((v) => window.__kamy.go(v), v);
       await app.page.waitForSelector(`#v-${v}.on`);
       await app.page.evaluate(() => new Promise(r => { window.scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(r)); }));
       await app.page.waitForTimeout(150); // render() của app chạy sau 80 ms (soon)

@@ -7,7 +7,7 @@ import { openApp } from '../helpers/app.mjs';
 
 const PIN = '2468';
 let s, app, p;
-const mo = async v => { await p.click(`#nav [data-v="${v}"]`); await p.waitForSelector(`#v-${v}.on`); };
+const mo = async v => { await p.evaluate((v) => window.__kamy.go(v), v); await p.waitForSelector(`#v-${v}.on`); };
 const thieu = box => p.$$eval(`${box} button`, L => L.map(x => x.textContent));
 const dem = () => p.evaluate(() => ['MV', 'PY', 'EX'].map(k => Object.keys(window.__kamy.RAW[k]).length));
 const moHop = () => p.evaluate(() => document.querySelector('#ov').classList.contains('on'));

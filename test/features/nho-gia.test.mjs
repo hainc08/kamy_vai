@@ -58,7 +58,7 @@ test('ô giá tự điền khi chọn khách và mã', async () => {
   const app = await openApp(s.url);
   try {
     const p = app.page;
-    await p.click('#nav [data-v="ban"]');
+    await p.evaluate(() => window.__kamy.go('ban'));
     await p.selectOption('#bpart', X);
     const ln = p.locator('#blines .ln').first();
     await ln.locator('select[data-k="fab"]').selectOption(A);

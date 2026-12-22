@@ -37,7 +37,7 @@ const yen = () => p.evaluate(async () => {
   await Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
 });
 const dong = async () => { await p.evaluate(() => { document.querySelectorAll('.ov.on').forEach((o) => o.id === 'ov' ? document.querySelector('#shhome').click() : o.classList.remove('on')); }); await yen(); };
-const man = async (v) => { await p.evaluate((v) => document.querySelector(`#nav [data-v="${v}"]`).click(), v); await yen(); };
+const man = async (v) => { await p.evaluate((v) => window.__kamy.go(v), v); await yen(); };
 const bam = async (q) => { assert.ok(await p.evaluate((q) => { const e = document.querySelector(q); e?.click(); return !!e; }, q), 'không thấy ' + q); await yen(); };
 const MAN = ['kho', 'nhap', 'ban', 'khach', 'don', 'baocao'];
 // Các hộp nổi tiêu biểu: phiếu bán, phiếu nhập, số dư kỳ trước, lương nhân viên, chi phí cố định.
@@ -49,9 +49,9 @@ const HOPNOI = {
   'chi tiết công nợ': async () => { await man('baocao'); await bam('#rdebt>div'); await bam('#sh [data-at=""]'); await bam('.dlr'); },
   'sổ công nợ': async () => { await man('baocao'); await bam('#rdebt>div'); await bam('#sh [data-at=""]'); },
   'chọn nơi': async () => { await man('baocao'); await bam('#rclose'); },
-  'thu khác': async () => { await man('kho'); await bam('.go2 [data-go=thuchi]'); await bam('#tcb [data-tc=inc]'); },
-  'ghi nhiều khoản': async () => { await man('kho'); await bam('.go2 [data-go=thuchi]'); await bam('#tcb [data-tc=many]'); },
-  'chọn người trả tiền': async () => { await man('kho'); await bam('.go2 [data-go=thuchi]'); await bam('#tcb [data-tc=out]'); },
+  'thu khác': async () => { await man('kho'); await bam('#nav [data-v="thuchi"]'); await bam('#tcb [data-tc=inc]'); },
+  'ghi nhiều khoản': async () => { await man('kho'); await bam('#nav [data-v="thuchi"]'); await bam('#tcb [data-tc=many]'); },
+  'chọn người trả tiền': async () => { await man('kho'); await bam('#nav [data-v="thuchi"]'); await bam('#tcb [data-tc=out]'); },
   'chi phí cố định': async () => { await man('khach'); await bam('#kcostb'); await bam('#efix'); },
 };
 
@@ -88,7 +88,7 @@ for (const [width, height] of CO) test(`các màn ở ${width}x${height}: không
   await p.setViewportSize({ width, height }); await dong();
   const bad = {};
   for (const v of MAN) { await man(v); const L = await p.evaluate(soat, width <= 1024); if (L.length) bad[v] = L.slice(0, 12); }
-  await man('kho'); await bam('.go2 [data-go=thuchi]');
+  await man('kho'); await bam('#nav [data-v="thuchi"]');
   const T = await p.evaluate(soat, width <= 1024); if (T.length) bad['thu chi'] = T.slice(0, 12);
   await man('khach'); await bam('#kkind [data-k=supplier]');
   const N = await p.evaluate(soat, width <= 1024); if (N.length) bad['nhà cung cấp'] = N.slice(0, 12);

@@ -20,28 +20,30 @@
 
 Người viết CR tự chọn, chủ dự án sửa được:
 - Người không có quyền nhập hay bán thì không thấy nút to tương ứng, như thanh menu trước đây; không có quyền Thu chi, Bàn giao thì không thấy nút ở thanh menu.
+- Việc này đảo lại một phần CR-018 (hồi đó Thu chi lên trang chủ, Nhập, Bán ở thanh menu). Test của CR-018 đã sửa theo bố cục mới.
+- Ô đếm của Bàn giao (đơn chờ, việc cắt, tin chưa đọc) trên điện thoại xếp dọc ở góc phải trên nút, trên máy tính đứng sau chữ; cập nhật ở mọi màn, không chỉ ở trang chủ.
 
 ## Ảnh hưởng
 
 - Spec tổng: `docs/01` mục 4.1, 4.13
 - Công thức, golden master số liệu: không đổi
-- Ảnh chụp giao diện (golden master): đổi trang chủ và thanh menu ở mọi màn
+- Ảnh chụp giao diện (golden master): đổi đúng trang chủ và thanh menu, màn khác không đổi
 - Quyền: không đổi chỗ ghi; `server/giao.mjs` bỏ khổ trong dữ liệu tồn của người giao
 - Giao diện: `web/index.html`, `web/app.css`, `web/js/86-nhan-vien-phan-quyen.js`, `29-ban-giao.js`, `87-man-don-giao.js`, hướng dẫn `66-…`
 - Test: các test bấm Nhập vải, Bán vải ở thanh menu chuyển sang mở màn
 
 ## Nghiệm thu
 
-- [ ] Trang chủ: hai nút to Nhập vải, Bán vải ở đầu, bấm vào đúng màn; Chi nhánh cửa hàng ngay dưới
-- [ ] Thanh menu (điện thoại, máy tính): Kho vải, Thu chi, Bàn giao, Khách, Phiếu, Báo cáo, Tài khoản; Bàn giao có số đơn chờ
-- [ ] Nhân viên không có quyền: không thấy nút tương ứng
-- [ ] Người giao lập đơn: ô Kênh bán có sẵn Tại shop, gửi được không cần chọn; đổi kênh thì đơn lưu kênh đã đổi
-- [ ] Màn người giao không còn chữ "Khổ"
+- [x] Trang chủ: hai nút to Nhập vải, Bán vải ở đầu, bấm vào đúng màn; Chi nhánh cửa hàng ngay dưới
+- [x] Thanh menu (điện thoại, máy tính): Kho vải, Thu chi, Bàn giao, Khách, Phiếu, Báo cáo, Tài khoản; Bàn giao có số đơn chờ
+- [x] Nhân viên không có quyền: không thấy nút tương ứng
+- [x] Người giao lập đơn: ô Kênh bán có sẵn Tại shop, gửi được không cần chọn; đổi kênh thì đơn lưu kênh đã đổi
+- [x] Màn người giao không còn chữ "Khổ"
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | merge feat/cr-025-trang-chu-kenh-ban | 22/12/2026 | 612/612 test; review độc lập: không có lỗi nặng; đã sửa lời hướng dẫn Thu chi, nút Chi nhánh để ô trống khi nhân viên chỉ có một quyền. Để sau: điện thoại có đủ 3 ô đếm (đơn, việc cắt, tin) thì che bớt chữ Bàn giao |
 | prod | | | |

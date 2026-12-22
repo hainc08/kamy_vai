@@ -75,7 +75,7 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
   assert.match(await q.locator('#who').innerText(), /Bán Hàng Một · bán hàng/);
   assert.equal(await q.isVisible('#nav [data-v="nhanvien"]'), false, 'nhân viên không thấy mục Tài khoản');
   for (const khach of [Y, '']) {
-    await q.click('#nav [data-v="ban"]');
+    await q.evaluate(() => window.__kamy.go('ban'));
     await q.selectOption('#bpart', khach || '@le');
     const ln = () => q.locator('#blines .ln').first();
     await ln().locator('select[data-k="fab"]').selectOption(A);
@@ -97,7 +97,7 @@ test('không có giá niêm yết thì nhắc báo chủ shop', () => shop(async
   const f = (await api(s.url, '/api/set', { cookie: ad, body: { c: 'fabrics', id: A, data: { code: 'A01', name: 'Vải A', unit: 'm', cost: 40000, price: 0, colors: ['Đen'], at: 1 } } }));
   assert.equal(f.status, 200);
   const { page: q } = await mo((await taoTk(s, ad, { username: 'banhang' })).cookie);
-  await q.click('#nav [data-v="ban"]');
+  await q.evaluate(() => window.__kamy.go('ban'));
   const ln = () => q.locator('#blines .ln').first();
   await ln().locator('select[data-k="fab"]').selectOption(A);
   await ln().locator('select[data-k="color"]').selectOption('Đen');
