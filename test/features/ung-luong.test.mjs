@@ -16,7 +16,7 @@ async function shop(fn, ex = {}) {
     await put('settings', 'shop', { name: 'Shop thử', liqh: crypto.createHash('sha256').update('kv:' + PIN).digest('hex') });
     await put('settings', 'costs', { items: [], staff: { _: { days: 30, list: [{ name: 'Hoa', sal: 6000000 }, { name: 'Lan', sal: 1000000 }] } } });
     for (const [id, d] of Object.entries(ex)) await put('expenses', id, d);
-    a = await openApp(s.url, { cookie: chu.cookie, viewport: { width: 390, height: 844 } }); const p = a.page; p.setDefaultTimeout(8000);
+    a = await openApp(s.url, { cookie: chu.cookie, viewport: { width: 390, height: 844 } }); const p = a.page; p.setDefaultTimeout(8000); p.ghi = (id, d) => put('expenses', id, d); // như một máy khác vừa ghi
     const db = () => { try { return JSON.parse(fs.readFileSync(s.dataDir + '/db/expenses.json', 'utf8')); } catch { return {}; } };
     const mo = async () => { await p.evaluate(() => { window.__kamy.go('khach'); window.__kamy.expForm(null, { cat: 'salary' }); }); await p.waitForSelector('#ex-st .stc'); };
     const ung = async (i, so) => { await p.click(`[data-stadv="${i}"]`); await p.fill(`[data-stav="${i}"]`, so); await p.click(`[data-stok="${i}"]`); await p.click('#sh2 [data-y]'); };
@@ -76,3 +76,63 @@ test('sửa khoản ứng chưa trừ: vẫn là khoản ứng, không hiện kh
   await p.waitForFunction(() => window.__kamy.EX.find((e) => e.id === 'u2')?.amount === 250000);
   assert.deepEqual([db().u2.adv, db().u2.staff], ['Hoa', undefined]);
 }, { u2: { cat: 'salary', adv: 'Hoa', amount: 300000, method: 'cash', partner: '', note: 'Ứng lương Hoa', at: Date.now() - 1e8 } }));
+
+// ---------- sau rà CR-036 ----------
+const U1 = (them = {}) => ({ cat: 'salary', adv: 'Hoa', amount: 500000, method: 'cash', partner: '', note: 'Ứng lương Hoa', at: Date.now() - 1e8, ...them });
+const AM = (them = {}) => ({ cat: 'salary', amount: 0, method: 'cash', partner: '', note: 'Lương cũ', at: Date.now() - 8e8, staff: { days: 30, list: [{ name: 'Lan', sal: 1000000, off: 0, adv: 1500000, advs: ['x'], net: -500000 }] }, ...them });
+const luu = (p) => p.click('#sh [data-sv]');
+const ghi = (p, id, d) => p.ghi(id, d);
+const co = (p, n) => p.waitForFunction((k) => window.__kamy.EX.length === k, n);
+
+test('sửa ghi chú khoản lương không có danh sách: không nuốt tiền ứng', () => shop(async ({ p, db, mo }) => {
+  await p.evaluate(() => { window.__kamy.go('khach'); window.__kamy.expForm('bv'); }); await p.fill('#ex-n', 'Lương bảo vệ tháng 12'); await luu(p); await nhapPin(p);
+  await p.waitForFunction(() => window.__kamy.EX.find((e) => e.id === 'bv').note === 'Lương bảo vệ tháng 12');
+  assert.equal(await p.evaluate(() => window.__kamy.EX.find((e) => e.id === 'bv').staff), undefined);
+  await mo(); assert.equal(await soLuong(p), '6.500.000');
+}, { bv: { cat: 'salary', amount: 3000000, method: 'cash', partner: '', note: 'Lương bảo vệ', at: Date.now() - 2e8 }, u1: U1() }));
+
+test('gõ tay số khác tổng: hỏi có trừ tiền ứng không; không thì tiền ứng để lần sau', () => shop(async ({ p, mo }) => {
+  await mo(); await p.fill('#ex-a', '200k'); await luu(p); await cho(p, /khác tổng còn lại/, '#sh2'); await p.click('#sh2 [data-n]'); await co(p, 2);
+  const x = await p.evaluate(() => window.__kamy.EX.find((e) => e.id !== 'u1')); assert.deepEqual([x.amount, x.staff], [200000, undefined]);
+  await mo(); assert.equal(await soLuong(p), '6.500.000');
+  await p.fill('#ex-a', '6tr6'); await luu(p); await p.click('#sh2 [data-y]'); await co(p, 3); await mo(); assert.equal(await soLuong(p), '7.000.000');
+}, { u1: U1() }));
+
+test('máy khác sửa số tiền ứng lúc hộp lương đang mở: tính lại, chưa lưu', () => shop(async ({ p, mo }) => {
+  await mo(); await ghi(p, 'u1', U1({ amount: 2000000 })); await p.waitForFunction(() => window.__kamy.EX[0].amount === 2000000);
+  await luu(p); await cho(p, /vừa đổi/, '#toast'); assert.equal(await soLuong(p), '5.000.000'); assert.equal(await p.evaluate(() => window.__kamy.EX.length), 1);
+}, { u1: U1() }));
+
+test('phần âm đã được máy khác trừ thì không trừ lần hai', () => shop(async ({ p, mo }) => {
+  await mo(); await cho(p, /Âm lần lương trước/, '[data-stdue="1"]');
+  await ghi(p, 'B', { cat: 'salary', amount: 500000, method: 'cash', partner: '', note: 'x', at: Date.now(), staff: { days: 30, list: [{ name: 'Lan', sal: 1000000, off: 0, owe: 500000, oweOf: ['A'], net: 500000 }] } }); await co(p, 2);
+  await luu(p); await cho(p, /vừa đổi/, '#toast'); assert.equal(await soLuong(p), '7.000.000');
+}, { A: AM() }));
+
+test('khoản ứng vừa được máy khác trừ vào lương: máy đang mở khoản đó không xóa, không sửa được', () => shop(async ({ p }) => {
+  await p.evaluate(() => { window.__kamy.go('khach'); window.__kamy.expForm('u1'); });
+  await ghi(p, 'B', { cat: 'salary', amount: 5500000, method: 'cash', partner: '', note: 'x', at: Date.now(), staff: { days: 30, list: [{ name: 'Hoa', sal: 6000000, off: 0, adv: 500000, advs: ['u1'], net: 5500000 }] } }); await co(p, 2);
+  await p.click('#sh [data-del]'); await nhapPin(p); await cho(p, /đã trừ vào lương/, '#toast'); assert.equal(await p.evaluate(() => window.__kamy.EX.length), 2);
+  await p.fill('#ex-a', '1tr'); await luu(p); await p.click('#sh2 [data-y]').catch(() => {}); await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => window.__kamy.EX.find((e) => e.id === 'u1').amount), 500000);
+}, { u1: U1() }));
+
+test('đổi tên hoặc bỏ người còn âm: có dòng nhắc', () => shop(async ({ p, mo }) => {
+  await mo(); await p.fill('[data-sti="1"][data-stk="name"]', 'Lan Anh'); await cho(p, /Lan âm 500\.000 đ/, '[data-stlac]');
+  await p.click('[data-strm="1"]'); await cho(p, /Lan âm 500\.000 đ/, '[data-stlac]');
+}, { A: AM() }));
+
+test('đóng hộp khi ứng đang lưu: báo đã ghi, không báo lỗi; ứng không ghi đè danh sách nhân viên đang sửa dở', () => shop(async ({ p, mo }) => {
+  await mo(); await p.click('[data-strm="1"]');
+  await p.route('**/api/**', async (r) => { if (r.request().method() === 'POST') await new Promise((k) => setTimeout(k, 700)); await r.continue(); });
+  await p.click('[data-stadv="0"]'); await p.fill('[data-stav="0"]', '500k'); await p.click('[data-stok="0"]'); await p.click('#sh2 [data-y]'); await p.evaluate(() => window.__kamy.go('khach'));
+  await cho(p, /Đã ghi ứng lương Hoa/, '#toast'); await p.waitForTimeout(1200); assert.doesNotMatch(await p.innerText('#toast'), /Chưa lưu/);
+  await mo(); assert.deepEqual(await p.$$eval('#ex-st [data-stk="name"]', (L) => L.map((x) => x.value)), ['Hoa', 'Lan']);
+}));
+
+test('ghi lương từ Ghi nhiều khoản khi còn tiền ứng: hỏi trước', () => shop(async ({ p }) => {
+  await p.evaluate(() => window.__kamy.go('thuchi')); await p.locator('button', { hasText: 'Ghi nhiều khoản' }).first().click();
+  await p.fill('#tcmw [data-i="0"][data-k="name"]', 'Lương Hoa'); await p.selectOption('#tcmw [data-i="0"][data-k="cat"]', 'salary'); await p.fill('#tcmw [data-i="0"][data-k="amount"]', '6tr');
+  await luu(p); await cho(p, /500\.000 đ tiền ứng lương chưa trừ/, '#sh2'); await p.click('#sh2 [data-n]'); assert.equal(await p.evaluate(() => window.__kamy.EX.length), 1);
+  await luu(p); await p.click('#sh2 [data-y]'); await co(p, 2);
+}, { u1: U1() }));
