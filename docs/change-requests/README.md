@@ -16,6 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
+- CR-039: đang làm.
 - CR-038: xong.
 - CR-026 … CR-031: xong trên dev 22/12/2026.
 - CR-036: xong trên dev 22/12/2026.
@@ -76,6 +77,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Xong trên dev | 22/12/2026 |
 | [CR-037](CR-037-lich-su-khach-le.md) | 22/12/2026 | Lịch sử khách lẻ, sửa phiếu đã bán từ lịch sử | Xong trên dev | 22/12/2026 |
 | [CR-038](CR-038-lenh-khach-tra-lai.md) | 22/12/2026 | Lệnh "khách trả lại" lập phiếu khách trả ở mọi ô lệnh | Xong trên dev | đã, 22/12/2026 |
+| [CR-039](CR-039-lenh-ban-o-man-nhap.md) | 22/12/2026 | Lệnh "bán cho …" gõ ở màn Nhập vải mở phiếu bán | Đã cập nhật spec | chưa |
 
 ## Mẫu
 
