@@ -52,7 +52,7 @@ Không xóa mẫu vải, không đổi `code` khi đã có phiếu hoặc cây v
 Dữ liệu cũ có thể có `lot: "Tồn gộp"` (tên cũ); app đọc thành "Tồn kỳ trước".
 
 ## 3. `moves`: phiếu
-Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (số phiếu), `partner` (id partners hoặc rỗng), `lines[]`, `total`, `note`, `at`, `by`, `br?`, `imgs?` (ảnh hóa đơn, chứng từ), `edited?` (số phiếu cũ khi sửa), `edAt?` (lúc sửa).
+Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (số phiếu), `partner` (id partners hoặc rỗng), `lines[]`, `total`, `note`, `at`, `by`, `br?`, `imgs?` (ảnh hóa đơn, chứng từ), `chan?` (kênh bán của phiếu `out`, CR-024), `edited?` (số phiếu cũ khi sửa), `edAt?` (lúc sửa).
 
 ### `in` (nhập), `ret` (khách trả)
 - `lines[]`: `{fab, color, lot, lens:number[] (số mét từng cây), qty, price, cost, rolls:id[], yd?:number[], k?:hệ số yard}`
@@ -124,7 +124,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 `{partner, lines:[{fab, color, mode:'roll'|'cut', qty, sel:id[] (cây đã chọn), …}], until (hẹn lấy), note, status:'open'|'done'|'cancel', move? (phiếu bán khi lấy), doneAt?, cancelAt?, cancelBy?, dep? ('refund'|'keep'|'lose'), at, by, br}`
 
 ## 7b. `deliv`: đơn bàn giao (CR-019)
-`{no, br, partner | dest (chi nhánh nhận), lines:[{fab, color, whole, cuts:[{roll, qty, whole?, bulk?}]}], real? (cùng dạng, số người giao đã giao), shipTo, ship (cước), phone, addr, note, who, whoName (người giao, rỗng = chưa giao cho ai), shop? (1 = Shop tự giao), st:'wait'|'sent'|'ask'|'done'|'cancel', why?, move? (phiếu bán hoặc phiếu chuyển), hist:[{at, by, act, txt}], at, by, byId}`. Không có giá. Lập, sửa đơn chờ giao ghi như bản ghi thường; mọi bước khác qua `POST /api/deliv/<id>`; lịch sử của đơn nằm ngay trong đơn, không ghi thêm vào Nhật ký. Phiếu sinh ra có trường `deliv` = id đơn.
+`{no, br, partner | dest (chi nhánh nhận), lines:[{fab, color, whole, cuts:[{roll, qty, whole?, bulk?}]}], real? (cùng dạng, số người giao đã giao), shipTo, ship (cước), phone, addr, note, who, whoName (người giao, rỗng = chưa giao cho ai), shop? (1 = Shop tự giao), chan (kênh bán, CR-024), st:'wait'|'sent'|'ask'|'done'|'cancel', why?, move? (phiếu bán hoặc phiếu chuyển), hist:[{at, by, act, txt}], at, by, byId}`. Không có giá. Lập, sửa đơn chờ giao ghi như bản ghi thường; mọi bước khác qua `POST /api/deliv/<id>`; lịch sử của đơn nằm ngay trong đơn, không ghi thêm vào Nhật ký. Phiếu sinh ra có trường `deliv` = id đơn.
 
 ## 7d. `cutjobs`: việc cắt (CR-004)
 Id = id đơn bàn giao hoặc id phiếu bán, phiếu chuyển lập thẳng. `{src:'deliv'|'move', no, br, lines:[{fab, color, cuts:[{roll, qty}]}] (chỉ phần cắt lẻ), note (lời dặn), who, whoName (người cắt, rỗng = chưa giao cho ai), st:'wait'|'doing'|'done'|'cancel', was? (bước trước khi hủy), startAt?, endAt?, say? (ghi chú của người cắt), at, hist:[{at, by, act, txt}]}`. Chỉ server ghi (`server/cat.mjs`), cùng gói với đơn, phiếu; các bước qua `POST /api/cut/<id>`. Khi lập, sửa đơn hay phiếu, app gửi kèm trường tạm `cut:{to?, note?}`; server đọc rồi bỏ, không lưu. Phiếu, đơn có từ trước khi có tính năng này thì không có việc cắt.
@@ -163,7 +163,7 @@ Id = id phiếu. Không tham gia công thức nào.
 Key quyền: xem tài liệu 01 mục 2.2.
 
 ## 12. `settings`
-- `settings/shop`: `{name, phone, addr, foot (dòng cuối hóa đơn), bank (số tài khoản), dueDays (hạn nợ, mặc định 30), stt, liqh (mã băm mật mã chung), …}`
+- `settings/shop`: `{name, phone, addr, foot (dòng cuối hóa đơn), bank (số tài khoản), dueDays (hạn nợ, mặc định 30), chans? (danh sách kênh bán, CR-024; không có = mặc định), stt, liqh (mã băm mật mã chung), …}`
 - `settings/costs`: `{items:[{key, cat, name, amount, br?}] (chi phí cố định), staff:{<mã chi nhánh hoặc "_">:{days, list:[{name, sal}]}}}`
 - `settings/branches`: `{list:[{id, name, addr, phone}]}`
 
