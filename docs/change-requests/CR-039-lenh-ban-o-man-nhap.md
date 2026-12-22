@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -33,14 +33,14 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Ở Nhập vải gõ "bán cho Lan K01 đen 12": mở Bán vải có khách Lan, 12 m; phiếu nhập đang dở còn nguyên
-- [ ] Tên nhà cung cấp, "xuất xứ", "giá bán cho khách" ở màn Nhập không bị nhảy sang Bán
-- [ ] Bán vải đang sửa phiếu cũ hoặc đang chuyển kho: không trộn hàng vào
+- [x] Ở Nhập vải gõ "bán cho Lan K01 đen 12": mở Bán vải có khách Lan, 12 m; phiếu nhập đang dở còn nguyên
+- [x] Tên nhà cung cấp, "xuất xứ", "giá bán cho khách" ở màn Nhập không bị nhảy sang Bán
+- [x] Bán vải đang sửa phiếu cũ hoặc đang chuyển kho: không trộn hàng vào
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | 2a1a7ed | 22/12/2026 | 12 ca test riêng; toàn bộ 321 + 397 test qua; đã soát độc lập, sửa các lỗi chính tìm ra |
 | prod | | | |
