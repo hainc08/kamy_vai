@@ -16,7 +16,7 @@ show(location.hash.slice(1)||'kho');
  if(me){let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai){dSave();location.reload()}vai=v||vai},()=>{})}
  if(!full){let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
   if(me)db.doc('staff/'+me).onSnapshot(d=>{ME_ST=d.exists?d.data():null;chg();first=false},()=>{});
-  if(me){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName)return r.set({name:myName||'Nhân viên',seenAt:Date.now()})}).catch(()=>{})}}
+  if(me&&myRole!=='viewer'){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName)return r.set({name:myName||'Nhân viên',seenAt:Date.now()})}).catch(()=>{})}}
  const ok=()=>{clearTimeout(tm);status('')};
  db.collection('fabrics').onSnapshot(s=>{if(!s.metadata?.fromCache){ok();loaded=true;if(!DRS)setTimeout(dRestore,250)}F={};s.docs.forEach(d=>F[d.id]=d.data());soon()},e=>{clearTimeout(tm);status('Lỗi tải dữ liệu, thử mở lại trang.')});
  db.collection('rolls').onSnapshot(s=>{RAW.RL={};s.docs.forEach(d=>{const r=d.data();if(r&&r.lot==='Tồn gộp')r.lot='Tồn kỳ trước';RAW.RL[d.id]=r});scope();soon()},()=>{});

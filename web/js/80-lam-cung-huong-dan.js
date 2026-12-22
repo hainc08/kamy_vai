@@ -124,7 +124,7 @@ const TOURS=[
   ['#ob-dtpl','Mục 2 Công nợ: tải file mẫu, điền khách nợ shop và nợ nhà cung cấp.'],
   ['#ob-df','Chọn file đã điền (hoặc ảnh sổ nợ).'],
   ['#ob-ds','Xem lại rồi bấm lưu công nợ đầu kỳ.',1]]},
- {id:'nv',h:'nv',t:'Tạo tài khoản nhân viên, phân quyền',ok:()=>full,go:vw('nhanvien'),s:[
+ {id:'nv',h:'nv',t:'Tạo tài khoản nhân viên, phân quyền',ok:canAcc,go:vw('nhanvien'),s:[
   ['#tkb [data-new]','Bấm "+ Tạo tài khoản".'],
   ['#tk-user','Gõ tên tài khoản để nhân viên đăng nhập, VD: banhang1.'],
   ['#tk-name','Gõ tên hiển thị.'],

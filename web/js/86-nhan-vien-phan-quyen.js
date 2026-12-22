@@ -6,20 +6,20 @@ function applyPerm(){for(const v of ['thuchi','bangiao','khach','don','baocao','
  $('#nmode [data-m=in]').hidden=!R('n_in');$('#nmode [data-m=ret]').hidden=!R('n_ret');
  if(NMODE==='in'&&!R('n_in')&&R('n_ret'))setNMode('ret');else if(NMODE==='ret'&&!R('n_ret')&&R('n_in'))setNMode('in');
  $('#npartn').hidden=!(R('p_edit')||R('n_in')||R('n_ret'));$('#bpartn').hidden=!(R('p_edit')||R('b_out'));
- $('#pend').hidden=full||!db||!ME_ST||RK.some(R);
+ $('#pend').hidden=full||!db||!ME_ST||myRole==='viewer'||RK.some(R);
  $('#pend').innerHTML='Bạn chưa được cấp quyền nên mới chỉ xem được kho. Báo chủ shop vào mục <b>Tài khoản</b> để cấp quyền cho <b>'+esc(myName||'bạn')+'</b>.';
  if(db)$('#who').innerHTML='<span class="wn">'+esc((myName||'Bạn')+' · '+(TKR[myRole]||'').toLowerCase())+'</span>'+WHOI;
  if(!viewOk(cur()))show('kho');else soon()}
 const WHOI='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
 $('#who').onclick=()=>{if(!db)return;tPush();sheet(`<h2>${esc(myName)}</h2><p class="hint">${myUser?'Tài khoản <b>'+esc(myUser)+'</b> · ':''}${esc(TKR[myRole]||'')}</p>
- ${isOwn?'':'<p>Muốn đổi mật khẩu thì báo '+(full?'admin':'chủ shop')+' đặt lại giúp.</p>'}<div class="row" style="margin-top:14px"><button class="btn r" data-out>Đăng xuất</button><button class="btn back" data-x>Quay lại</button></div>`);
+ ${isOwn?'':'<p>Muốn đổi mật khẩu thì báo '+(canAcc()?'admin':'chủ shop')+' đặt lại giúp.</p>'}<div class="row" style="margin-top:14px"><button class="btn r" data-out>Đăng xuất</button><button class="btn back" data-x>Quay lại</button></div>`);
  $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('out' in b.dataset){dSave();location.href='/logout'}else if('x' in b.dataset)close()}};
 
 /* Màn Tài khoản (trình bày như app kamy-home): danh sách nhóm theo vai trò → bấm một người → chi tiết. Chỉ admin và chủ shop.
    Chi tiết là 4 khối, mỗi khối một <form> lưu riêng; khối đang sửa dở thì không vẽ lại. TKV: uid đang xem, '' là danh sách. */
 let TKL=null,TKV='',TKQ='';
-const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.',cutter:'Chỉ thấy việc cắt của mình, không thấy giá, khách hàng, công nợ, tin nhắn nhóm.',shipper:'Chỉ thấy đơn giao của mình, không thấy giá, công nợ, tin nhắn nhóm.'};
-const tkAll=['admin','owner','stock','sales','cutter','shipper'];
+const TKH={owner:'Làm mọi việc của cửa hàng, tạo tài khoản nhân viên. Không đổi mật mã chung, không khôi phục, xóa toàn bộ dữ liệu.',manager:'Làm mọi việc như chủ shop, xem cả giá vốn, lãi, vốn. Không thấy phần Tài khoản. Vẫn cần mật mã chung khi sửa, hủy, xóa.',accountant:'Thu tiền, trả tiền, ghi chi phí, sửa khách và NCC, xem phiếu, báo cáo, giá vốn. Không bán, nhập, hủy phiếu.',viewer:'Chỉ xem màn Kho: tồn từng cây, giá lẻ. Không thấy giá vốn, giá sỉ, khách, phiếu, tiền.',sales:'Bán vải, xem khách và phiếu.',stock:'Nhập vải, nhận khách trả, sửa mẫu vải, kiểm kho.',cutter:'Chỉ thấy việc cắt của mình, không thấy giá, khách hàng, công nợ, tin nhắn nhóm.',shipper:'Chỉ thấy đơn giao của mình, không thấy giá, công nợ, tin nhắn nhóm.'};
+const tkAll=['admin','owner','manager','accountant','stock','sales','viewer','cutter','shipper'];
 const tkApi=()=>window.claude.accounts;
 const tkRoles=()=>[...(isOwn?['owner']:[]),...Object.keys(ROLES)];
 const tkGet=()=>(TKL||[]).find(a=>a.uid===TKV);
@@ -44,7 +44,7 @@ const tkPw='<div class="tkp"><input id="tk-pw" class="in" type="password" autoco
 const tkUserH='<div class="hint">Chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.</div>';
 const tkMailL=r=>ROLES[r]?'Email (không bắt buộc)':'Email (bắt buộc)';
 const tkOpts=r=>tkRoles().map(x=>`<option value="${x}"${x===r?' selected':''}>${esc(TKR[x])}</option>`).join('');
-const tkRights=(role,rights)=>ROLES[role]&&!isWorker(role)?RGR.map(([g,L])=>`<div class="tkq"><div><span>${esc(g)}</span><span data-n>${L.filter(([k])=>rights[k]).length}/${L.length}</span></div><div>${L.map(([k,l])=>`<label><input type="checkbox" data-rk="${k}"${rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join(''):'';
+const tkRights=(role,rights)=>ROLES[role]&&!isFixed(role)?RGR.map(([g,L])=>`<div class="tkq"><div><span>${esc(g)}</span><span data-n>${L.filter(([k])=>rights[k]).length}/${L.length}</span></div><div>${L.map(([k,l])=>`<label><input type="checkbox" data-rk="${k}"${rights[k]?' checked':''}>${esc(l)}</label>`).join('')}</div></div>`).join(''):'';
 function tkBlocks(a){const self=a.uid===me,B={};
  B.info=`<h3>Thông tin</h3><label class="f" for="tk-user">Tài khoản (dùng để đăng nhập)</label><input id="tk-user" class="in" value="${esc(a.username)}" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30">${tkUserH}
   <label class="f" for="tk-name">Tên hiển thị</label><input id="tk-name" class="in" value="${esc(a.name)}" maxlength="80" autocomplete="off">
@@ -78,7 +78,7 @@ async function tkSave(f){const a=tkGet(),k=f.dataset.blk,b=f.querySelector('[dat
 $('#tkb').addEventListener('submit',e=>{e.preventDefault();tkSave(e.target)});
 $('#tkb').addEventListener('input',e=>{if(e.target.id==='tk-q'){TKQ=e.target.value;$('#tk-l').innerHTML=tkList()}});
 $('#tkb').addEventListener('change',e=>{const t=e.target,f=t.closest('form'),a=tkGet();if(!f||!a)return;
- if(t.id==='tk-role'){const r=t.value,doi=r!==a.role;f.querySelector('[data-rts]').innerHTML=tkRights(r,doi?rOf(ROLES[r]?.[1]||[]):a.rights||{});f.querySelector('[data-rh]').textContent=(TKH[r]||'')+(doi&&ROLES[r]&&!isWorker(r)?' Quyền dưới đây là quyền mẫu của vai trò mới, tích thêm hoặc bớt rồi lưu.':'');return}
+ if(t.id==='tk-role'){const r=t.value,doi=r!==a.role;f.querySelector('[data-rts]').innerHTML=tkRights(r,doi?rOf(ROLES[r]?.[1]||[]):a.rights||{});f.querySelector('[data-rh]').textContent=(TKH[r]||'')+(doi&&ROLES[r]&&!isFixed(r)?' Quyền dưới đây là quyền mẫu của vai trò mới, tích thêm hoặc bớt rồi lưu.':'');return}
  const q=t.closest('.tkq');if(q)q.querySelector('[data-n]').textContent=q.querySelectorAll('input:checked').length+'/'+q.querySelectorAll('input').length});
 $('#tkb').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=tkGet();
  if(d.tk){TKV=d.tk;tkDraw();scrollTo(0,0);return}

@@ -6,13 +6,13 @@ import { delivOpen } from './giao.mjs';
 
 export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'r_all', 'a_shop'];
 
-const STAFF_ROLES = ['sales', 'stock'];
-/** Quyền theo vai của tài khoản: admin, chủ shop → mọi quyền; nhân viên → staff/<uid>.rights. */
+const STAFF_ROLES = ['sales', 'stock', 'accountant'];
+/** Quyền theo vai của tài khoản: admin, chủ shop, quản lý (CR-034; phần tài khoản do server/tai-khoan.mjs chặn) → mọi quyền; nhân viên → staff/<uid>.rights. */
 export function rightsOf(db, u) {
   if (!u) return { uid: '', owner: false, admin: false, member: false, rights: {} };
   const admin = u.role === 'admin';
-  if (admin || u.role === 'owner') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
-  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên cắt, giao): không có quyền nào
+  if (admin || u.role === 'owner' || u.role === 'manager') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
+  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên cắt, giao, chỉ xem kho): không có quyền nào
   const rights = {};
   for (const k of RIGHT_KEYS) rights[k] = member && !!rec?.rights?.[k];
   return { uid: u.uid, owner: false, admin: false, member, rights };
