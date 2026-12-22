@@ -36,9 +36,9 @@ describe('tên đối tác không trùng, nối người ở hai nơi', () => {
   test('mọi ô chọn ở Nhập, Bán, Chuyển hàng chỉ có người của nơi đang làm', async () => {
     for (const [br, la] of [['', /Nhánh/], ['cn1', /Xưởng Chính|Xe Chính|Chị Lan|Anh Hùng/]]) {
       await noi(br);
-      await p.click('#nav [data-v="nhap"]');
+      await p.evaluate(() => window.__kamy.go('nhap'));
       const nhap = await p.$$eval('#v-nhap select', L => L.map(x => x.innerHTML).join());
-      await p.click('#nav [data-v="ban"]'); await p.check('#bx [data-bxon="ship"]'); await p.check('#bx [data-bxon="comm"]');
+      await p.evaluate(() => window.__kamy.go('ban')); await p.check('#bx [data-bxon="ship"]'); await p.check('#bx [data-bxon="comm"]');
       const ban = await p.$$eval('#v-ban select', L => L.map(x => x.innerHTML).join());
       await p.click('#bmode [data-bm="tr"]'); const ck = await p.innerHTML('#bx');
       await p.click('#bmode [data-bm="sale"]');
@@ -168,7 +168,7 @@ test('lệnh nhanh "bán cho khách lẻ": chọn Khách lẻ, không chọn nh�
     await put('rolls', 'r1', { fab: 'f1', color: 'Đen', lot: 'L1', n: 1, len: 50, left: 50, cost: 1, unit: 'm', at: 1 });
     await put('partners', 'lm', { kind: 'customer', name: 'Le Hoa', at: 1 }); await put('partners', 'kl', { kind: 'customer', name: 'Anh Lê', at: 1 });
     app = await openApp(s.url); const p = app.page;
-    await p.click('#nav [data-v="ban"]');
+    await p.evaluate(() => window.__kamy.go('ban'));
     const chon = cau => p.evaluate(c => { const k = window.__kamy; k.applyCmd('out', k.localParse(c, 'out')); k.renderBan(); return document.querySelector('#bpart').value; }, cau);
     for (const c of ['bán cho khách lẻ K01 đen 2 m', 'ban cho khach le K01 den 2 m', 'bán lẻ K01 đen 2 m']) assert.equal(await chon(c), '@le', c);
     assert.equal(await chon('bán cho khách Lê K01 đen 2 m'), 'kl');

@@ -185,7 +185,7 @@ const moSuaN = async p => { await xem(p, 'm1'); await p.click('#sh [data-edit]')
 const CUOC = LOAI['bán có thu tiền, cước trả ngay, hoa hồng ghi nợ'];
 test('đang sửa phiếu bán mà lưu một phiếu nhập khác: phiếu bán cũ vẫn khôi phục được', () => shop(async p => {
   await moSua(p);
-  await p.click('#nav [data-v="nhap"]'); await p.evaluate(() => window.__kamy.applyIn({ partner: 'Xưởng Thử', fabrics: [{ code: 'K99', name: 'Voan', price: 30000, colors: [{ color: 'Đỏ', rolls: [20] }] }] }, ''));
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.evaluate(() => window.__kamy.applyIn({ partner: 'Xưởng Thử', fabrics: [{ code: 'K99', name: 'Voan', price: 30000, colors: [{ color: 'Đỏ', rolls: [20] }] }] }, ''));
   assert.equal(await p.locator('#nedit').isVisible(), false); await p.click('#nsave'); await p.click('#sh [data-sv]');
   await p.waitForFunction(() => window.__kamy.RAW.MV.some(m => m.type === 'in')); await p.waitForSelector('#sh .okb');
   assert.deepEqual(await p.evaluate(() => { const k = window.__kamy; return [k.VO[0].rep || '', k.RAW.MV[0].edited || '', k.EDITNO]; }), ['', '', 'B1']);

@@ -90,7 +90,7 @@ test('đơn chờ duyệt ở đầu trang chủ nơi nhận, không còn ở Nh
   const t = await p.innerText('#trn-kho .red');
   for (const s of ['CK1', 'Cửa hàng chính', '50 m']) assert.ok(t.includes(s), s + ' trong: ' + t);
   assert.ok(await p.evaluate(() => document.querySelector('#v-kho').firstElementChild.id === 'trn-kho'));
-  await p.click('#nav [data-v="nhap"]'); assert.equal(await p.locator('#v-nhap [data-trlist]').count(), 0);
+  await p.evaluate(() => window.__kamy.go('nhap')); assert.equal(await p.locator('#v-nhap [data-trlist]').count(), 0);
   await p.click('#nav [data-v="kho"]'); await p.click('#trn-kho .red'); await p.waitForSelector('#sh [data-ok]');
 }, { seed: dangDi(), may: [CN] }));
 

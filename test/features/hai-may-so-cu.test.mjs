@@ -80,7 +80,7 @@ test('kiểm tồn kỳ trước trong lúc máy khác bán: không ghi đè', (
 }));
 
 test('hai máy cùng ghi chi phí cố định của tháng: chỉ một lần', () => haiMay(async ({ a, b }) => {
-  for (const p of [a, b]) { await p.click('#nav [data-v="kho"]'); await p.click('#v-kho [data-go="thuchi"]'); await p.waitForSelector('#tcfix [data-fixgo]'); }
+  for (const p of [a, b]) { await p.click('#nav [data-v="kho"]'); await p.click('#nav [data-v="thuchi"]'); await p.waitForSelector('#tcfix [data-fixgo]'); }
   await Promise.all([a, b].map(p => p.evaluate(() => document.querySelector('#tcfix [data-fixgo]').click())));
   await a.waitForFunction(() => window.__kamy.EX.length > 0); await a.waitForTimeout(500);
   assert.deepEqual(await a.evaluate(() => window.__kamy.EX.map(e => e.amount)), [5000000]);

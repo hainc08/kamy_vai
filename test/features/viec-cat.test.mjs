@@ -22,7 +22,7 @@ async function shop(fn, { crew = true, vai = 'chu' } = {}) {
     const moApp = async (cookie, viewport = { width: 430, height: 900 }) => { const app = await openApp(s.url, { cookie, viewport }); mo.push(app); return app.page; };
     const p = await moApp({ chu, ban }[vai].cookie);
     const lines = (L) => p.evaluate((L) => { window.__kamy.SL = L.map((l) => ({ fab: 'f1', color: 'Đen', mode: 'cut', qty: '', roll: '', sel: [], price: '70000', ...l })); window.__kamy.renderBan(); }, L);
-    const banv = async (L, to = 'kh') => { await p.click('#nav [data-v="ban"]'); if (to.startsWith('@br')) await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', to); await lines(L); await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]'); };
+    const banv = async (L, to = 'kh') => { await p.evaluate(() => window.__kamy.go('ban')); if (to.startsWith('@br')) await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', to); await lines(L); await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]'); };
     const viec = () => p.evaluate(() => window.__kamy.RAW.CJ);
     const go = async (tab) => { await p.evaluate(() => document.querySelector('#nav [data-v="kho"]').click()); await p.click('#hdv'); if (tab) await p.click(`#dvtab [data-dvt="${tab}"]`); };
     await fn({ p, s, ad, chu, ban, giao, a, b, put, cat, don, moApp, lines, banv, viec, go });
@@ -127,7 +127,7 @@ test('sửa phiếu chốt từ đơn: không hỏi người cắt; sửa phiế
   await p.evaluate(() => { window.__kamy.SL[0].price = '70000'; window.__kamy.renderBan(); }); await luu(); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
   await sua(); await luu(); assert.equal(await p.locator('#sh [data-ctw]').count(), 0); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); assert.deepEqual(Object.keys(await viec()), ['d1']); await p.click('#sh [data-x]');
   await put('rolls', 'kt', { fab: 'f1', color: 'Đen', lot: 'Tồn kỳ trước', n: 0, bulk: 1, len: 100, left: 100, cost: 40000, unit: 'm', at: 9 }); await p.waitForFunction(() => window.__kamy.RAW.RL.kt);
-  await p.click('#nav [data-v="ban"]'); await p.selectOption('#bpart', 'kh'); await p.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '20', roll: 'kt', sel: [], price: '70000' }]; window.__kamy.renderBan(); });
+  await p.evaluate(() => window.__kamy.go('ban')); await p.selectOption('#bpart', 'kh'); await p.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '20', roll: 'kt', sel: [], price: '70000' }]; window.__kamy.renderBan(); });
   await luu(); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); await p.waitForFunction(() => Object.keys(window.__kamy.RAW.CJ).length === 2);
   const id = Object.keys(await viec()).find((k) => k !== 'd1'); await cat(id, 'done', {}, chu.cookie); await co(p, /Đã cắt/);
   await sua(); assert.equal(await p.evaluate(() => window.__kamy.SL[0].roll), 'kt'); await luu(); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb'); await p.waitForFunction(() => Object.keys(window.__kamy.RAW.CJ).length === 3);

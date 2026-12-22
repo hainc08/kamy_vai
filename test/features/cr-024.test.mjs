@@ -25,11 +25,11 @@ async function shop(fn) {
 }
 const co = (p, re, sel) => p.waitForFunction(([r, q]) => new RegExp(r).test(document.querySelector(q)?.innerText || ''), [re.source, sel]);
 
-test('người giao tìm mã hàng: thấy từng màu còn bao nhiêu, ở nơi nào, lô, cây, khổ, đang giữ; không giá, không sửa được', () => shop(async ({ giao, moApp }) => {
+test('người giao tìm mã hàng: thấy từng màu còn bao nhiêu, ở nơi nào, lô, cây, đang giữ; không giá, không sửa được', () => shop(async ({ giao, moApp }) => {
   const p = await moApp(giao.cookie);
   await p.fill('#wk-q', 'k01'); await co(p, /K01 Kate/, '#wk-sr');
   const t = await p.innerText('#wk-sr');
-  for (const re of [/Khổ 1m6/, /Đen[\s\S]*còn 105 m/, /đang giữ, chờ giao 10 m/, /Cửa hàng chính[\s\S]*80 m/, /Chi nhánh Thử[\s\S]*25 m/, /Lô L1 · cây 1[^\n]*50 m/, /Trắng[\s\S]*20 m/]) assert.match(t, re);
+  for (const re of [/Đen[\s\S]*còn 105 m/, /đang giữ, chờ giao 10 m/, /Cửa hàng chính[\s\S]*80 m/, /Chi nhánh Thử[\s\S]*25 m/, /Lô L1 · cây 1[^\n]*50 m/, /Trắng[\s\S]*20 m/]) assert.match(t, re);
   assert.doesNotMatch(t, /L22|Lụa|40[.,]?000|60[.,]?000/);
   assert.equal(await p.locator('#wk-sr button, #wk-sr input, #wk-sr select').count(), 0);
   await p.fill('#wk-q', 'lụa'); await co(p, /L22 Lụa[\s\S]*Kem[\s\S]*10 m/, '#wk-sr');
@@ -38,13 +38,12 @@ test('người giao tìm mã hàng: thấy từng màu còn bao nhiêu, ở nơi
   assert.ok(await p.isVisible('#wk-q'));                       // lập đơn vẫn tìm được
 }));
 
-test('người giao lập đơn phải chọn kênh bán; khổ vải hiện khi chọn vải; chủ shop chốt: kênh đi theo phiếu bán, công nợ theo giá chủ shop điền', () => shop(async ({ chu, giao, moApp, db }) => {
+test('người giao lập đơn chọn kênh bán (CR-025: có sẵn, không bắt chọn); chủ shop chốt: kênh đi theo phiếu bán, công nợ theo giá chủ shop điền', () => shop(async ({ chu, giao, moApp, db }) => {
   const p = await moApp(giao.cookie);
   await p.click('#wk-new'); await p.waitForSelector('#wk-f [data-f="cust"]');
-  assert.deepEqual(await p.$$eval('#wf-k option', (L) => L.map((o) => o.textContent)), ['— Chọn kênh bán —', 'Tại shop', 'Zalo', 'Facebook', 'TikTok', 'Shopee', 'Khác']);
-  await p.fill('#wf-c', 'Khách Thử'); await p.selectOption('#wf-f0', 'f1'); await co(p, /Khổ 1m6/, '#wk-f');
+  assert.deepEqual(await p.$$eval('#wf-k option', (L) => L.map((o) => o.textContent)), ['Tại shop', 'Zalo', 'Facebook', 'TikTok', 'Shopee', 'Khác']);
+  await p.fill('#wf-c', 'Khách Thử'); await p.selectOption('#wf-f0', 'f1');
   await p.selectOption('#wf-m0', 'Đen'); await p.fill('#wf-q0', '12');
-  await p.click('#wk-f [data-wfs]'); await co(p, /Chưa chọn kênh bán/, '#wk-f [role="alert"]');
   await p.selectOption('#wf-k', 'Zalo'); await p.click('#wk-f [data-wfs]'); await p.click('#sh2 [data-y]');
   await p.waitForFunction(() => !document.querySelector('#wk-f:not([hidden])'));
   const d = Object.values(db('deliv'))[0]; assert.deepEqual([d.chan, d.st], ['Zalo', 'sent']);
@@ -58,7 +57,7 @@ test('người giao lập đơn phải chọn kênh bán; khổ vải hiện khi
 
 test('bán thẳng: kênh mặc định Tại shop, chọn kênh khác được; danh sách kênh theo Cài đặt', () => shop(async ({ chu, put, moApp, db }) => {
   const q = await moApp(chu.cookie);
-  await q.click('#nav [data-v="ban"]'); assert.equal(await q.inputValue('#bchan'), 'Tại shop');
+  await q.evaluate(() => window.__kamy.go('ban')); assert.equal(await q.inputValue('#bchan'), 'Tại shop');
   await q.selectOption('#bpart', 'kh'); await q.selectOption('#bchan', 'Facebook');
   await q.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Trắng', mode: 'cut', qty: '2', roll: 'r3', sel: [], price: '65000' }]; window.__kamy.renderBan(); });
   assert.equal(await q.inputValue('#bchan'), 'Facebook');
@@ -73,7 +72,7 @@ test('bán thẳng: kênh mặc định Tại shop, chọn kênh khác được;
 test('Cài đặt: chủ shop sửa danh sách kênh bán (cách nhau dấu phẩy), để trống thì về 6 kênh mặc định', () => shop(async ({ chu, moApp, db }) => {
   const q = await moApp(chu.cookie);
   await q.click('#gear'); assert.equal(await q.inputValue('#st-ch'), 'Tại shop, Zalo, Facebook, TikTok, Shopee, Khác');
-  await q.fill('#st-ch', ' Tại shop , Live,, Zalo ,Live'); await q.click('#sh [data-sv]'); await q.click('#nav [data-v="ban"]');
+  await q.fill('#st-ch', ' Tại shop , Live,, Zalo ,Live'); await q.click('#sh [data-sv]'); await q.evaluate(() => window.__kamy.go('ban'));
   await q.waitForFunction(() => [...document.querySelectorAll('#bchan option')].map((o) => o.value).join() === 'Tại shop,Live,Zalo');
   assert.deepEqual(db('settings').shop.chans, ['Tại shop', 'Live', 'Zalo']);
   await q.click('#gear'); await q.fill('#st-ch', ''); await q.click('#sh [data-sv]');
@@ -82,7 +81,7 @@ test('Cài đặt: chủ shop sửa danh sách kênh bán (cách nhau dấu ph�
 
 test('kênh bán không mất khi tải lại trang hoặc mở lại phiếu lỗi; giữ hàng xong thì phiếu sau về kênh mặc định', () => shop(async ({ chu, moApp }) => {
   const q = await moApp(chu.cookie);
-  await q.click('#nav [data-v="ban"]');
+  await q.evaluate(() => window.__kamy.go('ban'));
   assert.equal(await q.evaluate(() => { const k = window.__kamy; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '2', roll: 'r1', sel: [], price: '' }]; k.BCH = 'Zalo'; const s = k.dSnap(); k.BCH = ''; k.dPut(JSON.parse(s)); return k.BCH; }), 'Zalo');
   await q.selectOption('#bpart', 'kh'); await q.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Trắng', mode: 'cut', qty: '2', roll: 'r3', sel: [], price: '65000' }]; window.__kamy.BCH = 'Shopee'; window.__kamy.renderBan(); });
   await q.click('#bhold'); await q.click('#sh [data-sv]'); await q.waitForFunction(() => Object.keys(window.__kamy.RAW.H).length === 2);

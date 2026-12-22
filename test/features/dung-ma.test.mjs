@@ -116,8 +116,8 @@ test('dừng rồi mở lại: ẩn khỏi Kho, Bán, Nhập; có trong Cài đ�
   assert.equal((await ma(p)).offBy.length > 0, true); await p.waitForFunction(() => document.querySelectorAll('#klist [data-fab]').length === 1);
   assert.deepEqual(await khoCo(p), ['f2']); assert.equal(await so(), dau);
   await p.evaluate(() => window.__kamy.slipView('m1')); assert.match(await p.innerText('#sh'), /K01/); await p.click('#shbk');
-  await p.click('#nav [data-v="ban"]'); assert.doesNotMatch(await p.innerHTML('#blines [data-k=fab]'), /K01/);
-  await p.click('#nav [data-v="nhap"]'); await p.waitForFunction(() => !/K01/.test(document.querySelector('#fabcodes').innerHTML));
+  await p.evaluate(() => window.__kamy.go('ban')); assert.doesNotMatch(await p.innerHTML('#blines [data-k=fab]'), /K01/);
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.waitForFunction(() => !/K01/.test(document.querySelector('#fabcodes').innerHTML));
   assert.doesNotMatch(await p.innerText('#nquick'), /K01/);
   await p.click('#gear'); await p.click('#sh [data-offs]'); await cho(p, '#sh #of-q');
   await p.fill('#of-q', 'khong co'); assert.equal(await p.locator('#of-l [data-off]').count(), 0);
@@ -135,7 +135,7 @@ test('máy khác vừa nhập thêm trong lúc gõ mật mã: không dừng', ()
 }));
 
 test('nhập vào mã đã dừng: bị chặn, báo rõ; mở lại ngay tại chỗ thì nhập được', () => shop(async p => {
-  await p.click('#nav [data-v="nhap"]'); await p.fill('#bc-0', 'k-01'); await p.locator('#bc-0').press('Tab');
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.fill('#bc-0', 'k-01'); await p.locator('#bc-0').press('Tab');
   await p.waitForFunction(() => /K01 đã dừng kinh doanh/.test(document.querySelector('#nblocks').innerText));
   assert.equal(await p.locator('#nblocks [data-bok]').count(), 0);
   await p.click('#nsave'); assert.match(await p.innerText('#nmiss'), /K01 đã dừng kinh doanh/);
@@ -147,7 +147,7 @@ test('thêm mẫu mới trùng mã đã dừng: báo đã dừng kinh doanh', ()
 }, { f1: DUNG }));
 
 test('khách trả vải của mã đã dừng: vẫn nhận, báo trước, mã tự kinh doanh lại, không hỏi mật mã', () => shop(async p => {
-  await p.click('#nav [data-v="nhap"]'); await p.click('#nmode [data-m="ret"]');
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.click('#nmode [data-m="ret"]');
   await p.evaluate(() => window.__kamy.applyIn({ partner: 'Khách Thử', fabrics: [{ code: 'K01', price: 60000, colors: [{ color: 'Đen', rolls: [10] }] }] }, ''));
   await p.click('#nsave'); await cho(p, '#sh [data-sv]'); assert.match(await p.innerText('#sh'), /K01 đang dừng kinh doanh/);
   await p.click('#sh [data-sv]'); await cho(p, '#sh .okb'); await mo(p); assert.match(await p.innerText('#sh .okb'), /K01 đã kinh doanh lại/);
@@ -180,7 +180,7 @@ test('review: sửa phiếu bán cũ của mã đã dừng: báo trước và b�
 test('review: hai mẫu trùng mã cũ, một mẫu đã dừng: gõ mã ra mẫu đang kinh doanh; khách trả gõ tên mẫu đã dừng vẫn ra', () => shop(async (p, { goi, ad }) => {
   assert.equal((await goi([{ ...set('fabrics', 'z1', VAI({ name: 'Kate mới' })), raw: true }, { ...set('rolls', 'rz', cay(30, { fab: 'z1' })), raw: true }], ad)).status, 200);
   await p.waitForFunction(() => window.__kamy.RL.rz);
-  await p.click('#nav [data-v="nhap"]'); await p.fill('#bc-0', 'K01'); await p.locator('#bc-0').press('Tab'); await cho(p, '#nblocks [data-bok]'); assert.match(await p.innerText('#nblocks'), /Kate mới/);
+  await p.evaluate(() => window.__kamy.go('nhap')); await p.fill('#bc-0', 'K01'); await p.locator('#bc-0').press('Tab'); await cho(p, '#nblocks [data-bok]'); assert.match(await p.innerText('#nblocks'), /Kate mới/);
   await p.click('#nmode [data-m="ret"]');
   assert.equal((await p.evaluate(() => window.__kamy.localParse('Kate đen 20', 'in')))?.lines?.length, 1);
 }, { f1: DUNG }));

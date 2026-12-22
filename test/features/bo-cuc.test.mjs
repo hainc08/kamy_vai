@@ -15,7 +15,7 @@ test('đầu trang, menu phủ hết bề ngang; không màn nào tràn ngang', 
     for (const [width, height] of [[375, 760], [768, 900], [1366, 860]]) {
       await p.setViewportSize({ width, height });
       for (const v of await p.$$eval('#nav [data-v]', (x) => x.map((e) => e.dataset.v))) {
-        await p.evaluate((v) => document.querySelector(`#nav [data-v="${v}"]`).click(), v);
+        await p.evaluate((v) => window.__kamy.go(v), v);
         const m = await p.evaluate(() => {
           const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
           const main = r('main');

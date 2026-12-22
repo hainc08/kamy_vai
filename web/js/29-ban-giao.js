@@ -131,4 +131,4 @@ $('#dvtab').onclick=e=>{const b=e.target.closest('[data-dvt]');if(b){DVT=b.datas
 $('#dvq').oninput=()=>{DVN=100;renderBanGiao()};
 $('#v-bangiao').addEventListener('click',e=>{if(e.target.closest('[data-dvmore]')){DVN+=300;return renderBanGiao()}const r=e.target.closest('[data-dvo],[data-dvm]');if(!r)return;if(r.dataset.dvo)return dvView(r.dataset.dvo);if(R('d_view'))slipView(r.dataset.dvm);else toast('Bạn chưa được cấp quyền xem phiếu')});
 /* nút ở trang chủ: số đơn đang chờ */
-function dvHome(){const n=dvOpenL().length,t=ntNew(),x=full?ctList().filter(([,j])=>!j.who).length:0;setH($('#hdv'),'🚚 Bàn giao'+(n?` <b class="bdg">${n}</b>`:'')+(x?` <b class="bdg ct">✂ ${x}</b>`:'')+(t?` <b class="bdg ch">💬 ${t}</b>`:''))}
+function dvHome(){const n=dvOpenL().length,t=ntNew(),x=full?ctList().filter(([,j])=>!j.who).length:0;setH($('#hdvb'),(n?`<b class="bdg">${n}</b>`:'')+(x?`<b class="bdg ct">✂${x}</b>`:'')+(t?`<b class="bdg ch">💬${t}</b>`:''))}

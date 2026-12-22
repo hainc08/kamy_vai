@@ -56,7 +56,7 @@ test('bán hàng qua giao diện: rớt trả lời rồi mở lại, lưu lại
   await p.waitForFunction(() => window.__kamy.stockOf('f1').q === 21); p.setDefaultTimeout(15000);
   await p.evaluate(() => { const k = window.__kamy; k.BP = 'kh'; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '10', roll: '', sel: [], act: {}, price: '60000' }]; k.renderBan(); });
   const toast = re => p.waitForFunction(s => new RegExp(s).test(document.querySelector('#toast')?.innerText || ''), re.source);
-  await p.click('#nav [data-v="ban"]'); await p.click('#bsave'); rot(999); await p.click('#sh [data-sv]'); await toast(/mất kết nối máy chủ/);
+  await p.evaluate(() => window.__kamy.go('ban')); await p.click('#bsave'); rot(999); await p.click('#sh [data-sv]'); await toast(/mất kết nối máy chủ/);
   rot(0); await p.waitForFunction(() => window.__kamy.stockOf('f1').q === 11);
   await p.click('#sh [data-x]'); await p.click('#bsave'); await p.click('#sh [data-sv]'); await toast(/đã vào sổ/);
   assert.deepEqual(await p.evaluate(() => { const k = window.__kamy; return [k.MV.length, k.balance('kh'), k.stockOf('f1').q]; }), [1, 600000, 11]);

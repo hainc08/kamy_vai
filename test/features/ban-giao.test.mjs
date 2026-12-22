@@ -82,7 +82,7 @@ test('báo hàng: không có ô giá, kho và nợ chưa đổi, trang chủ đ�
   assert.match(await p.innerText('#hdv'), /Bàn giao\s*1/);
   assert.match(await p.innerText('#v-kho'), /Đang chờ giao 45 m/);
 
-  await p.click('#nav [data-v="ban"]');
+  await p.evaluate(() => window.__kamy.go('ban'));
   await p.selectOption('#bpart', 'kh');
   await u.lines([{ qty: '40', price: '70000' }]);
   assert.match(await p.innerText('#v-ban'), /Lấy vào phần đang chờ giao của đơn khác \(45 m\)/);
@@ -94,7 +94,7 @@ test('báo hàng: không có ô giá, kho và nợ chưa đổi, trang chủ đ�
 test('chốt một bước khi shop không có người giao: mọi con số bằng phiếu bán thẳng cùng nội dung', async () => {
   const kq = [];
   const thang = shop(async ({ p, u }) => {
-    await p.click('#nav [data-v="ban"]'); await p.selectOption('#bpart', 'kh');
+    await p.evaluate(() => window.__kamy.go('ban')); await p.selectOption('#bpart', 'kh');
     await u.lines([{ mode: 'roll', sel: ['r2'], price: '70000' }, { qty: '9', roll: 'r1', price: '70000' }]);
     await p.click('#bx [data-bxon="ship"]'); await p.selectOption('#bx [data-bxp="ship"]', 'vc1'); await p.fill('#bx [data-bxa="ship"]', '150k'); await p.click('#bx [data-bxpd="ship|0"]');
     await u.luu(); kq[0] = await u.so();
@@ -184,7 +184,7 @@ test('sửa đơn chờ giao, giao cho người khác, hủy đơn', () => shop(
 }));
 
 test('đơn đi chi nhánh: người giao xong là có phiếu chuyển chờ duyệt, giống phiếu lập ở Bán vải; mỗi nơi chỉ thấy đơn của mình', () => shop(async ({ p, u, s, giao }) => {
-  await p.click('#nav [data-v="ban"]'); await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', '@br:' + CN);
+  await p.evaluate(() => window.__kamy.go('ban')); await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', '@br:' + CN);
   await u.lines([{ qty: '10', roll: 'r1' }]); await p.selectOption('#bx [data-trp]', 'vc1'); await p.fill('#bx [data-trs]', '150k'); await p.click('#bx [data-trm="debt"]');
   await u.luu();
   await u.bao('@br:' + CN, [{ qty: '10', roll: 'r1' }], { ship: '150k', who: giao.uid });
@@ -216,7 +216,7 @@ test('chốt đơn chi nhánh ở Bán vải: ra phiếu chuyển có tên đơn
 }));
 
 test('lịch sử: đơn bàn giao, bán thẳng, chuyển thẳng chung danh sách; phiếu hủy thì ghi rõ, khôi phục thì trở lại', () => shop(async ({ p, u }) => {
-  await p.click('#nav [data-v="ban"]'); await p.selectOption('#bpart', 'kh'); await u.lines([{ qty: '5', roll: 'r1', price: '70000' }]); await u.luu();
+  await p.evaluate(() => window.__kamy.go('ban')); await p.selectOption('#bpart', 'kh'); await u.lines([{ qty: '5', roll: 'r1', price: '70000' }]); await u.luu();
   await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', '@br:' + CN); await u.lines([{ qty: '4', roll: 'r1' }]); await u.luu();
   await u.bao('kh', [{ qty: '10', roll: 'r1' }]);
   const d = await u.deliv();
@@ -258,7 +258,7 @@ test('đang báo hàng mà tải lại trang: phần đã nhập còn nguyên v�
   await p.selectOption('#bpart', 'kh'); await u.lines([{ qty: '10', roll: 'r1' }]); await p.fill('#dv-n', 'Gọi trước');
   await p.waitForTimeout(1500);
   await p.reload(); await p.waitForFunction(() => window.__kamy?.loaded); await p.waitForFunction(() => window.__kamy.DVM?.m === 'new');
-  await p.evaluate(() => document.querySelector('#nav [data-v="ban"]').click()); await p.waitForSelector('#v-ban.dv');
+  await p.evaluate(() => window.__kamy.go('ban')); await p.waitForSelector('#v-ban.dv');
   assert.deepEqual([await p.inputValue('#bpart'), await p.inputValue('#dv-n'), await p.evaluate(() => window.__kamy.SL[0].qty)], ['kh', 'Gọi trước', '10']);
 }));
 

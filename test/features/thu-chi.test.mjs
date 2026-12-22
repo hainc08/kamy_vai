@@ -37,7 +37,7 @@ async function shop(run, { rights, extra = {} } = {}) {
     app = await openApp(s.url, { cookie });
     const p = app.page, goi = [];
     p.on('request', r => { if (/\/api\/(set|batch)$/.test(r.url())) goi.push(JSON.parse(r.postData())); });
-    const mo = async () => { await p.click('#v-kho [data-go="thuchi"]'); await p.waitForSelector('#v-thuchi.on'); };
+    const mo = async () => { await p.click('#nav [data-v="thuchi"]'); await p.waitForSelector('#v-thuchi.on'); };
     const dong = () => p.locator('#tclist .pr').allInnerTexts().then(L => L.map(sach));
     const kp = () => p.locator('#tckp').innerText().then(sach);
     const pin = async () => { await p.fill('#gt-p', PIN); await p.click('#sh2 [data-y]'); };
@@ -166,7 +166,7 @@ test('khoản trước mốc nhập số dư: hiện mờ, không cộng', () =>
 }, { extra: { funds: { q1: { acc: 'cash', kind: 'set', amount: 1000000, to: 1000000, note: 'Số dư ban đầu', at: phut(4.5) } } } }));
 
 test('nhân viên không có quyền tiền: không thấy nút, không mở được màn', () => shop(async ({ p }) => {
-  assert.equal(await p.isVisible('[data-go="thuchi"]'), false);
+  assert.equal(await p.isVisible('#nav [data-v="thuchi"]'), false);
   assert.equal(await p.isVisible('#hbr'), true);
   await p.evaluate(() => { location.hash = '#thuchi'; }); await p.waitForTimeout(200);
   assert.equal(await p.isVisible('#v-thuchi'), false);
@@ -204,10 +204,10 @@ test('xuất file theo bộ lọc', () => shop(async ({ p, mo }) => {
   assert.match(S.sub, /Chi phí/);
 }));
 
-test('trang chủ: Thu chi thay hai nút Bán, Nhập; thanh menu vẫn mở được hai màn', () => shop(async ({ p }) => {
+test('trang chủ (CR-025 đổi lại CR-018): nút to Nhập vải, Bán vải; Thu chi ở thanh menu; vẫn mở được hai màn', () => shop(async ({ p }) => {
   const t = sach(await p.innerText('#v-kho .go2'));
-  assert.doesNotMatch(t, /Bán vải|Nhập vải/); assert.match(t, /Thu chi/); assert.match(t, /Chi nhánh/);
-  for (const v of ['ban', 'nhap']) { await p.click(`#nav [data-v="${v}"]`); assert.equal(await p.isVisible('#v-' + v), true); }
+  assert.match(t, /Nhập vải[\s\S]*Bán vải/); assert.doesNotMatch(t, /Thu chi/); assert.match(t, /Chi nhánh/); assert.equal(await p.isVisible('#nav [data-v="thuchi"]'), true);
+  for (const v of ['ban', 'nhap']) { await p.evaluate((v) => window.__kamy.go(v), v); assert.equal(await p.isVisible('#v-' + v), true); }
 }));
 
 test('chi phí cố định: mạng chậm, màn vẽ lại, bấm lần nữa vẫn không ghi đôi', () => shop(async ({ p, mo, goi }) => {

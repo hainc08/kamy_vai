@@ -88,7 +88,7 @@ test('xem Tất cả: nhập quỹ, chốt sổ, số dư kỳ trước, sổ c�
 }));
 
 test('đang làm dở phiếu thì hỏi trước khi chuyển nơi', () => mo(true, async p => {
-  await p.click('#nav [data-v="ban"]'); await p.selectOption('#bpart', 'x'); await baoCao(p);
+  await p.evaluate(() => window.__kamy.go('ban')); await p.selectOption('#bpart', 'x'); await baoCao(p);
   await p.click('#rallb [data-rp="a"]'); await p.click('#sh2 [data-n]'); assert.equal(await p.evaluate(() => window.__kamy.BR), '');
   await p.click('#rallb [data-rp="a"]'); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => window.__kamy.BR === 'a');
 }));

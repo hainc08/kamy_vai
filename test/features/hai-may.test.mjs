@@ -78,7 +78,7 @@ test('nơi nhận hủy phiếu đã xong: khoản trả đơn vị vận chuy�
 }));
 
 for (const [ten, mode] of [['chuyển hàng', 'tr'], ['bán nguyên cây', 'sale']]) test(ten + ' với cây vừa bị máy khác bán bớt: không lưu số cũ', () => haiMay('', '', async () => {}, async (a, b, put) => {
-  await a.click('#nav [data-v="ban"]');
+  await a.evaluate(() => window.__kamy.go('ban'));
   if (mode === 'tr') await a.click('#bmode [data-bm="tr"]');
   await a.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Đen', mode: 'roll', qty: '', roll: '', sel: ['r1'], price: '60000' }]; window.__kamy.renderBan(); });
   if (mode === 'sale') await a.selectOption('#bpart', '@le');

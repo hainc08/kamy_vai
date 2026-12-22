@@ -49,7 +49,7 @@ test('nhập Excel: cột Màu trước Mã vải, Nội dung trước Số ti�
 
 const BAN = async (p) => {
   await p.evaluate(() => { const k = window.__kamy; k.BP = 'kh'; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '10', roll: '', sel: [], act: {}, price: '60000' }]; k.renderBan(); });
-  await p.click('#nav [data-v="ban"]'); await p.click('#bsave'); await p.click('#sh [data-sv]');
+  await p.evaluate(() => window.__kamy.go('ban')); await p.click('#bsave'); await p.click('#sh [data-sv]');
 };
 test('bán lúc mất mạng: đầu trang báo phiếu chưa lưu, tải lại vẫn còn, Làm lại ra đúng phiếu, lưu được thì hết báo', () => shop(async put => { await put('rolls', 'r1', cay()); }, async p => {
   p.setDefaultTimeout(20000);
@@ -94,7 +94,7 @@ test('phiếu lưu lỗi: Bỏ phải xác nhận; lưu lại ngay được thì
 test('hết phiên lúc đang làm: khung đăng nhập hiện trên màn đang làm, không tải lại trang, đăng nhập xong lưu tiếp', () => shop(async () => {}, async p => {
   p.setDefaultTimeout(15000);
   await p.evaluate(() => { window.__chua_tai_lai = 1; });
-  await p.click('#nav [data-v="kho"]'); await p.click('#v-kho [data-go="thuchi"]'); await p.click('#tcb [data-tc="ex"]');
+  await p.click('#nav [data-v="kho"]'); await p.click('#nav [data-v="thuchi"]'); await p.click('#tcb [data-tc="ex"]');
   await p.fill('#ex-a', '85k'); await p.fill('#ex-n', 'mua kéo cắt vải');
   let n = 0; await p.route('**/api/batch', r => (n++ < 1 ? r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"session_expired"}' }) : r.continue()));
   await p.click('#sh [data-sv]');

@@ -3,7 +3,7 @@ const HELP=[
  {g:'Bắt đầu',id:'start',ic:'👋',t:'Làm quen với phần mềm',ok:()=>1,b:`
 <p>Phần mềm giúp shop quản lý <b>kho vải, nhập hàng, bán hàng, công nợ, chi phí, lãi lỗ</b>. Dùng được trên điện thoại và máy tính. Dữ liệu tự lưu, mọi người trong shop cùng thấy.</p>
 <h4>Thanh dưới cùng (7 mục)</h4><ol>
-<li><b>Kho vải</b>: xem còn bao nhiêu vải. Đây là <b>trang chủ</b>, có nút <b>💰 Thu chi</b>.</li><li><b>Nhập vải</b>: ghi vải mới về kho.</li><li><b>Bán vải</b>: làm phiếu bán cho khách.</li>
+<li><b>Kho vải</b>: xem còn bao nhiêu vải. Đây là <b>trang chủ</b>, hai nút to đầu trang là <b>⬇ Nhập vải</b> (ghi vải mới về kho) và <b>✂ Bán vải</b> (làm phiếu bán cho khách).</li><li><b>💰 Thu chi</b>: mọi khoản tiền vào, ra.</li><li><b>🚚 Bàn giao</b>: báo hàng trở, việc cắt, phiếu giao hàng, nhắn tin.</li>
 <li><b>Khách, công nợ</b>: khách hàng, nhà cung cấp (NCC), người nhận phí. Ai nợ ai bao nhiêu. Ô <b>🧾 Chi phí cửa hàng</b>: ghi chi phí, lương nhân viên, chi phí cố định.</li><li><b>Phiếu</b>: tất cả phiếu đã làm, nhật ký.</li>
 <li><b>Báo cáo</b>: vốn, lãi lỗ, dòng tiền, chốt sổ, chứng từ.</li><li><b>Tài khoản</b> (chủ shop): tạo tài khoản cho nhân viên, chia quyền.</li></ol>
 <h4>Các nút chung</h4><ul>
@@ -47,7 +47,7 @@ const HELP=[
 <li>Chọn tiền mặt hay chuyển khoản (chuyển khoản thì gắn ảnh 📎). Bấm <b>Lưu phiếu bán</b>.</li></ol>
 <div class="warn">⚠ Bán <b>thấp hơn giá vốn</b> sẽ bị chặn. Muốn thanh lý phải nhập mật mã chung. Phiếu đó vào mục <b>Thanh lý</b>.</div>`},
  {g:'Việc hằng ngày',id:'giao',ic:'🚚',t:'Bàn giao: báo hàng trở, việc cắt, phiếu giao hàng, nhắn tin',ok:()=>1,b:`
-<p>Vào <b>trang chủ → 🚚 Bàn giao</b>. Dùng khi hàng cần người chở đi, giá tính sau. Bán ngay tại quầy thì cứ làm ở <b>Bán vải</b>, phiếu tự có trong Lịch sử của Bàn giao.</p>
+<p>Vào <b>thanh menu → 🚚 Bàn giao</b>. Dùng khi hàng cần người chở đi, giá tính sau. Bán ngay tại quầy thì cứ làm ở <b>Bán vải</b>, phiếu tự có trong Lịch sử của Bàn giao.</p>
 <h4>Các bước</h4><ol><li>Bấm <b>+ Báo hàng trở</b>, chọn khách hoặc chi nhánh, chọn vải, bên vận chuyển, tiền cước (nếu có), chọn <b>Người giao</b> hoặc <b>Shop tự giao</b> → <b>Xác nhận báo hàng</b>. Không cần giá, kho chưa trừ.</li>
 <li>Người giao thấy đơn trên điện thoại của mình, sửa số thật rồi bấm <b>Hoàn thành</b>: kho trừ lúc này.</li>
 <li>Chủ shop mở đơn → <b>✓ Chốt đơn</b>: kiểm số, giá, rồi lưu thành phiếu bán. Đơn đi chi nhánh thì tự thành phiếu chuyển, nơi nhận duyệt như thường.</li></ol>

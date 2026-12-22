@@ -14,8 +14,8 @@
 <div class="trbox" id="warn" hidden></div>
 <nav id="nav">
  <button data-v="kho" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11H3z"/><path d="M9 20v-6h6v6"/></svg>Kho vải</button>
- <button data-v="nhap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>Nhập vải</button>
- <button data-v="ban"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 18M8.5 15.5L20 6"/></svg>Bán vải</button>
+ <button data-v="thuchi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Thu chi</button>
+ <button data-v="bangiao" id="hdv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v10H2zM13 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Bàn giao</span><span class="nbd" id="hdvb"></span></button>
  <button data-v="khach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Khách, công nợ</button>
  <button data-v="don"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Phiếu</button>
  <button data-v="baocao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</button>
@@ -26,7 +26,7 @@
  <div class="trbox" id="trn-kho" hidden></div>
  <div class="trbox" id="audit" hidden></div>
  <div class="note" id="pend" hidden></div>
- <div class="go2"><button class="btn g hgb" data-go="thuchi" style="--hc:#b45309;--hb:#fdf3e4">💰 Thu chi</button><button class="btn g hgb" id="hbr" style="--hc:#7c3aed;--hb:#f3effd">🏪 Chi nhánh cửa hàng</button><button class="btn g hgb" id="hdv" data-go="bangiao" style="--hc:#0f766e;--hb:#eef8f6">🚚 Bàn giao</button></div>
+ <div class="go2"><button class="btn g hgb" data-go="nhap" style="--hc:#059669;--hb:#ecfdf5">⬇ Nhập vải</button><button class="btn g hgb" data-go="ban" style="--hc:#e11d48;--hb:#fff1f2">✂ Bán vải</button><button class="btn g hgb" id="hbr" style="--hc:#7c3aed;--hb:#f3effd">🏪 Chi nhánh cửa hàng</button></div>
  <div id="kkp" class="kp"></div>
  <div class="row" style="justify-content:space-between"><h2 style="margin:6px 0">Tồn kho vải</h2><div class="row" style="margin:0;gap:6px"><button class="btn g xp" id="kxp">Xuất file</button><button class="btn g" id="fob" hidden>📥 Số dư kỳ trước</button><button class="btn g" id="fkk">Kiểm kê</button><button class="btn" id="fnew">+ Thêm mẫu vải</button></div></div>
  <div class="bar cmd" data-kind="k" style="margin-top:10px"><label class="ib att" aria-label="Gắn ảnh hoặc file cho AI" title="Gắn ảnh, PDF, Excel">📎<input type="file" id="kaif" accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt" multiple hidden></label><textarea id="kq" rows="1" class="grow" placeholder="Tìm vải, hỏi AI hoặc gõ lệnh…" autocomplete="off" enterkeyhint="go"></textarea><button class="ib mic" hidden aria-label="Nói"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="ib go" aria-label="Tìm, hỏi AI"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
