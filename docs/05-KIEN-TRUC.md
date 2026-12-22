@@ -85,7 +85,7 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `POST /api/pin` `{pin}` | thành viên | `{ok:true}` PIN đúng (mở các lệnh cần PIN 2 phút); `{ok:false}` sai; 429 sai 5 lần trong 15 phút (khóa 15 phút); 403 không phải thành viên |
 | `POST /api/delete` `{c,id}` | như trên | như trên |
 | `POST /api/assets`, `GET /_blob/<id>` | thành viên | Ảnh, lưu ở `KAMY_DATA_DIR`; 403 không phải thành viên; 404 không có ảnh |
-| `/api/*`, `/_blob/*` khi chưa đăng nhập | – | 401 `session_expired` |
+| `/api/*`, `/_blob/*` khi chưa đăng nhập | – | 401 `session_expired`. Shim không tải lại trang: hiện khung đăng nhập chồng lên app, đăng nhập lại thì nối SSE lại; khác tài khoản thì tải lại (CR-023) |
 
 **Máy của nhân viên giao** chỉ nhận `snapshot` gồm bảng `work` (đơn của mình còn phải giao và đơn đã giao trong ngày, lọc từng trường ở `workView`, `server/giao.mjs`) và vai của chính mình; không nhận `op`, không có giá, công nợ, cước, tin nhắn, đơn người khác. Ẩn trang thì máy này ngắt kết nối. **Máy của nhân viên cắt** cũng vậy, `work` lọc ở `cutView` (`server/cat.mjs`): số phiếu, nơi, mã vải, màu, cây, số mét, lời dặn.
 

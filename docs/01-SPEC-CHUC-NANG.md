@@ -59,6 +59,12 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 - Gõ tiền nhanh: `85k` = 85.000, `1tr2` = 1.200.000, `2tr` = 2.000.000.
 - Công cụ phụ (mở chồng lên việc đang làm): máy tính, nghe nhạc (lưu nhạc trên máy, IndexedDB `kamyvai-nhac`), mở nhanh ứng dụng ngoài (Zalo, Messenger, ChatGPT, Gemini, Drive…), hướng dẫn có hỏi AI, hướng dẫn từng bước (tour).
 - Phiếu đang làm dở tự lưu nháp trên máy (localStorage `kv_draft_<uid>`), mở lại app thì hỏi khôi phục.
+- **Dải cảnh báo đầu trang** ([CR-023](change-requests/CR-023-canh-bao-phieu-loi-ra-soat.md)):
+  - Mất kết nối máy chủ: dải đỏ "Mất kết nối, đang thử lại", nối lại thì tự ẩn.
+  - Phiếu lưu không được, vì bất kỳ lý do gì: dải "Có N phiếu chưa lưu được". Mở ra từng phiếu: loại, khách hay NCC, số tiền, giờ, lý do; nút **Làm lại** (mở lại phiếu điền sẵn; khoản thu chi, quỹ, chốt sổ thì mở đúng màn) và **Bỏ** (xác nhận). Phiếu nhớ trên máy đó (localStorage `kv_fail_<uid>`), tải lại trang vẫn còn, lưu được thì tự mất. Mất mạng giữa chừng: ghi "chưa rõ đã vào sổ chưa, xem danh sách phiếu trước khi làm lại".
+  - Rà soát dữ liệu (admin, chủ shop, người có quyền hủy phiếu): "Có N mục cần rà soát", mở ra danh sách mục và nút xem phiếu ([02](02-NGHIEP-VU-CONG-THUC.md) mục 17).
+- Hết phiên đăng nhập: hiện khung đăng nhập ngay trên màn đang làm, không tải lại trang, phần đang gõ giữ nguyên. Đăng nhập lại đúng tài khoản thì lưu tiếp được; tài khoản khác thì tải lại trang.
+- Nhập Excel: cột nhận theo cả chữ của tiêu đề, không theo một phần chữ ("Màu" không bị nhận là "Mã"); mỗi cột chỉ dùng cho một ô.
 
 ## 4. Màn hình và chức năng
 

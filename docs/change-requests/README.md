@@ -16,6 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
+- CR-023: chưa code.
 - CR-022: đã lên dev 21/12/2026.
 - CR-004: đợt 1 (tài khoản, quyền) đã lên dev; đơn giao đã làm ở CR-019; việc cắt ([kế hoạch](../superpowers/plans/2026-12-21-cr-004-viec-cat.md)) đã lên dev 21/12/2026.
 - CR-005: đã lên dev, gồm xóa tài khoản, sửa tên đăng nhập, email chỉ bắt buộc với chủ shop.
@@ -51,6 +52,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-020](CR-020-don-tin-nhan-nhom.md) | 21/12/2026 | Chủ shop xóa hết tin nhắn nhóm, hẹn ngày tự xóa | Đã có trên dev | đã |
 | [CR-021](CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md) | 21/12/2026 | Bàn giao phải chọn người giao; người giao tự lập đơn cho chủ shop duyệt | Đã có trên dev | đã |
 | [CR-022](CR-022-chinh-sau-chay-thu.md) | 21/12/2026 | Chỉnh sau đợt chạy thử: sửa phiếu giữ ngày gốc, trả NCC theo giá vải, chốt sổ tự cộng ngày quên, vốn trừ tiền khách trả trước, khôi phục sao lưu | Đã có trên dev | đã |
+| [CR-023](CR-023-canh-bao-phieu-loi-ra-soat.md) | 22/12/2026 | Vốn có tiền trả trước NCC, dải cảnh báo phiếu lưu lỗi, rà soát phiếu không ra công nợ hay số lượng, mất mạng và hết phiên, nhập Excel nhầm cột, tốc độ khi dữ liệu lớn | Đã cập nhật spec | chưa |
 
 ## Mẫu
 

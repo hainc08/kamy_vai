@@ -118,12 +118,15 @@ Không đổi theo thời gian chọn; chỉ đổi khi sửa số dư kỳ trư
 hàng   = Σ left × cost mọi cây còn hàng
 kd     = Σ nợ dương của khách
 quỹ    = tiền mặt + tài khoản (luôn tính, kể cả khi chưa nhập số dư đầu)
-Chưa trừ công nợ   = hàng + kd + quỹ
+ap     = Σ tiền shop trả trước: tổng phần nợ âm (sổ VND) của NCC, đơn vị chi phí (CR-023)
+Chưa trừ công nợ   = hàng + kd + ap + quỹ
 sd, xd = Σ nợ dương của NCC (sổ VND), của đơn vị chi phí
 cp     = Σ tiền khách trả trước: tổng phần nợ âm của khách, gồm cọc đang giữ (CR-022)
 Sau khi trừ công nợ = Chưa trừ − sd − xd − cp
 Tăng/giảm = Sau khi trừ − Vốn ban đầu − Hàng nhận từ nơi khác + Hàng chuyển đi  (và % so với vốn ban đầu)
 ```
+Trả trước NCC 10 triệu: quỹ giảm 10 triệu, `ap` tăng 10 triệu. Hàng về 10 triệu: `ap` về 0, hàng tăng 10 triệu. Vốn không đổi ở cả hai bước (CR-023).
+
 Hàng nhận, hàng chuyển đi (`capGap`) tính theo giá vốn trên phiếu `tr`, không tính phiếu đã hủy (`cx`). Hàng chuyển đi gồm cả đơn chưa xong; hàng nhận chỉ tính đơn đã xong. Nhờ vậy chuyển hàng giữa các nơi không làm vốn nơi nào trông như lãi hay lỗ (CR-014).
 
 ## 8.1. Báo cáo tổng hợp mọi nơi (`sumPlaces`, `repPlaces`)
@@ -212,3 +215,15 @@ Phiếu `tr` (`br` nơi gửi, `to` nơi nhận): mỗi cây cắt ở nơi gử
 - Số lượng gõ `1.250` hay `1,250` là 1,25; `1250` là 1250. App hiện số lượng không có dấu chấm hàng nghìn (`qf`), tiền thì có (CR-022).
 - Ghi dữ liệu luôn ghi cả bản ghi (`set` ghi đè), không ghi từng trường.
 - Bản ghi mới tự gắn `br` của nơi đang xem; sửa bản ghi cũ giữ nguyên `br`.
+
+## 17. Rà soát dữ liệu (`audit`, CR-023)
+Phiếu đã lưu mà không làm đổi kho hay công nợ là có vấn đề. `audit()` trả danh sách mục `{k, id, c, msg}` (bảng, mã bản ghi, câu báo), chỉ xét bản ghi còn hiệu lực (không `cx`):
+- `out`, `rs`, `tr`, `adj`: dòng trỏ tới cây không còn (`roll` hoặc `cuts[].roll`).
+- `in`, `rt`, `open`: dòng có `rolls` mà cây không còn.
+- Cây (không xét cây tồn kỳ trước `bulk`): số còn âm; còn nhiều hơn lúc vào kho quá 0,01 mà không có phiếu `adj` nào cho cây đó; bán nguyên cây (`whole`) trên phiếu `out` còn hiệu lực mà vẫn còn đủ số mét lúc vào kho. Không tính lại số còn từ mọi phiếu, vì số mét còn đổi ở kiểm kho, đánh dấu mất, việc cắt, chuyển hàng.
+- `in`, `open`: cây trong `rolls` có `src` khác phiếu.
+- `payments`, `expenses` có `move` mà phiếu không còn, hoặc phiếu đã hủy mà khoản tiền vẫn còn hiệu lực.
+- Phiếu có `partner` không có trong `partners`.
+- Tổng tiền phiếu `out` khác Σ `amt` dòng − giảm giá quá 1 đ.
+- Giữ hàng `done` mà phiếu bán không còn.
+Không có mục nào thì không báo gì.
