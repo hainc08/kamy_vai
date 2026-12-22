@@ -95,4 +95,4 @@ function editLost(t){if(!editOn(t)||!EDITID)return '';const v=voidOf(EDITID);if(
 function editStop(t){const s=editLost(t);if(!s)return false;toast(s,6000);ask(esc(s)+' Bỏ phần đang sửa?','Bỏ phần đang sửa').then(y=>{if(y){editDrop();sheetDirty=false;close();later(render)}});return true}
 /* đi cùng gói với phiếu mới */
 function editDone(W,no,id,t){const v=editOn(t)&&EDITID&&voidOf(EDITID);if(v&&!v.rep)W.push(db.doc('voids/'+EDITID).set({...stripId(v),rep:no,repId:id}))}
-function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}
+function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BCH='';BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}

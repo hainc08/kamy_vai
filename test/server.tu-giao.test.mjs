@@ -127,3 +127,17 @@ test('danh sách lập đơn kèm tổng đang giữ, đang chờ giao theo vả
   assert.deepEqual(r.json.busy.sort((a, b) => a.q - b.q), [{ br: 'b1', fab: 'f1', color: 'Đen', q: 3 }, { br: '', fab: 'f1', color: 'Đen', q: 22.5 }]);
   assert.doesNotMatch(JSON.stringify(r.json), /61234|98765|BIMAT/);
 }));
+
+// CR-024: kênh bán trên đơn giao; danh sách tồn cho người giao có khổ vải, danh sách kênh; vẫn không giá.
+test('kênh bán: người giao tự lập đơn, báo hàng đều lưu kênh (cắt 40 chữ); danh sách tồn có khổ, kênh, không giá', () => shop(async ({ s, g1, ban, set, db, buoc, bao }) => {
+  assert.equal((await buoc('s1', 'self', { partner: 'kh', lines: [L()], chan: 'Zalo' }, g1.cookie)).status, 200); assert.equal(db('deliv').s1.chan, 'Zalo');
+  assert.equal((await bao('d1', { who: '@shop', chan: 'x'.repeat(60) }, ban.cookie)).status, 200); assert.equal(db('deliv').d1.chan, 'x'.repeat(40));
+  assert.equal((await bao('d2', { who: '@shop', chan: 5 }, ban.cookie)).status, 200); assert.equal(db('deliv').d2.chan, undefined);
+  await set('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', width: '1m6', colors: ['Đen'], cost: 40000, price: 60000 });
+  let r = await api(s.url, '/api/deliv-form', { cookie: g1.cookie, method: 'GET' });
+  assert.equal(r.json.rolls.find((x) => x.id === 'c2').width, '1m6');
+  assert.deepEqual(r.json.chans, ['Tại shop', 'Zalo', 'Facebook', 'TikTok', 'Shopee', 'Khác']);
+  await set('settings', 'shop', { name: 'Shop', chans: ['Tại shop', 'Live'], liqh: 'abc' });
+  r = await api(s.url, '/api/deliv-form', { cookie: g1.cookie, method: 'GET' });
+  assert.deepEqual(r.json.chans, ['Tại shop', 'Live']); assert.doesNotMatch(JSON.stringify(r.json), /40000|60000|abc/);
+}));
