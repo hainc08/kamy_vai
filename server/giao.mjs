@@ -232,6 +232,9 @@ export function workView(uid, db, now) {
     const gone = d.st === "sent" || d.st === "done", end = gone ? (d.hist || []).findLast((h) => ["sent", "self", "done"].includes(h.act))?.at : 0;
     if (gone && vnDay(end) !== vnDay(now)) continue;
     const real = cutsOf(d.real).slice(); // số thật nhận lại đúng cây, cây trùng thì theo thứ tự
+    // số người cắt ghi (CR-035), nhận lại đúng phần cắt: cùng vải, màu, cây, số báo
+    const cutDone = db.cutjobs?.[id]?.st === "done" ? db.cutjobs[id].lines.flatMap((l) => l.cuts.map((x) => ({ ...x, fab: l.fab, color: l.color }))) : [];
+    const cutReal = (l, x) => { const i = x.whole ? -1 : cutDone.findIndex((y) => y.fab === l.fab && y.color === (l.color || "") && y.roll === x.roll && y.qty === x.qty); return i < 0 ? undefined : cutDone.splice(i, 1)[0].real; };
     const take = (roll) => { const i = real.findIndex((x) => x.roll === roll); return i < 0 ? 0 : real.splice(i, 1)[0].qty; };
     out[id] = {
       no: d.no, st: d.st, to: isBranch(d) ? place(d.dest) : db.partners?.[d.partner]?.name || "", from: place(d.br || ""),
@@ -240,7 +243,7 @@ export function workView(uid, db, now) {
       lines: (d.lines || []).map((l) => {
         const f = db.fabrics?.[l.fab];
         return { name: [f?.code, f?.name].filter(Boolean).join(" "), color: l.color || "", unit: f?.unit || "m",
-          cuts: l.cuts.map((x) => ({ roll: rollName(db.rolls?.[x.roll]), qty: x.qty, left: num(db.rolls?.[x.roll]?.left), ...(d.real ? { real: take(x.roll) } : {}) })) };
+          cuts: l.cuts.map((x) => ({ roll: rollName(db.rolls?.[x.roll]), qty: x.qty, left: num(db.rolls?.[x.roll]?.left), ...(d.real ? { real: take(x.roll) } : {}) })).map((x, i) => { const cr = cutReal(l, l.cuts[i]); return cr === undefined ? x : { ...x, cr }; }) };
       }),
     };
   }

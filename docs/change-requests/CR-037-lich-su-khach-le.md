@@ -3,7 +3,7 @@
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án
 - **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -29,13 +29,13 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Mở Khách lẻ, sửa giá một phiếu cũ: tổng tiền, kho đúng, phiếu vẫn là của khách lẻ
-- [ ] Sửa phiếu đã chốt từ lịch sử của khách có tên: kho, công nợ đúng
+- [x] Mở Khách lẻ, sửa giá một phiếu cũ: tổng tiền, kho đúng, phiếu vẫn là của khách lẻ
+- [x] Sửa phiếu đã chốt từ lịch sử của khách có tên: kho, công nợ đúng
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-035-037-cat-that-khach-le` | 22/12/2026 | Test `test/features/khach-le.test.mjs` |
 | prod | | | |

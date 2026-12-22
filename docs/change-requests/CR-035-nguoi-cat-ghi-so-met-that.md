@@ -3,7 +3,7 @@
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án (chọn từ danh sách gợi ý, mục 10)
 - **Trạng thái**: đã duyệt 22/12/2026, đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -55,15 +55,15 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Cắt lệch ở đơn bàn giao: người giao thấy sẵn số thật
-- [ ] Cắt lệch ở phiếu lập thẳng: phiếu ghi số cắt thật, số lượng và tiền không đổi
-- [ ] Chủ shop chốt số khác số cắt thật: phiếu theo số chủ shop chốt
-- [ ] Số thật quá số còn của cây bị từ chối
+- [x] Cắt lệch ở đơn bàn giao: người giao thấy sẵn số thật
+- [x] Cắt lệch ở phiếu lập thẳng: phiếu ghi số cắt thật, số lượng và tiền không đổi
+- [x] Chủ shop chốt số khác số cắt thật: phiếu theo số chủ shop chốt
+- [x] Số thật quá số còn của cây bị từ chối
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-035-037-cat-that-khach-le` | 22/12/2026 | Test `cat`, `viec-cat`, `man-viec-cat`. Sau rà: sửa phiếu theo đúng số đã cắt thì không sinh việc cắt lại; số đang gõ không mất khi máy khác ghi; màn chốt đang mở tự điền số cắt thật vào ô chưa sửa và ghi rõ "Người cắt ghi" |
 | prod | | | |

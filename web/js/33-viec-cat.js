@@ -15,9 +15,13 @@ const ctPick=()=>{const w=$('#sh [data-ctw]');return w?{cut:{to:w.value,note:$('
 /* nhắc trước khi hủy, sửa phiếu hoặc đơn */
 const ctWarn=id=>{const s=RAW.CJ[id]?.st;return s==='doing'?' <b>Vải đang cắt dở.</b>':s==='done'?' <b>Vải đã cắt xong.</b>':''};
 /* khung việc cắt trong trang đơn, trang phiếu: tự vẽ lại khi dữ liệu về */
+/* số cắt thật (CR-035): điền vào các dòng hàng của đơn, đúng phần cắt; chưa cắt xong thì giữ số báo */
+function ctReal(id,lines){const j=RAW.CJ[id],P=j?.st==='done'?dvCuts(j.lines):[];return (lines||[]).map(l=>({...l,cuts:(l.cuts||[]).map(x=>{const i=x.whole?-1:P.findIndex(y=>y.fab===l.fab&&y.color===(l.color||'')&&y.roll===x.roll&&y.qty===x.qty),r=i<0?undefined:P.splice(i,1)[0].real;return r===undefined?x:{...x,qty:r}})}))}
+const ctRealT=j=>dvCuts(j.lines).some(x=>x.real!==undefined)?dvTxt(dvSum({lines:j.lines.map(l=>({...l,cuts:l.cuts.map(x=>({...x,qty:x.real??x.qty}))}))}),'a'):'';
+const ctLech=j=>!!j&&j.st==='done'&&dvCuts(j.lines).some(x=>x.real!==undefined&&dvNe(x.real,x.qty));
 const ctBox=id=>`<div data-ctb="${esc(id)}">${ctIn(id)}</div>`;
 function ctIn(id){const j=RAW.CJ[id];if(!j||!CTS[j.st])return '';const o=ctOpen(j),d=RAW.DL[id],m=d?null:RAW.MV.find(x=>x.id===id),gone=d?!['wait','ask'].includes(d.st):!m||(m.type==='tr'&&trSt(m)!=='wait'),kv=(k,v)=>v?`<span>${k}</span><b>${v}</b>`:'';
- return `<h3>Cắt vải ${ctTag(id)}</h3><div class="dvk">${kv('Phải cắt',esc(dvTxt(dvSum(j),'a')))}${full&&o?'':kv('Người cắt',esc(j.whoName||(o?'Chưa giao cho ai':'')))}${kv('Dặn người cắt',esc(j.note))}${kv('Người cắt ghi',esc(j.say||''))}${j.startAt?kv('Bắt đầu',when(j.startAt)):''}${j.endAt?kv('Xong',when(j.endAt)):''}</div>
+ return `<h3>Cắt vải ${ctTag(id)}</h3><div class="dvk">${kv('Phải cắt',esc(dvTxt(dvSum(j),'a')))}${kv('Cắt thật',esc(ctRealT(j)))}${full&&o?'':kv('Người cắt',esc(j.whoName||(o?'Chưa giao cho ai':'')))}${kv('Dặn người cắt',esc(j.note))}${kv('Người cắt ghi',esc(j.say||''))}${j.startAt?kv('Bắt đầu',when(j.startAt)):''}${j.endAt?kv('Xong',when(j.endAt)):''}</div>
  ${full&&o?`<label class="f">Người cắt${ctSel(j.who,'data-cts')}</label><button class="btn g s" data-cta="done">✓ Đã cắt xong</button>`:''}${full&&j.st==='done'&&!gone?'<button class="btn g s" data-cta="reopen">Mở lại việc cắt</button>':''}`}
 async function ctAct(id,act,args,el){const j=RAW.CJ[id];if(!j||!need())return;busy(el,true);
  try{await claude.cut(id,act,{...args,from:(j.hist||[]).length});sheetDirty=false;dvGot();toast(act==='assign'?'Đã đổi người cắt':act==='done'?'Đã ghi là cắt xong':'Đã mở lại việc cắt')}

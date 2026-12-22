@@ -106,3 +106,39 @@ test('soát 21/12: người cắt cũ đã nghỉ thì vẫn sửa được đơ
   assert.equal(stepCut(sang, 'start', { from: 1 }, A, c()).error, 'conflict');
   assert.equal(stepCut(sang, 'start', { from: 2 }, A, c()).error, 'permission-denied');
 });
+
+test('CR-035: người cắt ghi số cắt thật; sai dạng, không dương, quá số còn của cây thì từ chối; máy cũ không gửi thì như trước', () => {
+  const x = stepCut(viec(), 'start', {}, A, c()).cut, xong = (real, o = {}) => stepCut(x, 'done', { real }, A, c({ avail: { r1: 13 }, ...o }));
+  assert.deepEqual(xong([[12]]).cut.lines[0].cuts, [{ roll: 'r1', qty: 12.5, real: 12 }]);
+  assert.equal(xong([[13]]).cut.st, 'done');
+  for (const sai of [[[0]], [[-1]], [['12']], [[NaN]], [[0.001]], [[1, 2]], [], [[]], 'x', {}]) assert.equal(xong(sai).error, 'cat-real', JSON.stringify(sai));
+  assert.equal(xong([[13.1]]).error, 'cat-stock');
+  assert.equal(stepCut(x, 'done', {}, A, c()).cut.lines[0].cuts[0].real, undefined);
+  assert.equal(stepCut(x, 'done', { real: [[5]] }, CHU, c()).cut.lines[0].cuts[0].real, undefined, 'chủ shop bấm hộ thì không ghi số thật');
+  // Hai phần cùng một cây: cộng lại mới được bao nhiêu.
+  const hai = stepCut(planCut(src([LE, { ...LE, cuts: [{ roll: 'r1', qty: 3 }] }]), null, { to: 'a' }, CHU, c()).cut, 'start', {}, A, c()).cut;
+  assert.equal(stepCut(hai, 'done', { real: [[12], [3]] }, A, c({ avail: { r1: 14 } })).error, 'cat-stock');
+});
+
+test('CR-035: sửa ghi chú, sửa phiếu mà phần cắt không đổi thì giữ số thật; đổi phần cắt, mở lại thì bỏ', () => {
+  const z = stepCut(stepCut(viec(), 'start', {}, A, c()).cut, 'done', { real: [[12]] }, A, c({ avail: { r1: 50 } })).cut, real = (j) => j.lines[0].cuts[0].real;
+  assert.equal(real(planCut(src([LE]), z, { note: 'mới' }, CHU, c()).cut), 12);
+  assert.equal(real(planCut(src([LE], { src: 'move', no: 'B2' }), cancelCut(z, CHU, 9), {}, CHU, c()).cut), 12);
+  assert.equal(real(planCut(src([{ ...LE, cuts: [{ roll: 'r1', qty: 9 }] }]), z, {}, CHU, c()).cut), undefined);
+  assert.equal(real(stepCut(z, 'reopen', {}, CHU, c()).cut), undefined);
+  assert.equal(real(reviveCut(cancelCut(z, CHU, 9), CHU, c())), 12);
+  const v = cutView('a', { cutjobs: { z }, fabrics: {}, rolls: {}, settings: {} }, 1000);
+  assert.equal(v.z.lines[0].cuts[0].real, 12);
+});
+
+test('CR-035 sau rà: sửa phiếu theo đúng số đã cắt thì việc vẫn xong, không bắt cắt lại', () => {
+  const HAI = [{ ...LE, cuts: [{ roll: 'r1', qty: 10 }, { roll: 'r2', qty: 20 }] }], so = (a, b) => [{ ...LE, cuts: [{ roll: 'r1', qty: a }, { roll: 'r2', qty: b }] }];
+  const z = stepCut(stepCut(planCut(src(HAI), null, { to: 'a' }, CHU, c()).cut, 'start', {}, A, c()).cut, 'done', { real: [[9.5, 19]] }, A, c({ avail: { r1: 50, r2: 50 } })).cut;
+  for (const [a, b] of [[9.5, 19], [9.5, 20], [10, 19]]) {
+    const n = planCut(src(so(a, b)), z, {}, CHU, c()).cut;
+    assert.deepEqual([n.st, n.who, n.lines[0].cuts], ['done', 'a', [{ roll: 'r1', qty: a, real: 9.5 }, { roll: 'r2', qty: b, real: 19 }]]);
+  }
+  assert.equal(planCut(src(so(9.5, 19), { src: 'move', no: 'B2' }), cancelCut(z, CHU, 9), {}, CHU, c()).cut.st, 'done', 'phiếu sửa');
+  assert.equal(planCut(src(so(9, 19)), z, {}, CHU, c()).cut.st, 'wait', 'số khác hẳn thì cắt lại');
+  assert.equal(planCut(src(so(10, 20)), z, {}, CHU, c()).cut, undefined);
+});

@@ -40,18 +40,21 @@ function dvEdit(id){if(!R('b_out'))return;const d=id&&RAW.DL[id];if(!d)return dv
 /* chủ shop chốt: điền sẵn số người giao đã nhập (chưa giao thì số báo), giá theo lần bán trước */
 function dvClose(id){const d=RAW.DL[id];if(!full||!d||!['wait','sent'].includes(d.st))return dvView(id);
  return dvStart({m:'close',id,no:d.no,n:(d.hist||[]).length,x:dvNew()},()=>{
-  if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false};BCH=d.chan||''}SL=dvLines(d.real||d.lines)})}
+  if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false};BCH=d.chan||''}SL=dvLines(d.real||ctReal(id,d.lines))})}
 /* nơi khác muốn mở màn Bán vải để bán (ô lệnh ở Kho, trang mã vải, trang khách): đang báo hàng, chốt đơn thì hỏi trước, không lẫn vào đơn */
 async function dvFree(){if(!DVM)return true;if(!await ask('Màn Bán vải đang '+(dvCls()?'chốt đơn '+esc(DVM.no):dvRep()&&DVM.id?'sửa đơn '+esc(DVM.no):'báo hàng trở')+' làm dở. Bỏ phần đó để lập phiếu bán?','Bỏ, lập phiếu bán'))return false;dvEnd();return true}
 /* đơn vừa được máy khác sửa, chốt hoặc hủy: phần đang mở không còn đúng */
 function dvStale(){if(!DVM?.id||!DVOK||DVBUSY)return false;const d=RAW.DL[DVM.id];return !d||brOf(d)!==BR||!(dvCls()?['wait','sent']:['wait']).includes(d.st)||(d.hist||[]).length!==DVM.n}
 function dvStop(){if(!dvStale())return false;const no=DVM.no;dvEnd();sheetDirty=false;close();toast('Đơn '+no+' vừa được thay đổi ở máy khác. Mở lại từ Bàn giao để xem.',6000);later(()=>render());return true}
-function dvBan(){dvScope('ban');const el=$('#dvx'),v=$('#v-ban');v.classList.toggle('dv',dvRep());v.classList.toggle('dvc',dvCls());
+/* đang chốt đơn chưa giao mà người cắt vừa xong: điền số cắt thật vào dòng chưa sửa, mỗi phần một lần (CR-035) */
+function dvCut(){const d=dvCls()&&RAW.DL[DVM.id];if(!d||d.real)return;const A=dvCuts(d.lines),B=dvCuts(ctReal(DVM.id,d.lines)),S=DVM.cut=DVM.cut||{};
+ A.forEach((x,i)=>{if(S[i]||RAW.CJ[DVM.id]?.st!=='done')return;S[i]=1;if(!dvNe(x.qty,B[i].qty))return;const l=SL.find(l=>l.mode==='cut'&&l.fab===x.fab&&(l.color||'')===x.color&&l.roll===x.roll&&l.qty===cutN(x.qty));if(l)l.qty=cutN(B[i].qty)})}
+function dvBan(){dvScope('ban');dvCut();const el=$('#dvx'),v=$('#v-ban');v.classList.toggle('dv',dvRep());v.classList.toggle('dvc',dvCls());
  $('#v-ban h2').textContent=dvRep()?(DVM.m==='edit'?'Sửa đơn '+DVM.no:'Báo hàng trở'):dvCls()?'Chốt đơn '+DVM.no:'Phiếu bán vải';
  el.hidden=!dvRep();$('#dvn').hidden=!DVM;$('#bpart').disabled=dvCls();if(!DVM)return;BLE=false;
  const d=dvCls()?RAW.DL[DVM.id]:null,df=d?.real?dvSum(d).filter(x=>dvNe(x.a,x.b)):[];
  $('#dvn').innerHTML=(dvRep()?'Chỉ báo hàng, <b>không cần giá</b>. Kho chưa trừ tới khi hàng được giao.':d?.st==='sent'?`${esc(d.whoName||'Người giao')} đã giao hàng. Kiểm tra số lượng${dvBr(d)?'':', giá'} rồi lưu là xong đơn.`:'Đơn chưa có số giao thật. Sửa số nếu khác rồi lưu là xong đơn.')
-  +(df.length?'<div class="dvd">Lệch so với lúc báo: '+df.map(x=>`${esc(F[x.fab]?.code||'?')} ${esc(x.color)} báo ${qf(x.a)}, giao ${qf(x.b)}`).join('; ')+'</div>':'')+(ctOpen(RAW.CJ[DVM.id])?dvCls()?'<div class="dvd">Hàng chưa cắt xong. Lưu là việc cắt coi như xong luôn.</div>':RAW.CJ[DVM.id].st==='doing'?'<div class="dvd">Hàng đang cắt. Đổi hàng thì người cắt phải làm lại.</div>':'':'')+'<button class="btn g s" data-dvq>Bỏ, không làm nữa</button>';
+  +(df.length?'<div class="dvd">Lệch so với lúc báo: '+df.map(x=>`${esc(F[x.fab]?.code||'?')} ${esc(x.color)} báo ${qf(x.a)}, giao ${qf(x.b)}`).join('; ')+'</div>':'')+(dvCls()&&ctLech(RAW.CJ[DVM.id])?'<div class="dvd">Người cắt ghi: '+esc(ctRealT(RAW.CJ[DVM.id]))+' (phải cắt '+esc(dvTxt(dvSum(RAW.CJ[DVM.id]),'a'))+')</div>':'')+(ctOpen(RAW.CJ[DVM.id])?dvCls()?'<div class="dvd">Hàng chưa cắt xong. Lưu là việc cắt coi như xong luôn.</div>':RAW.CJ[DVM.id].st==='doing'?'<div class="dvd">Hàng đang cắt. Đổi hàng thì người cắt phải làm lại.</div>':'':'')+'<button class="btn g s" data-dvq>Bỏ, không làm nữa</button>';
  if(!dvRep())return;const x=DVM.x,p=isTr()?BRS.find(b=>b.id===trDest())||{}:PA[BP]||{},o=DVM.pre||{};
  const W=dvWhoL();if(W.length&&!W.some(o=>o[0]===x.who))x.who=CREW.length||DVM.m==='edit'?'':'@shop';if(dvSelf())$('#dvn').firstChild.textContent='Hàng đã đi rồi: ',$('#dvn b').textContent='kho trừ ngay khi gửi',$('#dvn b').nextSibling.textContent=', chủ shop kiểm số, điền giá rồi chốt. Không cần giá.';
  /* điện thoại, địa chỉ lấy theo nơi nhận, trừ khi đã tự sửa */
