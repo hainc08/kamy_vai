@@ -38,6 +38,9 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - In bằng hộp in của trình duyệt, không cần cài thêm phần mềm.
 - Hóa đơn nhiệt gồm: tên shop, điện thoại, địa chỉ; số phiếu, ngày, khách; từng dòng mã, màu, số mét × giá = tiền; tổng, đã trả, còn nợ của phiếu. Không in giá vốn.
 - Không tự hỏi in sau mỗi lần bán; bấm khi cần.
+- Hóa đơn theo ngôn ngữ phiếu bán trong Cài đặt, có số mét từng cây, ghi chú và lời chào cuối phiếu như phiếu trên màn hình. Tem luôn tiếng Việt, không có ghi chú phiếu (ghi chú có thể nhắc giá).
+- Phiếu lập từ đơn bàn giao: tem lấy điện thoại, địa chỉ giao của đơn; không có thì lấy của khách.
+- Giấy ngắn hơn khổ ngang thì chừa trắng cho dài hơn một chút, để máy in không tự xoay trang.
 - Ai xem được phiếu thì in được, không thêm quyền mới.
 
 ## Ảnh hưởng
@@ -48,14 +51,16 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] In K80, K58 ra đúng khổ, chữ không tràn; tên hàng dài tự xuống dòng
-- [ ] Tem gói không có giá, tiền
-- [ ] Khổ đã chọn được nhớ trên máy
+- [x] In K80, K58 ra đúng khổ, chữ không tràn; tên hàng dài tự xuống dòng
+- [x] Tem gói không có giá, tiền
+- [x] Khổ đã chọn được nhớ trên máy
+
+Đã thử bằng hộp in của Chrome ra PDF; **chưa thử trên máy in nhiệt thật**.
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-032-in-nhiet` | 22/12/2026 | `web/js/85-in-nhiet.js`, test `test/features/in-nhiet.test.mjs` |
 | prod | | | |
