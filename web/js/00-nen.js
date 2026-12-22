@@ -78,8 +78,9 @@ function scope(){const f=o=>{const r={};for(const k in o)if(inBr(o[k]))r[k]=o[k]
 const SCOPED=new Set(['rolls','moves','partners','payments','expenses','holds','closings','funds','voids','deliv']);
 function rawGet(c,id){if(!id)return null;if(c==='rolls')return RAW.RL[id];if(c==='partners')return RAW.PA[id];if(c==='holds')return RAW.H[id];if(c==='closings')return CL[id];if(c==='voids')return voidOf(id);if(c==='deliv')return RAW.DL[id];const A={moves:RAW.MV,payments:RAW.PY,expenses:RAW.EX,funds:RAW.FU}[c];return A?A.find(x=>x.id===id):null}
 function stamp(c,id,d){if(!SCOPED.has(c)||!d||typeof d!=='object'||('br' in d))return d;const ex=rawGet(c,id);if(ex)return ex.br?{...d,br:ex.br}:d;return BR?{...d,br:BR}:d}
-function scopeDb(raw){const fw=(t,o)=>new Proxy({},{get(_,k){if(o&&Object.prototype.hasOwnProperty.call(o,k))return o[k];const v=t[k];return typeof v==='function'?v.bind(t):v}});
- const ref=(r,c,id0)=>fw(r,{set:(d,...a)=>r.set(stamp(c,r.id||id0,d),...a)});
+/* on(c, id, data, promise): báo mỗi lệnh ghi (CR-023, phiếu lưu lỗi); data null khi xóa */
+function scopeDb(raw,on){const fw=(t,o)=>new Proxy({},{get(_,k){if(o&&Object.prototype.hasOwnProperty.call(o,k))return o[k];const v=t[k];return typeof v==='function'?v.bind(t):v}});
+ const ref=(r,c,id0)=>fw(r,{set:(d,...a)=>{const p=r.set(stamp(c,r.id||id0,d),...a);if(on)try{on(c,r.id||id0,d,p)}catch{}return p},delete:(...a)=>{const p=r.delete(...a);if(on)try{on(c,r.id||id0,null,p)}catch{}return p}});
  return fw(raw,{doc:p=>{const [c,id]=String(p).split('/');return ref(raw.doc(p),c,id)},collection:c=>{const C=raw.collection(c);return fw(C,{doc:(...a)=>ref(C.doc(...a),c,a[0])})}})}
 /* thêm vào danh sách tạm sau khi lưu: nếu bản cập nhật từ máy chủ đã có thì thay, không thêm lần nữa (tránh cộng nợ 2 lần) */
 const upd1=(A,x,front)=>{if(!x)return;const i=x.id?A.findIndex(z=>z.id===x.id):-1;if(i>=0)A[i]=x;else if(front)A.unshift(x);else A.push(x)};

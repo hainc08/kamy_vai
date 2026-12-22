@@ -15,7 +15,7 @@ async function shop(seed, fn, tk = { username: 'chu', role: 'owner' }) {
     for (const [id, kind, name] of [['kh', 'customer', 'Khách Thử'], ['ncc', 'supplier', 'Xưởng Thử'], ['xe', 'service', 'Xe Thử']]) await put('partners', id, { kind, name, at: 1 });
     await seed(put);
     a = await openApp(s.url, { cookie: tk ? (await taoTk(s, ad, tk)).cookie : ad });
-    a.page.setDefaultTimeout(6000); await fn(a.page, { s, ad, put }); assert.deepEqual(a.errors, []);
+    a.page.setDefaultTimeout(6000); await fn(a.page, { s, ad, put }); assert.deepEqual(a.errors.filter(e => !/requestfailed|Failed to load resource/.test(e)), []); // lỗi mạng do test cố ý chặn
   } finally { await a?.close(); await s.stop(); }
 }
 const cay = (o = {}) => ({ fab: 'f1', color: 'Đen', lot: 'L1', n: 1, len: 50, left: 50, cost: 43500, unit: 'm', at: CU, src: 'n1', ...o });
@@ -46,3 +46,87 @@ test('nhập Excel: cột Màu trước Mã vải, Nội dung trước Số ti�
   assert.deepEqual(r.m.map(x => [x.code, x.color, x.lens]), [['Z6', 'Kem', [30]]]);
   assert.deepEqual(r.t.map(x => [x.code, x.name, x.unit, x.color, x.lens, x.bulk, x.cost, x.price]), [['K01', 'Kate Ý', 'yd', 'Đen', [50, 48.5], 0, 45000, 70000], ['K02', 'Lụa', 'm', 'Kem', [], 1250.5, 30000, 0]]);
 }));
+
+const BAN = async (p) => {
+  await p.evaluate(() => { const k = window.__kamy; k.BP = 'kh'; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '10', roll: '', sel: [], act: {}, price: '60000' }]; k.renderBan(); });
+  await p.click('#nav [data-v="ban"]'); await p.click('#bsave'); await p.click('#sh [data-sv]');
+};
+test('bán lúc mất mạng: đầu trang báo phiếu chưa lưu, tải lại vẫn còn, Làm lại ra đúng phiếu, lưu được thì hết báo', () => shop(async put => { await put('rolls', 'r1', cay()); }, async p => {
+  p.setDefaultTimeout(20000);
+  await p.waitForFunction(() => window.__kamy.stockOf('f1').q === 50);
+  await p.route('**/api/batch', r => r.abort()); await BAN(p);
+  await p.waitForSelector('#warn [data-fl]');
+  assert.match(await p.innerText('#warn'), /1[\s\S]*phiếu chưa lưu được[\s\S]*Bán vải[\s\S]*Khách Thử[\s\S]*600\.000/);
+  await p.waitForSelector('#warn [data-net]');                       // mất kết nối: dải đỏ
+  await p.unroute('**/api/batch');
+  await p.waitForSelector('#warn [data-net]', { state: 'detached' }); // nối lại thì tự ẩn
+  await p.reload(); await p.waitForFunction(() => window.__kamy?.loaded);
+  await p.waitForSelector('#warn [data-fl]');
+  await p.evaluate(() => { const k = window.__kamy; k.SL = []; k.BP = ''; k.renderBan(); });
+  await p.click('#warn [data-fl]'); assert.match(await p.innerText('#sh'), /chưa rõ đã vào sổ/);
+  await p.click('#sh [data-flredo]');
+  assert.deepEqual(await p.evaluate(() => { const k = window.__kamy; return [k.BP, k.SL.map(l => [l.fab, l.qty, l.price])]; }), ['kh', [['f1', '10', '60000']]]);
+  assert.ok(await p.isVisible('#v-ban'));
+  await p.click('#bsave'); await p.click('#sh [data-sv]');
+  await p.waitForFunction(() => window.__kamy.MV.some(m => m.type === 'out'));
+  await p.waitForSelector('#warn [data-fl]', { state: 'detached' });
+  assert.equal(await p.evaluate(() => window.__kamy.stockOf('f1').q), 40);
+}));
+
+test('phiếu lưu lỗi: Bỏ phải xác nhận; lưu lại ngay được thì tự hết báo', () => shop(async put => { await put('rolls', 'r1', cay()); }, async p => {
+  p.setDefaultTimeout(20000);
+  await p.waitForFunction(() => window.__kamy.stockOf('f1').q === 50);
+  let n = 0; await p.route('**/api/batch', r => (n++ < 1 ? r.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"conflict"}' }) : r.continue()));
+  await BAN(p); await p.waitForSelector('#warn [data-fl]');
+  assert.match(await p.innerText('#warn'), /máy khác vừa thay đổi/);
+  await p.click('#sh [data-sv]');                                     // vẫn ở phiếu, bấm Lưu lại
+  await p.waitForSelector('#warn [data-fl]', { state: 'detached' });
+  await p.evaluate(() => document.querySelector('#ov.on') && document.querySelector('#ov').click());
+  await p.route('**/api/batch', r => r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"permission-denied"}' }));
+  await p.evaluate(async () => { try { await window.__kamy.db.collection('payments').doc().set({ partner: 'kh', dir: 'in', amount: 250000, method: 'cash', at: Date.now(), note: '' }); } catch {} });
+  await p.waitForSelector('#warn [data-fl]'); assert.match(await p.innerText('#warn'), /Thu tiền[\s\S]*250\.000[\s\S]*quyền/);
+  await p.click('#warn [data-fl]'); await p.click('#sh [data-flx]'); await p.click('#sh2 [data-n]');
+  assert.ok(await p.isVisible('#warn [data-fl]'));
+  await p.click('#sh [data-flx]'); await p.click('#sh2 [data-y]');
+  await p.waitForSelector('#warn [data-fl]', { state: 'detached' });
+}));
+
+test('hết phiên lúc đang làm: khung đăng nhập hiện trên màn đang làm, không tải lại trang, đăng nhập xong lưu tiếp', () => shop(async () => {}, async p => {
+  p.setDefaultTimeout(15000);
+  await p.evaluate(() => { window.__chua_tai_lai = 1; });
+  await p.click('#nav [data-v="kho"]'); await p.click('#v-kho [data-go="thuchi"]'); await p.click('#tcb [data-tc="ex"]');
+  await p.fill('#ex-a', '85k'); await p.fill('#ex-n', 'mua kéo cắt vải');
+  let n = 0; await p.route('**/api/batch', r => (n++ < 1 ? r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"session_expired"}' }) : r.continue()));
+  await p.click('#sh [data-sv]');
+  await p.waitForSelector('input[name="username"]');
+  assert.match(await p.innerText('body'), /Phiên đăng nhập đã hết/);
+  await p.fill('input[name="username"]', 'chu'); await p.fill('input[name="password"]', '123456'); await p.click('form button');
+  await p.waitForFunction(() => window.__kamy.EX.some(e => e.note === 'mua kéo cắt vải' && e.amount === 85000));
+  assert.equal(await p.evaluate(() => window.__chua_tai_lai), 1);
+  await p.evaluate(() => fetch('/api/logout', { method: 'POST' }));   // phiên hết hẳn: kết nối nhận dữ liệu báo 401
+  await p.waitForSelector('input[name="username"]');
+  await p.fill('input[name="username"]', 'chu'); await p.fill('input[name="password"]', '123456'); await p.click('form button');
+  await p.waitForSelector('input[name="username"]', { state: 'detached' });
+  assert.equal(await p.evaluate(() => window.__chua_tai_lai), 1);
+  await p.evaluate(() => window.__kamy.db.collection('payments').doc().set({ partner: 'kh', dir: 'in', amount: 1000, method: 'cash', at: Date.now(), note: 'sau khi đăng nhập lại' }));
+  await p.waitForFunction(() => window.__kamy.PY.some(y => y.note === 'sau khi đăng nhập lại'));
+}));
+
+test('rà soát: chủ shop thấy báo mục cần rà soát ở trang chủ, mở ra thấy từng mục và xem được phiếu', () => shop(async put => {
+  await put('rolls', 'r1', cay({ left: 50 }));
+  await put('moves', 'b1', { type: 'out', no: 'B-loi', partner: 'kh', sub: 3000000, disc: 0, total: 3000000, cost: 1, at: CU, by: 'A', note: '', lines: [{ fab: 'f1', color: 'Đen', qty: 50, price: 60000, amt: 3000000, cost: 1, whole: 1, cuts: [{ roll: 'r1', qty: 50, cost: 43500, whole: 1 }, { roll: 'khong-co', qty: 1, cost: 1 }] }] });
+}, async p => {
+  await p.click('#nav [data-v="kho"]');
+  await p.waitForSelector('#audit [data-au]');
+  assert.match(await p.innerText('#audit'), /2[\s\S]*mục cần rà soát/);
+  await p.click('#audit [data-au]');
+  const t = await p.innerText('#sh'); assert.match(t, /B-loi[\s\S]*cây không còn/); assert.match(t, /bán nguyên cây/);
+  await p.click('#sh [data-auv="0"]'); await p.waitForFunction(() => /B-loi/.test(document.querySelector('#sh')?.innerText || ''));
+}));
+
+test('rà soát: nhân viên bán hàng không thấy dải rà soát', () => shop(async put => {
+  await put('payments', 'y', { partner: 'kh', dir: 'in', amount: 1, method: 'cash', move: 'khong-co', at: CU, note: '' });
+}, async p => {
+  await p.click('#nav [data-v="kho"]'); await p.waitForTimeout(1500);
+  assert.equal(await p.locator('#audit [data-au]').count(), 0);
+}, { username: 'nvban', role: 'sales' }));
