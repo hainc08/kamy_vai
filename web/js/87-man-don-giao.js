@@ -40,7 +40,7 @@ function wkStart(){let nhap=false;const cat=myRole==='cutter';document.body.clas
 let WF=null;
 /* nháp ở máy này, giữ 48 giờ: chỉ phần tự gõ và mã đơn; danh sách khách, tồn thì tải lại */
 const wfKey=()=>'kv_lapdon_'+(me||'');
-const wfDrop=()=>{WF=null;try{localStorage.removeItem(wfKey())}catch{}};
+const wfDrop=()=>{WF=null;SRD=null;try{localStorage.removeItem(wfKey())}catch{}};
 function wfSave(){if(!WF)return;const{D,e,...o}=WF;try{if(o.name||o.note||o.phone||o.addr||o.L.some(l=>l.fab))localStorage.setItem(wfKey(),JSON.stringify({at:Date.now(),o}));else localStorage.removeItem(wfKey())}catch{}}
 function wfDraft(){try{const r=JSON.parse(localStorage.getItem(wfKey())||'null');return r&&Date.now()-r.at<48*3600e3&&r.o?.id&&Array.isArray(r.o.L)&&r.o.L.length?r.o:null}catch{return null}}
 /* mở màn lập đơn, có nháp thì mở lại nháp; hàng, khách trong nháp không còn thì bỏ chọn */

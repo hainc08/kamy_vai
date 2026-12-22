@@ -79,3 +79,21 @@ test('Cài đặt: chủ shop sửa danh sách kênh bán (cách nhau dấu ph�
   await q.click('#gear'); await q.fill('#st-ch', ''); await q.click('#sh [data-sv]');
   await q.waitForFunction(() => document.querySelectorAll('#bchan option').length === 6);
 }));
+
+test('kênh bán không mất khi tải lại trang hoặc mở lại phiếu lỗi; giữ hàng xong thì phiếu sau về kênh mặc định', () => shop(async ({ chu, moApp }) => {
+  const q = await moApp(chu.cookie);
+  await q.click('#nav [data-v="ban"]');
+  assert.equal(await q.evaluate(() => { const k = window.__kamy; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '2', roll: 'r1', sel: [], price: '' }]; k.BCH = 'Zalo'; const s = k.dSnap(); k.BCH = ''; k.dPut(JSON.parse(s)); return k.BCH; }), 'Zalo');
+  await q.selectOption('#bpart', 'kh'); await q.evaluate(() => { window.__kamy.SL = [{ fab: 'f1', color: 'Trắng', mode: 'cut', qty: '2', roll: 'r3', sel: [], price: '65000' }]; window.__kamy.BCH = 'Shopee'; window.__kamy.renderBan(); });
+  await q.click('#bhold'); await q.click('#sh [data-sv]'); await q.waitForFunction(() => Object.keys(window.__kamy.RAW.H).length === 2);
+  await q.waitForFunction(() => document.querySelector('#bchan').value === 'Tại shop');
+}));
+
+test('người giao gửi đơn xong: ô tìm mã thấy ngay số còn mới, không đợi 60 giây', () => shop(async ({ giao, moApp }) => {
+  const p = await moApp(giao.cookie);
+  await p.fill('#wk-q', 'k01'); await co(p, /Lô L1 · cây 1: 50 m/, '#wk-sr');
+  await p.click('#wk-new'); await p.waitForSelector('#wk-f [data-f="cust"]');
+  await p.fill('#wf-c', 'Khách Thử'); await p.selectOption('#wf-k', 'Zalo'); await p.selectOption('#wf-f0', 'f1'); await p.selectOption('#wf-m0', 'Đen'); await p.selectOption('#wf-r0', 'r1'); await p.fill('#wf-q0', '12');
+  await p.click('#wk-f [data-wfs]'); await p.click('#sh2 [data-y]'); await p.waitForFunction(() => !document.querySelector('#wk-f:not([hidden])'));
+  await p.fill('#wk-q', ''); await p.fill('#wk-q', 'k01'); await co(p, /Lô L1 · cây 1: 38 m/, '#wk-sr');
+}));
