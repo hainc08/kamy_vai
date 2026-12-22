@@ -108,9 +108,9 @@ function fundBal(){const b={cash:0,bank:0},t0={cash:null,bank:null};for(const l 
  for(const a in t0){const m=fundMark(a);if(m)t0[a]=+m.at||0}
  return{cash:Math.round(b.cash),bank:Math.round(b.bank),t0,on:t0.cash!=null||t0.bank!=null}}
 /* Vốn thực tế: chưa trừ công nợ = hàng trong kho và hàng đã giao chờ chốt (giá vốn) + khách đang nợ + tiền mặt + tài khoản; sau khi trừ công nợ = trừ tiếp nợ NCC, chi phí còn nợ và tiền khách trả trước, cọc (cp, CR-022) */
-function realCap(){let sv=0,kd=0,sd=0,xd=0,cp=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
- for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<0&&!isOwe(p.kind))cp-=b;if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
- const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);const gross=sv+kd+cash+bank;return{sv,kd,cash,bank,fon:F0.on,sd,xd,cp,gross,net:gross-sd-xd-cp,tot:gross}}
+function realCap(){let sv=0,kd=0,sd=0,xd=0,cp=0,ap=0;for(const r of Object.values(RL))if(r.left>EPS)sv+=r.left*(+r.cost||0);sv+=sentVal();
+ for(const [id,p] of Object.entries(PA)){const b=balance(id);if(b<0){if(isOwe(p.kind))ap-=b;else cp-=b}if(b<=0)continue;if(p.kind==='supplier')sd+=b;else if(p.kind==='service')xd+=b;else kd+=b}
+ const F0=fundBal(),cash=F0.cash,bank=F0.bank;sv=Math.round(sv);ap=Math.round(ap);const gross=sv+kd+ap+cash+bank;return{sv,kd,ap,cash,bank,fon:F0.on,sd,xd,cp,gross,net:gross-sd-xd-cp,tot:gross}}
 /* Vốn ban đầu = tồn vải đầu kỳ (phiếu DK, tồn kỳ trước, theo giá vốn) + nợ khách đầu kỳ − nợ NCC đầu kỳ − chi phí còn nợ đầu kỳ */
 function capInfo(){let st=0,n=0,adj=0;for(const m of MV){if(m.type==='open'&&inBr(m)){n++;for(const l of m.lines||[])st+=Math.round((+l.qty||0)*(+l.cost||0))}else if(m.type==='adj'&&m.ob&&inBr(m))for(const l of m.lines||[])adj+=Math.round(((+l.to||0)-(+l.from||0))*(+l.cost||0))}st+=adj;const c0=cash0();
  let kc=0,sc=0,xc=0,nk=0,ns=0,nx=0;for(const p of Object.values(PA)){const o=Math.round(+p.ob||0);if(!o)continue;if(p.kind==='supplier'){sc+=o;ns++}else if(p.kind==='service'){xc+=o;nx++}else{kc+=o;nk++}}

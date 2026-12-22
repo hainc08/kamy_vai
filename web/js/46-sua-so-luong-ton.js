@@ -53,6 +53,7 @@ function renderFund(){const w=$('#rcapw');if(!w)return;w.hidden=!R('r_view');if(
   <tr><td>Hàng trong kho, theo giá vốn</td><td class="r">${money(V.sv)}</td></tr>
   ${go?`<tr><td>Cộng hàng đang chuyển giữa các nơi, theo giá vốn</td><td class="r">+${money(go)}</td></tr>`:''}
   <tr><td>Cộng khách đang nợ shop</td><td class="r">+${money(V.kd)}</td></tr>
+  ${V.ap?`<tr><td>Cộng tiền shop trả trước NCC, chi phí (hàng, dịch vụ chưa về)</td><td class="r">+${money(V.ap)}</td></tr>`:''}
   <tr><td>Cộng tiền mặt đang có</td><td class="r">+${money(V.cash)}</td></tr>
   <tr><td>Cộng tiền tài khoản</td><td class="r">+${money(V.bank)}</td></tr>
   <tr class="t"><td>Vốn thực tế chưa trừ công nợ</td><td class="r">${money(V.gross)}</td></tr>
