@@ -43,6 +43,11 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-033 | 22/12/2026 | Kho vải, Bán vải, Đơn giao | Ô vị trí để hàng ghi tự do từng nơi ([CR-031](change-requests/CR-031-vi-tri-de-hang.md)) | thêm | 01 mục 4.1; 03 |
 | PH-034 | 22/12/2026 | Báo cáo, công nợ | Kênh bán ở danh sách phiếu, file Excel: để sau, chủ dự án vận hành rồi quyết | để sau | — |
 | PH-035 | 22/12/2026 | Giá vốn | Giá vốn hàng nhập nợ bằng tệ giữ theo tỷ giá lúc nhập; chấp nhận sai số khi trả sau, trả ngay thì không sai | giữ nguyên | 02 mục 3 |
+| PH-036 | 22/12/2026 | Phiếu | In hóa đơn, tem gói bằng máy in nhiệt K80, K58 ([CR-032](change-requests/CR-032-in-nhiet-hoa-don-tem.md)) | thêm | 01 mục 5 |
+| PH-037 | 22/12/2026 | Kho vải, Bán vải, Khách | Giá lẻ, giá sỉ theo nhóm khách ([CR-033](change-requests/CR-033-gia-le-gia-si.md)) | thêm | 01 mục 4.1, 4.3, 4.5; 03 |
+| PH-038 | 22/12/2026 | Tài khoản | Vai trò Quản lý, Kế toán, Chỉ xem kho ([CR-034](change-requests/CR-034-vai-quan-ly-ke-toan-xem-kho.md)) | thêm | 01 mục 2 |
+| PH-039 | 22/12/2026 | Việc cắt, Đơn giao | Người cắt ghi số mét cắt thật ([CR-035](change-requests/CR-035-nguoi-cat-ghi-so-met-that.md)) | thêm | 01 mục 4.14; 03 |
+| PH-040 | 22/12/2026 | Chi phí, lương | Ứng lương nhân viên, trừ vào lương cuối tháng ([CR-036](change-requests/CR-036-ung-luong.md)) | thêm | 01 mục 4.5; 02 mục 10; 03 |
 
 ## Lỗi phát hiện khi viết test
 
