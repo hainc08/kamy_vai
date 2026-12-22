@@ -49,5 +49,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | merge feat/cr-024-nguoi-giao-tim-hang | 22/12/2026 | 609/609 test; review độc lập: 3 lỗi đã sửa (kênh bán mất khi tải lại trang hoặc mở lại phiếu lỗi, giữ hàng xong phiếu sau vẫn giữ kênh cũ, ô tìm mã còn số cũ tới 60 giây sau khi gửi đơn). Để sau: xóa dữ liệu, khôi phục sao lưu chưa đưa ô kênh về mặc định; ô tìm mã chưa đánh dấu cây thất lạc; lưu Cài đặt ghi luôn 6 kênh mặc định vào cửa hàng |
 | prod | | | |
