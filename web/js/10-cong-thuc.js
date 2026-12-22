@@ -50,7 +50,7 @@ const freeName=n=>{n=String(n||'').trim();let i=2;while(nameClash(n+' '+i))i++;r
 /* các tên khác của cùng một người (partners.same) */
 const linkedOf=id=>{const p=RAW.PA[id];return p&&p.same?Object.keys(RAW.PA).filter(k=>k!==id&&RAW.PA[k].same===p.same&&RAW.PA[k].kind===p.kind):[]};
 /* chạy fn với dữ liệu của nơi br (chỉ đọc) rồi trả lại đúng dữ liệu nơi đang làm */
-function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV];try{BR=br;scope();return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV]=o}}
+function atPlace(br,fn){const o=[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV],ps=PASS;try{BR=br;scope();if(ps)PASS={};return fn()}finally{[BR,RL,PA,H,MV,PY,EX,FU,COSTS,DLV]=o;PASS=ps}} /* mỗi nơi chỉ mục riêng (CR-023) */
 /* cộng kết quả của fn ở mọi nơi: số cộng số, danh sách nối nhau, đối tượng cộng từng mục */
 function sumUp(L){const k=L.find(x=>x!=null);if(typeof k==='number')return L.reduce((a,x)=>a+(+x||0),0);if(Array.isArray(k))return L.flatMap(x=>x||[]);if(!k||typeof k!=='object')return k;
  const o={};for(const x of new Set(L.flatMap(x=>Object.keys(x||{}))))o[x]=sumUp(L.map(y=>y?.[x]));return o}
@@ -184,7 +184,7 @@ function audit(){const out=[],add=(k,c,id,msg)=>out.push({k,c,id,msg}),MI=new Se
  for(const m of RAW.MV)if(m.type==='adj')for(const l of m.lines||[])if(l.roll)adjR.add(l.roll);
  const sold=new Set();
  for(const m of MV){const L=m.lines||[];
-  if(['out','rs','tr'].includes(m.type)){const miss=new Set();for(const l of L)for(const c of l.cuts||[]){if(c.roll&&!RAW.RL[c.roll])miss.add(c.roll);else if(m.type==='out'&&c.whole&&!isBulkCut(c))sold.add(c.roll)}
+  if(['out','rs','tr'].includes(m.type)&&m.st!=='cx'){const miss=new Set();for(const l of L)for(const c of l.cuts||[]){if(!(+c.qty>EPS))continue;if(c.roll&&!RAW.RL[c.roll])miss.add(c.roll);else if(m.type==='out'&&c.whole&&!isBulkCut(c))sold.add(c.roll)}
    if(miss.size)add('cut-miss','moves',m.id,'Phiếu '+lab(m)+' lấy hàng từ '+miss.size+' cây không còn trong kho: kho không trừ đúng số')}
   if(m.type==='adj'&&L.some(l=>l.roll&&!RAW.RL[l.roll]))add('cut-miss','moves',m.id,'Phiếu kiểm kho '+lab(m)+' sửa cây không còn trong kho');
   if(['in','ret','open'].includes(m.type)){let n=0;for(const l of L)for(const r of l.rolls||[])if(!RAW.RL[r])n++;if(n)add('in-miss','moves',m.id,'Phiếu '+lab(m)+' thiếu '+n+' cây trong kho: hàng chưa vào kho đủ')}

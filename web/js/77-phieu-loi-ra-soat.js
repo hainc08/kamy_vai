@@ -14,13 +14,16 @@ function wTrack(c,id,d,p){if(FSKIP.has(c)||!loaded||!me)return;let t=FTK;
 async function flDone(t){const r=await Promise.allSettled(t.ps),bad=r.find(x=>x.status==='rejected'),D=flDesc(t.ops);if(!D)return;
  const e=bad?.reason;if(!bad||e?.code==='sent-before')return flOk(D);
  const L=flAll(),x={id:Math.random().toString(36).slice(2),at:t.at,v:t.v,...D,why:wErr(e),code:e?.code||'',maybe:e?.code==='unavailable'?1:0,snap:t.snap};
- let i=FREDO?L.findIndex(y=>y.id===FREDO):-1;if(i<0&&L[0]&&FMINE.has(L[0].id)&&L[0].v===t.v&&L[0].k===D.k&&t.at-L[0].at<3000)i=0;
+ let i=FREDO?L.findIndex(y=>y.id===FREDO):-1;if(i<0&&L[0]&&FMINE.has(L[0].id)&&L[0].v===t.v&&flSame(L[0],D)&&t.at-L[0].at<3000)i=0;
  if(i>=0){x.id=L[i].id;if(!x.snap)x.snap=L[i].snap;L.splice(i,1)}FREDO='';L.unshift(x);FMINE.add(x.id);FL=L.slice(0,30);flPut()}
 /** Lưu được: bỏ phiếu đang làm lại, hoặc phiếu lỗi cùng loại vừa gặp ở lần mở trang này */
-function flOk(D){const L=flAll();let i=FREDO?L.findIndex(y=>y.id===FREDO&&y.k===D.k):-1;if(i<0)i=L.findIndex(y=>FMINE.has(y.id)&&y.k===D.k);if(i<0)return;if(L[i].id===FREDO)FREDO='';L.splice(i,1);flPut()}
+/* cùng loại và cùng khách, NCC (review CR-023): lưu được phiếu của người khác không bỏ phiếu lỗi này */
+const flSame=(y,D)=>y.k===D.k&&(y.pid||'')===(D.pid||'');
+function flOk(D){const L=flAll();let i=FREDO?L.findIndex(y=>y.id===FREDO&&flSame(y,D)):-1;if(i<0)i=L.findIndex(y=>FMINE.has(y.id)&&flSame(y,D));if(i<0)return;if(L[i].id===FREDO)FREDO='';L.splice(i,1);flPut()}
 /** Phiếu gì, của ai, bao nhiêu: từ các lệnh ghi; null khi không phải việc của người dùng */
 function flDesc(ops){const S=ops.filter(o=>o.d),g=c=>S.find(o=>o.c===c)?.d,nm=id=>id?(RAW.PA[id]?.name||''):'';let m;
  if(m=g('moves'))return{k:'mv:'+m.type,what:(TYP[m.type]||'Phiếu')+(m.no?' '+m.no:''),who:m.type==='tr'?brName(m.to||''):nm(m.partner)||(m.type==='out'?'Khách lẻ':''),amt:+m.total||0,pid:m.partner||''};
+ if(ops.some(o=>!o.d&&o.c==='moves')){const v=g('voids');return{k:'del',what:'Hủy phiếu'+(v?.no?' '+v.no:''),who:v?nm(v.partner):'',amt:+v?.total||0,pid:v?.partner||''}}
  if(m=g('deliv'))return{k:'dv',what:'Đơn giao',who:nm(m.partner),amt:+m.total||0,pid:m.partner||''};
  if(m=g('payments'))return{k:'py',what:m.dir==='in'?'Thu tiền':'Trả tiền',who:nm(m.partner)||(m.dir==='in'?'Khách lẻ':''),amt:+m.amount||0,pid:m.partner||'',note:m.note||''};
  if(m=g('expenses'))return{k:'ex',what:m.cat==='inc'?'Thu khác':m.cat==='inv'?'Chi đầu tư':'Chi phí'+(ECAT[m.cat]?' '+ECAT[m.cat].toLowerCase():''),who:nm(m.partner),amt:Math.abs(+m.amount||0),pid:m.partner||'',note:m.note||''};
@@ -31,7 +34,6 @@ function flDesc(ops){const S=ops.filter(o=>o.d),g=c=>S.find(o=>o.c===c)?.d,nm=id
  if(m=g('fabrics'))return{k:'fa',what:'Mẫu vải '+(m.code||''),who:m.name||'',amt:0};
  if(m=g('rolls'))return{k:'rl',what:'Sửa cây vải',who:fabName(m.fab),amt:0};
  if(m=g('cutjobs'))return{k:'cj',what:'Việc cắt',who:'',amt:0};
- if(ops.some(o=>!o.d&&o.c==='moves'))return{k:'del',what:'Hủy phiếu',who:'',amt:0};
  return null}
 const flLine=x=>[x.what,x.who,x.amt?money(x.amt):'',when(x.at),x.why].filter(Boolean).join(' · ');
 function renderWarn(){const w=$('#warn');if(!w)return;const L=me?flAll():[];let h='';

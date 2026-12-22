@@ -130,3 +130,21 @@ test('rà soát: nhân viên bán hàng không thấy dải rà soát', () => sh
   await p.click('#nav [data-v="kho"]'); await p.waitForTimeout(1500);
   assert.equal(await p.locator('#audit [data-au]').count(), 0);
 }, { username: 'nvban', role: 'sales' }));
+
+test('review: phiếu khách A chưa lưu được vẫn còn khi lưu được phiếu khách B; hủy phiếu lỗi ghi đúng là Hủy phiếu', () => shop(async put => {
+  await put('rolls', 'r1', cay()); await put('partners', 'kh2', { kind: 'customer', name: 'Khách Hai', at: 1 });
+}, async p => {
+  p.setDefaultTimeout(20000);
+  await p.waitForFunction(() => window.__kamy.stockOf('f1').q === 50);
+  await p.route('**/api/batch', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"internal"}' }));
+  await BAN(p); await p.waitForSelector('#warn [data-fl]');
+  await p.evaluate(() => document.querySelector('#ov.on') && document.querySelector('#ov').click());
+  await p.unroute('**/api/batch');
+  await p.evaluate(() => { const k = window.__kamy; k.BP = 'kh2'; k.SL = [{ fab: 'f1', color: 'Đen', mode: 'cut', qty: '5', roll: '', sel: [], act: {}, price: '60000' }]; k.renderBan(); });
+  await p.click('#bsave'); await p.click('#sh [data-sv]');
+  await p.waitForFunction(() => window.__kamy.MV.some(m => m.type === 'out' && m.partner === 'kh2'));
+  await p.waitForTimeout(500);
+  assert.match(await p.innerText('#warn'), /1[\s\S]*phiếu chưa lưu được[\s\S]*Khách Thử/);
+  const w = await p.evaluate(() => window.__kamy.flDesc([{ c: 'rolls', id: 'r1', d: { fab: 'f1' } }, { c: 'holds', id: 'h', d: { partner: 'kh' } }, { c: 'moves', id: 'm', d: null }, { c: 'voids', id: 'm', d: { no: 'B-9', type: 'out' } }]).what);
+  assert.equal(w, 'Hủy phiếu B-9');
+}));

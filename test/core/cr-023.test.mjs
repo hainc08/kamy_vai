@@ -87,3 +87,19 @@ test('tốc độ: trong một lượt vẽ (chỉ mục) và ngoài lượt v�
     assert.equal(b, a, br); if (!br) assert.ok(Object.keys(k.PA).length > 2);
   }
 });
+
+test('review: tổng mọi nơi trong một lượt vẽ ra đúng số từng nơi cộng lại (không dùng chỉ mục của nơi khác)', () => {
+  const { set, k } = loadCore();
+  set({ settings: { branches: { list: [{ id: 'b2', name: 'Chi nhánh 2' }] } }, fabrics: { f1: { code: 'K01', unit: 'm' } },
+    partners: { kA: { kind: 'customer', name: 'A', ob: 100000 }, kB: { kind: 'customer', name: 'B', ob: 700000, br: 'b2' } },
+    rolls: { r1: { fab: 'f1', color: '', len: 50, left: 50, cost: 1000, at: D(1) }, r2: { fab: 'f1', color: '', len: 30, left: 30, cost: 1000, br: 'b2', at: D(1) } } });
+  const f = () => [k.sumPlaces(() => k.realCap().kd), k.sumPlaces(() => k.stockOf('f1').q)];
+  const a = f(); assert.deepEqual([...a], [800000, 80]); assert.deepEqual([...k.inPass(f)], [800000, 80]);
+});
+
+test('review: rà soát không báo phiếu chuyển đã hủy, cây đã về kho rồi bị sửa, dòng cắt 0', () => {
+  const { set, k } = loadCore(); const s = SACH();
+  s.moves.t1 = { type: 'tr', no: 'CK1', partner: '', to: 'b2', st: 'cx', total: 0, at: D(3), lines: [{ fab: 'f1', color: 'Đen', qty: 5, cuts: [{ roll: 'da-sua', qty: 5, cost: 1 }] }] };
+  s.moves.t2 = { type: 'tr', no: 'CK2', partner: '', to: 'b2', st: 'done', total: 0, at: D(3), lines: [{ fab: 'f1', color: 'Đen', qty: 0, cuts: [{ roll: 'da-sua-2', qty: 0, sq: 5, bad: 1, cost: 1 }] }] };
+  set(s); assert.equal(k.audit().length, 0, JSON.stringify(k.audit()));
+});
