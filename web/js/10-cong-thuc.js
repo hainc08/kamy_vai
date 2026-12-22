@@ -163,6 +163,17 @@ function cashFlow(a,z){const inR=t=>t>=a&&t<z,S={cin:0,cash:0,tr:0,sout:0,rout:0
 /* Tiền dư kỳ trước: dòng quỹ có open:1 (và dòng "Số dư ban đầu" cũ khi mới bật tồn quỹ) */
 const isOpenFU=x=>!!x.open||(x.kind==='set'&&x.note==='Số dư ban đầu');
 function cash0(){const c={cash:0,bank:0};for(const x of FU)if(isOpenFU(x))c[x.acc==='bank'?'bank':'cash']+=+x.amount||0;return{cash:Math.round(c.cash),bank:Math.round(c.bank),on:FU.some(isOpenFU)}}
+/* ứng lương (CR-036, docs/02 mục 10): khoản ứng là chi phí salary có adv = tên. Đã trừ khi id nằm trong advs của một khoản lương; phần âm (net < 0) của khoản lương trước đã trừ khi id nằm trong oweOf */
+const stSlips=()=>EX.filter(e=>e.cat==='salary'&&Array.isArray(e.staff?.list));
+/* khoản ứng, khoản lương âm đã được một khoản lương khác dùng tới: trả khoản lương đó */
+const stUsed=id=>stSlips().find(e=>e.id!==id&&e.staff.list.some(x=>(x.advs||[]).includes(id)||(x.oweOf||[]).includes(id)));
+/* tiền ứng chưa trừ và phần âm lần lương trước của một người */
+function stDue(name){const k=nameKey(name),o={adv:0,advs:[],owe:0,oweOf:[]};if(!k)return o;const L=stSlips(),ua=new Set(),uo=new Set();for(const e of L)for(const x of e.staff.list){(x.advs||[]).forEach(i=>ua.add(i));if(nameKey(x.name)===k)(x.oweOf||[]).forEach(i=>uo.add(i))}
+ for(const e of [...EX].sort((a,b)=>a.at-b.at))if(e.adv&&nameKey(e.adv)===k&&!ua.has(e.id)){o.adv+=+e.amount||0;o.advs.push(e.id)}
+ for(const e of L)if(!uo.has(e.id))for(const x of e.staff.list)if(nameKey(x.name)===k&&+x.net<0){o.owe-=+x.net;if(!o.oweOf.includes(e.id))o.oweOf.push(e.id)}return o}
+/* còn lại sau khi trừ ứng, âm được; số tiền trả tháng này chỉ cộng người còn được nhận */
+const stRest=(x,days)=>stNet(x,days)-(+x.adv||0)-(+x.owe||0);
+const stPay=(list,days)=>list.reduce((a,x)=>a+Math.max(0,stRest(x,days)),0);
 const stNet=(x,days)=>{const sal=+x.sal||0,off=+dec(String(x.off??''))||0;return Math.max(0,Math.round(sal-off*(days>0?sal/days:0)))};
 const dkey=t=>{const d=new Date(t);return (BR?BR+'_':'')+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
 /* a: đầu ngày; z: tới lúc nào (mặc định hết ngày) */

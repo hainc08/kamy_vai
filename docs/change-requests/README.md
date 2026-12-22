@@ -17,7 +17,8 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 ## Chưa gộp qua dev
 
 - CR-026 … CR-031: xong trên dev 22/12/2026.
-- CR-032 … CR-036: chưa code.
+- CR-036: xong trên dev 22/12/2026.
+- CR-032 … CR-035: chưa code.
 - CR-025: đã lên dev 22/12/2026.
 - CR-024: đã lên dev 22/12/2026.
 - CR-023: đã lên dev 22/12/2026.
@@ -69,7 +70,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-033](CR-033-gia-le-gia-si.md) | 22/12/2026 | Giá lẻ, giá sỉ theo nhóm khách | Đã cập nhật spec | chưa |
 | [CR-034](CR-034-vai-quan-ly-ke-toan-xem-kho.md) | 22/12/2026 | Vai trò Quản lý, Kế toán, Chỉ xem kho | Đã cập nhật spec | chưa |
 | [CR-035](CR-035-nguoi-cat-ghi-so-met-that.md) | 22/12/2026 | Người cắt ghi số mét cắt thật | Đã cập nhật spec | chưa |
-| [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Đã cập nhật spec | chưa |
+| [CR-036](CR-036-ung-luong.md) | 22/12/2026 | Ứng lương nhân viên, trừ vào lương cuối tháng | Xong trên dev | 22/12/2026 |
 
 ## Mẫu
 

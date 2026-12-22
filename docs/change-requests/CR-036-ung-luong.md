@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã làm xong trên dev 22/12/2026
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -15,7 +15,7 @@ Hiện nay: khung 👥 Lương nhân viên (`web/js/48-luong-nhan-vien.js`) ch�
 
 | # | Ý | Hiện nay | Cách hiểu, quyết định | Còn mơ hồ / cần hỏi |
 |---|---|---|---|---|
-| 1 | Ô ứng lương cho từng nhân viên | Không có | Mỗi người có ô **Ứng lương**: gõ số tiền, bấm **Xác nhận ứng**, hỏi lại một lần rồi lưu ngay; ô trống lại để lần sau gõ tiếp | Không |
+| 1 | Ô ứng lương cho từng nhân viên | Không có | Mỗi người có ô **Ứng lương**: gõ số tiền, bấm **Xác nhận ứng**, hỏi lại một lần rồi lưu ngay; ô ẩn đi, lần sau bấm **💵 Ứng lương** để mở lại | Không |
 | 2 | Chú thích dưới tên | Không có | Dưới tên có dòng chữ nhỏ cho từng lần: ngày và số tiền, ví dụ "Ứng 05/12: 500.000 đ". Mỗi dòng có nút bỏ khi ghi nhầm (hỏi mật mã như mọi việc xóa) | Không |
 | 3 | Cuối tháng trừ tiền ứng | Không có | Còn lại = lương tháng − ngày nghỉ × lương ngày − tổng đã ứng chưa trừ | Không |
 | 4 | Âm thì hiện đỏ, có dấu − | Còn lại nhỏ nhất là 0 | Còn lại âm hiện chữ đỏ, dấu − ở trước | Phần âm tháng sau tính thế nào: xem dưới |
@@ -35,7 +35,7 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Ứng hai lần: dưới tên có đủ hai dòng, ô nhập trống lại sau mỗi lần, quỹ giảm ngay
+- [ ] Ứng hai lần: dưới tên có đủ hai dòng, ô nhập ẩn đi sau mỗi lần, quỹ giảm ngay
 - [ ] Ghi lương tháng: số tiền bằng lương trừ ngày nghỉ, trừ tiền ứng; tổng chi lương của tháng đúng bằng lương phải trả
 - [ ] Ứng quá lương: còn lại đỏ, có dấu −; tháng sau trừ tiếp đúng một lần
 - [ ] Xóa khoản lương thì tiền ứng trở lại chưa trừ
@@ -45,5 +45,5 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR (dev) | commit thêm CR này | 22/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-036-ung-luong` | 22/12/2026 | Test `test/core/ung-luong.test.mjs`, `test/features/ung-luong.test.mjs` |
 | prod | | | |

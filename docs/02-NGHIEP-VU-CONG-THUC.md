@@ -188,7 +188,7 @@ Tổng còn lại điền vào số tiền chi phí loại `salary`; chi tiết 
 Nhận thêm = Còn lại (công thức trên) − tổng tiền ứng chưa trừ − phần âm của lần ghi lương trước
 Số tiền khoản lương = tổng các "Nhận thêm" dương
 ```
-Ứng chưa trừ = khoản ứng chưa nằm trong `staff.list[].advs` của khoản lương nào. Nhận thêm âm: người đó nhận 0, phần âm trừ tiếp ở lần ghi lương sau.
+Ứng chưa trừ = khoản ứng chưa nằm trong `staff.list[].advs` của khoản lương nào. Nhận thêm âm: người đó nhận 0, phần âm trừ tiếp ở lần ghi lương sau. Số tiền gõ tay khác tổng thì app hỏi có trừ tiền ứng không. Lương ghi từ Chi phí cố định, Ghi nhiều khoản không trừ tiền ứng, app hỏi trước.
 
 ## 11. Chi phí cố định
 `settings/costs.items` (key, cat, name, amount, br). Đầu tháng, mục nào chưa có chi phí `fixed = key` và `month = YYYY-MM` thì nhắc; bấm một lần tạo chi phí.
