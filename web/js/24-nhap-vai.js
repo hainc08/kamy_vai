@@ -285,6 +285,7 @@ async function sangNhap(v,k){const ta=$('#'+k+'q'),t=ta.value.trim();if(!await d
  ta.value='';fit(ta);$('#'+k+'msg').hidden=true;if(k==='k'){KCODES=null;renderKho()}else $('#bsug').innerHTML='';
  show('nhap');const q=$('#nq');q.value=t;fit(q);return runIn()}
 async function runIn(){const ta=$('#nq'),text=ta.value.trim(),box=$('#nmsg');if(!text&&!NAT.length)return toast('Gõ, nói hoặc gắn ảnh, file lô vải trước');
+ if(banONhap(text))return sangBan('n');
  const v=verbOf(text);if(v&&v!=='out'&&v!==NMODE&&!await doiNhap(v,'n'))return;
  if(!(R('n_in')||R('n_ret')))return;
  if(!NAT.length){const lp=localParse(text,'in'),th=lp?.lines.find(l=>l.thieu);if(th){const f=F[findFab(th.code)];box.hidden=false;box.className='note';box.innerHTML=`<b>${esc(f.code)}</b>: ${th.thieu} cây nhưng ${th.lens.length>th.thieu?'ghi '+th.lens.length+' số '+un(f)+', không khớp':th.lens.length?'mới ghi số '+un(f)+' của '+th.lens.length+' cây':'chưa có số '+un(f)}. Ghi đủ ${un(f)==='kg'?'số kg':un(f)==='yd'?'số yard':'số mét'} từng cây, ví dụ: <b>${esc(f.code)} đen 2 cây 45 48</b>.`;return}if(lp){const G={};for(const l of lp.lines){const k=norm(l.code);(G[k]=G[k]||{code:F[findFab(l.code)].code,colors:[],price:0}).colors.push({color:l.color,rolls:l.lens});if(l.price)G[k].price=l.price}
