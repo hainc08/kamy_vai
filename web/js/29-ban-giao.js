@@ -12,7 +12,7 @@ const dvNew=()=>({phone:'',addr:'',note:'',who:'',cutTo:'',cutNote:''});
 /* kho của màn chốt hiện như trước khi người giao lấy hàng, để sửa số lần cuối */
 function dvScope(v=cur()){const x=dvCls()&&v==='ban'?DVM.id:'';if(x!==DVC){DVC=x;scope()}}
 function dvOff(){if(!DVM)return;DVM=null;dvScope()}
-function dvEnd(){dvOff();SL=[newSL()];BP='';BLE=false;BX=newBX();TRX=newTRX();BCHK=false}
+function dvEnd(){dvOff();SL=[newSL()];BP='';BLE=false;BCH='';BX=newBX();TRX=newTRX();BCHK=false}
 /* mỗi màu một dòng: a = số báo, b = số giao, c = số trên phiếu */
 function dvSum(d,m){const O={},add=(k,L)=>{for(const c of L){const i=c.fab+'|'+c.color;(O[i]=O[i]||{fab:c.fab,color:c.color,a:0,b:0,c:0})[k]=r2(O[i][k]+(+(c.sq??c.qty)||0))}};
  add('a',dvCuts(d.lines));add('b',dvCuts(d.real));if(m)add('c',dvCuts(m.lines));return Object.values(O)}
@@ -36,11 +36,11 @@ async function dvStart(M,fill){if(!need())return;if(SL.some(l=>l.fab)&&!await as
 const dvAmt=d=>d.ship?d.ship.toLocaleString('vi-VN'):'';
 /* báo hàng mới, hoặc sửa đơn chờ giao */
 function dvEdit(id){if(!R('b_out'))return;const d=id&&RAW.DL[id];if(!d)return dvStart({m:'new',id:'',no:'',n:0,x:dvNew()});if(d.st!=='wait')return dvView(id);
- return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||(d.shop?'@shop':''),cutTo:RAW.CJ[id]?.who||'',cutNote:RAW.CJ[id]?.note||'',cut0:[RAW.CJ[id]?.who||'',RAW.CJ[id]?.note||'']}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;const p=(dvBr(d)?BRS.find(b=>b.id===d.dest):RAW.PA[d.partner])||{};DVM.pre={phone:p.phone||'',addr:p.addr||''};TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
+ return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||(d.shop?'@shop':''),cutTo:RAW.CJ[id]?.who||'',cutNote:RAW.CJ[id]?.note||'',cut0:[RAW.CJ[id]?.who||'',RAW.CJ[id]?.note||'']}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;const p=(dvBr(d)?BRS.find(b=>b.id===d.dest):RAW.PA[d.partner])||{};DVM.pre={phone:p.phone||'',addr:p.addr||''};BCH=d.chan||'';TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
 /* chủ shop chốt: điền sẵn số người giao đã nhập (chưa giao thì số báo), giá theo lần bán trước */
 function dvClose(id){const d=RAW.DL[id];if(!full||!d||!['wait','sent'].includes(d.st))return dvView(id);
  return dvStart({m:'close',id,no:d.no,n:(d.hist||[]).length,x:dvNew()},()=>{
-  if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false}}SL=dvLines(d.real||d.lines)})}
+  if(dvBr(d)){BP='@br:'+(d.dest||'main');TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)}}else{BP=d.partner;if(d.ship)BX.ship={on:true,pid:d.shipTo||'',amt:dvAmt(d),paid:false};BCH=d.chan||''}SL=dvLines(d.real||d.lines)})}
 /* nơi khác muốn mở màn Bán vải để bán (ô lệnh ở Kho, trang mã vải, trang khách): đang báo hàng, chốt đơn thì hỏi trước, không lẫn vào đơn */
 async function dvFree(){if(!DVM)return true;if(!await ask('Màn Bán vải đang '+(dvCls()?'chốt đơn '+esc(DVM.no):dvRep()&&DVM.id?'sửa đơn '+esc(DVM.no):'báo hàng trở')+' làm dở. Bỏ phần đó để lập phiếu bán?','Bỏ, lập phiếu bán'))return false;dvEnd();return true}
 /* đơn vừa được máy khác sửa, chốt hoặc hủy: phần đang mở không còn đúng */
@@ -72,9 +72,9 @@ function dvSent(){const d=DVM?.sid&&RAW.DL[DVM.sid];if(!d||d.byId!==me)return fa
 async function dvSave(){if(!need()||dvStop()||dvSent()||bMissStop())return;const c=sCalc(),er=c.res.find(o=>o.err);if(er)return toast(er.err,5000);
  const lines=SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0).map(({l,o})=>({fab:l.fab,color:l.color||'',whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.book??x.qty,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{})}))}));
  const old=DVM.id?RAW.DL[DVM.id]:null,x=DVM.x,b=$('#bsave'),ref=old?db.doc('deliv/'+DVM.id):db.collection('deliv').doc();
- const d={...(old||{}),lines,shipTo:TRX.pid||'',ship:mon(TRX.amt),phone:x.phone,addr:x.addr,note:x.note,who:x.who,st:'wait',...(ctNeed(c)?{cut:x.cut0?{...(x.cutTo!==x.cut0[0]?{to:x.cutTo}:{}),...(x.cutNote!==x.cut0[1]?{note:x.cutNote}:{})}:{to:x.cutTo,note:x.cutNote}}:{})};delete d.partner;delete d.dest;if(isTr())d.dest=trDest();else d.partner=BP;
+ const d={...(old||{}),lines,shipTo:TRX.pid||'',ship:mon(TRX.amt),phone:x.phone,addr:x.addr,note:x.note,who:x.who,st:'wait',...(ctNeed(c)?{cut:x.cut0?{...(x.cutTo!==x.cut0[0]?{to:x.cutTo}:{}),...(x.cutNote!==x.cut0[1]?{note:x.cutNote}:{})}:{to:x.cutTo,note:x.cutNote}}:{})};delete d.partner;delete d.dest;delete d.chan;if(isTr())d.dest=trDest();else{d.partner=BP;d.chan=bChan()}
  busy(b,true);DVBUSY=true;try{if(dvSelf()){/* gửi lại sau khi rớt mạng vẫn là đơn cũ, không trừ kho hai lần */
-   const id=DVM.sid=DVM.sid||ref.id;try{await claude.deliv(id,'self',{br:BR,partner:BP,lines,phone:x.phone,addr:x.addr,note:x.note,shipTo:d.shipTo,ship:d.ship})}catch(e){if(e.code==='conflict'&&dvSent())return;throw e}
+   const id=DVM.sid=DVM.sid||ref.id;try{await claude.deliv(id,'self',{br:BR,partner:BP,chan:bChan(),lines,phone:x.phone,addr:x.addr,note:x.note,shipTo:d.shipTo,ship:d.ship})}catch(e){if(e.code==='conflict'&&dvSent())return;throw e}
    dvEnd();toast('Đã gửi chủ shop. Kho đã trừ, đơn chờ chốt',4500);DVT='open';return show('bangiao')}
   await ref.set(d);dvEnd();toast(old?'Đã sửa đơn '+old.no:'Đã báo hàng. Đơn nằm ở Phiếu giao hàng',4500);DVT='open';show('bangiao')}
  catch(e){toast('Chưa lưu được: '+dvErr(e),6000)}finally{busy(b,false);DVBUSY=false}}

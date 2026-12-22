@@ -67,7 +67,7 @@ export function makeDeliv(data, prev, who, c) {
   if (!prev && !crew && !shop && Object.keys(c.crew || {}).length) return fail("giao-chon");
   return { deliv: {
     no: prev?.no || slipNo("BG", c.now, c.taken), ...(br ? { br } : {}), ...(to ? { dest: data.dest } : { partner: data.partner }),
-    lines, shipTo, ship, phone: text(data.phone, 40), addr: text(data.addr, 300), note: text(data.note, 500),
+    lines, shipTo, ship, phone: text(data.phone, 40), addr: text(data.addr, 300), note: text(data.note, 500), ...(text(data.chan, 40) ? { chan: text(data.chan, 40) } : {}),
     who: crew, whoName: crew ? (free ? c.crew[crew] : prev.whoName) : "", ...(shop ? { shop: 1 } : {}), st: "wait", ...(prev?.why ? { why: prev.why } : {}),
     hist: hist(prev, who, c.now, prev ? "edit" : "new"), at: prev?.at ?? c.now, by: prev ? prev.by : who.name, byId: prev ? prev.byId : who.uid,
   } };
@@ -87,7 +87,7 @@ export function selfDeliv(d, data, who, c) {
     const cuts = (Array.isArray(l?.cuts) ? l.cuts : []).map((x) => { const r = typeof x?.roll === "string" && Object.hasOwn(c.rolls || {}, x.roll) ? c.rolls[x.roll] : null; return { roll: x?.roll, qty: x?.qty, ...(r?.bulk ? { bulk: 1 } : r && x.qty >= num(r.left) - EPS ? { whole: 1 } : {}) }; });
     return { fab: l?.fab, color: (typeof cuts[0]?.roll === "string" && c.rolls?.[cuts[0].roll]?.color) || "", whole: cuts.every((x) => x.whole) ? 1 : 0, cuts };
   });
-  const made = makeDeliv({ br: data.br, partner: data.partner, lines, note: data.note, phone: text(data.phone, 40) || p.phone, addr: text(data.addr, 300) || p.addr, who: SHOP,
+  const made = makeDeliv({ br: data.br, partner: data.partner, lines, note: data.note, chan: data.chan, phone: text(data.phone, 40) || p.phone, addr: text(data.addr, 300) || p.addr, who: SHOP,
     ...(who.seller ? { shipTo: data.shipTo, ship: data.ship } : {}) }, undefined, who, c);
   if (made.error) return made;
   const { shop, ...o } = made.deliv, out = takeOut(o, o.lines.map((l) => l.cuts.map((x) => x.qty)), c.rolls);
@@ -96,18 +96,22 @@ export function selfDeliv(d, data, who, c) {
 }
 
 /** Danh sách cho người giao lập đơn: tên khách, cây còn hàng. Không giá, giá vốn, công nợ, điện thoại. */
+/** Kênh bán mặc định (CR-024); chủ shop sửa ở settings/shop.chans */
+export const CHANS = ["Tại shop", "Zalo", "Facebook", "TikTok", "Shopee", "Khác"];
+export const chansOf = (db) => { const L = db.settings?.shop?.chans; return Array.isArray(L) && L.some((x) => typeof x === "string" && x.trim()) ? L.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 40)) : CHANS; };
 export function delivForm(db) {
   // Tổng đang giữ cho khách và đang chờ giao (kho chưa trừ) theo nơi, vải, màu; không nói của ai.
   const busy = new Map(), giu = (br, fab, color, qty) => { const o = { br: br || "", fab, color: color || "", q: 0 }, k = JSON.stringify([o.br, o.fab, o.color]), x = busy.get(k) || o; x.q = r2(x.q + num(qty)); busy.set(k, x); };
   for (const h of Object.values(db.holds || {})) if (h.status === "open") for (const l of h.lines || []) giu(h.br, l.fab, l.color, l.qty);
   for (const d of Object.values(db.deliv || {})) if (d.st === "wait" || d.st === "ask") for (const l of d.lines || []) for (const x of l.cuts || []) giu(d.br, l.fab, l.color, x.qty);
   return {
+    chans: chansOf(db),
     places: [{ id: "", name: "Cửa hàng chính" }, ...(db.settings?.branches?.list || []).map((b) => ({ id: b.id, name: b.name }))],
     busy: [...busy.values()].filter((x) => x.q > 0),
     customers: Object.entries(db.partners || {}).filter(([, p]) => p.kind === "customer").map(([id, p]) => ({ id, name: p.name || "", br: p.br || "" })),
     rolls: Object.entries(db.rolls || {}).filter(([, r]) => num(r.left) > EPS && db.fabrics?.[r.fab] && !db.fabrics[r.fab].off).map(([id, r]) => {
       const f = db.fabrics[r.fab];
-      return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(r.bulk ? { bulk: 1 } : {}), ...(r.lost ? { lost: 1 } : {}) };
+      return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(f.width ? { width: String(f.width).slice(0, 40) } : {}), ...(r.bulk ? { bulk: 1 } : {}), ...(r.lost ? { lost: 1 } : {}) };
     }),
   };
 }

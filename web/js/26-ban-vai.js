@@ -1,5 +1,10 @@
 /* ================= BÁN VẢI ================= */
 const newTRX=()=>({amt:'',m:'cash',pid:'',paid:false,why:''});/* BLE: người bán đã tự chọn Khách lẻ (BP vẫn rỗng); chưa chọn gì thì không cho lưu */let BP='',BLE=false,BCHK=false,TRX=newTRX();
+/* CR-024: kênh bán của phiếu đang làm (rỗng là kênh đầu danh sách); danh sách do chủ shop sửa ở Cài đặt */
+let BCH='';const CHANS0=['Tại shop','Zalo','Facebook','TikTok','Shopee','Khác'];
+const chans=()=>{const L=Array.isArray(SHOP.chans)?SHOP.chans.map(x=>String(x).trim()).filter(Boolean):[];return L.length?L:CHANS0};
+const bChan=()=>BCH||chans()[0];
+function bchR(){const w=$('#bchw');if(!w)return;w.hidden=isTr();const v=bChan();$('#bchan').innerHTML=[...new Set([...chans(),v])].map(k=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(k)}</option>`).join('')}
 const TRW=[['','— Chọn lý do —'],['loi','Hàng lỗi'],['hong','Hàng hỏng'],['eban','Không bán được'],['khac','Khác']],TRWL=Object.fromEntries(TRW.slice(1));
 const isTr=()=>String(BP||'').startsWith('@br:');
 const trDest=()=>{const v=String(BP||'').slice(4);return v==='main'?'':v};
@@ -53,7 +58,7 @@ function sCalc(){const left={};for(const [id,r] of Object.entries(RL))left[id]=+
 /* tồn kho còn đúng như lúc mở hộp xác nhận */
 const sSame=c=>{const n=sCalc();return !n.res.some(o=>o.err)&&JSON.stringify(n.res)===JSON.stringify(c.res)};
 const SMOV='Tồn kho vừa thay đổi. Đóng lại, kiểm tra các dòng rồi lưu lại';
-function renderBan(){if(dvStop())return;if(isTr()&&(!BRS.length||trDest()===BR||(trDest()&&!BRS.some(b=>b.id===trDest()))))BP='';if(BP)BLE=false;partOpts($('#bpart'),'customer',BP,'— Chọn khách hàng —');if(!DVM){const o=new Option('Khách lẻ (không ghi tên)','@le');$('#bpart').insertBefore(o,$('#bpart').options[1]||null);if(BLE)$('#bpart').value='@le'}
+function renderBan(){if(dvStop())return;if(isTr()&&(!BRS.length||trDest()===BR||(trDest()&&!BRS.some(b=>b.id===trDest()))))BP='';if(BP)BLE=false;partOpts($('#bpart'),'customer',BP,'— Chọn khách hàng —');bchR();if(!DVM){const o=new Option('Khách lẻ (không ghi tên)','@le');$('#bpart').insertBefore(o,$('#bpart').options[1]||null);if(BLE)$('#bpart').value='@le'}
  {const trO=LOCS().filter(l=>l.id!==BR);if(BRS.length&&trO.length){const g=document.createElement('optgroup');g.label='Chuyển hàng nội bộ (giá 0)';g.innerHTML=trO.map(l=>`<option value="@br:${esc(l.id||'main')}">🏪 Chuyển sang ${esc(l.name)}</option>`).join('');$('#bpart').appendChild(g);if(isTr())$('#bpart').value=BP}}
  bmodeR();dvBan();try{trBanners()}catch(e){console.warn(e)}
  $('#v-ban').classList.toggle('tr',isTr());bxRender();const be=$('#bedit');be.hidden=!editHere('out');be.innerHTML=editHere('out')?`Đang sửa phiếu <b>${esc(EDITNO)}</b>. Bấm lưu để tạo phiếu mới thay thế. Bỏ dở thì khôi phục phiếu cũ ở Phiếu › Đã hủy.${editNote('out')}`:'';
@@ -89,9 +94,10 @@ function bSums(){const c=sCalc();c.res.forEach((o,i)=>{const ln=$(`#blines [data
 $('#bpart').onchange=e=>{const w=isTr();BLE=e.target.value==='@le';BP=BLE?'':e.target.value;if(isTr()){BX=newBX();BHOLD=''}if(w!==isTr())TRX=newTRX();renderBan()};
 function bmodeR(){const m=$('#bmode');if(!m)return;m.hidden=!BRS.length||dvCls();m.querySelector('[data-bm="sale"]').textContent=dvRep()?'Giao cho khách':'Bán cho khách';m.querySelector('[data-bm="tr"]').textContent=BR?'↩ Trả hàng, chuyển hàng':'🚚 Chuyển hàng đi chi nhánh';$$('#bmode button').forEach(b=>b.classList.toggle('on',(b.dataset.bm==='tr')===isTr()));const l=$('label[for="bpart"]');if(l)l.textContent=isTr()?'Nơi nhận hàng':'Khách hàng';$('#bpartn').hidden=isTr()||dvCls()}
 $('#bmode').onclick=e=>{const b=e.target.closest('[data-bm]');if(!b)return;BCHK=false;if(b.dataset.bm==='tr'){if(isTr())return;const o=LOCS().filter(l=>l.id!==BR);if(!o.length)return toast('Chưa có chi nhánh. Thêm ở 🏪 Chi nhánh cửa hàng');BP='@br:'+(BR?'main':o[0].id);BX=newBX();BHOLD=''}else{if(!isTr())return;BP='';BLE=false}TRX=newTRX();renderBan()};
+$('#bchan').onchange=e=>{BCH=e.target.value};
 $('#bpartn').onclick=()=>partnerForm('customer',null,id=>{BP=id;renderBan()});
 $('#badd').onclick=()=>{SL.push(newSL());renderBan()};
-$('#bclear').onclick=async()=>{if(SL.some(l=>l.fab)&&!await ask('Xóa hết các dòng đang bán?','Làm lại'))return;editEnd('out');dvOff();SL=[newSL()];BP='';BLE=false;BCHK=false;BHOLD='';renderBan()};
+$('#bclear').onclick=async()=>{if(SL.some(l=>l.fab)&&!await ask('Xóa hết các dòng đang bán?','Làm lại'))return;editEnd('out');dvOff();SL=[newSL()];BP='';BLE=false;BCHK=false;BHOLD='';BCH='';renderBan()};
 $('#bhold').onclick=()=>holdForm();
 $('#bholds').onclick=e=>{const r=e.target.closest('[data-hid]');if(r)holdView(r.dataset.hid)};
 $('#blines').addEventListener('input',e=>{const ln=e.target.closest('[data-i]'),k=e.target.dataset.k;
@@ -161,7 +167,7 @@ $('#bsave').onclick=()=>{if(dvRep())return dvSave();if(dvStop())return;if(isTr()
    if(editLost('out')){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return editStop('out')}
    const mref=db.collection('moves').doc();const W=[];
    const lines=rows.map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.qty,price:mon(l.price),amt:o.amt,cost:o.cost,whole:l.mode==='roll'?1:0,cuts:o.cuts.map(x=>({roll:x.roll,qty:x.qty,cost:+RL[x.roll].cost||0,...(x.whole?{whole:1}:{}),...(isBulkCut(x)?{bulk:1}:{}),...(x.book!=null?{book:x.book}:{})}))}));
-   const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),at,by:myName,...(liq?{liq:1}:{}),...(editOn('out')?{edited:EDITNO,edAt:Date.now(),...(EDITIMG.length?{imgs:EDITIMG}:{})}:{}),...dvOn()};
+   const mv={type:'out',no:slipNo(liq?'TL':'B',at),partner:BP||'',lines,sub:c.sub,disc,total,cost:lines.reduce((a,l)=>a+l.cost,0),note:$('#bp-note').value.trim(),chan:bChan(),at,by:myName,...(liq?{liq:1}:{}),...(editOn('out')?{edited:EDITNO,edAt:Date.now(),...(EDITIMG.length?{imgs:EDITIMG}:{})}:{}),...dvOn()};
    W.push(mref.set({...mv,...ctPick()}));editDone(W,mv.no,mref.id,'out');dvDone(W,mref.id);
    const dec2=dvDec();for(const l of lines)for(const x of l.cuts)dec2[x.roll]=(dec2[x.roll]||0)+(x.book??x.qty);const upd={};
    for(const [rid,q] of Object.entries(dec2)){const r=RL[rid];const nl=r2(Math.max(0,r.left-q));upd[rid]={...r,left:nl};W.push(db.doc('rolls/'+rid).set({...stripId(r),left:nl}))}

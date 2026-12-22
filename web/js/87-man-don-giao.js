@@ -44,7 +44,7 @@ const wfDrop=()=>{WF=null;try{localStorage.removeItem(wfKey())}catch{}};
 function wfSave(){if(!WF)return;const{D,e,...o}=WF;try{if(o.name||o.note||o.phone||o.addr||o.L.some(l=>l.fab))localStorage.setItem(wfKey(),JSON.stringify({at:Date.now(),o}));else localStorage.removeItem(wfKey())}catch{}}
 function wfDraft(){try{const r=JSON.parse(localStorage.getItem(wfKey())||'null');return r&&Date.now()-r.at<48*3600e3&&r.o?.id&&Array.isArray(r.o.L)&&r.o.L.length?r.o:null}catch{return null}}
 /* mở màn lập đơn, có nháp thì mở lại nháp; hàng, khách trong nháp không còn thì bỏ chọn */
-async function wfOpen(){const D=await claude.delivForm(),o=wfDraft();if(WF)return;WF={id:dbRaw.collection('deliv').doc().id,br:'',cust:'',name:'',L:[wfL()],phone:'',addr:'',note:'',...o,D,e:''};
+async function wfOpen(){const D=await claude.delivForm(),o=wfDraft();if(WF)return;WF={id:dbRaw.collection('deliv').doc().id,br:'',cust:'',name:'',chan:'',L:[wfL()],phone:'',addr:'',note:'',...o,D,e:''};
  if(!D.places.some(x=>x.id===WF.br))WF.br='';WF.cust=wfFind(WF.name)?.id||'';const R=wfR();WF.L=WF.L.map(l=>{const A=R.filter(r=>r.fab===l.fab),C=A.filter(r=>r.color===l.color);return{...wfL(),...l,...(A.length?C.length?C.some(r=>r.id===l.roll)?{}:{roll:''}:{color:'',roll:''}:{fab:'',color:'',roll:''})}});
  wfDraw();if(o)toast('Đã mở lại đơn đang lập dở',4500)}
 /* nhắc khi lấy vào phần đang giữ, đang chờ giao (như màn Bán vải), không chặn */
@@ -70,8 +70,9 @@ function wfDraw(){const B=$('#wk-f');B.hidden=!WF;$('#wk-new').hidden=!!WF;$('#w
  B.innerHTML=`<h3>Đơn đã giao</h3><div class="note">Điền hàng <b>đã giao</b> cho khách. Gửi là kho trừ ngay; chủ shop kiểm lại và điền giá.</div>
  ${WF.D.places.length>1?`<label class="f" for="wf-b">Lấy hàng ở</label><select id="wf-b" class="in" data-f="br">${WF.D.places.map(x=>`<option value="${esc(x.id)}"${x.id===WF.br?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
  <label class="f" for="wf-c">Khách hàng</label><input id="wf-c" class="in" data-f="cust" maxlength="120" autocomplete="off" placeholder="Gõ tên khách để tìm" value="${esc(WF.name)}"><div data-cl></div>
+ <label class="f" for="wf-k">Kênh bán</label><select id="wf-k" class="in" data-f="chan"><option value="">— Chọn kênh bán —</option>${[...new Set([...(WF.D.chans||[]),...(WF.chan?[WF.chan]:[])])].map(k=>`<option value="${esc(k)}"${k===WF.chan?' selected':''}>${esc(k)}</option>`).join('')}</select>
  ${WF.L.map((l,i)=>{const A=R0.filter(r=>r.fab===l.fab),C=A.filter(r=>r.color===l.color),cs=wfUniq(A,'color');
-  return `<div class="wk" data-i="${i}"><label class="f" for="wf-f${i}">Vải</label><select id="wf-f${i}" class="in" data-l="fab">${op(wfUniq(R0,'fab').sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(r=>[r.fab,r.name]),l.fab,'— Chọn vải —')}</select>
+  return `<div class="wk" data-i="${i}"><label class="f" for="wf-f${i}">Vải</label><select id="wf-f${i}" class="in" data-l="fab">${op(wfUniq(R0,'fab').sort((a,b)=>a.name.localeCompare(b.name,'vi')).map(r=>[r.fab,r.name]),l.fab,'— Chọn vải —')}</select>${A[0]?.width?`<div class="hint">Khổ ${esc(A[0].width)}</div>`:''}
   ${l.fab?`<label class="f" for="wf-m${i}">Màu</label><select id="wf-m${i}" class="in" data-l="color">${cs.some(r=>!r.color)?'':'<option value="">— Chọn màu —</option>'}${cs.map(r=>`<option value="${esc(r.color)}"${r.color===l.color?' selected':''}>${esc((r.color||'Không màu')+' · còn '+sum(A.filter(x=>x.color===r.color)))}</option>`).join('')}</select>`:''}
   ${C.length?`<label class="f" for="wf-r${i}">Cây</label><select id="wf-r${i}" class="in" data-l="roll">${op(C.map(r=>[r.id,r.roll+' · còn '+sum([r])]),l.roll,'Máy tự chọn cây')}</select>`:''}
   <label class="f" for="wf-q${i}">Số lượng đã giao${l.fab?' ('+wkU(A[0]?.unit)+')':''}</label><input id="wf-q${i}" class="in" data-l="qty" inputmode="decimal" autocomplete="off" value="${esc(l.qty)}"><div class="hint dvd" data-wn role="status"></div>${WF.L.length>1?'<button class="btn g s" data-wfd style="margin-top:8px">Bỏ dòng này</button>':''}</div>`}).join('')}
@@ -87,16 +88,30 @@ $('#wk-new').onclick=async e=>{const b=e.target;busy(b,true);try{await wfOpen();
 $('#wk-f').addEventListener('input',e=>{const k=e.target.dataset.f,i=e.target.closest('[data-i]')?.dataset.i;if(e.target.tagName==='SELECT'||!WF)return;if(k==='cust'){WF.name=e.target.value;WF.cust=wfFind(WF.name)?.id||'';wfCust()}else if(k)WF[k]=e.target.value;else if(i!==undefined){WF.L[i].qty=e.target.value;wfWarn()}wfSave()});
 $('#wk-f').addEventListener('change',e=>{if(e.target.tagName!=='SELECT'||!WF)return;const v=e.target.value,k=e.target.dataset.l,id=e.target.id;
  if(e.target.dataset.f==='br'){WF.br=v;WF.L=[wfL()];WF.cust=wfFind(WF.name)?.id||''}
+ else if(e.target.dataset.f==='chan')WF.chan=v
  else{const l=WF.L[e.target.closest('[data-i]').dataset.i];if(k==='fab'){Object.assign(l,wfL(),{fab:v});const cs=wfUniq(wfR().filter(r=>r.fab===v),'color');if(cs.length===1)l.color=cs[0].color}else if(k==='color'){l.color=v;l.roll=''}else{l.roll=v;const r=wfR().find(r=>r.id===v);if(r)l.qty=cutN(r.left)}}
  WF.e='';wfDraw();$('#'+id)?.focus()});
 $('#wk-f').onclick=async e=>{const b=e.target.closest('button');if(!b||!WF)return;
  if(b.dataset.c){const c=WF.D.customers.find(x=>x.id===b.dataset.c);WF.cust=c.id;WF.name=c.name;$('#wf-c').value=c.name;wfSave();return wfCust()}
  if('wfa' in b.dataset){WF.L.push(wfL());return wfDraw()}if('wfd' in b.dataset){WF.L.splice(+b.closest('[data-i]').dataset.i,1);return wfDraw()}
  if('wfx' in b.dataset){if((WF.name||WF.L.some(l=>l.fab))&&!await ask('Bỏ đơn đang lập?','Bỏ'))return;wfDrop();return wfDraw()}
- if(!('wfs' in b.dataset)||wfSent())return;if(!nameKey(WF.name))return wfSay('Chưa có khách hàng.');if(wfFar())return wfSay(wfFar());const c=wfCalc();if(c.err)return wfSay(c.err);wfSay('');
+ if(!('wfs' in b.dataset)||wfSent())return;if(!nameKey(WF.name))return wfSay('Chưa có khách hàng.');if(wfFar())return wfSay(wfFar());if(!WF.chan)return wfSay('Chưa chọn kênh bán.');const c=wfCalc();if(c.err)return wfSay(c.err);wfSay('');
  const o={};for(const l of c.lines)o[l.unit]=(o[l.unit]||0)+l.qty;
  if(!await ask(`Đã giao <b>${Object.entries(o).map(([u,q])=>qf(q)+' '+u).join(' · ')}</b> cho <b>${esc(WF.name.trim())}</b>${WF.cust?'':' (khách mới)'}?`,'Đã giao, gửi',false))return;
  $$('#wk-f button').forEach(x=>x.disabled=true);
- try{try{await claude.deliv(WF.id,'self',{br:WF.br,...(WF.cust?{partner:WF.cust}:{newName:WF.name}),phone:WF.phone,addr:WF.addr,note:WF.note,lines:c.lines.map(l=>({fab:l.fab,cuts:l.cuts.map(x=>({roll:x.roll,qty:x.qty}))}))})}catch(er){if(er.code!=='conflict')throw er;/* mã đơn đã có: chính là lần gửi trước */if(!wfSent()){wfDrop();wfDraw();toast(DVSENT('này'),8000)}return}
+ try{try{await claude.deliv(WF.id,'self',{br:WF.br,...(WF.cust?{partner:WF.cust}:{newName:WF.name}),chan:WF.chan,phone:WF.phone,addr:WF.addr,note:WF.note,lines:c.lines.map(l=>({fab:l.fab,cuts:l.cuts.map(x=>({roll:x.roll,qty:x.qty}))}))})}catch(er){if(er.code!=='conflict')throw er;/* mã đơn đã có: chính là lần gửi trước */if(!wfSent()){wfDrop();wfDraw();toast(DVSENT('này'),8000)}return}
   wfDrop();wfDraw();toast('Đã gửi chủ shop. Cảm ơn bạn!')}
  catch(er){const t=er?.code==='dup-name'?'Tên này đã có trong sổ của shop. Hỏi chủ shop, hoặc ghi tên khác.':er?.code==='giao-stock'?'Kho vừa đổi, hàng không còn đủ. Đã tải lại số còn, xem lại rồi gửi.':dvErr(er);if(er?.code==='giao-stock')try{WF.D=await claude.delivForm()}catch{}WF.e=t;wfDraw()}};
+/* CR-024: người giao tìm mã hàng, xem còn bao nhiêu, ở nơi nào, lô, cây (chỉ xem, không giá). Số tải từ /api/deliv-form, giữ 60 giây */
+let SRD=null,SRT=0,SRQ=0;
+async function srData(){if(!SRD||Date.now()-SRT>60e3){SRD=await claude.delivForm();SRT=Date.now()}return SRD}
+async function srRender(){const n=++SRQ,q=norm($('#wk-q').value.trim()),B=$('#wk-sr');if(!q){B.innerHTML='';return}
+ let D;try{D=await srData()}catch(er){if(n===SRQ)B.innerHTML=`<div class="hint dvd">Chưa tải được số tồn: ${esc(er.message||'')}</div>`;return}if(n!==SRQ)return;
+ const F=new Map();for(const r of D.rolls)if(norm(r.name).includes(q)){if(!F.has(r.fab))F.set(r.fab,[]);F.get(r.fab).push(r)}
+ if(!F.size){B.innerHTML='<div class="hint">Không có mã nào khớp, hoặc mã đó đã hết hàng.</div>';return}
+ const pl=id=>D.places.find(x=>x.id===id)?.name||'Nơi khác',tot=L=>qf(L.reduce((a,r)=>a+r.left,0));
+ B.innerHTML=[...F.values()].sort((a,b)=>a[0].name.localeCompare(b[0].name,'vi')).slice(0,20).map(L=>{const u=wkU(L[0].unit);
+  return `<div class="wk srf"><b>${esc(L[0].name)}</b>${L[0].width?`<div class="hint">Khổ ${esc(L[0].width)}</div>`:''}${wfUniq(L,'color').map(c=>{const C=L.filter(r=>r.color===c.color),b=D.busy.filter(x=>x.fab===c.fab&&x.color===c.color).reduce((a,x)=>a+x.q,0);
+   return `<div class="srm"><div><b>${esc(c.color||'Không màu')}</b> · còn ${tot(C)} ${u}</div>${b>0?`<div class="hint dvd">đang giữ, chờ giao ${qf(b)} ${u}</div>`:''}${wfUniq(C,'br').map(p=>{const P=C.filter(r=>r.br===p.br);
+    return `<div class="hint">${esc(pl(p.br))}: ${tot(P)} ${u}</div>${P.sort((a,b)=>a.roll.localeCompare(b.roll,'vi',{numeric:true})).map(r=>`<div class="hint">· ${esc(r.roll)}: ${qf(r.left)} ${u}</div>`).join('')}`}).join('')}</div>`}).join('')}</div>`}).join('')+(F.size>20?'<div class="hint">Còn nhiều mã khác, gõ thêm chữ để lọc.</div>':'')}
+$('#wk-q').addEventListener('input',()=>{clearTimeout(srRender.t);srRender.t=setTimeout(srRender,250)});
