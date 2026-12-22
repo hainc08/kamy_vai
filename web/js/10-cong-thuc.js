@@ -166,4 +166,25 @@ function tillOpen(c,d,a){const counted=+c?.counted||0;if(!c)return{counted,more:
 function fabPrice(r){const m=r&&MV.find(x=>x.id===r.src&&x.type==='in'),k=codeKey(F[r?.fab]?.code),b=m&&(m.buy||[]).find(b=>codeKey(b.code)===k),q=b?(m.lines||[]).reduce((s,l)=>s+(l.fab===r.fab?+l.qty||0:0),0):0,v=q>0?Math.round((+b.vnd||0)/q):0;return v>0?v:Math.round(+r?.cost||0)}
 /* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa giữ ngày gốc, ghi lúc sửa ở edAt nên vẫn tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
 function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.edAt||+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
- return same?{...same,same:true}:any?{...any,same:false}:null}
+ return same?{...same,same:true}:any?{...any,same:false}:null}/* ---------- rà soát dữ liệu (CR-023, docs/02 mục 17) ----------
+   Phiếu đã lưu mà không làm đổi kho hay công nợ: tìm bản ghi trỏ tới thứ không còn, cây lệch số, tổng tiền sai. Xét bản ghi ở nơi đang xem,
+   tìm thứ được trỏ tới trong dữ liệu mọi nơi (RAW). Trả [{k, c, id, msg}]; rỗng là ổn. */
+const auDay=t=>new Date(+t||0).toLocaleDateString('vi-VN');
+function audit(){const out=[],add=(k,c,id,msg)=>out.push({k,c,id,msg}),MI=new Set(RAW.MV.map(m=>m.id)),lab=m=>(m.no||'không số'),adjR=new Set();
+ for(const m of RAW.MV)if(m.type==='adj')for(const l of m.lines||[])if(l.roll)adjR.add(l.roll);
+ const sold=new Set();
+ for(const m of MV){const L=m.lines||[];
+  if(['out','rs','tr'].includes(m.type)){const miss=new Set();for(const l of L)for(const c of l.cuts||[]){if(c.roll&&!RAW.RL[c.roll])miss.add(c.roll);else if(m.type==='out'&&c.whole&&!isBulkCut(c))sold.add(c.roll)}
+   if(miss.size)add('cut-miss','moves',m.id,'Phiếu '+lab(m)+' lấy hàng từ '+miss.size+' cây không còn trong kho: kho không trừ đúng số')}
+  if(m.type==='adj'&&L.some(l=>l.roll&&!RAW.RL[l.roll]))add('cut-miss','moves',m.id,'Phiếu kiểm kho '+lab(m)+' sửa cây không còn trong kho');
+  if(['in','ret','open'].includes(m.type)){let n=0;for(const l of L)for(const r of l.rolls||[])if(!RAW.RL[r])n++;if(n)add('in-miss','moves',m.id,'Phiếu '+lab(m)+' thiếu '+n+' cây trong kho: hàng chưa vào kho đủ')}
+  if(m.partner&&!RAW.PA[m.partner])add('partner-miss','moves',m.id,'Phiếu '+lab(m)+' ghi cho khách hoặc NCC không còn trong danh sách: công nợ không hiện ở ai');
+  if(m.type==='out'&&L.some(l=>l.amt!=null)){const s=L.reduce((a,l)=>a+(+l.amt||0),0)-(+m.disc||0);if(Math.abs(s-(+m.total||0))>1)add('total','moves',m.id,'Phiếu '+lab(m)+': tổng tiền '+money(+m.total||0)+' khác cộng các dòng trừ giảm giá '+money(s))}}
+ for(const [id,r] of Object.entries(RL)){if(r.bulk)continue;const left=+r.left||0,len=+r.len||0;
+  if(left<-EPS)add('left-neg','rolls',id,'Cây '+rollLab(r)+' của '+fabName(r.fab)+' còn số âm ('+qf(left)+')');
+  else if(left>len+0.01&&!adjR.has(id))add('left-over','rolls',id,'Cây '+rollLab(r)+' của '+fabName(r.fab)+' còn '+qf(left)+', nhiều hơn lúc vào kho ('+qf(len)+')');
+  else if(sold.has(id)&&len>0&&left>=len-EPS)add('whole-left','rolls',id,'Cây '+rollLab(r)+' của '+fabName(r.fab)+' đã bán nguyên cây mà kho vẫn còn đủ '+qf(left)+': kho chưa trừ')}
+ for(const y of PY)if(y.move&&!MI.has(y.move))add('pay-orphan','payments',y.id,'Khoản '+(y.dir==='in'?'thu':'chi')+' '+money(+y.amount||0)+' ngày '+auDay(y.at)+' gắn với phiếu không còn');
+ for(const e of EX)if(e.move&&!MI.has(e.move))add('exp-orphan','expenses',e.id,'Chi phí '+money(+e.amount||0)+' ngày '+auDay(e.at)+' gắn với phiếu không còn');
+ for(const [id,h] of Object.entries(H))if(h.status==='done'&&h.move&&!MI.has(h.move))add('hold-orphan','holds',id,'Phần giữ hàng đã lấy mà không còn phiếu bán');
+ return out}
