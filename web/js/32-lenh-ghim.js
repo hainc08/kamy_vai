@@ -21,11 +21,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-mkp]');if(
  toast('Đã thêm '+F[fab].code+(b.dataset.ac?' '+b.dataset.ac:''))});
 let vt=null;
 /* ô tìm ở Kho: lọc, hỏi AI, hoặc chuyển lệnh sang Nhập/Bán */
-function verbOf(t){const n=norm(t);if(/\btra lai\b|^khach tra|^tra hang/.test(n))return 'ret';if(/^(nhap|nhan hang)\b/.test(n))return 'in';if(/^(ban|xuat|lay|cat)\b|\bban cho\b|\bxuat cho\b/.test(n))return 'out';return ''}
+/* ret khách trả, ncc trả cho nhà cung cấp, in nhập, out bán. "Trà" là tên người, "trả tiền" không phải trả vải */
+function verbOf(t){const n=norm(String(t||'').normalize('NFC').replace(/(^|\s)trà(?=\s|$)/gi,'$1_'));if(/^(ban|xuat)\b/.test(n))return 'out';
+ if(/\btra lai\b|^khach tra\b(?! (tien|no)\b)|^tra hang\b/.test(n))return /\bncc\b|\bnha cung cap\b/.test(n)&&!/^khach\b/.test(n)?'ncc':'ret';if(/^(nhap|nhan hang)\b/.test(n))return 'in';if(/^(ban|xuat|lay|cat)\b|\bban cho\b|\bxuat cho\b/.test(n))return 'out';return ''}
 function kMsg(h,ok){const b=$('#kmsg');b.hidden=!h;b.className='note'+(ok?' ok':'');b.innerHTML=h}
 async function khoGo(){const ta=$('#kq'),t=ta.value.trim(),A=AT.k;if(!t&&!A.length)return;const v=t?verbOf(t):null;if(v==='out'&&!await dvFree())return;
- if(v){if(A.length){if(v==='out'){AT.b.push(...A);atDraw('b')}else{NAT.push(...A);natDraw()}AT.k=[];atDraw('k')}const can=v==='out'?R('b_out'):v==='ret'?R('n_ret'):R('n_in');if(!can)return kMsg('Bạn chưa được cấp quyền '+(v==='out'?'bán vải':v==='ret'?'nhận khách trả':'nhập vải')+'.');
-  if(v!=='out')setNMode(v==='ret'?'ret':'in');const kind=v==='out'?'out':'in';ta.value='';fit(ta);KCODES=null;kMsg('');renderKho();show(kind==='out'?'ban':'nhap');const q=$('#'+(kind==='in'?'n':'b')+'q');q.value=t;fit(q);await runCmd(kind);return}
+ if(v&&v!=='out')return sangNhap(v,'k');
+ if(v){if(!R('b_out'))return kMsg('Bạn chưa được cấp quyền bán vải.');if(A.length){AT.b.push(...A);atDraw('b');AT.k=[];atDraw('k')}
+  ta.value='';fit(ta);KCODES=null;kMsg('');renderKho();show('ban');const q=$('#bq');q.value=t;fit(q);await runCmd('out');return}
  const n=norm(t),hits=$$('#klist [data-fab]').length,question=/\?|bao nhieu|\bnao\b|con khong|het chua|sap het|con lai|tong|\bmay\b|nhieu nhat|it nhat/.test(n);
  if(!A.length&&hits&&!question&&n.split(/\s+/).length<=3)return kMsg(`Đang lọc theo "<b>${esc(t)}</b>": ${hits} mẫu khớp. Muốn hỏi AI thì gõ thành câu hỏi, ví dụ: "${esc(t)} còn bao nhiêu mét?"`,true);
  if(!sample)return kMsg(hits?'':'Không có mẫu nào khớp. Máy này chưa dùng được AI để hỏi câu tự do.');

@@ -24,6 +24,8 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - Câu nhắc tới "NCC", "nhà cung cấp" thì mở khung Trả vải lỗi cho NCC, không lập phiếu khách trả.
 - Người không có quyền nhận khách trả thì báo chưa được cấp quyền, không điền gì.
 - "2 cây" mà không ghi số mét từng cây: không tự điền thành cây 2 m, nhắc ghi số mét. "2 cây 45 48" thì hiểu là hai cây 45 m và 48 m. Áp dụng cho cả lệnh nhập.
+- Sửa kèm: khách tên Trà, Hằng, Tú, Nhã gõ có dấu trong câu lệnh trước đây bị bỏ qua (trùng "trả", "hàng", "từ", "nhà"), nay nhận đúng, cả ở lệnh bán.
+- Phiếu trả đang dở của khách này mà gõ lệnh cho khách khác: vẫn điền chung một phiếu như trước, có báo đã đổi khách.
 - Khách lẻ trả: nhắc chọn khách, vì phiếu trả phải có tên.
 
 ## Ảnh hưởng

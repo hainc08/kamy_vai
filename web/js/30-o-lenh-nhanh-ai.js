@@ -11,15 +11,19 @@ function findPartner(name,kind){const n=norm(name).replace(/^(chi|anh|co|chu|em|
  const same=L.find(([,p])=>nameKey(p.name)===nameKey(name));if(same)return same[0];const ok=p=>bare(nd)||bare(p.name)||low(p.name).includes(nd);
  const one=A=>{const T=bare(nd)?[]:A.filter(([,p])=>low(p.name).includes(nd));if(T.length)A=T;return A.length===1?A[0][0]:null},h=L.filter(([,p])=>ok(p)&&(norm(p.name)===norm(name)||norm(p.name)===n));if(h.length)return one(h);return one(L.filter(([,p])=>ok(p)&&norm(p.name).includes(n)))}
 const STOP=/^(nhap|ban|xuat|cho|tu|cua|khach|hang|ncc|nha|cung|cap|tra|lai|voi|mua|lay|ve|kho|vai|giup|minh|toi|tao|phieu)$/;
+/* gõ có dấu thì phải đúng dấu mới là chữ đệm: Trà, Hằng, Tú, Nhã là tên người (CR-038) */
+const STOPD=new Set('nhập bán xuất từ của khách hàng nhà cấp trả lại với lấy về vải giúp mình tôi tạo phiếu'.split(' ')),isStop=t=>{const w=t.normalize('NFC').toLowerCase();return w===norm(w)?STOP.test(w):STOPD.has(w)};
 const numTok=t=>/\d/.test(t);
 function localParse(text,kind){const segs=text.split(/\s*[;\n]\s*|,\s+(?=[^\d\s])/).map(x=>x.trim()).filter(Boolean);if(!segs.length)return null;let partner='';const lines=[];
  for(let si=0;si<segs.length;si++){const toks=segs[si].split(/\s+/);let idx=-1;for(let i=0;i<toks.length;i++)if(findFab(toks[i])){idx=i;break}
   if(idx<0)return null;
-  if(idx>0){if(si>0)return null;const pre=toks.slice(0,idx).filter(t=>!STOP.test(norm(t)));if(pre.length)partner=pre.join(' ');if(kind==='out'&&(/^lẻ$/i.test(partner.normalize('NFC'))||(pre.length===1&&isLe(toks.slice(idx-2,idx).join(' ')))))partner='Khách lẻ'}
+  if(idx>0){if(si>0)return null;const pre=toks.slice(0,idx).filter(t=>!isStop(t));if(pre.length)partner=pre.join(' ');if((kind==='out'||NMODE==='ret')&&pre.length===1){const i=toks.indexOf(pre[0]);if(/^lẻ$/i.test(partner.normalize('NFC'))||(i>0&&isLe(toks[i-1]+' '+toks[i])))partner='Khách lẻ'}}
   let rest=toks.slice(idx+1),price=0;const gi=rest.findIndex(t=>/^(gia|@)$/.test(norm(t)));if(gi>=0){price=mon(rest[gi+1]||'');rest.splice(gi,2)}
   const ci=rest.findIndex(numTok);const color=(ci<0?rest:rest.slice(0,ci)).join(' ');const nums=ci<0?'':rest.slice(ci).join(' ');
   const l={code:toks[idx],color,price};
-  if(kind==='in'){l.lens=lens(nums.replace(/m\b|kg\b|met\b|mét\b|cây|cay/gi,' '));if(!l.lens.length)return null}
+  if(kind==='in'){/* "2 cây" là số đếm, không phải cây 2 m; "3 cây mỗi cây 50" là ba cây 50 (CR-038) */
+   let cay=0;const s=nums.normalize('NFC').replace(/(\d+)\s*(?:cây|cay|cuộn|cuon)\s*(?:mỗi|moi)\s*(?:cây|cay|cuộn|cuon)?\s*(\d+(?:[.,]\d+)?)/gi,'$1x$2').replace(/(^|\s)(\d+)\s*(?:cây|cay|cuộn|cuon)(?![\p{L}])/giu,(a,b,n)=>{cay+=+n;return ' '});
+   l.lens=lens(s.replace(/m\b|kg\b|met\b|mét\b|cây|cay|cuộn|cuon/gi,' '));if(cay&&cay!==l.lens.length)l.thieu=cay;else if(!l.lens.length)return null}
   else{const m=nums.match(/(\d+(?:[.,]\d+)?)/);if(!m)return null;if(/cây|cay|cuộn|cuon|nguyên|nguyen/i.test(nums))l.rolls=Math.round(dec(m[1]));else l.qty=dec(m[1])}
   lines.push(l)}
  return{partner,lines}}
@@ -60,7 +64,7 @@ function applyCmd(kind,res){const msg=[],ret=kind==='in'&&NMODE==='ret';let adde
  if(kind==='in'){if(!NL.length)NL=[newNL()];renderNhap()}else{if(!SL.length)SL=[newSL()];renderBan()}
  const box=$('#'+(kind==='in'?'n':'b')+'msg');box.hidden=false;box.className='note'+(msg.length?'':' ok');
  box.innerHTML=(added?`Đã thêm <b>${added}</b> dòng vải. Kiểm tra lại rồi bấm Tiếp tục.`:'Chưa thêm được dòng nào.')+(msg.length?'<ul>'+msg.map(m=>'<li>'+m+'</li>').join('')+'</ul>':'');return added}
-async function runCmd(kind){if(kind==='in')return runIn();const ta=$('#'+(kind==='in'?'n':'b')+'q'),text=ta.value.trim(),box=$('#'+(kind==='in'?'n':'b')+'msg');const A=AT.b;if(!text&&!A.length)return;
+async function runCmd(kind){if(kind==='in')return runIn();const ta=$('#'+(kind==='in'?'n':'b')+'q'),text=ta.value.trim(),box=$('#'+(kind==='in'?'n':'b')+'msg');const v=verbOf(text);if(v&&v!=='out')return sangNhap(v,'b');const A=AT.b;if(!text&&!A.length)return;
  if(kind==='in'?!(R('n_in')||R('n_ret')):!R('b_out'))return;
  let res=A.length?null:localParse(text,kind);
  if(!res){if(!sample){box.hidden=false;box.className='note';box.innerHTML='Chưa hiểu lệnh. Gõ theo mẫu: <b>K01 đen 50 48 52</b>'+(kind==='out'?' (bán: <b>K01 đen 12,5</b> hoặc <b>K01 đen 2 cây</b>)':'')+'. Máy này chưa dùng được AI để hiểu câu tự do.';return}
