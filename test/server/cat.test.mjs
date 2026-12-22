@@ -130,3 +130,15 @@ test('CR-035: sửa ghi chú, sửa phiếu mà phần cắt không đổi thì 
   const v = cutView('a', { cutjobs: { z }, fabrics: {}, rolls: {}, settings: {} }, 1000);
   assert.equal(v.z.lines[0].cuts[0].real, 12);
 });
+
+test('CR-035 sau rà: sửa phiếu theo đúng số đã cắt thì việc vẫn xong, không bắt cắt lại', () => {
+  const HAI = [{ ...LE, cuts: [{ roll: 'r1', qty: 10 }, { roll: 'r2', qty: 20 }] }], so = (a, b) => [{ ...LE, cuts: [{ roll: 'r1', qty: a }, { roll: 'r2', qty: b }] }];
+  const z = stepCut(stepCut(planCut(src(HAI), null, { to: 'a' }, CHU, c()).cut, 'start', {}, A, c()).cut, 'done', { real: [[9.5, 19]] }, A, c({ avail: { r1: 50, r2: 50 } })).cut;
+  for (const [a, b] of [[9.5, 19], [9.5, 20], [10, 19]]) {
+    const n = planCut(src(so(a, b)), z, {}, CHU, c()).cut;
+    assert.deepEqual([n.st, n.who, n.lines[0].cuts], ['done', 'a', [{ roll: 'r1', qty: a, real: 9.5 }, { roll: 'r2', qty: b, real: 19 }]]);
+  }
+  assert.equal(planCut(src(so(9.5, 19), { src: 'move', no: 'B2' }), cancelCut(z, CHU, 9), {}, CHU, c()).cut.st, 'done', 'phiếu sửa');
+  assert.equal(planCut(src(so(9, 19)), z, {}, CHU, c()).cut.st, 'wait', 'số khác hẳn thì cắt lại');
+  assert.equal(planCut(src(so(10, 20)), z, {}, CHU, c()).cut, undefined);
+});

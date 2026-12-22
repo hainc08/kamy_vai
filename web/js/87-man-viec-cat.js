@@ -1,7 +1,7 @@
 /* ================= VIỆC CẮT CỦA TÔI (CR-004): màn duy nhất của nhân viên cắt ================= */
 /* Máy này chỉ nhận bảng `work` (cutView trong server/cat.mjs): không giá, không khách, không việc của người khác */
-let CW={};const CWN={},CWR={}; /* CWN: ghi chú đang gõ theo việc; CWR: số cắt thật đang gõ, {n: số dòng lịch sử lúc gõ, v: ['10',…], e: câu báo} */
-const cwVal=id=>{const j=CW[id];if(CWR[id]?.n!==j.n)CWR[id]={n:j.n,v:wkCuts(j).map(x=>cutN(x.qty)),e:''};return CWR[id]};
+let CW={};const CWN={},CWR={}; /* CWN: ghi chú đang gõ theo việc; CWR: số cắt thật đang gõ, {n: các phần phải cắt lúc gõ (chỉ đổi lời dặn thì giữ số đang gõ), v: ['10',…], e: câu báo} */
+const cwVal=id=>{const j=CW[id],n=JSON.stringify(j.lines);if(CWR[id]?.n!==n)CWR[id]={n,v:wkCuts(j).map(x=>cutN(x.qty)),e:''};return CWR[id]};
 let CWB=false;
 function cwCard(id,j){const u=l=>wkU(l.unit),go=j.st==='doing',E=go?cwVal(id):null;let k=0;
  return `<div class="wk${go?' go':''}" data-w="${esc(id)}"><h3>${esc(j.no)}</h3><div class="sb">${when(j.at)} · ${esc(j.from)}</div>${j.note?`<div class="note">${esc(j.note)}</div>`:''}

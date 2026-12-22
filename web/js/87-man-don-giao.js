@@ -1,12 +1,12 @@
 /* ================= ĐƠN GIAO CỦA TÔI (CR-019): màn duy nhất của nhân viên giao ================= */
 /* Máy này chỉ nhận bảng `work` (workView trong server/giao.mjs): không giá, không nợ, không cước, không đơn người khác */
-let WK={};const WKE={}; /* WKE: số đang gõ theo đơn, {n: số dòng lịch sử và số cắt thật lúc gõ, v: ['10',…]}; đơn đổi thì bỏ */
+let WK={};const WKE={}; /* WKE: số đang gõ theo đơn, {n: số dòng lịch sử lúc gõ, v: ['10',…]}; đơn đổi thì bỏ */
 const wkCuts=d=>d.lines.flatMap((l,i)=>l.cuts.map((x,j)=>({...x,i,j,unit:l.unit})));
 const wkU=u=>UN[u]||'m';
 /* tổng theo đơn vị: "38,5 m · 10 yard" */
 const wkSum=(d,k)=>{const o={};for(const x of wkCuts(d)){const u=wkU(x.unit);o[u]=(o[u]||0)+(+x[k]||0)}return Object.entries(o).map(([u,q])=>qf(q)+' '+u).join(' · ')};
-/* số người cắt ghi (cr) điền sẵn; cắt xong sau khi màn đã mở thì điền lại */
-const wkVal=id=>{const d=WK[id],C=wkCuts(d),n=d.n+'|'+C.map(x=>x.cr??'').join();if(WKE[id]?.n!==n)WKE[id]={n,v:C.map(x=>cutN(x.cr??x.qty)),e:''};return WKE[id]};
+/* số người cắt ghi (cr) điền sẵn; cắt xong sau khi màn đã mở thì điền vào ô chưa sửa (d: số máy đã điền) */
+const wkVal=id=>{const d=WK[id],C=wkCuts(d),V=C.map(x=>cutN(x.cr??x.qty)),E=WKE[id];if(E?.n!==d.n)return WKE[id]={n:d.n,v:V,d:V.slice(),e:''};V.forEach((v,i)=>{if(v!==E.d[i]){if(E.v[i]===E.d[i])E.v[i]=v;E.d[i]=v}});return E};
 function wkCard(id,d){const w=d.st==='wait',gone=d.st==='sent'||d.st==='done',E=w?wkVal(id):null;let k=0;const kv=(a,b)=>b?`<span>${a}</span><b>${b}</b>`:'';
  return `<div class="wk${gone?' ok':''}" data-w="${esc(id)}"><h3>${esc(d.to||'?')}</h3><div class="sb">${esc(d.no)} · lấy hàng ở ${esc(d.from)}</div>
  <div class="dvk">${kv('Điện thoại',d.phone?`<a class="wktel" href="tel:${esc(d.phone.replace(/[^\d+]/g,''))}">${esc(d.phone)}</a>`:'')}${kv('Địa chỉ',esc(d.addr))}${kv('Vận chuyển',esc(d.ship))}${kv('Ghi chú',esc(d.note))}</div>
