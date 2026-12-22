@@ -69,7 +69,7 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `GET /kamy-shim.js`, `/robots.txt` | – | Shim; `robots.txt` là `Disallow: /` khi `KAMY_NOINDEX=1`, ngược lại `Allow: /` |
 | `POST /api/login` `{username,password}` | – | 200 + cookie. 401 cùng một câu khi sai tên, sai mật khẩu hay tài khoản bị khóa; 429 sai 5 lần trong 15 phút với cùng tên từ cùng địa chỉ IP, hoặc 50 lần từ mọi địa chỉ (địa chỉ từng đăng nhập đúng không bị khóa theo mức này); khóa 15 phút, có `Retry-After`. Không tự đăng ký |
 | `/api/logout` | – | Xóa phiên |
-| `GET /api/me` | đăng nhập | `{uid,username,name,role,admin,owner,member}`; 401 khi chưa đăng nhập |
+| `GET /api/me` | đăng nhập | `{uid,username,name,role,admin,owner,accounts,member}`; 401 khi chưa đăng nhập |
 | `GET /api/accounts` | admin, chủ shop | `{list:[{uid,username,name,email,role,locked,rights,at,by}]}`; chủ shop chỉ thấy nhân viên |
 | `POST /api/accounts` `{username,name,email,role,password,rights?}` | như trên | Tạo. 400 dữ liệu sai (email chỉ bắt buộc với chủ shop); 403 vai không được tạo; 409 trùng tên |
 | `POST /api/accounts/<uid>` `{username?,name?,email?,role?,rights?,locked?}` | như trên | Sửa, khóa. Đổi vai mà không gửi `rights` thì về quyền mẫu. Khóa thì mất mọi phiên, đóng SSE. 403, 404, 409 trùng tên |
@@ -84,14 +84,14 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `POST /api/set` `{c,id,data}` | quyền ghi (xem dưới) | 200; 400 tên bảng/id lạ (`/^[A-Za-z0-9_\-@.+]{1,200}$/`) hoặc `data` không phải object; 403 `permission-denied` không có quyền; 403 `pin-required` lệnh cần PIN mà người gọi (không phải admin) chưa nhập PIN trong 2 phút; 503 lỗi DB (không đổi gì) |
 | `POST /api/pin` `{pin}` | thành viên | `{ok:true}` PIN đúng (mở các lệnh cần PIN 2 phút); `{ok:false}` sai; 429 sai 5 lần trong 15 phút (khóa 15 phút); 403 không phải thành viên |
 | `POST /api/delete` `{c,id}` | như trên | như trên |
-| `POST /api/assets`, `GET /_blob/<id>` | thành viên | Ảnh, lưu ở `KAMY_DATA_DIR`; 403 không phải thành viên; 404 không có ảnh |
+| `POST /api/assets`, `GET /_blob/<id>` | thành viên | Ảnh, lưu ở `KAMY_DATA_DIR`; 403 không phải thành viên (vai Chỉ xem kho chỉ mở được ảnh mẫu vải); 404 không có ảnh |
 | `/api/*`, `/_blob/*` khi chưa đăng nhập | – | 401 `session_expired`. Shim không tải lại trang: hiện khung đăng nhập chồng lên app, đăng nhập lại thì nối SSE lại; khác tài khoản thì tải lại (CR-023) |
 
-**Máy của vai Chỉ xem kho** (`viewer`, CR-034) chỉ nhận `snapshot` gồm mẫu vải, cây còn hàng, tên cửa hàng, tên chi nhánh, lọc từng trường ở `server/xem-kho.mjs`; không phải thành viên nên mọi đường ghi, PIN, gửi ảnh đều 403, `GET /_blob` chỉ mở ảnh mẫu vải. **Quản lý** (`manager`): `owner` là true nhưng `accounts` là false, `/api/accounts` trả 403.
+**Máy của vai Chỉ xem kho** (`viewer`, CR-034) chỉ nhận `snapshot` gồm mẫu vải, cây còn hàng, tên cửa hàng, tên chi nhánh, lọc từng trường ở `server/xem-kho.mjs`; không phải thành viên nên mọi đường ghi, PIN, gửi ảnh đều 403, `GET /_blob` chỉ mở ảnh mẫu vải. **Quản lý** (`manager`): `owner` là true nhưng `accounts` là false, `/api/accounts` trả 403. Nhật ký tài khoản (`logs` có `act: "account"`) và quyền của người khác trong `staff` chỉ gửi cho admin, chủ shop.
 
 **Máy của nhân viên giao** chỉ nhận `snapshot` gồm bảng `work` (đơn của mình còn phải giao và đơn đã giao trong ngày, lọc từng trường ở `workView`, `server/giao.mjs`) và vai của chính mình; không nhận `op`, không có giá, công nợ, cước, tin nhắn, đơn người khác. Ẩn trang thì máy này ngắt kết nối. **Máy của nhân viên cắt** cũng vậy, `work` lọc ở `cutView` (`server/cat.mjs`): số phiếu, nơi, mã vải, màu, cây, số mét, lời dặn.
 
-Quyền ghi: admin ghi mọi bảng; chủ shop cũng vậy, trừ mã PIN (`settings/shop.liqh`), xóa `settings/shop`, sửa hay xóa `logs`. Không ai ghi thẳng `staff`, `invites`: quyền chỉ đổi qua `/api/accounts`. Nhân viên ghi theo **quyền chi tiết** (`staff/<uid>.rights`), kiểm ở server bằng `server/quyen.mjs`: ghi một bảng khi có ít nhất một quyền mà giao diện dùng để ghi bảng đó (`moves` xét theo `type`; đổi nợ đầu kỳ cần `p_pay`; `settings/shop` cần `a_shop`, `settings/costs` cần `e_edit`; `settings` khác chỉ chủ shop, admin). `members` chỉ bản ghi của chính mình; `logs` mọi thành viên thêm được, không ai là nhân viên sửa được. Phiếu chuyển hàng mới phải ở bước `wait`. Phiếu tồn kỳ trước chỉ sửa tại chỗ được dòng không chia cây và chưa bán. Quyền đọc lại mỗi lần ghi: thu hồi là có hiệu lực ngay. Gửi `liqh` mà không phải admin luôn bị từ chối, kể cả khi đúng mã, để không dò được PIN. `KAMY_AUTH=none` biến mọi người thành admin `Demo`.
+Quyền ghi: admin ghi mọi bảng; chủ shop, Quản lý cũng vậy, trừ mã PIN (`settings/shop.liqh`), xóa `settings/shop`, sửa hay xóa `logs`. Không ai ghi thẳng `staff`, `invites`: quyền chỉ đổi qua `/api/accounts`. Nhân viên ghi theo **quyền chi tiết** (`staff/<uid>.rights`), kiểm ở server bằng `server/quyen.mjs`: ghi một bảng khi có ít nhất một quyền mà giao diện dùng để ghi bảng đó (`moves` xét theo `type`; đổi nợ đầu kỳ cần `p_pay`; `settings/shop` cần `a_shop`, `settings/costs` cần `e_edit`; `settings` khác chỉ chủ shop, admin). `members` chỉ bản ghi của chính mình; `logs` mọi thành viên thêm được, không ai là nhân viên sửa được. Phiếu chuyển hàng mới phải ở bước `wait`. Phiếu tồn kỳ trước chỉ sửa tại chỗ được dòng không chia cây và chưa bán. Quyền đọc lại mỗi lần ghi: thu hồi là có hiệu lực ngay. Gửi `liqh` mà không phải admin luôn bị từ chối, kể cả khi đúng mã, để không dò được PIN. `KAMY_AUTH=none` biến mọi người thành admin `Demo`.
 
 **Phiếu thiếu tên, giá**: phiếu `in`, `out`, `ret`, `rs` mới của chủ shop, nhân viên mà thiếu tên hoặc giá thì 400 `incomplete`, cả gói không ghi (`slipLack` trong `server/quyen.mjs`, CR-008).
 
@@ -101,7 +101,7 @@ Quyền ghi: admin ghi mọi bảng; chủ shop cũng vậy, trừ mã PIN (`set
 
 **Đơn chuyển hàng đang làm dở** chỉ đi từng bước (`trStep`, `trAsk` trong `server/quyen.mjs`): không nhân viên hay chủ shop nào xóa thẳng hoặc nhảy bước được; riêng admin không bị chặn vì khôi phục sao lưu. Gói chốt hủy đơn được xóa chi phí vận chuyển có cùng `move` mà không cần quyền hủy phiếu hay PIN.
 
-**PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của chủ shop, nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chỉ admin không bị server đòi PIN (giao diện vẫn hỏi).
+**PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của chủ shop, Quản lý, nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chỉ admin không bị server đòi PIN (giao diện vẫn hỏi).
 
 ## MySQL
 

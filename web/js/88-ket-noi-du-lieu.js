@@ -9,6 +9,8 @@ show(location.hash.slice(1)||'kho');
  try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myUser=mv?.username||'';myRole=mv?.role||'';isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());}}catch{}
  computePerm();if(isWorker(myRole)){clearTimeout(tm);status('');let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai)location.reload();vai=v||vai},()=>{});return wkStart()}
  brBar();
+ /* Chỉ xem kho: bỏ nháp phiếu của vai cũ, ẩn app thì nhả kết nối (Hostinger giới hạn số kết nối) */
+ if(myRole==='viewer'){try{localStorage.removeItem(dKey())}catch{}document.addEventListener('visibilitychange',()=>claude.live(document.visibilityState!=='hidden'))}
  const rs=()=>{const was=JSON.stringify(RT);computePerm();return was!==JSON.stringify(RT)};
  if(!full)db.collection('staff').onSnapshot(s=>{CREW=crewL(s,'shipper');if(dvRep()&&cur()==='ban')soon()},()=>{});
  if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(s=>{CREW=crewL(s,'shipper');CCREW=crewL(s,'cutter');tk()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
@@ -18,7 +20,7 @@ show(location.hash.slice(1)||'kho');
   if(me)db.doc('staff/'+me).onSnapshot(d=>{ME_ST=d.exists?d.data():null;chg();first=false},()=>{});
   if(me&&myRole!=='viewer'){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName)return r.set({name:myName||'Nhân viên',seenAt:Date.now()})}).catch(()=>{})}}
  const ok=()=>{clearTimeout(tm);status('')};
- db.collection('fabrics').onSnapshot(s=>{if(!s.metadata?.fromCache){ok();loaded=true;if(!DRS)setTimeout(dRestore,250)}F={};s.docs.forEach(d=>F[d.id]=d.data());soon()},e=>{clearTimeout(tm);status('Lỗi tải dữ liệu, thử mở lại trang.')});
+ db.collection('fabrics').onSnapshot(s=>{if(!s.metadata?.fromCache){ok();loaded=true;if(!DRS&&myRole!=='viewer')setTimeout(dRestore,250)}F={};s.docs.forEach(d=>F[d.id]=d.data());soon()},e=>{clearTimeout(tm);status('Lỗi tải dữ liệu, thử mở lại trang.')});
  db.collection('rolls').onSnapshot(s=>{RAW.RL={};s.docs.forEach(d=>{const r=d.data();if(r&&r.lot==='Tồn gộp')r.lot='Tồn kỳ trước';RAW.RL[d.id]=r});scope();soon()},()=>{});
  db.collection('moves').orderBy('at','desc').onSnapshot(s=>{RAW.MV=s.docs.map(d=>{const m={...d.data(),id:d.id};if(Array.isArray(m.lines))m.lines=m.lines.map(l=>l&&l.lot==='Tồn gộp'?{...l,lot:'Tồn kỳ trước'}:l);if(typeof m.note==='string')m.note=m.note.replace(/Tồn gộp/g,'Tồn kỳ trước');return m});scope();soon()},()=>{});
  db.doc('settings/chat').onSnapshot(d=>{NTK=+(d.exists?d.data().keep:0)||0;soon()},()=>{});

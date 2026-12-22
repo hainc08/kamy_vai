@@ -98,3 +98,24 @@ test('đang mở app mà bị đổi sang chỉ xem kho: từ đó chỉ nhận 
   await ok('payments', 'p9', { partner: 'kh', dir: 'in', amount: 777009, method: 'cash', at: 2 }); await ok('rolls', 'r2', { fab: 'f1', color: 'Đen', lot: 'L2', n: 1, len: 9, left: 9, cost: 777003, at: 1 });
   await n.doi((e) => e.at(-1).data.rolls?.r2); assert.doesNotMatch(n.raw.slice(cu), /BIMAT|7770/);
 }));
+
+test('nhật ký tài khoản, quyền của người khác chỉ admin, chủ shop nhận', () => shop(async ({ s, chu, tk, nghe }) => {
+  const nv = await tk('banhang', 'sales'), ql = await tk('quanly', 'manager'), kt = await tk('ketoan', 'accountant');
+  const nQ = await nghe(ql.cookie), nK = await nghe(kt.cookie), nC = await nghe(chu.cookie), nk = (d) => Object.values(d.logs || {}).filter((l) => l.act === 'account').length;
+  assert.ok(nk(nC.evs()[0].data) >= 3, 'chủ shop vẫn xem được');
+  for (const n of [nQ, nK]) assert.equal(nk(n.evs()[0].data), 0);
+  assert.deepEqual(nQ.evs()[0].data.staff[nv.uid], { role: 'sales', name: nQ.evs()[0].data.staff[nv.uid].name }, 'chỉ tên và vai, để chọn người giao, người cắt');
+  assert.ok(nQ.evs()[0].data.staff[ql.uid].rights, 'của chính mình thì đủ');
+  assert.equal((await api(s.url, '/api/accounts/' + nv.uid + '/password', { cookie: chu.cookie, body: { password: 'moi123456' } })).status, 200);
+  assert.equal((await api(s.url, '/api/accounts/' + nv.uid, { cookie: chu.cookie, body: { locked: true } })).status, 200);
+  for (const n of [nQ, nK]) { const d = await n.doi((e) => e.at(-1).data.staff?.[nv.uid]?.locked); assert.equal(nk(d), 0); assert.doesNotMatch(n.raw, /mật khẩu|Tạo tài khoản|"act":"account"/); }
+  await nC.doi((e) => /mật khẩu/.test(nC.raw));
+}));
+
+test('chỉ xem kho mở được ảnh vải thật, không mở được ảnh chứng từ thật', () => shop(async ({ s, ad, tk, ok }) => {
+  const up = async () => (await (await fetch(s.url + '/api/assets', { method: 'POST', headers: { cookie: ad, 'content-type': 'image/png' }, body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') })).json());
+  const a = await up(), b = await up(), id = (x) => x.id || x.asset?.id; assert.ok(id(a) && id(b), JSON.stringify(a));
+  await ok('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: [], imgs: [id(a)] });
+  const ck = (await tk('xemkho', 'viewer')).cookie, xem = async (x) => (await fetch(s.url + '/_blob/' + encodeURIComponent(id(x)), { headers: { cookie: ck } })).status;
+  assert.deepEqual([await xem(a), await xem(b)], [200, 403]);
+}));

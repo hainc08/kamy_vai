@@ -11,7 +11,7 @@ async function shop(fn) {
     const ad = await admin(s); await seedShop(s, ad); const chu = (await taoTk(s, ad, { username: 'chushop', role: 'owner' })).cookie;
     const mo = async (cookie, opts) => { const a = await openApp(s.url, { cookie, ...opts }); apps.push(a); a.page.setDefaultTimeout(8000); return a.page; };
     await fn({ s, ad, chu, mo, tk: (username, role) => taoTk(s, chu, { username, role }) });
-    for (const a of apps) assert.deepEqual(a.errors, []);
+    for (const a of apps) assert.deepEqual(a.errors.filter((e) => !/^requestfailed .*\/api\/events$/.test(e)), []); // tải lại trang thì kết nối cũ bị ngắt
   } finally { for (const a of apps) await a.close(); await s.stop(); }
 }
 const MAN = ['nhap', 'ban', 'thuchi', 'bangiao', 'khach', 'don', 'baocao', 'nhanvien'];
@@ -46,4 +46,15 @@ test('màn Tài khoản: chủ shop chọn được ba vai mới; Quản lý, Ch
   await p.selectOption('#tkb #tk-role', 'accountant'); assert.deepEqual(await p.$$eval('#tkb [data-rk]:checked', (L) => L.map((x) => x.dataset.rk).sort()), ['d_view', 'e_edit', 'k_cost', 'p_edit', 'p_pay', 'p_view', 'r_view']);
   await p.click('#tkb [data-blk="quyen"] [data-ok]'); await p.waitForFunction(() => /Đã lưu quyền/.test(document.querySelector('#toast').textContent));
   assert.equal((await api(s.url, '/api/accounts', { cookie: chu })).json.list.find((a) => a.username === 'xem1').role, 'accountant');
+}));
+
+test('chỉ xem kho: không có nút, lời nhắc cho việc không làm được; bỏ nháp cũ; ẩn app thì ngắt kết nối', () => shop(async ({ s, ad, mo, tk }) => {
+  const v = await tk('xemkho', 'viewer'), p = await mo(v.cookie, { viewport: { width: 390, height: 844 } }); await p.waitForSelector('#klist [data-fab]');
+  assert.equal(await p.isVisible('#kf [data-f="re"]'), false, 'Nên nhập cần số bán'); assert.equal(await p.isVisible('#khint'), false); assert.equal(await p.isVisible('#kf [data-f="low"]'), true);
+  assert.doesNotMatch(await p.innerText('#v-kho'), /bán cho/);
+  await p.click('#help'); await p.waitForSelector('#sh h2'); assert.doesNotMatch(await p.innerText('#sh'), /Bàn giao: báo hàng|Sau khi lưu phiếu/); await p.evaluate(() => window.__kamy.go('kho'));
+  await p.evaluate((k) => localStorage.setItem(k, JSON.stringify({ at: Date.now(), d: JSON.stringify({ v: 'ban', b: { BP: 'kh', SL: [{ fab: 'x' }] } }) })), 'kv_draft_' + v.uid);
+  await p.reload(); await p.waitForSelector('#klist [data-fab]'); await p.waitForTimeout(600);
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), 'kv_draft_' + v.uid), null); assert.doesNotMatch(await p.textContent('#toast'), /đang làm dở/);
+  assert.deepEqual(await p.evaluate(() => { const L = []; window.claude.live = (x) => L.push(x); for (const st of ['hidden', 'visible']) { Object.defineProperty(document, 'visibilityState', { value: st, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); } return L; }), [false, true]);
 }));

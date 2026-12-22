@@ -423,12 +423,15 @@ const hidePin = (c, id, d) => (c === "settings" && id === "shop" && d && "liqh" 
 const isWorker = (u) => workerRole(u.role) || u.role === "viewer";
 // Nhân viên cắt, giao: chỉ việc của mình, đã lọc từng trường (cutView, workView); không phiên bản, không bảng nào khác. staff của mình để máy biết khi đổi vai.
 const workFor = (u) => ({ ...(u.role === "viewer" ? stockView(db) : { work: (u.role === "cutter" ? cutView : workView)(u.uid, db, Date.now()) }), staff: { [u.uid]: { role: u.role } }, $v: { start: START, docs: {} } });
+/** Nhật ký tài khoản và quyền của người khác chỉ dành cho người quản tài khoản (admin, chủ shop). */
+const accLog = (u, c, d) => !u.accounts && c === "logs" && d?.act === "account";
+const hideAcc = (u, c, id, d) => (u.accounts || c !== "staff" || id === u.uid || !d ? d : { role: d.role, name: d.name, ...(d.locked ? { locked: 1 } : {}) });
 function snapshotFor(u) {
   if (isWorker(u)) return workFor(u);
   const out = {}, read = canRead(u);
   for (const [c, docs] of Object.entries(db)) {
     const o = {};
-    if (read) for (const [id, d] of Object.entries(docs)) o[id] = hidePin(c, id, d);
+    if (read) for (const [id, d] of Object.entries(docs)) if (!accLog(u, c, d)) o[id] = hideAcc(u, c, id, hidePin(c, id, d));
     out[c] = o;
   }
   out.$v = versionsFor(u); // "$" không hợp lệ trong tên bảng nên không trùng bảng nào
@@ -440,9 +443,11 @@ const clients = new Set(); // { res, uid, token }
 const sse = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
 function broadcast(list, origin) {
   const permsChanged = list.some((o) => o.c === "staff" || o.c === "invites");
+  const stock = list.some((o) => ["fabrics", "rolls", "settings", "staff"].includes(o.c)); // máy Chỉ xem kho chỉ cần khi các bảng này đổi
   for (const cl of clients) {
     const u = userByUid(cl.uid);
     if (!u) continue;
+    if (u.role === "viewer" && !stock) continue;
     if (isWorker(u)) {
       const x = JSON.stringify(workFor(u)); // chỉ gửi khi đơn của người này đổi: việc khác của cửa hàng không lộ ra
       if (x !== cl.work) { cl.work = x; cl.res.write(`event: snapshot\ndata: ${x}\n\n`); }
@@ -451,8 +456,8 @@ function broadcast(list, origin) {
     if (!canRead(u)) continue;
     if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
     else {
-      const ops = list.map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
-      sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
+      const ops = list.filter((o) => !accLog(u, o.c, o.data)).map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
+      if (ops.length) sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
     }
   }
 }

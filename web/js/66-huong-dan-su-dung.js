@@ -46,7 +46,7 @@ const HELP=[
 <li>Bấm <b>Tiếp tục: tính tiền</b>. Nếu chưa tích phí, có <b>chữ đỏ nhắc</b>.</li><li>Ghi <b>chiết khấu</b> nếu có. Ô <b>Khách đưa</b> mặc định để trống, nghĩa là khách <b>chưa trả, ghi nợ cả phiếu</b>. Khách trả bao nhiêu thì gõ số đó, hoặc bấm <b>Khách trả đủ</b>. Khách lẻ thì app điền sẵn đủ tiền.</li>
 <li>Chọn tiền mặt hay chuyển khoản (chuyển khoản thì gắn ảnh 📎). Bấm <b>Lưu phiếu bán</b>.</li></ol>
 <div class="warn">⚠ Bán <b>thấp hơn giá vốn</b> sẽ bị chặn. Muốn thanh lý phải nhập mật mã chung. Phiếu đó vào mục <b>Thanh lý</b>.</div>`},
- {g:'Việc hằng ngày',id:'giao',ic:'🚚',t:'Bàn giao: báo hàng trở, việc cắt, phiếu giao hàng, nhắn tin',ok:()=>1,b:`
+ {g:'Việc hằng ngày',id:'giao',ic:'🚚',t:'Bàn giao: báo hàng trở, việc cắt, phiếu giao hàng, nhắn tin',ok:()=>myRole!=='viewer',b:`
 <p>Vào <b>thanh menu → 🚚 Bàn giao</b>. Dùng khi hàng cần người chở đi, giá tính sau. Bán ngay tại quầy thì cứ làm ở <b>Bán vải</b>, phiếu tự có trong Lịch sử của Bàn giao.</p>
 <h4>Các bước</h4><ol><li>Bấm <b>+ Báo hàng trở</b>, chọn khách hoặc chi nhánh, chọn vải, bên vận chuyển, tiền cước (nếu có), chọn <b>Người giao</b> hoặc <b>Shop tự giao</b> → <b>Xác nhận báo hàng</b>. Không cần giá, kho chưa trừ.</li>
 <li>Người giao thấy đơn trên điện thoại của mình, sửa số thật rồi bấm <b>Hoàn thành</b>: kho trừ lúc này.</li>
@@ -60,7 +60,7 @@ const HELP=[
 <li>Kho sẽ báo "đang giữ cho khách". Bán cho người khác mà lấn vào phần giữ thì có nhắc.</li>
 <li>Khách đến lấy: ở <b>Bán vải</b>, bấm vào đơn trong khung <b>Đang giữ hàng</b> → <b>Khách lấy hàng, làm phiếu bán</b>. Tiền cọc tự trừ, chỉ thu thêm phần còn lại.</li>
 <li>Khách không lấy: bấm đơn → <b>Hủy giữ hàng</b> (cần mật mã) → chọn trả lại cọc, giữ cọc lần sau, hoặc khách bỏ cọc.</li></ol>`},
- {g:'Việc hằng ngày',id:'slip',ic:'🧾',t:'Sau khi lưu phiếu: gửi, in, sửa, hủy',ok:()=>1,b:`
+ {g:'Việc hằng ngày',id:'slip',ic:'🧾',t:'Sau khi lưu phiếu: gửi, in, sửa, hủy',ok:()=>myRole!=='viewer',b:`
 <ol><li>Lưu xong, hóa đơn hiện ngay với dấu ✓.</li><li><b>Copy gửi Zalo</b>: dán vào Zalo cho khách.</li><li><b>📄 PDF</b> để in hoặc gửi. <b>📊 Excel</b> để lưu trữ.</li>
 <li><b>Sửa phiếu</b> (cần mật mã): phiếu cũ hủy, mở lại phiếu điền sẵn, sửa rồi lưu. Phiếu và tiền giữ <b>ngày cũ</b>, nên doanh thu tháng cũ đổi theo.</li><li><b>Hủy phiếu</b> (cần mật mã và lý do): vải trả lại kho, tiền và công nợ tự tính lại.</li><li><b>Khôi phục phiếu đã hủy</b>: vào <b>Phiếu</b> → <b>Đã hủy</b>, bấm phiếu, xem các thay đổi ở kho, công nợ, quỹ rồi bấm <b>Khôi phục phiếu</b> (cần mật mã). Cây vải đã bán cho người khác thì không khôi phục được, máy ghi rõ thiếu gì.</li>
 <li>Xem lại phiếu cũ: vào <b>Phiếu</b>, bấm vào phiếu. Hoặc vào <b>Khách, công nợ</b>, bấm tên khách (khách không ghi tên thì bấm <b>Khách lẻ</b>), bấm vào phiếu rồi <b>Sửa phiếu</b>.</li><li><b>📷 Thêm ảnh vào hóa đơn cũ</b>: mở phiếu, kéo xuống ô <b>Ảnh hóa đơn, chứng từ của phiếu</b>, bấm <b>＋</b> chọn ảnh. Bấm ✕ trên ảnh để xóa (cần mật mã). Sửa phiếu vẫn giữ ảnh.</li></ol>`},
