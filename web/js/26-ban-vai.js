@@ -9,7 +9,6 @@ const TRW=[['','— Chọn lý do —'],['loi','Hàng lỗi'],['hong','Hàng h�
 const isTr=()=>String(BP||'').startsWith('@br:');
 const trDest=()=>{const v=String(BP||'').slice(4);return v==='main'?'':v};
 const newSL=(fab,i=-1)=>{const f=F[fab];const cs=fab?(i>=0?freeColors(fab,i):colorsWithStock(fab)):[];return{fab:fab||'',color:cs.length===1?cs[0]:'',mode:'roll',qty:'',roll:'',sel:[],price:''}};
-const sugPrice=(fab,color)=>fab&&F[fab]?(lastPrice(fab,color)||+F[fab].price||0):0;
 const kf=v=>(v/1000).toLocaleString('vi-VN')+'k';
 let SL=[newSL()];
 const newBX=()=>({ship:{on:false,pid:'',amt:'',paid:false},comm:{on:false,pid:'',rate:'',paid:false}});let BX=newBX();
@@ -35,9 +34,9 @@ $('#bx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 /* màu còn hàng mà các dòng khác của phiếu bán chưa chọn */
 function freeColors(fab,i){return colorsWithStock(fab).filter(c=>!SL.some((o,j)=>j!==i&&o.fab===fab&&o.color===c))}
 function colorsWithStock(fab){return [...new Set(recsOf(fab).map(r=>r.color||''))]}
-/* tự điền giá lần bán gần nhất cho đúng khách; khách mới, khách lẻ để trống, riêng người không có quyền sửa giá thì điền giá niêm yết (LT-002).
+/* tự điền giá lần bán gần nhất cho đúng khách, rồi giá theo nhóm khách (CR-033); không có thì để trống, riêng người không có quyền sửa giá thì điền giá niêm yết (LT-002).
    Người bán sửa tay thì giữ số đã sửa */
-function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color;if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||isTr())return;const v=(BP&&lastSale(l.fab,l.color)?.price)||(!R('b_price')&&+F[l.fab]?.price)||0;if(v>0){l.price=String(v);l.pauto=key;l.pautoV=l.price}})}
+function autoPrice(){SL.forEach(l=>{if(!l.fab)return;const key=BP+'|'+l.fab+'|'+l.color+'|'+(PA[BP]?.tier||'');if(l.pauto&&l.pauto!==key){if(String(l.price)===String(l.pautoV))l.price='';delete l.pauto;delete l.pautoV}if(l.pman||String(l.price||'').trim()||isTr())return;const v=(BP&&lastSale(l.fab,l.color)?.price)||tierPrice(l.fab)||(!R('b_price')&&listPrice(l.fab))||0;if(v>0){l.price=String(v);l.pauto=key;l.pautoV=l.price}})}
 function lastPrice(fab,color){return lastSale(fab,color)?.price||0}
 /* số mét đo thực tế khi bán nguyên cây (sửa tay nếu sổ ghi nhầm) */
 const actOf=(l,rid)=>{const v=l.act&&l.act[rid];return v!=null&&String(v).trim()!==''?r2(dec(v)):0};
@@ -81,7 +80,7 @@ function renderBan(){if(dvStop())return;if(isTr()&&(!BRS.length||trDest()===BR||
    const bkC=bq>EPS?`<button class="bkbox${l.bon?' on':''}" data-bon><span class="bkck">${l.bon?'☑':'☐'}</span><span class="bkt">📦 TỒN KỲ TRƯỚC<small>xuất theo số ${u}, trừ dần đến hết</small></span><span class="bkv"><b>${qf(bq)} ${u}</b><small>${estR(bq,F[l.fab])}</small></span></button>`:'',bkI=l.bon&&bq>EPS?`<div class="bkin"><label>Số ${u} bán từ tồn kỳ trước<input class="in" data-k="bq" inputmode="decimal" value="${esc(l.bq||'')}" placeholder="VD: 35,5 (còn ${qf(bq)})"></label></div>`:'',bTx=bqv>0?'📦 '+qf(bqv)+' '+u+' tồn kỳ trước':'';
    if(l.fold&&(ss.length||bqv>0))return `<div class="rsum"><div><b>${ss.length?'☑ '+ss.length+' cây · '+aq+' '+u:''}${ss.length&&bTx?' + ':''}${bTx}</b><small>${ss.map(r=>qf(actOf(l,r.id)||r.left)).join(' · ')}</small></div><button class="btn g s" data-unfold>✎ Sửa</button></div>${actB}`;
    return `<div class="rdone"><span>${ss.length||bqv>0?`Đã chọn <b>${ss.length?ss.length+' cây · '+sq+' '+u:''}${ss.length&&bTx?' + ':''}${bTx}</b>`:bq>EPS&&!rs.length?'Bấm ô Tồn kỳ trước, gõ số '+u+' bán':'Tích các cây bán'}</span><button class="btn s" data-fold${ss.length||bqv>0?'':' disabled'}>✓ Xong, thu gọn</button></div>${bkC}${bkI}<div class="rolls">${rs.map(r=>`<button class="chip${l.sel.includes(r.id)?' on':''}${r.lost?' lost':''}" data-roll="${esc(r.id)}">${l.sel.includes(r.id)?'☑':'☐'} ${esc(rollLab(r))} · ${qf(r.left)} ${u}</button>`).join('')}${rs.length>1?`<button class="chip" data-all>${rs.every(r=>l.sel.includes(r.id))?'Bỏ chọn hết':'Chọn tất cả'}</button>`:''}</div>${actB}`})()}
-  <div class="ln2 lpr"><label>Giá bán / ${u}<input data-k="price" inputmode="numeric" value="${esc(l.price)}" placeholder="${(()=>{const ls=lastSale(l.fab,l.color);return ls?'lần trước '+kf(ls.price):+F[l.fab]?.price?'giá niêm yết '+kf(+F[l.fab].price):'Tự điền, VD: 65k'})()}"${R('b_price')?'':' readonly title="Bạn chưa được quyền sửa giá"'}></label><div class="sm" data-sm style="flex:2 1 200px"></div></div>
+  <div class="ln2 lpr"><label>Giá bán / ${u}<input data-k="price" inputmode="numeric" value="${esc(l.price)}" placeholder="${(()=>{const ls=lastSale(l.fab,l.color);return ls?'lần trước '+kf(ls.price):PA[BP]?.tier==='si'?(tierPrice(l.fab)?'giá sỉ '+kf(tierPrice(l.fab)):'Mẫu này chưa có giá sỉ'):+F[l.fab]?.price?'giá niêm yết '+kf(+F[l.fab].price):'Tự điền, VD: 65k'})()}"${R('b_price')?'':' readonly title="Bạn chưa được quyền sửa giá"'}></label><div class="sm" data-sm style="flex:2 1 200px"></div></div>
   ${(()=>{const ls=lastSale(l.fab,l.color);if(!ls||!R('b_price'))return '';const d=new Date(ls.at);return `<button class="lps${+l.price===ls.price?' on':''}" data-lp="${ls.price}">↺ Lần trước bán ${esc(pName(BP))}${ls.same?'':' (màu khác)'}: <b>${money(ls.price)}</b>/${u} · ${pad(d.getDate())}/${pad(d.getMonth()+1)} · bấm để điền</button>`})()}
   <div class="em" data-em></div>${more.length?`<button class="lmore" data-more>+ Thêm màu khác của ${esc(F[l.fab]?.code||'')} <small>(còn ${more.length} màu: ${esc(more.slice(0,4).map(c=>c||'không màu').join(', '))}${more.length>4?'…':''})</small></button>`:''}`:''}</div>`}).join('');
  bSums();bMissUI();renderHolds();try{qkBan()}catch{}}

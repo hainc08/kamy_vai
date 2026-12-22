@@ -190,6 +190,10 @@ function daySum(a,z=a+864e5){const inR=t=>t>=a&&t<z;const S={out:0,nOut:0,ret:0,
 function tillOpen(c,d,a){const counted=+c?.counted||0;if(!c)return{counted,more:0,open:0};const t=new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)).getTime(),from=Math.min(Math.max(+c.at||0,t),t+864e5),more=from<a?daySum(from,a).netC:0;return{counted,more,open:counted+more}}
 /* giá vải của một cây theo phiếu nhập, không gồm cước (CR-022); không rõ phiếu nhập thì lấy giá vốn */
 function fabPrice(r){const m=r&&MV.find(x=>x.id===r.src&&x.type==='in'),k=codeKey(F[r?.fab]?.code),b=m&&(m.buy||[]).find(b=>codeKey(b.code)===k),q=b?(m.lines||[]).reduce((s,l)=>s+(l.fab===r.fab?+l.qty||0:0),0):0,v=q>0?Math.round((+b.vnd||0)/q):0;return v>0?v:Math.round(+r?.cost||0)}
+/* giá theo nhóm khách (CR-033): khách sỉ lấy giá sỉ, khách lẻ lấy giá lẻ; chưa chọn nhóm thì 0. Khách sỉ mà mẫu chưa có giá sỉ cũng là 0, không lấy giá lẻ */
+const tierPrice=(fab,pid=BP)=>{const t=PA[pid]?.tier;return t==='si'?+F[fab]?.priceSi||0:t==='le'?+F[fab]?.price||0:0};
+/* giá niêm yết cho người không được sửa giá */
+const listPrice=(fab,pid=BP)=>PA[pid]?.tier==='si'?tierPrice(fab,pid):+F[fab]?.price||0;
 /* giá lần bán gần nhất của đúng mã cho đúng khách (phiếu sửa giữ ngày gốc, ghi lúc sửa ở edAt nên vẫn tính là mới nhất); cùng màu trước, không có thì cùng mã màu khác */
 function lastSale(fab,color){if(!BP||!fab)return null;let same=null,any=null;const tm=m=>+m.edAt||+m.at||0;for(const m of MV)if(m.type==='out'&&m.partner===BP&&!m.liq)for(const l of m.lines||[])if(l.fab===fab&&+l.price>0){const o={price:+l.price,at:m.at,no:m.no,t:tm(m)};if(color!=null&&l.color===color&&(!same||o.t>same.t))same=o;if(!any||o.t>any.t)any=o}
  return same?{...same,same:true}:any?{...any,same:false}:null}/* ---------- rà soát dữ liệu (CR-023, docs/02 mục 17) ----------
