@@ -10,7 +10,7 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Tắt mạng, mở lại: app báo đúng, có mạng lại thì đồng bộ.
 - ☐ Ảnh: chụp/tải ảnh phiếu, ảnh hiện lại sau khi tải lại trang (route `/_blob/`).
 - ☐ Tải Excel, PDF về máy được (`downloads`).
-- ☐ In nhiệt (CR-032), trên máy in thật K80 và K58: hóa đơn vừa khổ, không cắt chữ hai mép, không xoay ngang; tem gói không có giá. Điện thoại: Lưu ảnh rồi in bằng app của máy in Bluetooth.
+- ☐ In nhiệt (CR-032), trên máy in thật K80 và K58: hóa đơn vừa khổ, không cắt chữ hai mép, không xoay ngang; tem gói không có giá. Điện thoại Android, iPhone: bấm In, đổi máy in trong hộp in vẫn ra phiếu (không ra màn hình app); Lưu ảnh rồi in bằng app của máy in Bluetooth.
 - ☐ Micro: nói thay gõ chạy, hoặc nút micro bị ẩn nếu không làm.
 - ☐ AI: gửi một câu lệnh, gửi ảnh phiếu → app đọc ra được; khóa API không xuất hiện trong mã trang (xem nguồn trang).
 - ☐ Nút "Copy link" chép địa chỉ web mới, không còn link claude.ai.

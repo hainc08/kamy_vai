@@ -17,7 +17,8 @@ async function mo(viewport) {
   await put('moves', 'mv2', { type: 'in', no: 'N0001', at, total: 100000, lines: [{ fab: 'f1', color: 'Đen', qty: 2, price: 50000, lens: [1, 1] }] });
   await put('moves', 'mv3', { type: 'ret', no: 'T0001', at, partner: 'k1', sub: 112000, total: 112000, lines: [{ fab: 'f1', color: 'Đen', qty: 2, price: 56000, lens: [2] }] });
   const app = await openApp(s.url, { viewport });
-  return { p: app.page, app, dong: async () => { await app.close(); await s.stop(); } };
+  const xoa = async (c, id) => assert.equal((await api(s.url, '/api/delete', { body: { c, id } })).status, 200);
+  return { p: app.page, app, put, xoa, dong: async () => { await app.close(); await s.stop(); } };
 }
 const phieu = async (p, id) => { await p.evaluate(i => window.__kamy.slipView(i), id); await p.waitForSelector('#sh .inv'); };
 
@@ -28,23 +29,23 @@ test('hóa đơn nhiệt đủ số tiền; tem gói không có giá, tiền, gh
     assert.equal(await p.locator('#sh [data-th]').count(), 0, 'phiếu nhập không có nút');
     await phieu(p, 'mv3');
     await p.click('#sh [data-th]');
-    assert.match(await p.textContent('#sh2 .th'), /Phiếu khách trả vải[\s\S]*T0001[\s\S]*112\.000/);
+    assert.match(await p.textContent('#sh2 .thx'), /Phiếu khách trả vải[\s\S]*T0001[\s\S]*112\.000/);
     await p.click('#sh2 [data-n]');
     await phieu(p, 'mv1');
     await p.click('#sh [data-th]');
-    const tran = () => p.evaluate(() => { const t = document.querySelector('#sh2 .th'), r = t.getBoundingClientRect(); return [...t.querySelectorAll('*')].some(x => x.getBoundingClientRect().right > r.right + 1) || t.scrollWidth > t.clientWidth; });
+    const tran = () => p.evaluate(() => { const t = document.querySelector('#sh2 .thx'), r = t.getBoundingClientRect(); return [...t.querySelectorAll('*')].some(x => x.getBoundingClientRect().right > r.right + 1) || t.scrollWidth > t.clientWidth; });
     for (const [sz, mm] of [['80', 72], ['58', 48]]) {
       await p.click(`#sh2 [data-ts="${sz}"]`);
       await p.click('#sh2 [data-tk="bill"]');
-      const w = await p.evaluate(() => document.querySelector('#sh2 .th').offsetWidth);
+      const w = await p.evaluate(() => document.querySelector('#sh2 .thx').offsetWidth);
       assert.ok(Math.abs(w - mm * 96 / 25.4) <= 1, sz + ': ' + w);
-      const bill = await p.textContent('#sh2 .th');
+      const bill = await p.textContent('#sh2 .thx');
       for (const r of [/Shop Thử/, /0900000001/, /B0001/, /Khách <b>Thử<\/b>/, /25 m × 56\.000/, /1\.400\.000/, /Chiết khấu/, /1\.325\.000/, /Đã trả\s*325\.000/, /Còn nợ đơn này\s*1\.000\.000/]) assert.match(bill, r);
       assert.doesNotMatch(bill, /31\.234|780\.850|Tổng công nợ/);
       assert.equal(await tran(), false, 'hóa đơn K' + sz + ' tràn');
       await p.click('#sh2 [data-tk="tem"]');
-      const tem = await p.textContent('#sh2 .th');
-      for (const r of [/Shop Thử/, /Khách <b>Thử<\/b>/, /0900000000/, /2 Phố Thử/, /B0001/, /K01/, /Đen/, /25 m · 2 cây/, /Tổng số cây\s*2/]) assert.match(tem, r);
+      const tem = await p.textContent('#sh2 .thx');
+      for (const r of [/Shop Thử/, /Khách <b>Thử<\/b>/, /0900000000/, /2 Phố Thử/, /B0001/, /K01/, /Đen/, /25 m · 1 cây \+ 1 khúc cắt/, /Tổng\s*1 cây \+ 1 khúc cắt/]) assert.match(tem, r);
       assert.doesNotMatch(tem, /56|\d\.000|nợ|Đã trả|Tổng cộng|đ\b.*\d{3}/);
       assert.equal(await tran(), false, 'tem K' + sz + ' tràn');
     }
@@ -71,7 +72,8 @@ test('nhớ khổ giấy trên máy; In ra đúng khổ, chỉ có phiếu; in x
     const pdf = (await p.pdf({ preferCSSPageSize: true })).toString('latin1');
     assert.equal((pdf.match(/\/Type\s*\/Page\b/g) || []).length, 1, 'vừa một trang');
     const box = pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/);
-    assert.ok(Math.abs(box[1] - 58 / 25.4 * 72) < 1.5, 'rộng 58 mm: ' + box[1]); // trình duyệt báo afterprint sau khi in
+    assert.ok(Math.abs(box[1] - 58 / 25.4 * 72) < 1.5, 'rộng 58 mm: ' + box[1]);
+    await p.click('#sh2 [data-n]');
     assert.equal(await p.evaluate(() => !!document.querySelector('#thp') || !!document.querySelector('#thcss') || document.body.classList.contains('thon')), false);
     assert.deepEqual(app.errors, []);
   } finally { await dong(); }
@@ -88,7 +90,7 @@ test('lưu ảnh, lưu PDF đúng khổ và tên file', async () => {
     const luu = async k => { const [d] = await Promise.all([p.waitForEvent('download'), p.click(`#sh2 [data-tf="${k}"]`)]); return d.suggestedFilename(); };
     assert.equal(await luu('png'), 'hoa-don-b0001-k80.png');
     const cv = await p.evaluate(() => window.__cv);
-    assert.ok(Math.abs(cv[0] - 1152) < 8 && cv[2] === 'th th80', cv.join());
+    assert.ok(Math.abs(cv[0] - 1152) < 8 && cv[2] === 'thx th80', cv.join());
     await p.click('#sh2 [data-ts="58"]');
     await p.click('#sh2 [data-tk="tem"]');
     assert.equal(await luu('pdf'), 'tem-b0001-k58.pdf');
@@ -97,5 +99,67 @@ test('lưu ảnh, lưu PDF đúng khổ và tên file', async () => {
     assert.ok(o.format[1] > 58 && i[0] === 5 && i[2] === 48 && i[1] + i[3] <= o.format[1], JSON.stringify([o, i]));
     assert.equal(await p.locator('#thp').count(), 0);
     assert.deepEqual(app.errors, []);
+  } finally { await dong(); }
+});
+
+// ---------- sau rà CR-032 ----------
+const mu = p => p.click('#sh [data-th]');
+const chu = p => p.innerText('#sh2 .thx').then(t => t.replace(/\s+/g, ' '));
+
+test('tem của phiếu lập từ đơn bàn giao lấy điện thoại, địa chỉ giao, kể cả sau khi Sửa phiếu; đổi sang khách khác thì không', async () => {
+  const { p, put, app, dong } = await mo({ width: 390, height: 844 });
+  try {
+    await put('voids', 'cu', { at, no: 'B0000', type: 'out', repId: 'mv1', m: { type: 'out', no: 'B0000', at, partner: 'k1', total: 1, lines: [] } });
+    await p.reload(); await p.waitForFunction(() => window.__kamy?.MV.length === 3);
+    const tem = async (don) => { await p.evaluate(d => { window.__kamy.RAW.DL.d1 = d; }, don); await phieu(p, 'mv1'); await mu(p); await p.click('#sh2 [data-tk="tem"]'); const t = await chu(p); await p.click('#sh2 [data-n]'); return t; };
+    const don = { st: 'done', move: 'cu', partner: 'k1', phone: '0988888888', addr: 'Kho giao khác', lines: [] };
+    assert.match(await tem(don), /0988888888 Kho giao khác/);
+    assert.match(await tem({ ...don, partner: 'k9' }), /0900000000 2 Phố Thử/);
+    assert.deepEqual(app.errors.filter(e => !/api\/events$/.test(e)), []);
+  } finally { await dong(); }
+});
+
+test('tem tách cây nguyên, khúc cắt, hàng không chia cây', async () => {
+  const { p, put, dong } = await mo({ width: 390, height: 844 });
+  try {
+    await put('moves', 'mv4', { type: 'out', no: 'B0004', at, total: 100, sub: 100, lines: [{ fab: 'f1', color: 'Đỏ', qty: 100, price: 1, cuts: [{ roll: 'a', qty: 50, whole: true }, { roll: 'b', qty: 50, bulk: true }] }] });
+    await p.waitForFunction(() => window.__kamy.MV.some(m => m.id === 'mv4'));
+    await phieu(p, 'mv4'); await mu(p); await p.click('#sh2 [data-tk="tem"]');
+    const t = await chu(p); assert.match(t, /Khách lẻ/); assert.match(t, /100 m · 1 cây \+ 50 m không chia cây/);
+  } finally { await dong(); }
+});
+
+test('afterprint đến sớm vẫn in được; bấm ra ngoài thì dọn sạch', async () => {
+  const { p, dong } = await mo({ width: 1280, height: 860 });
+  try {
+    await p.evaluate(() => { window.print = () => {}; });
+    await phieu(p, 'mv1'); await mu(p); await p.click('#sh2 [data-tp]');
+    await p.evaluate(() => dispatchEvent(new Event('afterprint'))); // Android: báo in xong trước khi chọn máy in
+    const pdf = (await p.pdf({ preferCSSPageSize: true })).toString('latin1');
+    assert.ok(Math.abs(pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+)/)[1] - 80 / 25.4 * 72) < 1.5);
+    await p.mouse.click(5, 5);
+    assert.deepEqual(await p.evaluate(() => [document.querySelector('#ov2').classList.contains('on'), !!document.querySelector('#thp'), !!document.querySelector('#thcss'), document.body.classList.contains('thon')]), [false, false, false, false]);
+  } finally { await dong(); }
+});
+
+test('phiếu bị máy khác hủy khi hộp in đang mở: báo và không in', async () => {
+  const { p, xoa, dong } = await mo({ width: 390, height: 844 });
+  try {
+    await p.evaluate(() => { window.__in = 0; window.print = () => { window.__in++; }; });
+    await phieu(p, 'mv1'); await mu(p); await xoa('moves', 'mv1');
+    await p.waitForFunction(() => !window.__kamy.MV.some(m => m.id === 'mv1'));
+    await p.click('#sh2 [data-tp]'); await p.waitForFunction(() => /máy khác/.test(document.querySelector('#toast').textContent));
+    assert.equal(await p.evaluate(() => window.__in), 0); assert.equal(await p.isVisible('#sh2'), false);
+  } finally { await dong(); }
+});
+
+test('đang lưu ảnh thì các nút khác chờ, không mất file', async () => {
+  const { p, dong } = await mo({ width: 390, height: 844 });
+  try {
+    await p.route(/html2canvas/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.html2canvas=async el=>{await new Promise(k=>setTimeout(k,600));window.__con=(window.__con??true)&&el.isConnected;const c=document.createElement("canvas");c.width=c.height=9;return c}' }));
+    await p.route(/jspdf/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.jspdf={}' }));
+    await phieu(p, 'mv1'); await mu(p);
+    const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { for (const q of ['[data-tf="png"]', '[data-tf="pdf"]', '[data-n]']) document.querySelector('#sh2 ' + q).click(); })]);
+    assert.equal(d.suggestedFilename(), 'hoa-don-b0001-k80.png'); assert.equal(await p.evaluate(() => window.__con), true);
   } finally { await dong(); }
 });

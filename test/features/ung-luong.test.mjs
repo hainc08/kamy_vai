@@ -67,7 +67,7 @@ test('bỏ lần ứng ghi nhầm cần mật mã; ứng đã trừ thì không 
   await mo(); await p.fill('[data-sti="0"][data-stk="name"]', 'Hoa mới'); await cho(p, /chưa trừ.*Hoa.*300\.000 đ/, '[data-stlac]');
   await p.fill('[data-sti="0"][data-stk="name"]', 'Hoa'); await cho(p, /300\.000 đ/, '[data-stdue="0"]');
   await p.click('[data-stbo="u2"]'); await nhapPin(p); await p.waitForFunction(() => !window.__kamy.EX.some((e) => e.id === 'u2'));
-  assert.equal((await dbCho((o) => !o.u2)).u2, undefined); assert.equal(await soLuong(p), '7.000.000');
+  assert.equal((await dbCho((o) => o.u1 && !o.u2)).u2, undefined); assert.equal(await soLuong(p), '7.000.000');
   await p.evaluate(() => window.__kamy.expForm('u1')); await cho(p, /Đã trừ vào lương/, '#sh'); assert.equal(await p.locator('#sh [data-sv], #sh [data-del]').count(), 0);
 }, {
   u1: { cat: 'salary', adv: 'Hoa', amount: 100000, method: 'cash', partner: '', note: 'Ứng lương Hoa', at: Date.now() - 9e8 },

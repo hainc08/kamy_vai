@@ -3,7 +3,7 @@
 - **Ngày nhận**: 22/12/2026
 - **Người yêu cầu**: chủ dự án (chọn từ danh sách gợi ý, mục 7)
 - **Trạng thái**: đã duyệt 22/12/2026, đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Gộp qua dev**: 22/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -39,7 +39,8 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - Hóa đơn nhiệt gồm: tên shop, điện thoại, địa chỉ; số phiếu, ngày, khách; từng dòng mã, màu, số mét × giá = tiền; tổng, đã trả, còn nợ của phiếu. Không in giá vốn.
 - Không tự hỏi in sau mỗi lần bán; bấm khi cần.
 - Hóa đơn theo ngôn ngữ phiếu bán trong Cài đặt, có số mét từng cây, ghi chú và lời chào cuối phiếu như phiếu trên màn hình. Tem luôn tiếng Việt, không có ghi chú phiếu (ghi chú có thể nhắc giá).
-- Phiếu lập từ đơn bàn giao: tem lấy điện thoại, địa chỉ giao của đơn; không có thì lấy của khách.
+- Phiếu lập từ đơn bàn giao: tem lấy điện thoại, địa chỉ giao của đơn; không có thì lấy của khách. Sửa phiếu xong vẫn vậy; đổi sang khách khác thì lấy của khách mới.
+- Tem đếm riêng cây nguyên, khúc cắt, và số lượng tồn kỳ trước không chia cây.
 - Giấy ngắn hơn khổ ngang thì chừa trắng cho dài hơn một chút, để máy in không tự xoay trang.
 - Ai xem được phiếu thì in được, không thêm quyền mới.
 
@@ -55,7 +56,7 @@ Người viết CR tự chọn, chủ dự án sửa được:
 - [x] Tem gói không có giá, tiền
 - [x] Khổ đã chọn được nhớ trên máy
 
-Đã thử bằng hộp in của Chrome ra PDF; **chưa thử trên máy in nhiệt thật**.
+Đã thử bằng hộp in của Chrome ra PDF; **chưa thử trên máy in nhiệt thật và hộp in của điện thoại**.
 
 ## Tiến độ
 
