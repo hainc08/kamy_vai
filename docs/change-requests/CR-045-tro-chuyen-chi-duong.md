@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 23/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 23/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -35,16 +35,17 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Gõ "xem công nợ khách Lan": nút có số nợ, bấm mở trang của Lan
-- [ ] Khách ở chi nhánh: bấm thì chuyển sang chi nhánh rồi mở
-- [ ] Tên nhân viên, mã vải, số phiếu, tên màn: đều ra nút đúng
-- [ ] Bán hàng không có quyền báo cáo: hỏi báo cáo thì báo chưa được cấp quyền
-- [ ] Người giao, người cắt mở được trò chuyện, chỉ thấy việc của mình
+- [x] Gõ "xem công nợ khách Lan": nút có số nợ, bấm mở trang của Lan
+- [x] Khách ở chi nhánh: bấm thì chuyển sang chi nhánh rồi mở
+- [x] Tên nhân viên, mã vải, số phiếu, tên màn: đều ra nút đúng
+- [x] Bán hàng không có quyền báo cáo: hỏi báo cáo thì báo chưa được cấp quyền
+- [x] Người giao, người cắt mở được trò chuyện, chỉ thấy việc của mình
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | sửa sau soát độc lập: đang làm phiếu dở mà bấm mục ở nơi khác thì hỏi trước; chỉ 40 tin gần nhất còn nút bấm để ô trò chuyện vẽ nhanh |
 | prod | | | |

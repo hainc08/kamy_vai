@@ -14,10 +14,11 @@ $('#mpa').onended=()=>mPlay(MI+1);$('#mpn').onclick=()=>mPlay(MI+1);$('#mpa').on
 /* trò chuyện AI: hỏi cách dùng app, nghiệp vụ shop, gợi ý nhạc */
 let CH=MLS.get('mchat',[]),chBusy=false;const chSave=()=>MLS.set('mchat',CH.slice(-200));
 function chatRender(){const box=$('#mchat');if(!box)return;const ids=new Set(HELP.map(h=>h.id));
- box.innerHTML=CH.length?CH.map((m,i)=>`<div class="msg ${m.r==='user'?'u':'a'}">${m.err&&!m.t?'':`<span class="pv">${m.r==='user'?esc(m.t||'…'):hcFmt(m.t||'…')}</span>`}${(m.tours||[]).map(tourBtn).join('')}${(m.files||[]).length?`<div class="mfl">📎 ${m.files.map(esc).join(', ')}</div>`:''}${(m.links||[]).map(q=>`<a class="chip" target="_blank" rel="noopener" href="${esc(ytUrl(q))}">▶ YouTube: ${esc(q)}</a>`).join('')}${(m.see||[]).filter(x=>ids.has(x)).map(x=>`<button class="chip" data-mhelp="${x}">📖 ${esc(HELP.find(h=>h.id===x).t)}</button>`).join('')}${m.err?`<div class="note" style="margin-top:6px">${m.err}</div>`:''}<button class="md" data-cdel="${i}">Xóa</button></div>`).join('')
- :'<p class="hint">Chưa có tin nhắn nào. Ví dụ: "bán nguyên cây làm sao?", "cách tính giá vốn khi nhập theo yard", "gợi ý vài bài nhạc nhẹ để mở trong shop".</p>';
+ box.innerHTML=CH.length?CH.map((m,i)=>`<div class="msg ${m.r==='user'?'u':'a'}">${m.err&&!m.t?'':`<span class="pv">${m.r==='user'?esc(m.t||'…'):hcFmt(m.t||'…')}</span>`}${tdBtns(m,i)}${(m.tours||[]).map(tourBtn).join('')}${(m.files||[]).length?`<div class="mfl">📎 ${m.files.map(esc).join(', ')}</div>`:''}${(m.links||[]).map(q=>`<a class="chip" target="_blank" rel="noopener" href="${esc(ytUrl(q))}">▶ YouTube: ${esc(q)}</a>`).join('')}${(m.see||[]).filter(x=>ids.has(x)).map(x=>`<button class="chip" data-mhelp="${x}">📖 ${esc(HELP.find(h=>h.id===x).t)}</button>`).join('')}${m.err?`<div class="note" style="margin-top:6px">${m.err}</div>`:''}<button class="md" data-cdel="${i}">Xóa</button></div>`).join('')
+ :'<p class="hint">'+(isWorker(myRole)?'Gõ hoặc nói tên khách, mã vải, số đơn của bạn là hiện nút để bấm vào.':'Gõ hoặc nói tên khách, nhà cung cấp, mã vải, số phiếu, tên nhân viên hay tên việc là hiện nút để bấm vào. Ví dụ: "công nợ khách Lan", "A01", "chốt sổ", "bán nguyên cây làm sao".')+'</p>';
  box.scrollTop=box.scrollHeight}
-async function chatSend(t0){const ta=$('#mci');const A=AT.m.slice();const t=String(t0??ta?.value??'').trim()||(A.length?'Đọc giúp tôi file này.':'');if(!t||chBusy)return;if(!sample)return toast('AI chưa sẵn sàng trên máy này');
+async function chatSend(t0){const ta=$('#mci');const A=AT.m.slice();const t=String(t0??ta?.value??'').trim()||(A.length?'Đọc giúp tôi file này.':'');if(!t||chBusy)return;
+ /* chỉ đường trước, không cần AI (CR-045) */if(!A.length){chBusy=true;try{if(await tdAsk(t)){if(ta)ta.value='';return}}finally{chBusy=false}}if(!sample)return toast('AI chưa sẵn sàng trên máy này nên chưa đọc được file. Gõ tên khách, mã vải, tên việc thì vẫn tìm được.',5000);
  chBusy=true;if(ta)ta.value='';const {imgs,txt}=atSplit(A);AT.m=[];atDraw('m');CH.push({r:'user',t,at:Date.now(),files:A.map(a=>a.name).slice(0,10)});const me_={r:'assistant',t:'',at:Date.now(),links:[],see:[],tours:[]};CH.push(me_);chatRender();
  const hist=CH.slice(-21,-1).filter(m=>m.t).map(m=>({role:m.r,content:m.t}));while(hist.length&&hist[0].role!=='user')hist.shift();
  const guide=`(Hướng dẫn cho trợ lý: Bạn là trợ lý thân thiện trong phần mềm "Kamy vải", app quản lý cửa hàng bán vải "${SHOP.name||'Kamy vải'}". Người đang dùng: ${isOwn?'admin':full?'chủ shop':'nhân viên'}. Trả lời tiếng Việt, ngắn gọn, dễ hiểu cho người ít học, tự nhiên như trò chuyện. Được in đậm tên nút bằng **…**, không dùng Markdown khác.
@@ -46,7 +47,7 @@ const MIC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="c
 function openMusic(tab,q){tPush();sheet(`<div class="mus"><h2 style="margin:0 0 10px">🎵 Nghe nhạc · Trò chuyện AI</h2>
  <div class="seg" id="mtab"><button data-m="chat">Trò chuyện AI</button><button data-m="lib">Thư viện nhạc</button><button data-m="yt">Tìm YouTube</button></div>
  <div id="m-chat" hidden>
-  <div class="row" style="justify-content:space-between;align-items:center"><span class="hint" style="margin:0;flex:1">Hỏi cách dùng app, cách làm việc trong shop, hoặc nhờ gợi ý nhạc.</span><button class="btn g s" id="mclr">Xóa hết</button></div>
+  <div class="row" style="justify-content:space-between;align-items:center"><span class="hint" style="margin:0;flex:1">Gõ hoặc nói thứ cần xem, bấm vào nút hiện ra là tới đúng chỗ.</span><button class="btn g s" id="mclr">Xóa hết</button></div>
   <div id="mchat"></div>
   <div class="attl" id="math"></div><div class="bar" style="margin-top:8px"><label class="ib att" aria-label="Gắn ảnh hoặc file cho AI" title="Gắn ảnh, PDF, Excel">📎<input type="file" id="maif" accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt" multiple hidden></label><textarea id="mci" rows="1" class="grow" placeholder="Nhắn cho AI…" autocomplete="off" enterkeyhint="send"></textarea>${dict?`<button class="ib mic" data-mmic aria-label="Nói">${MIC}</button>`:''}<button class="ib" id="mcgo" aria-label="Gửi" style="background:#1d4ed8;border-color:#1d4ed8;color:#fff"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
  </div>
@@ -75,6 +76,7 @@ function openMusic(tab,q){tPush();sheet(`<div class="mus"><h2 style="margin:0 0 
   if('x' in b.dataset)return close();
   if(b.dataset.m)return mTab(b.dataset.m);
   if(b.id==='mcgo')return chatSend();
+  if(b.dataset.td){const [i,j]=b.dataset.td.split(':');return tdOpen(CH[+i]?.go?.[+j])}
   if('mmic' in b.dataset)return micGo(b,$('#mci'),'m');if('mmic2' in b.dataset)return micGo(b,$('#mq'),'m');
   if(b.dataset.mhelp){helpView();setTimeout(()=>{const d=$('#hp-'+b.dataset.mhelp);if(d){d.open=true;d.scrollIntoView({block:'start'})}},60);return}
   if(b.id==='mclr'){if(!CH.length)return;if(!await ask('Xóa toàn bộ cuộc trò chuyện với AI?','Xóa hết'))return;CH=[];chSave();return chatRender()}

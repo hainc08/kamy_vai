@@ -10,7 +10,7 @@ function tStash(){const sh=$('#sh'),on=$('#ov').classList.contains('on');const f
 function tBk(){const b=$('#shbk');if(!b)return;const t=TOOL&&TSTK.length?TSTK[TSTK.length-1]:null;const h=t&&t.h?(t.h.length>16?t.h.slice(0,15)+'…':t.h):'';b.lastChild.textContent=t?(t.on?'Quay lại'+(h?': '+h:''):'Quay lại việc cũ'):'Quay lại';b.classList.toggle('tbk',!!t)}
 function tPop(){const e=TSTK.pop(),sh=$('#sh');if(!e.on){TOOL=false;tBk();close0();window.scrollTo(0,e.y);return}
  sh.innerHTML='';sh.appendChild(e.f);sh.onclick=e.onclick;sh.oninput=e.oninput;sh.onkeydown=e.onkeydown;sh.onchange=e.onchange;sheetDirty=e.dirty;PIMG=e.pimg;TOOL=e.tool;$('#ov').classList.add('on');sh.scrollTop=e.st;window.scrollTo(0,e.y);tBk()}
-function sheet(h){if(TPEND&&Date.now()-TPEND<1500){TPEND=0;tStash();TOOL=true}else{TPEND=0;if(TOOL){TOOL=false;TSTK=[]}}sheetDirty=false;PIMG=[];$('#sh').innerHTML=h;$('#ov').classList.add('on');$('#sh').scrollTop=0;tBk()}
+function sheet(h){if(TPEND&&Date.now()-TPEND<1500){TPEND=0;tStash();TOOL=true}else{TPEND=0;if(TOOL){TOOL=false;TSTK=[]}}sheetDirty=false;PIMG=[];/* khung mới không chạy lệnh của khung cũ (CR-041) */const sh=$('#sh');sh.onclick=sh.oninput=sh.onkeydown=sh.onchange=null;sh.innerHTML=h;$('#ov').classList.add('on');$('#sh').scrollTop=0;tBk()}
 function close(){if(TOOL&&TSTK.length)return tPop();TOOL=false;TSTK=[];tBk();close0()}
 function close0(){BK=null;BKTC=0;$('#ov').classList.remove('on');$('#sh').innerHTML='';$('#sh').onclick=null;$('#sh').oninput=null;$('#sh').onkeydown=null;$('#sh').onchange=null}
 $('#sh').addEventListener('input',()=>sheetDirty=true);
@@ -25,7 +25,7 @@ $('#shhome').onclick=async()=>{if((sheetDirty||TSTK.some(x=>x.dirty))&&!await as
 $('header h1').onclick=()=>{if($('#ov').classList.contains('on'))return $('#shhome').click();show('kho');window.scrollTo(0,0)};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov2').classList.contains('on'))return $('#sh2 [data-n]')?.click();if($('#ov').classList.contains('on')&&!sheetDirty)close()});
 const need=()=>{if(!db){toast('Chưa kết nối dữ liệu. Hãy mở phần mềm trên claude.ai và đăng nhập.');return false}return true};
-const FABERR={'fab-lock':'mã vải đã có phiếu hoặc cây vải, không đổi được mã','fab-del':'mẫu vải đã có cây hoặc phiếu, không xóa được, chỉ dừng kinh doanh','fab-gone':'mẫu vải trong phiếu vừa bị xóa ở máy khác, chọn lại mẫu vải','fab-stock':'mã này còn hàng, đang chuyển hoặc khách đang giữ','fab-off':'mã vải này đã dừng kinh doanh, mở lại trước khi nhập'};
+const FABERR={'closed-day':'ngày này đã chốt sổ, bấm Lưu lại rồi nhập mật mã','held-stock':'hàng này đang giữ cho khách khác, bấm Lưu lại rồi nhập mật mã','fab-lock':'mã vải đã có phiếu hoặc cây vải, không đổi được mã','fab-del':'mẫu vải đã có cây hoặc phiếu, không xóa được, chỉ dừng kinh doanh','fab-gone':'mẫu vải trong phiếu vừa bị xóa ở máy khác, chọn lại mẫu vải','fab-stock':'mã này còn hàng, đang chuyển hoặc khách đang giữ','fab-off':'mã vải này đã dừng kinh doanh, mở lại trước khi nhập'};
 const wErr=e=>FABERR[e?.code]?FABERR[e.code]:e?.code==='sent-before'?'lần lưu trước đã vào sổ rồi, xem lại danh sách trước khi lưu thêm':e?.code==='conflict'?'máy khác vừa thay đổi dữ liệu này, kiểm tra lại rồi làm lại':e?.code==='dup-name'?'tên này đã có, ghi thêm chữ hoặc số để phân biệt':e?.code==='dup-code'?'mã vải này đã có, kiểm tra lại mã':e?.code==='incomplete'?'phiếu chưa đủ tên hoặc giá':e?.code==='pin-required'?'mật mã đã hết hạn, bấm lại và nhập mật mã':/perm|denied|forbid/i.test(String(e?.code||e?.message||e))?'bạn chưa có quyền ghi':e?.code==='session_expired'?'phiên đăng nhập đã hết, đăng nhập lại rồi lưu':e?.code==='unavailable'?'mất kết nối máy chủ, phiếu đã giữ ở đầu trang để làm lại':'máy chủ báo lỗi'+(e?.code?' ('+e.code+')':'')+', phiếu đã giữ ở đầu trang để làm lại';
 
 /* ---------- điều hướng ---------- */
@@ -33,7 +33,7 @@ const VIEWS=['kho','nhap','ban','khach','don','baocao','nhanvien','thuchi','bang
 const cur=()=>VIEWS.find(v=>$('#v-'+v).classList.contains('on'))||'kho';
 function show(v){if(!VIEWS.includes(v))v='kho';if(!viewOk(v)){if(v!=='kho')toast('Bạn chưa được cấp quyền xem mục này');v='kho'}$$('main>section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render(v);scrollTo(0,0)}
-function render(v=cur()){try{dvScope(v);inPass(({kho:renderKho,nhap:renderNhap,ban:renderBan,khach:renderPartners,don:renderSlips,baocao:renderReport,nhanvien:renderStaff,thuchi:renderThuChi,bangiao:renderBanGiao})[v])}catch(e){console.error(e)}try{renderWarn();auLater();dvHome()}catch(e){console.warn(e)}}
+function render(v=cur()){try{dvScope(v);inPass(({kho:renderKho,nhap:renderNhap,ban:renderBan,khach:renderPartners,don:renderSlips,baocao:renderReport,nhanvien:renderStaff,thuchi:renderThuChi,bangiao:renderBanGiao})[v])}catch(e){console.error(e)}try{renderWarn();auLater();dvHome();edwDraw()}catch(e){console.warn(e)}}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){close();show(b.dataset.v)}};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&g.dataset.go){close();show(g.dataset.go)}});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));

@@ -2,6 +2,10 @@
 let CL={};
 /* các ngày đã chốt của nơi đang xem: [[YYYYMMDD, bản ghi]], mới nhất trước. Mã ở chi nhánh có tiền tố (LT-008) */
 const clHere=()=>Object.entries(CL).map(([k,x])=>[k.slice(-8),x,k]).filter(([d,,k])=>k===(BR?BR+'_':'')+d).sort((x,y)=>y[0].localeCompare(x[0]));
+/* ngày của phiếu đã chốt sổ ở nơi đang xem (CR-041). Hôm nay đã chốt thì bán tiếp bình thường; ngày trước thì ghi thêm cần mật mã, server kiểm lại (server/an-toan.mjs) */
+const clOld=at=>ymd(at)<ymd()&&!!CL[dkey(at)];
+const clNote=at=>CL[dkey(at)]?` <b>Ngày ${fdate(at)} đã chốt sổ</b>, làm xong cần chốt lại ngày này.`:'';
+const clGate=(at,ten='khoản này')=>!clOld(at)||gate(`Ghi ${ten} vào ngày cũ?${clNote(at)}`,'Lưu');
 function closeDay(t0){const d0=new Date(t0||Date.now());const a=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime(),k=dkey(a),S=daySum(a),c=CL[k];
  const prev=clHere().find(([kk])=>kk<k.slice(-8)),T0=tillOpen(prev?.[1],prev?.[0],a),open0=c?c.opening:T0.open;
  sheet(`<h2>Chốt sổ cuối ngày</h2><label class="f" for="cd-d">Ngày</label><input id="cd-d" class="in" type="date" value="${new Date(a-new Date(a).getTimezoneOffset()*6e4).toISOString().slice(0,10)}">
@@ -27,4 +31,4 @@ function closeDay(t0){const d0=new Date(t0||Date.now());const a=new Date(d0.getF
    try{await navigator.clipboard.writeText(t);toast('Đã copy, dán vào Zalo')}catch{toast('Máy không cho copy tự động')}return}
   if(!('sv' in b.dataset)||!need())return;const r=calc();if(r.cnt==null)return toast('Đếm tiền mặt trong két rồi ghi vào ô "đếm thực tế"');
   busy(b,true);const d={date:k,opening:r.o,expected:r.exp,counted:r.cnt,diff:r.d,note:$('#cd-n').value.trim(),at:c&&r.cnt===+c.counted?c.at:Date.now()/* số đếm không đổi: vẫn là lần đếm cũ (CR-022) */,by:myName,sum:{out:S.out,nOut:S.nOut,inC:S.inC+S.oiC,inT:S.inT+S.oiT,outC:S.outC+S.exC+S.ivC,outT:S.outT+S.exT+S.ivT,debt:S.debt}};
-  try{await db.doc('closings/'+k).set(d);CL[k]=d;logIt('close',fdate(a)+' · '+(Math.abs(r.d)<1?'khớp két':(r.d>0?'dư ':'thiếu ')+money(Math.abs(r.d)))+(c?' (chốt lại)':''),k);toast('Đã chốt sổ '+fdate(a));closeDay(a)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
+  try{await db.doc('closings/'+k).set(d);CL[k]=d;logIt('close',fdate(a)+' · '+(Math.abs(r.d)<1?'khớp két':(r.d>0?'dư ':'thiếu ')+money(Math.abs(r.d)))+(c?' (chốt lại)':''),k);toast('Đã chốt sổ '+fdate(a));/* đã sang việc khác trong lúc lưu thì không bật khung này lên lại */if(b.isConnected)closeDay(a)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}

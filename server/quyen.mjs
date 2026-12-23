@@ -28,6 +28,7 @@ const SET = {
   holds: ['b_out', 'd_cancel'],
   funds: ['p_pay'],
   closings: ['p_pay', 'r_view'],
+  porders: ['n_in'],
 };
 const DEL = {
   fabrics: ['k_edit'],
@@ -288,7 +289,7 @@ export function needsPin(c, data, prev, del, rolls) {
   switch (c) {
     case 'chat': return false;
     case 'fabrics': return !!del || offMoved(data, prev);
-    case 'funds': return !!del;
+    case 'funds': return !!del || !!prev && !sameExcept(data, prev, 'imgs', 'note');
     // Dòng tồn kỳ trước chưa bán: giao diện đưa về 0 không hỏi mật mã (web/js/20-kho.js).
     case 'rolls': return !!del && !(prev?.open && prev.bulk && near(prev.left, prev.len));
     case 'moves':

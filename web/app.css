@@ -71,6 +71,7 @@ h2{font-size:24px;margin:6px 0 12px;line-height:1.15}h3{font-size:18px;margin:16
 .trbox .nay{background:var(--soft);border-color:var(--line);color:var(--ink)}
 .gtw{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .trbox .red{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.edw>div{background:#fee2e2;border:2px solid #dc2626;color:#991b1b;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:15px;line-height:1.4}.edw small{display:block;margin:2px 0 8px}
 .trbox .hot{background:linear-gradient(90deg,#ea580c,#f59e0b);border-color:#c2410c;color:#fff;animation:trpulse 1.4s ease-in-out infinite}
 @keyframes trpulse{0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,.55)}50%{box-shadow:0 0 0 9px rgba(234,88,12,0)}}
 @media (prefers-reduced-motion:reduce){.trbox .hot{animation:none}}
@@ -194,6 +195,8 @@ body.touron main{padding-bottom:230px}body.touron #sh{padding-bottom:230px}
 .ln1 select{font-size:18px;font-weight:800;color:#0f172a;border:2px solid #0f172a;border-radius:12px;background:#fff;min-height:52px}
 .ln1 select[data-k=color]{border-color:var(--ac,#db2777);color:var(--ac,#db2777);background:#fff5f9}
 .ln1 select[data-k=color]:not(:disabled):invalid,.ln1 select[data-k=color] option[value=""]{color:#64748b}
+.fpb{display:block;width:100%;min-height:52px;padding:8px 34px 8px 12px;font:inherit;font-size:18px;font-weight:800;color:#0f172a;text-align:left;text-transform:none;letter-spacing:0;border:2px solid #0f172a;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230f172a' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;overflow-wrap:anywhere;cursor:pointer}
+.fpl{display:grid;gap:6px;margin-top:10px;max-height:min(56vh,520px);overflow:auto}.fpi{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:8px 12px;font:inherit;font-size:16px;text-align:left;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;cursor:pointer}.fpi span{overflow-wrap:anywhere}.fpi small{flex:none;color:var(--mut)}.fpi small.z{color:#b91c1c}.fpi.on{border:2px solid #0f172a}.kmore{grid-column:1/-1;justify-self:center}
 .ln1 select:focus{outline:3px solid rgba(219,39,119,.25)}
 #nblocks [data-bk=code]{font-size:19px;font-weight:900;letter-spacing:.5px;border:2px solid #0f172a;border-radius:12px;text-transform:uppercase}
 #nblocks [data-bk=name]{font-weight:700}
@@ -354,7 +357,7 @@ table.it,.it thead,.it tbody{display:block}
 .dvt{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:#e5e7eb;color:#374151;vertical-align:2px;white-space:nowrap}.dvt.wait{background:#dbeafe;color:#1e40af}.dvt.sent{background:#fef3c7;color:#92400e}.dvt.ask{background:#fee2e2;color:#991b1b}.dvt.done{background:#dcfce7;color:#166534}.dvt.cancel{background:#f3f4f6;color:#6b7280}.dvt.mv{background:#f3e8ff;color:#6b21a8}
 .dvk{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 12px;font-size:15px}.dvk span{color:var(--mut)}.dvk b{font-weight:600;overflow-wrap:anywhere}.dvh div{padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px;overflow-wrap:anywhere}.dvh small{color:var(--mut)}
 /* Đơn giao của tôi: màn duy nhất của nhân viên giao */
-body.work #nav,body.work #brbar,body.work #mp,body.work header .ib,body.work main>section{display:none!important}body.giao #v-giao,body.cat #v-cat{display:block!important;--sc:#0f766e;--sb:#eef8f6;--st:#dff1ee}body.work{padding-bottom:0}body.work #who{min-height:44px}
+body.work #nav,body.work #brbar,body.work #mp,body.work header .ib:not(#mus),body.work main>section{display:none!important}body.giao #v-giao,body.cat #v-cat{display:block!important;--sc:#0f766e;--sb:#eef8f6;--st:#dff1ee}body.work{padding-bottom:0}body.work #who{min-height:44px}
 #wk-n,#ct-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}#wk-n div,#ct-n div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}#wk-n b,#ct-n b{display:block;font-size:26px}#wk-n span,#ct-n span{font-size:13px;color:var(--mut)}
 #wk-l,#ct-l,.cwz{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}#wk-l .wkh,#wk-l .empty,#ct-l .wkh,#ct-l .empty{grid-column:1/-1;margin:8px 0 0}
 .wk{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0;overflow-wrap:anywhere}.wk.ok{opacity:.85}.wk h3{margin:0;font-size:20px}.wk .sb{color:var(--mut);font-size:13.5px}.wktel{display:inline-flex;align-items:center;min-height:44px;font-size:18px}
@@ -372,3 +375,11 @@ body.work #nav,body.work #brbar,body.work #mp,body.work header .ib,body.work mai
 .th-v{max-height:46dvh;overflow:auto;background:#e5e7eb;border-radius:12px;padding:10px;margin-top:10px}.th-v .thx{margin:0 auto;padding:8px 0;box-shadow:0 0 0 8px #fff}
 #thp{position:fixed;left:-12000px;top:0;background:#fff}
 @media print{body.thon{margin:0;padding:0;background:#fff;min-height:0}body.thon>*{display:none!important}body.thon>#thp{display:block!important;position:static;padding:2mm 0 0}body.thon>#thp .thx{margin:0 auto}}
+/* Tem QR cây vải, quét (CR-043) */
+.lb{display:flex;align-items:center;gap:2mm;padding:2.5mm 0;border-bottom:1px dashed #000;break-inside:avoid;line-height:1.25}.lb>div{min-width:0}.lb img{width:25mm;height:25mm;flex:none;image-rendering:pixelated}.th58 .lb img{width:21mm;height:21mm}.lbc{font-size:1.7em;line-height:1.1}.lbm{font-size:1.25em;font-weight:700}
+.lbl{max-height:34dvh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-top:10px}.lbl .fsck{display:flex;align-items:center;gap:8px;min-height:40px}
+.scv{margin:8px 0}.scv video{display:block;width:100%;max-height:44dvh;object-fit:cover;border-radius:14px;background:#000}.note.scx{background:#fee2e2;color:#991b1b;border-color:#fecaca}#bscan{margin:8px 0}
+/* Đơn đặt NCC (CR-044) */
+#npob{margin:8px 0;width:100%}.polate{border-left:4px solid #dc2626;background:#fef2f2}.por{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.por .row{margin:4px 0;flex-wrap:nowrap}.por .row .in{min-width:0!important}.poc{font-size:14px;font-weight:600;color:#1d4ed8}
+/* Nút chỉ đường trong ô trò chuyện (CR-045) */
+.tdgo{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:8px 12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;color:inherit;font:inherit}.tdgo>span:first-child{font-size:20px}.tdgo>span:last-child{min-width:0;overflow-wrap:anywhere}.tdgo b{display:block}.tdgo small{display:block;color:var(--mut)}.tdhit{outline:3px solid #2563eb;outline-offset:2px}

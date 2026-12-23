@@ -30,7 +30,10 @@ const BAN = async put => {
 test('sửa phiếu bán tháng trước: phiếu, tiền, phí ở nguyên ngày cũ, số phiếu không trùng phiếu đã hủy', () => shop(BAN, async p => {
   let truoc; for (const lan of [1, 2]) {
     await sua(p, lan === 1 ? 'm1' : await p.evaluate(() => window.__kamy.MV.find(m => m.type === 'out').id));
-    await p.waitForSelector('#bedit:not([hidden])'); assert.match(await p.innerText('#bedit'), /giữ ngày 13\/\d\d[\s\S]*Thu tiền/); await p.fill('#blines [data-k="price"]', lan === 1 ? '70000' : '80000'); await p.click('#bsave'); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+    await p.waitForSelector('#bedit:not([hidden])'); assert.match(await p.innerText('#bedit'), /giữ ngày 13\/\d\d[\s\S]*Thu tiền/); 
+    // app vẽ lại màn Bán ngay sau khi mở phiếu: máy gõ trúng lúc đó thì chữ rơi vào ô cũ, nên gõ tới khi phiếu nhận giá
+    const gia = lan === 1 ? '70000' : '80000'; for (let i = 0; i < 20 && await p.evaluate(() => String(window.__kamy.SL[0].price)) !== gia; i++) await p.fill('#blines [data-k="price"]', gia);
+    await p.click('#bsave'); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
     const r = await p.evaluate(cu => { const k = window.__kamy, m = k.MV.find(m => m.type === 'out'), d = new Date(); return { at: [m, ...k.PY, ...k.EX].map(x => x.at - cu), no: m.no, ed: Math.abs(Date.now() - m.edAt) < 60000, cu: k.pnl(cu - 1, cu + 1).sales, nay: k.pnl(new Date(d.getFullYear(), d.getMonth(), 1).getTime(), Infinity).sales, trung: k.VO.some(v => v.no === m.no) }; }, CU);
     assert.deepEqual([r.at, r.ed, r.cu, r.nay, r.trung], [[0, 0, 0], true, lan === 1 ? 700000 : 800000, 0, false]); assert.notEqual(r.no, truoc); truoc = r.no;
   }

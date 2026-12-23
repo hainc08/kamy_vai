@@ -62,7 +62,7 @@ async function obLoad(which,fs){const msg=$('#ob-'+which+'m');msg.hidden=false;m
 async function obSaveStock(btn){if(!need())return;const L=(OBS||[]).filter(x=>x.code&&(x.lens.length||x.bulk>0));if(!L.length)return;
  {const offs=offOf(L.map(x=>obFabOf(x.code)));if(offs.length)return toast('Mã '+offs.join(', ')+' đã dừng kinh doanh. Mở lại ở ⚙ Cài đặt › Mã dừng kinh doanh rồi nhập.',6000)}
  const at=obDate($('#ob-d').value?$('#ob-d').value.split('-').reverse().join('/'):'',Date.now());const old=MV.filter(m=>m.type==='open');
- if(old.length&&!await ask(`Đã có ${old.length} phiếu tồn đầu kỳ (${old.map(m=>m.no).join(', ')}). Nhập thêm phiếu nữa?`,'Nhập thêm',false))return;
+ if(old.length&&!await ask(`Đã có ${old.length} phiếu tồn đầu kỳ (${old.map(m=>m.no).join(', ')}). Nhập thêm phiếu nữa?`,'Nhập thêm',false))return;if(!await clGate(at,'tồn đầu kỳ'))return;
  busy(btn,true);try{const W=[],mref=db.collection('moves').doc(),lines=[],K=dec(defK())||0.9144;let total=0,nR=0,nF=0,nB=0;
   for(const x of L){let fab=obFabOf(x.code);const conv=x.unit==='yd',u=conv?'m':x.unit,cpu=conv?Math.round((x.cost||0)/K):(x.cost||0),ppu=conv?Math.round((x.price||0)/K):(x.price||0);
    if(!fab){const ref=db.collection('fabrics').doc();const d={code:x.code,name:x.name||x.code,comp:'',width:'',unit:u,cost:cpu,price:ppu,colors:x.color?[x.color]:[],min:0,note:'',imgs:[],at};W.push(ref.set(d));F[ref.id]=d;fab=ref.id;nF++}

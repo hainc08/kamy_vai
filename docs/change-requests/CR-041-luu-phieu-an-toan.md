@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 23/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 23/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -43,16 +43,17 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Máy khác vừa bán bớt: báo đúng số còn lại, không lưu
-- [ ] Bỏ dở phiếu sửa: dải đỏ hiện, Sửa tiếp mở đúng phiếu, Đưa về như cũ trả kho và nợ như trước
-- [ ] Bán lấn hàng giữ: không mật mã thì không lưu, kể cả gửi thẳng lên server
-- [ ] Ghi phiếu vào ngày đã chốt: phải có mật mã
-- [ ] Chốt sổ xong chuyển màn: không có lỗi trong console
+- [x] Máy khác vừa bán bớt: báo đúng số còn lại, không lưu
+- [x] Bỏ dở phiếu sửa: dải đỏ hiện, Sửa tiếp mở đúng phiếu, Đưa về như cũ trả kho và nợ như trước
+- [x] Bán lấn hàng giữ: không mật mã thì không lưu, kể cả gửi thẳng lên server
+- [x] Ghi phiếu vào ngày đã chốt: phải có mật mã
+- [x] Chốt sổ xong chuyển màn: không có lỗi trong console
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | sửa sau soát độc lập: cắt lẻ từ đúng cây khách khác đang giữ cũng phải có mật mã, máy tự chọn cây thì tránh cây đang giữ; sửa một khoản góp, rút quỹ đã ghi phải có mật mã; thời điểm sai dạng bị trả 400 |
 | prod | | | |

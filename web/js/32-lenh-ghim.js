@@ -42,13 +42,13 @@ async function sangBan(k){const ta=$('#'+k+'q'),t=ta.value.trim(),bao=h=>{const 
  if((AT.b.length||$('#bq').value.trim())&&!await ask('Ô lệnh ở màn Bán vải còn '+(AT.b.length?AT.b.length+' ảnh, file':'câu lệnh')+' chưa điền. Bỏ phần đó để làm lệnh này?','Bỏ, làm lệnh này'))return;
  if(!await dvFree())return;
  if(isTr()||BHOLD){if(SL.some(l=>l.fab)&&!await ask('Màn Bán vải đang có phiếu <b>'+(BHOLD?'lấy hàng khách giữ':'chuyển hàng')+'</b> làm dở. Bỏ phần đó để lập phiếu bán?','Bỏ, lập phiếu bán'))return;
-  SL=[newSL()];BP='';BLE=false;BHOLD='';BCH='';BX=newBX();TRX=newTRX()}
+  SL=[newSL()];BP='';BLE=false;BHOLD='';BCH=BDATE='';BX=newBX();TRX=newTRX()}
  AT.b=k==='n'?NAT:AT[k];atDraw('b');if(k==='n'){NAT=[];natDraw();$('#nsug').innerHTML=''}else{AT[k]=[];atDraw(k);KCODES=null}
  ta.value='';fit(ta);$('#'+k+'msg').hidden=true;if(k==='k')renderKho();
  show('ban');const q=$('#bq');q.value=t;fit(q);return runCmd('out')}
 function kMsg(h,ok){const b=$('#kmsg');b.hidden=!h;b.className='note'+(ok?' ok':'');b.innerHTML=h}
 async function khoGo(){const ta=$('#kq'),t=ta.value.trim(),A=AT.k;if(!t&&!A.length)return;const v=t?verbOf(t):null;if(v==='out')return sangBan('k');if(v)return sangNhap(v,'k');
- const n=norm(t),hits=$$('#klist [data-fab]').length,question=/\?|bao nhieu|\bnao\b|con khong|het chua|sap het|con lai|tong|\bmay\b|nhieu nhat|it nhat/.test(n);
+ const n=norm(t),hits=$('#klist [data-fab]')?KHIT:0,question=/\?|bao nhieu|\bnao\b|con khong|het chua|sap het|con lai|tong|\bmay\b|nhieu nhat|it nhat/.test(n);
  if(!A.length&&hits&&!question&&n.split(/\s+/).length<=3)return kMsg(`Đang lọc theo "<b>${esc(t)}</b>": ${hits} mẫu khớp. Muốn hỏi AI thì gõ thành câu hỏi, ví dụ: "${esc(t)} còn bao nhiêu mét?"`,true);
  if(!sample)return kMsg(hits?'':'Không có mẫu nào khớp. Máy này chưa dùng được AI để hỏi câu tự do.');
  const go=ta.closest('.bar').querySelector('.go');go.disabled=true;kMsg(A.length?'AI đang đọc '+A.length+' ảnh, file và xem kho…':'AI đang xem kho…');const {imgs,txt}=atSplit(A);

@@ -53,6 +53,8 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 - Phiếu: `sub` = Σ amt; `total = sub − disc`; `cost` = Σ cost dòng.
 - Giá tự điền (CR-033): `lastSale` (lần bán gần nhất cho đúng khách) → `tierPrice` (khách `si`: `priceSi`, khách `le`: `price`) → trống; thiếu quyền `b_price` thì cuối cùng lấy `listPrice`. Khách `si` mà mẫu chưa có `priceSi` thì luôn để trống. Chỉ là gợi ý, không đổi số đã lưu.
 - Bán dưới giá vốn (bất kỳ dòng nào giá < giá vốn) → cần PIN, phiếu có `liq:1` (Thanh lý).
+- Ngày bán (CR-042): để hôm nay thì `at` = lúc lưu; ngày khác thì 12:00 trưa ngày đó; không nhận ngày sau hôm nay. Tiền thu, phí vận chuyển, hoa hồng của phiếu cùng `at`. Sửa phiếu mà không đổi ngày thì giữ `at` gốc.
+- Ngay trước khi lưu, app hỏi server số còn lại của các cây trên phiếu (`/api/left`); thiếu thì không lưu. Lấy vào phần đang giữ, đang chờ giao của khách khác (kể cả cắt lẻ từ đúng cây đang giữ, dù tổng còn đủ), hoặc ghi vào ngày đã chốt của nơi đó, phải có PIN (CR-041).
 - Khách lẻ (`partner` rỗng, người bán tự chọn) phải trả đủ.
 - Phiếu mới `in`, `ret`, `rs` phải có `partner`; `in`, `out`, `ret`, `rs` phải có giá mọi dòng lớn hơn 0 (`in`: tiền vải từng khối, chưa kể cước, lớn hơn 0). Server cũng kiểm (`slipLack`), trừ admin, để khôi phục được sao lưu cũ (CR-008). Phiếu nhập cũ không ghi NCC giữ nguyên, vẫn coi như đã trả đủ.
 - Tiền khách đưa ghi thành `payments` (`dir:'in'`, `move` = id phiếu). Đã trả của phiếu = Σ payments gắn phiếu, không tính khoản gắn chi phí và khoản trả cước của phiếu nhập (`paidOf`).
@@ -197,6 +199,12 @@ Số tiền khoản lương = tổng các "Nhận thêm" dương
 
 ## 11.1. Nên nhập lại (`restock`, CR-029)
 Với từng mẫu ở nơi đang xem: `b30` = tổng số lượng các phiếu bán (`out`, kể cả thanh lý) trong 30 ngày gần nhất − số lượng khách trả lại (`ret`) trong 30 ngày đó; `q` = số còn (`stockOf`). Nên nhập khi `b30 ≥ 10` và `q ≤ b30 / 30 × 15` (đủ bán 15 ngày trở xuống). Còn đủ bán `q / (b30/30)` ngày (làm tròn xuống); gợi ý nhập `ceil(b30 − q)`.
+
+## 11.2. Đơn đặt NCC (`poLeft`, `poOpen`, `poMap`, CR-044)
+
+- Đã về của một dòng = tổng các dòng cùng mã, cùng màu trong phiếu nhập (`type:'in'`) có `po` = id đơn. Dòng không ghi màu nhận phần mà các dòng có màu cùng mã không nhận. Còn = max(0, đặt − đã về).
+- Đặt theo yard: phiếu nhập yard lấy số yard gốc, phiếu nhập mét chia 0,9144. Mẫu có đơn vị kho là yard: số trên phiếu nhập đã là yard, đặt theo mét thì nhân 0,9144. Đặt kg chỉ khớp mẫu tính kg.
+- Đơn đang về: chưa đóng và còn dòng thiếu. Không công thức tồn, nợ, quỹ, vốn, lãi lỗ nào đọc đơn đặt.
 
 ## 12. Chốt sổ cuối ngày (`daySum`, `closeDay`)
 Theo ngày: số phiếu bán, tiền bán, số lượng theo đơn vị, khách nợ thêm (Σ max(0, total − đã trả)), thu nợ cũ, tiền cọc; thu, chi, chi phí tách tiền mặt / chuyển khoản.

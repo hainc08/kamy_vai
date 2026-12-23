@@ -14,6 +14,7 @@ function cash0Form(back){if(!canFund())return toast('Bạn chưa được cấp 
   const dc=vc-C0.cash,db2=vb-C0.bank;if(Math.abs(dc)<1&&Math.abs(db2)<1){sheetDirty=false;return back?back():close()}
   if(((Math.abs(dc)>=1&&C0.cash)||(Math.abs(db2)>=1&&C0.bank))&&!await gate('Sửa tiền dư kỳ trước đã nhập? Vốn ban đầu và tồn quỹ đổi theo.','Sửa'))return;
   const dv=$('#c0-d')?.value,at0=dv?Math.min(Date.now(),new Date(dv+'T00:00').getTime()):0;
+  const cu=noT.map(a=>Math.min(at0||Date.now(),open0(a))).find(clOld);if(cu!=null&&!await clGate(cu,'tiền dư'))return;
   busy(b,true);try{const W=[],R0=[];for(const [acc,dd,v] of [['cash',dc,vc],['bank',db2,vb]]){if(Math.abs(dd)<1)continue;const ref=db.collection('funds').doc(),rec={acc,amount:Math.round(dd),kind:'open',open:1,note:'Tiền dư kỳ trước',at:noT.includes(acc)&&at0?Math.min(at0,open0(acc)):Date.now(),by:myName,to:v,...(noT.includes(acc)?{moc:1}:{})};W.push(ref.set(rec));R0.push({...rec,br:BR,id:ref.id})}
    await Promise.all(W);for(const x of R0)upd1(FU,x);logIt('fund','Tiền dư kỳ trước: tiền mặt '+money(vc)+', tài khoản '+money(vb),'');sheetDirty=false;toast('Đã lưu tiền dư kỳ trước');back?back():close();later(render)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}
 /* Màn gom mọi số dư kỳ trước: tiền mặt, tài khoản, hàng tồn, nợ khách, nợ NCC, chi phí còn nợ → Vốn ban đầu */

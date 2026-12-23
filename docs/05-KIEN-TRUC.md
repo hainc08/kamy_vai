@@ -82,6 +82,7 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `POST /api/cut/<id>` `{act, from?, to?, say?}` | người cắt được giao: `start`, `done`; admin, chủ shop: `assign`, `done`, `reopen` | Một bước của việc cắt (`server/cat.mjs`). `from` như trên; 409 `conflict`, 400 `cat-who` khi người nhận không phải tài khoản cắt. Lập, sửa, hủy việc đi cùng gói với đơn, phiếu; không ai ghi thẳng bảng `cutjobs`, trừ admin khôi phục sao lưu. Người giao bấm `sent` khi chưa cắt xong: 409 `giao-cut` |
 | `POST /api/batch` `{ops:[{type:"set"\|"del",c,id,data,base}]}` | quyền ghi từng lệnh | 200 `{ok,v:[…]}` phiên bản mới; 409 `conflict` khi `base` khác phiên bản hiện tại; mã lỗi khác như `/api/set`. Một lệnh lỗi thì không lệnh nào được ghi. `base` bỏ trống = không kiểm. App chỉ dùng đường này |
 | `POST /api/set` `{c,id,data}` | quyền ghi (xem dưới) | 200; 400 tên bảng/id lạ (`/^[A-Za-z0-9_\-@.+]{1,200}$/`) hoặc `data` không phải object; 403 `permission-denied` không có quyền; 403 `pin-required` lệnh cần PIN mà người gọi (không phải admin) chưa nhập PIN trong 2 phút; 503 lỗi DB (không đổi gì) |
+| `POST /api/left` `{ids}` | thành viên | `{left:{id: số còn lại, hoặc null khi không còn cây}}`, tối đa 5.000 cây; app hỏi ngay trước khi lưu phiếu lấy hàng (CR-041) |
 | `POST /api/pin` `{pin}` | thành viên | `{ok:true}` PIN đúng (mở các lệnh cần PIN 2 phút); `{ok:false}` sai; 429 sai 5 lần trong 15 phút (khóa 15 phút); 403 không phải thành viên |
 | `POST /api/delete` `{c,id}` | như trên | như trên |
 | `POST /api/assets`, `GET /_blob/<id>` | thành viên | Ảnh, lưu ở `KAMY_DATA_DIR`; 403 không phải thành viên (vai Chỉ xem kho chỉ mở được ảnh mẫu vải); 404 không có ảnh |
@@ -100,6 +101,8 @@ Quyền ghi: admin ghi mọi bảng; chủ shop, Quản lý cũng vậy, trừ m
 **Tên đối tác trùng**: cùng cách với mã vải, mã lỗi 409 `dup-name` (`dupName`, CR-016). So trên toàn bộ bảng `partners`, mọi nơi, mọi loại. Server chỉ kiểm khi tên mới hoặc đổi; bắt người dùng đổi tên đã trùng sẵn là việc của giao diện.
 
 **Đơn chuyển hàng đang làm dở** chỉ đi từng bước (`trStep`, `trAsk` trong `server/quyen.mjs`): không nhân viên hay chủ shop nào xóa thẳng hoặc nhảy bước được; riêng admin không bị chặn vì khôi phục sao lưu. Gói chốt hủy đơn được xóa chi phí vận chuyển có cùng `move` mà không cần quyền hủy phiếu hay PIN.
+
+**Hàng đang giữ, ngày đã chốt** (CR-041, `server/an-toan.mjs`): lệnh ghi làm phần còn lại nhỏ hơn số đang giữ hoặc chờ giao thì trả 403 `held-stock`; ghi, sửa, xóa phiếu, tiền, chi phí, quỹ vào ngày đã chốt của nơi đó thì trả 403 `closed-day`. Vừa nhập đúng PIN (2 phút) thì cho qua. Người giao tự lập đơn hàng đã giao không bị hỏi PIN; chủ shop soát lúc chốt đơn.
 
 **PIN** (mật mã chung): mã băm `settings/shop.liqh` không bao giờ gửi xuống trình duyệt; trình duyệt hỏi `POST /api/pin`. Lệnh ghi cần PIN của chủ shop, Quản lý, nhân viên (`needsPin` trong `server/quyen.mjs`: xóa mẫu vải, phiếu thanh lý, hủy/sửa phiếu, sửa khoản tiền, chi phí (trừ thêm ảnh, ghi chú), xóa khoản tiền, chi phí, khách, đổi nợ đầu kỳ đã có, hủy giữ hàng, tồn đầu kỳ, xóa ảnh chứng từ, xóa dòng quỹ) bị chặn nếu chưa nhập PIN trong 2 phút. Chỉ admin không bị server đòi PIN (giao diện vẫn hỏi).
 
