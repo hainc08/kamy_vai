@@ -219,3 +219,19 @@ function audit(){const out=[],add=(k,c,id,msg)=>out.push({k,c,id,msg}),MI=new Se
  for(const e of EX)if(e.move&&!MI.has(e.move))add('exp-orphan','expenses',e.id,'Chi phí '+money(+e.amount||0)+' ngày '+auDay(e.at)+' gắn với phiếu không còn');
  for(const [id,h] of Object.entries(H))if(h.status==='done'&&h.move&&!MI.has(h.move))add('hold-orphan','holds',id,'Phần giữ hàng đã lấy mà không còn phiếu bán');
  return out}
+/* ----- Đơn đặt NCC (CR-044): đã về tính từ phiếu nhập có trường po, không lưu trong đơn; không công thức nào ở trên đọc bảng này ----- */
+let POA=null,POX={};
+const poMv=id=>{if(POA!==RAW.MV){POA=RAW.MV;POX={};for(const m of RAW.MV)if(m.po&&m.type==='in')(POX[m.po]=POX[m.po]||[]).push(m)}return POX[id]||[]};
+const YDM=.9144;
+/* số của một dòng phiếu nhập theo đơn vị đặt; khác loại (kg với mét) thì không quy đổi được, tính 0 */
+const poIn1=(l,u)=>{const fu=F[l.fab]?.unit||'m';if(fu==='kg'||u==='kg')return fu===u?+l.qty||0:0;return u==='yd'?Array.isArray(l.yd)?l.yd.reduce((a,x)=>a+(+x||0),0):(+l.qty||0)/YDM:+l.qty||0};
+/* từng dòng đơn kèm got (đã về), left (còn). Dòng không ghi màu nhận phần các dòng có màu cùng mã không nhận */
+function poLeft(o){const I=poMv(o.id).flatMap(m=>m.lines||[]),is=(l,x)=>l.fab===x.fab&&!!l.fab||!!codeKey(l.code)&&codeKey(l.code)===codeKey(F[x.fab]?.code);
+ return (o.lines||[]).map(l=>{const c=norm(l.color),its=I.filter(x=>is(l,x)&&(c?norm(x.color)===c:!(o.lines||[]).some(y=>y!==l&&norm(y.color)&&is(y,x)&&norm(y.color)===norm(x.color))));
+  const got=r2(its.reduce((a,x)=>a+poIn1(x,l.unit||'m'),0));return{...l,got,left:r2(Math.max(0,(+l.qty||0)-got))}})}
+const poOpen=o=>o.st!=='closed'&&poLeft(o).some(l=>l.left>EPS);
+/* đang về theo mẫu vải ở nơi đang xem: {mã: {q theo đơn vị của mẫu, eta: ngày hẹn gần nhất}} */
+function poMap(){const O={};for(const [id,o] of Object.entries(RAW.PO))if(inBr(o)&&o.st!=='closed')for(const l of poLeft({...o,id})){if(!(l.left>EPS))continue;
+ const f=F[l.fab]?l.fab:Object.keys(F).find(k=>codeKey(F[k].code)===codeKey(l.code));if(!f)continue;const x=O[f]=O[f]||{q:0,eta:''},fu=F[f].unit||'m';if((fu==='kg')!==(l.unit==='kg'))continue;
+ x.q=r2(x.q+(l.unit==='yd'?l.left*YDM:l.left));if(o.eta&&(!x.eta||o.eta<x.eta))x.eta=o.eta}
+ for(const k in O)if(!(O[k].q>EPS))delete O[k];return O}

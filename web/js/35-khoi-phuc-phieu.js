@@ -95,7 +95,7 @@ function editLost(t){if(!editOn(t)||!EDITID)return '';const v=voidOf(EDITID);if(
 function editStop(t){const s=editLost(t);if(!s)return false;toast(s,6000);ask(esc(s)+' Bỏ phần đang sửa?','Bỏ phần đang sửa').then(y=>{if(y){editDrop();sheetDirty=false;close();later(render)}});return true}
 /* đi cùng gói với phiếu mới */
 function editDone(W,no,id,t){const v=editOn(t)&&EDITID&&voidOf(EDITID);if(v&&!v.rep)W.push(db.doc('voids/'+EDITID).set({...stripId(v),rep:no,repId:id}))}
-function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BCH=BDATE='';BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}
+function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BCH=BDATE='';BX=newBX();BEDIT=null}else{NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NPO='';NAT=[]}EDITNO='';EDITID='';EDITT='';EDITIMG=[];BEDIT=null}
 /* ----- phiếu sửa dở (CR-041): phiếu cũ đã rút khỏi sổ mà bản sửa chưa lưu. Báo đỏ ở trang chủ.
    Của mình thì báo ngay khi máy này không còn mở; của người khác thì sau 15 phút, lúc đó coi như bỏ dở ----- */
 const EDW=15*6e4;

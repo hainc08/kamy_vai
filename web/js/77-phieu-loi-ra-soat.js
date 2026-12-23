@@ -29,6 +29,7 @@ function flDesc(ops){const S=ops.filter(o=>o.d),g=c=>S.find(o=>o.c===c)?.d,nm=id
  if(m=g('expenses'))return{k:'ex',what:m.cat==='inc'?'Thu khác':m.cat==='inv'?'Chi đầu tư':'Chi phí'+(ECAT[m.cat]?' '+ECAT[m.cat].toLowerCase():''),who:nm(m.partner),amt:Math.abs(+m.amount||0),pid:m.partner||'',note:m.note||''};
  if(m=g('funds'))return{k:'fu',what:'Tiền quỹ',who:'',amt:Math.abs(+m.amount||0),note:m.note||''};
  if(m=g('closings'))return{k:'cl',what:'Chốt sổ cuối ngày',who:'',amt:+m.counted||0};
+ if(m=g('porders'))return{k:'po',what:'Đơn đặt hàng '+(m.no||''),who:nm(m.partner),amt:0,pid:m.partner||''};
  if(m=g('holds'))return{k:'ho',what:'Giữ hàng',who:nm(m.partner),amt:0,pid:m.partner||''};
  if(m=g('partners'))return{k:'pa',what:'Khách, NCC',who:m.name||'',amt:0};
  if(m=g('fabrics'))return{k:'fa',what:'Mẫu vải '+(m.code||''),who:m.name||'',amt:0};

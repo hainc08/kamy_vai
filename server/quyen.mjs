@@ -28,6 +28,7 @@ const SET = {
   holds: ['b_out', 'd_cancel'],
   funds: ['p_pay'],
   closings: ['p_pay', 'r_view'],
+  porders: ['n_in'],
 };
 const DEL = {
   fabrics: ['k_edit'],

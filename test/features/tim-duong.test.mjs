@@ -1,0 +1,111 @@
+// CR-045: ô trò chuyện chỉ đường. Gõ tên là ra nút mở đúng chỗ, theo quyền từng người, không cần AI.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, api, admin, taoTk } from '../helpers/server.mjs';
+import { openApp } from '../helpers/app.mjs';
+import { seedShop, seedSale, X, A, CN } from './seed.mjs';
+
+const T0 = Date.UTC(2026, 11, 1, 3);
+async function shop() {
+  const s = await startServer();
+  const chu = await admin(s);
+  await seedShop(s, chu);
+  const set = async (c, id, data) => assert.equal((await api(s.url, '/api/set', { cookie: chu, body: { c, id, data } })).status, 200);
+  await seedSale(s, { partner: X, price: 60000, at: T0 }, chu);
+  await set('partners', 'khLan', { kind: 'customer', name: 'Chị Lan', phone: '0900000103', addr: '', note: '', ob: 1250000, obAt: T0, at: T0 });
+  await set('partners', 'khCN', { kind: 'customer', name: 'Anh Tuấn', phone: '', addr: '', note: '', ob: 300000, obAt: T0, at: T0, br: CN });
+  await set('partners', 'nccP', { kind: 'supplier', name: 'NCC Phương', phone: '', addr: '', note: '', at: T0 });
+  return { s, chu, set };
+}
+const ask = async (page, t) => {
+  if (!await page.locator('#mci').isVisible()) await page.click('#mus');
+  await page.fill('#mci', t);
+  await page.press('#mci', 'Enter');
+  await page.waitForFunction(q => { const m = [...document.querySelectorAll('#mchat .msg')]; return m.length > 1 && m.at(-2).querySelector('.pv')?.textContent === q; }, t);
+  const last = page.locator('#mchat .msg').last();
+  return { last, txt: await last.locator('.pv').innerText(), btn: await last.locator('.tdgo').allInnerTexts(), nut: h => last.locator('.tdgo', { hasText: h }).first() };
+};
+
+test('chủ shop: khách, vải, phiếu, tên việc đều ra nút mở đúng chỗ, không cần AI', async () => {
+  const { s, chu } = await shop();
+  const app = await openApp(s.url, { cookie: chu }); const { page } = app;
+  try {
+    let r = await ask(page, 'xem công nợ khách Lan');
+    assert.match(r.btn[0], /Chị Lan[\s\S]*1\.250\.000/, 'nút có số nợ');
+    await r.nut('Chị Lan').click();
+    await page.waitForFunction(() => /Chị Lan/.test(document.querySelector('#sh h2')?.textContent || ''));
+    await page.evaluate(() => window.__kamy.go('kho'));
+
+    r = await ask(page, 'a01');
+    await r.nut('A01').click();
+    await page.waitForFunction(() => /A01/.test(document.querySelector('#sh')?.textContent || '') && !document.querySelector('#mchat'));
+    await page.evaluate(() => window.__kamy.go('kho'));
+
+    r = await ask(page, 'chốt sổ');
+    await r.nut('Chốt sổ').click();
+    await page.waitForFunction(() => /Chốt sổ/.test(document.querySelector('#sh h2')?.textContent || ''));
+    await page.evaluate(() => window.__kamy.go('kho'));
+
+    r = await ask(page, 'phieu cua khach x');
+    assert.ok(r.btn.some(b => /B-TEST-/.test(b)), 'có phiếu của khách: ' + r.btn);
+    r = await ask(page, 'Phượng hoàng zzz');
+    assert.equal(r.btn.length, 0); assert.match(r.txt, /Không tìm thấy/);
+    r = await ask(page, 'doanh thu');
+    await r.nut('Báo cáo').click();
+    await page.waitForFunction(() => document.querySelector('#v-baocao').classList.contains('on') && !document.querySelector('#ov').classList.contains('on'));
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); await s.stop(); }
+});
+
+test('mục ở chi nhánh: bấm thì chuyển nơi rồi mở; tin cũ không lưu số nợ', async () => {
+  const { s, chu } = await shop();
+  const app = await openApp(s.url, { cookie: chu }); const { page } = app;
+  try {
+    const r = await ask(page, 'tuấn');
+    assert.match(r.btn[0], /Anh Tuấn[\s\S]*Chi nhánh test/);
+    const luu = await page.evaluate(() => localStorage.getItem('kv_mchat'));
+    assert.doesNotMatch(luu, /300\.?000/);
+    await r.nut('Anh Tuấn').click();
+    await page.waitForFunction(() => /Anh Tuấn/.test(document.querySelector('#sh h2')?.textContent || ''));
+    assert.match(await page.textContent('#brsw'), /Chi nhánh test/);
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); await s.stop(); }
+});
+
+test('nhân viên: chủ tìm ra tài khoản; người bán chỉ thấy phần mình được cấp', async () => {
+  const { s, chu } = await shop();
+  const { cookie: nv } = await taoTk(s, chu, { username: 'nhanvien', rights: ['b_out'] });
+  let app = await openApp(s.url, { cookie: chu });
+  try {
+    const r = await ask(app.page, 'nhân viên nhanvien');
+    await r.nut('nhanvien').click();
+    await app.page.waitForFunction(() => document.querySelector('#v-nhanvien').classList.contains('on') && document.querySelector('#tkb .tkt h2'));
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); }
+  app = await openApp(s.url, { cookie: nv });
+  try {
+    let r = await ask(app.page, 'báo cáo');
+    assert.equal(r.btn.length, 0); assert.match(r.txt, /chưa được cấp quyền/);
+    r = await ask(app.page, 'công nợ Lan');
+    assert.ok(!r.btn.some(b => /Chị Lan/.test(b))); assert.match(r.txt, /chưa được cấp quyền/);
+    r = await ask(app.page, 'a01');
+    assert.match(r.btn[0], /A01/);
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); await s.stop(); }
+});
+
+for (const role of ['shipper', 'cutter', 'viewer']) test(role + ': có ô trò chuyện, chỉ ra việc của mình', async () => {
+  const { s, chu } = await shop();
+  const { cookie } = await taoTk(s, chu, { username: 'nguoi1', role });
+  const app = await openApp(s.url, { cookie, viewport: { width: 390, height: 844 } });
+  try {
+    await app.page.waitForSelector('#mus', { state: 'visible' });
+    let r = await ask(app.page, 'công nợ Lan');
+    assert.equal(r.btn.length, 0);
+    r = await ask(app.page, role === 'viewer' ? 'a01' : 'việc của tôi');
+    assert.equal(r.btn.length, 1);
+    await r.nut(role === 'viewer' ? 'A01' : 'Việc của tôi').click();
+    await app.page.waitForFunction(() => !document.querySelector('#mchat'));
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); await s.stop(); }
+});

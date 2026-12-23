@@ -398,3 +398,11 @@ test('CR-033: nhóm giá của khách chỉ người sửa được khách hoặ
   assert.equal(moi(ROLE.sales), false); assert.equal(moi(['b_out', 'b_price']), true); assert.equal(moi(['p_edit']), true);
   assert.equal(set(nv(ROLE.sales), 'partners', 'kt', { name: 'A', tier: 'si', phone: '1' }, { name: 'A', tier: 'si' }), true, 'không đổi nhóm: như cũ');
 });
+
+test('đơn đặt NCC (CR-044): người nhập vải ghi được, không ai trong nhân viên xóa được', () => {
+  const w = nv(['n_in']), d = { no: 'DH1', partner: 'p', st: 'open', lines: [] };
+  assert.equal(set(w, 'porders', 'd1', d), true);
+  assert.equal(set(w, 'porders', 'd1', { ...d, st: 'closed' }, d), true);
+  assert.equal(del(w, 'porders', 'd1', d), false);
+  for (const r of [ROLE.sales, ROLE.viewer, ['n_ret'], ['p_pay']]) assert.equal(set(nv(r), 'porders', 'd1', d), false, r.join());
+});

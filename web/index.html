@@ -42,6 +42,7 @@
 <section id="v-nhap" data-m="in">
  <h2 id="ntitle">Nhập vải · tạo mã vải</h2>
  <div class="seg" id="nmode"><button data-m="in" class="on">Nhập từ NCC</button><button data-m="ret">Khách trả lại</button></div>
+ <button type="button" class="btn g" id="npob" hidden></button><div class="note" id="npo" hidden></div>
  <div class="aic" id="nai"><div class="aih">✨ AI điền nhanh</div>
  <div class="hint" style="margin:2px 0 8px">Chụp tem cây vải, phiếu giao hàng, bảng kê (ảnh, PDF, Excel) hoặc gõ/nói: <i>nhập từ xưởng Minh vải VAI05 kaki, đen 3 cây 45 48 50, be 2 cây 47 49, giá 45k</i>. AI tự điền mã, màu, số cây, số yard. Kiểm tra lại rồi mới bấm Tiếp tục.</div>
  <div class="bar cmd" data-kind="n" style="margin:0"><label class="ib att" aria-label="Gắn ảnh hoặc file cho AI" title="Gắn ảnh, PDF, Excel">📎<input type="file" id="naif" accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt" multiple hidden></label><textarea id="nq" rows="2" class="grow" placeholder="Gõ hoặc nói thông tin lô vải…" autocomplete="off"></textarea><button class="ib mic" hidden aria-label="Nói"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="btn go" id="nago">AI điền</button></div>

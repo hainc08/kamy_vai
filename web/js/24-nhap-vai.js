@@ -21,7 +21,7 @@ function newNB(fab){const f=fab&&F[fab];let unit=LSU()||'yd';if(f)unit=f.unit||'
 function retFill(b){if(!b.fab||!F[b.fab]||(String(b.price||'').trim()&&b.price!==b.pa))return;const v=retPrice(b.fab,NP);b.price=b.pa=v>0?String(v):''}
 let NPAY='',NMETH='cash',NDATE='',NNOTE='',NSHIP='',NSPAY='',NSMETH='cash',NCHK=false;
 let NB=[newNB()];NB[0].code='';
-function setNMode(m){if(m!==NMODE){NMODE=m;NP='';NPAY='';NSHIP='';NSPAY='';NCHK=false;NB.forEach(b=>{if(b.fab&&F[b.fab])b.price=b.pa=''})}
+function setNMode(m){if(m!==NMODE){NMODE=m;NPO='';NP='';NPAY='';NSHIP='';NSPAY='';NCHK=false;NB.forEach(b=>{if(b.fab&&F[b.fab])b.price=b.pa=''})}
  $('#v-nhap').dataset.m=m;$$('#nmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 $('#nmode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){setNMode(b.dataset.m);renderNhap()}};
 const rlQ=c=>c.rl.map(dec).filter(x=>x>0).map(r2);
@@ -35,7 +35,7 @@ function bCalc(b){let n=0,q=0;for(const c of b.cols){const a=rlQ(c);n+=a.length;
 function blkEmpty(b){return !b.fab&&!b.code.trim()&&!b.cols.some(c=>c.color.trim()||rlQ(c).length)}
 function renderNhap(){try{trBanners()}catch(e){console.warn(e)}const ret=NMODE==='ret';if(ret)NB.forEach(retFill);later(()=>{try{qkNhap()}catch(e){console.warn(e)}});
  $('#ntitle').textContent=ret?'Khách trả lại vải':'Nhập vải · tạo mã vải';$('#npartl').textContent=ret?'Khách trả hàng, hoàn tiền':'Nhà cung cấp, thanh toán';
- partOpts($('#npart'),ret?'customer':'supplier',NP,ret?'— Chọn khách —':'— Chọn nhà cung cấp —');
+ poBtn();partOpts($('#npart'),ret?'customer':'supplier',NP,ret?'— Chọn khách —':'— Chọn nhà cung cấp —');
  $('#nai').hidden=!sample&&!NAT.length&&false;
  $('#fabcodes').innerHTML=Object.values(F).filter(f=>ret||!f.off).map(f=>`<option value="${esc(f.code)}">${esc(f.name||'')}</option>`).join('');
  $('#nblocks').innerHTML=NB.map((b,i)=>{const f=b.fab&&F[b.fab],u=USH[b.unit]||'m',s=f?stockOf(b.fab):null;
@@ -124,10 +124,10 @@ $('#nspay').oninput=e=>{NSPAY=e.target.value;nOwe()};$('#nspay0').onclick=()=>{N
 $('#nsmeth').onclick=e=>{const b=e.target.closest('[data-m]');if(b){NSMETH=b.dataset.m;nOwe()}};
 $('#ndate').onchange=e=>NDATE=e.target.value;$('#nnote').oninput=e=>NNOTE=e.target.value;
 function setCode(i,v){const b=NB[i];b.code=v;const id=fabByCode(v);if(id){const f=F[id];if(b.fab!==id)b.ok=false;if(NB.some((x,k)=>k!==i&&x.fab===id)){toast('Mã '+f.code+' đã có ở trên, nhập thêm màu vào đó');}b.fab=id;b.code=f.code;b.name=f.name||'';if(!unitsOk(b).includes(b.unit))b.unit=f.unit||'m';if(NMODE==='ret')retFill(b)}else if(b.fab){b.fab='';b.name='';b.ok=false}}
-$('#npart').onchange=e=>{NP=e.target.value;if(NMODE==='ret')renderNhap();nPayUI();nOwe()};
+$('#npart').onchange=e=>{NP=e.target.value;poBtn();if(NMODE==='ret')renderNhap();nPayUI();nOwe()};
 $('#npartn').onclick=()=>partnerForm(NMODE==='ret'?'customer':'supplier',null,id=>{NP=id;renderNhap()});
 $('#nadd').onclick=()=>{NB.push(newNB());renderNhap();$(`#bc-${NB.length-1}`)?.focus()};
-$('#nclear').onclick=async()=>{if(NB.some(b=>!blkEmpty(b))&&!await ask('Xóa hết các mẫu vải đang nhập?','Làm lại'))return;editEnd('in');NB=[newNB()];NP='';NPAY='';NSHIP='';NSPAY='';NNOTE='';NDATE='';NAT=[];NCHK=false;natDraw();renderNhap()};
+$('#nclear').onclick=async()=>{if(NB.some(b=>!blkEmpty(b))&&!await ask('Xóa hết các mẫu vải đang nhập?','Làm lại'))return;editEnd('in');NB=[newNB()];NP='';NPAY='';NSHIP='';NSPAY='';NNOTE='';NDATE='';NPO='';NAT=[];NCHK=false;natDraw();renderNhap()};
 $('#nblocks').addEventListener('input',e=>{const t=e.target,d=t.dataset,bl=t.closest('[data-b]');if(!bl)return;const i=+bl.dataset.b,b=NB[i];
  if(d.bk&&d.bk!=='code'){b[d.bk]=t.value;if(d.bk==='price')b.pa='';
   if(d.bk==='kg'||d.bk==='kgp'){b.ship='';const sh=$(`#nblocks [data-ship="${i}"]`);if(sh){const v=shipAuto(b);sh.value=v?v.toLocaleString('vi-VN'):''}}
@@ -199,15 +199,15 @@ $('#nsave').onclick=async()=>{if(!need())return;if(nGone())return;const ret=NMOD
      for(const len of L){const raw=L0[k];k++;const rr=db.collection('rolls').doc();const rd={fab,color:col.color.trim(),lot,n:k,len,left:len,cost:ucost,unit:f.unit||'m',src:mref.id,at,...(conv(b)?{yd:raw}:{}),...(ret?{ret:1}:{})};W.push(rr.set(rd));RL[rr.id]=rd;ids.push(rr.id)}
      const q=r2(L.reduce((x,y)=>x+y,0));lines.push({fab,color:col.color.trim(),lot,lens:L,qty:q,price:ret?mon(b.price):pr,cost:ucost,rolls:ids,...(conv(b)?{yd:L0,k:K}:{})})}}
    const buy=ret?null:blks.map(({b,c})=>({code:b.code,cur:b.cur,cny:b.cur==='cny'?dec(b.cny):0,rate:b.cur==='cny'?mon(b.rate):0,vnd:c.vnd,kg:dec(b.kg),kgp:mon(b.kgp),ship:c.ship,k:c.K}));
-   const mv={type:ret?'ret':'in',no:slipNo(ret?'T':'N',at),partner:NP||'',lines,total,...(buy?{buy}:{}),...(shipTo?{shipTo,ship:shipT}:{}),note:NNOTE.trim(),at,by:myName,...(editOn(ret?'ret':'in')?{edited:EDITNO,edAt:Date.now(),...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};W.push(mref.set(mv));editDone(W,mv.no,mref.id,mv.type);
+   const mv={type:ret?'ret':'in',no:slipNo(ret?'T':'N',at),partner:NP||'',lines,total,...(buy?{buy}:{}),...poFor(),...(shipTo?{shipTo,ship:shipT}:{}),note:NNOTE.trim(),at,by:myName,...(editOn(ret?'ret':'in')?{edited:EDITNO,edAt:Date.now(),...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};W.push(mref.set(mv));editDone(W,mv.no,mref.id,mv.type);
    let y=null;if(pay>0&&NP){const pr=db.collection('payments').doc();y={partner:NP,dir:'out',amount:pay,method:meth,move:mref.id,note:(ret?'Hoàn tiền phiếu ':'Trả tiền phiếu ')+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(y)))}
    let ys=null;if(spay>0){const pr=db.collection('payments').doc();ys={partner:shipTo,dir:'out',amount:spay,method:smeth,move:mref.id,ship:1,note:'Trả cước phiếu '+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(ys)))}
    await Promise.all(W);upd1(MV,{...mv,id:mref.id},1);if(y)upd1(PY,y);if(ys)upd1(PY,ys);
    const nR=lines.reduce((a,l)=>a+l.lens.length,0),okMsg=ret?'Đã lưu phiếu khách trả, vải đã cộng lại vào kho'+offBack(offs):'Đã nhập '+nR+' cây vải vào kho';
    /* phiếu nhập có tạo mã mới: hỏi có tạo mã tiếp không; giữ thông tin phiếu vừa lưu, chỉ bỏ mã vải và ảnh */
    const nBlk=ret?[]:blks.filter(x=>!x.b.fab).map(({b})=>({...JSON.parse(JSON.stringify({...b,nf:[]})),fab:'',code:'',imgs:[],nf:[]}));
-   const keep={NP,NNOTE,NSHIP,NDATE};
-   NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';/* phiếu sau luôn về tiền mặt, chưa trả (CR-022) */NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[];sheetDirty=false;editEnd('in');
+   const keep={NP,NNOTE,NSHIP,NDATE,NPO};
+   NB=[newNB()];NP='';NPAY='';NMETH=NSMETH='cash';/* phiếu sau luôn về tiền mặt, chưa trả (CR-022) */NNOTE='';NSHIP='';NSPAY='';NDATE='';NPO='';NAT=[];sheetDirty=false;editEnd('in');
    if(!nBlk.length){slipView(mref.id,mv,okMsg);later(()=>{natDraw();renderNhap();window.scrollTo(0,0)});return}
    const nc=blks.filter(x=>!x.b.fab).map(x=>x.b.code.trim().toUpperCase());
    sheet(`<div class="okb"><i>✓</i><span>${esc(okMsg)}</span></div><h2>Đã tạo mã ${nc.map(c=>'<b>'+esc(c)+'</b>').join(', ')}</h2><p>Bạn có muốn tạo mã mới tiếp không?</p><p class="hint">Chọn Có: giữ nguyên thông tin vừa nhập, chỉ để trống mã vải, ảnh và tiền trả.</p>
@@ -215,7 +215,7 @@ $('#nsave').onclick=async()=>{if(!need())return;if(nGone())return;const ret=NMOD
    $('#sh').onclick=e=>{const q=e.target.closest('button');if(!q)return;
     if('nview' in q.dataset){slipView(mref.id,mv,okMsg);later(()=>{natDraw();renderNhap()});return}
     if('nno' in q.dataset){close();natDraw();renderNhap();show('kho');render('kho');window.scrollTo(0,0);return}
-    if('nyes' in q.dataset){NB=nBlk;({NP,NNOTE,NSHIP,NDATE}=keep);close();natDraw();show('nhap');renderNhap();window.scrollTo(0,0);setTimeout(()=>$('#bc-0')?.focus(),60)}}}
+    if('nyes' in q.dataset){NB=nBlk;({NP,NNOTE,NSHIP,NDATE,NPO}=keep);close();natDraw();show('nhap');renderNhap();window.scrollTo(0,0);setTimeout(()=>$('#bc-0')?.focus(),60)}}}
   catch(er){busy(bt,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);toast('Chưa lưu được: '+wErr(er),5000)}}};
 
 /* ---------- AI điền nhanh: đính kèm ảnh, PDF, Excel ---------- */
@@ -276,7 +276,7 @@ async function doiNhap(v,k){const box=$('#'+k+'msg'),bao=h=>{box.hidden=false;bo
  if(!doi){bo();return true}
  if(dang||mon(NPAY)||NNOTE.trim()){if(!await ask('Màn Nhập vải đang có phiếu <b>'+ten(NMODE)+'</b> làm dở. Bỏ phần đó để lập phiếu <b>'+ten(v)+'</b>?','Bỏ, lập phiếu mới'))return false;
   NB=[newNB()]}
- bo();NNOTE='';NDATE='';NMETH=NSMETH='cash';setNMode(v);renderNhap();return true}
+ bo();NNOTE='';NDATE='';NPO='';NMETH=NSMETH='cash';setNMode(v);renderNhap();return true}
 /* chuyển lệnh và ảnh, file từ ô Kho, Bán sang màn Nhập rồi điền */
 async function sangNhap(v,k){const ta=$('#'+k+'q'),t=ta.value.trim();if(!await doiNhap(v,k))return;
  if(AT[k].length){NAT.push(...AT[k]);natDraw();AT[k]=[];atDraw(k)}
