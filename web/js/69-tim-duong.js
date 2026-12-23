@@ -5,43 +5,47 @@ const TDMAX=8;
 const tdW=s=>norm(s).split(/[^a-z0-9]+/).filter(Boolean);
 /* chữ đệm trong câu hỏi, không dùng để so tên */
 const TDSTOP=new Set('xem mo tim cho toi minh em anh chi co chu voi giup hay hien hien ra vao den toi o tai la cua va thi ma nay kia do nao gi sao the lam cach nhu bao nhieu con het hien tai dang duoc khong nhe nha di a vay muon can hoi noi chuyen thong tin chi tiet trang muc phan man hinh giao dien danh sach tat ca moi cac nhung ten so'.split(' '));
+/* cùng dấu, không kể kiểu đặt dấu (hóa, hoá) */
+const tdSig=w=>[...w.normalize('NFD')].sort().join('');
 const tdKind=k=>()=>{PK=k;$$('#kkind button').forEach(x=>x.classList.toggle('on',x.dataset.k===k));show('khach')};
-/* việc, màn hình: k là các cụm từ không dấu; tour, h là mã lối đi từng bước và mục hướng dẫn */
+/* cách gọi, không phải tên */
+const TDHO=new Set('anh chi em co chu bac ong ba toi xem mo tim cho khach ncc'.split(' '));
+/* việc, màn hình: k là các cụm từ, gõ đúng dấu hoặc không dấu đều nhận; tour, h là mã lối đi từng bước và mục hướng dẫn */
 const TDF=[
- {id:'nocong',ic:'📒',t:'Sổ công nợ khách',k:['cong no','khach no','ai no','con no','so no'],ok:()=>R('p_view'),go:()=>debtList('customer'),h:'socn'},
- {id:'noncc',ic:'📒',t:'Sổ công nợ nhà cung cấp',k:['cong no ncc','cong no nha cung cap','no ncc','no nha cung cap'],ok:()=>R('p_view'),go:()=>debtList('supplier'),h:'socn'},
- {id:'nhac',ic:'⏰',t:'Nhắc nợ quá hạn',k:['nhac no','qua han','no lau'],ok:()=>R('p_view'),go:tdKind('customer'),tour:'nhac'},
- {id:'ban',ic:'✂️',t:'Bán vải',k:['ban vai','ban hang','ban le','ban nguyen cay','cat le','lap phieu ban','tao phieu ban','lam phieu ban','sale'],ok:()=>R('b_out'),go:()=>show('ban'),tour:'ban'},
- {id:'giu',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',k:['giu hang','dat coc','don giu','tien coc'],ok:()=>R('b_out'),go:()=>{show('ban');later(()=>$('#bholds')?.scrollIntoView({block:'center'}))},tour:'hold'},
- {id:'nhap',ic:'⬇️',t:'Nhập vải',k:['nhap vai','nhap hang','nhap kho','phieu nhap'],ok:()=>R('n_in'),go:()=>{show('nhap');if(NMODE!=='in')$('#nmode [data-m=in]')?.click()},tour:'nhap'},
- {id:'dat',ic:'📋',t:'Đơn đặt hàng nhà cung cấp',k:['dat hang','don dat','hang dang ve','dang ve'],ok:()=>R('n_in'),go:()=>poList()},
- {id:'ret',ic:'↩️',t:'Khách trả lại vải',k:['khach tra lai','tra lai vai','khach tra vai','khach tra hang'],ok:()=>R('n_ret'),go:()=>{show('nhap');$('#nmode [data-m=ret]')?.click()},tour:'ret'},
- {id:'rs',ic:'🔁',t:'Trả vải lỗi cho nhà cung cấp',k:['tra vai loi','vai loi','tra hang ncc','tra hang nha cung cap'],ok:()=>R('n_in'),go:()=>$('#hq [data-q=rs]')?.click(),tour:'rs'},
- {id:'kho',ic:'📦',t:'Kho vải',k:['kho vai','ton kho','xem kho','trang chu','hang ton','kho hang','con hang'],ok:()=>1,go:()=>show('kho'),h:'kho'},
- {id:'mau',ic:'🏷️',t:'Thêm mẫu vải mới',k:['mau vai moi','them mau','them ma','tao ma'],ok:()=>R('k_edit'),go:()=>{show('kho');$('#fnew')?.click()},tour:'mau'},
- {id:'kiem',ic:'📏',t:'Kiểm kê vải',k:['kiem ke','kiem kho','dem hang'],ok:()=>R('k_edit'),go:()=>{show('kho');$('#fkk')?.click()},tour:'kiem'},
- {id:'quet',ic:'🏷️',t:'Quét tem QR để bán',k:['quet tem','quet ma','quet qr','tem qr','ma qr'],ok:()=>R('b_out'),go:()=>{show('ban');$('#bscan')?.click()}},
- {id:'thu',ic:'💵',t:'Thu chi: thu tiền, trả tiền',k:['thu chi','thu tien','tra tien','phieu thu','phieu chi','thu no','tra no'],ok:()=>viewOk('thuchi'),go:()=>show('thuchi'),tour:'thu',h:'tc'},
- {id:'quy',ic:'🏦',t:'Tồn quỹ: tiền mặt, tài khoản',k:['ton quy','tien mat','quy tien','so quy','so du quy','tien trong ket'],ok:canFund,go:()=>fundHist()},
- {id:'chiphi',ic:'💸',t:'Ghi chi phí',k:['chi phi','ghi chi phi','tien dien','tien nha','thue nha','tien thue'],ok:()=>R('e_edit'),go:()=>expForm(),tour:'cp'},
- {id:'luong',ic:'🧾',t:'Lương nhân viên',k:['luong','bang luong','tra luong','ung luong'],ok:()=>R('e_edit'),go:()=>expForm(null,{cat:'salary'})},
- {id:'khach',ic:'👥',t:'Khách hàng',k:['khach hang','danh sach khach','them khach'],ok:()=>R('p_view'),go:tdKind('customer'),tour:'kh'},
- {id:'ncc',ic:'🏭',t:'Nhà cung cấp',k:['nha cung cap','ncc','danh sach ncc'],ok:()=>R('p_view'),go:tdKind('supplier'),tour:'kh'},
- {id:'don',ic:'🧾',t:'Danh sách phiếu',k:['danh sach phieu','phieu','hoa don','lich su ban','phieu da huy','lich su phieu'],ok:()=>R('d_view'),go:()=>show('don'),h:'phieu'},
- {id:'bc',ic:'📊',t:'Báo cáo lãi lỗ',k:['bao cao','lai lo','doanh thu','loi nhuan','doanh so','tien lai'],ok:()=>R('r_view'),go:()=>show('baocao'),h:'bc'},
- {id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',k:['chot so','chot ngay','cuoi ngay'],ok:()=>R('p_pay')||R('r_view'),go:()=>closeDay(),tour:'chot'},
- {id:'giao',ic:'🚚',t:'Bàn giao: giao hàng, việc cắt',k:['ban giao','giao hang','don giao','viec cat','cho giao'],ok:()=>viewOk('bangiao'),go:()=>show('bangiao'),h:'giao'},
- {id:'nv',ic:'🧑‍💼',t:'Tài khoản nhân viên, phân quyền',k:['nhan vien','tai khoan nhan vien','phan quyen','tai khoan','cap quyen'],ok:()=>viewOk('nhanvien'),go:()=>{TKV='';show('nhanvien')},tour:'nv'},
- {id:'cn',ic:'🏪',t:'Chi nhánh',k:['chi nhanh','cua hang chinh','doi noi'],ok:()=>full||BRS.length>0,go:()=>brView(),h:'cn'},
- {id:'cai',ic:'⚙️',t:'Thông tin cửa hàng, cài đặt',k:['cai dat','thong tin cua hang','mat ma','doi mat ma','sao luu'],ok:()=>R('a_shop'),go:()=>$('#gear').click(),h:'set'},
- {id:'nky',ic:'📋',t:'Nhật ký thao tác',k:['nhat ky','ai sua','ai huy'],ok:()=>R('d_cancel')||R('r_view'),go:()=>logView(),h:'phieu'},
- {id:'dauky',ic:'📥',t:'Số dư đầu kỳ',k:['dau ky','so du ky truoc','no cu'],ok:()=>full,go:()=>obHub(),tour:'dauky'},
- {id:'hd',ic:'📖',t:'Hướng dẫn sử dụng',k:['huong dan','cach dung'],ok:()=>1,go:()=>helpView()}];
+ {id:'nocong',ic:'📒',t:'Sổ công nợ khách',k:['công nợ','khách nợ','ai nợ','còn nợ','sổ nợ','số nợ'],ok:()=>R('p_view'),go:()=>debtList('customer'),h:'socn'},
+ {id:'noncc',ic:'📒',t:'Sổ công nợ nhà cung cấp',k:['công nợ ncc','công nợ nhà cung cấp','nợ ncc','nợ nhà cung cấp'],ok:()=>R('p_view'),go:()=>debtList('supplier'),h:'socn'},
+ {id:'nhac',ic:'⏰',t:'Nhắc nợ quá hạn',k:['nhắc nợ','quá hạn','nợ lâu'],ok:()=>R('p_view'),go:tdKind('customer'),tour:'nhac'},
+ {id:'ban',ic:'✂️',t:'Bán vải',k:['bán vải','bán hàng','bán lẻ','bán nguyên cây','cắt lẻ','lập phiếu bán','tạo phiếu bán','làm phiếu bán','sale'],ok:()=>R('b_out'),go:()=>show('ban'),tour:'ban'},
+ {id:'giu',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',k:['giữ hàng','đặt cọc','đơn giữ','tiền cọc'],ok:()=>R('b_out'),go:()=>{show('ban');later(()=>$('#bholds')?.scrollIntoView({block:'center'}))},tour:'hold'},
+ {id:'nhap',ic:'⬇️',t:'Nhập vải',k:['nhập vải','nhập hàng','nhập kho','phiếu nhập'],ok:()=>R('n_in'),go:()=>{show('nhap');if(NMODE!=='in')$('#nmode [data-m=in]')?.click()},tour:'nhap'},
+ {id:'dat',ic:'📋',t:'Đơn đặt hàng nhà cung cấp',k:['đặt hàng','đơn đặt','hàng đang về','đang về'],ok:()=>R('n_in'),go:()=>poList(),h:'dathang'},
+ {id:'ret',ic:'↩️',t:'Khách trả lại vải',k:['khách trả lại','trả lại vải','khách trả vải','khách trả hàng'],ok:()=>R('n_ret'),go:()=>{show('nhap');$('#nmode [data-m=ret]')?.click()},tour:'ret'},
+ {id:'rs',ic:'🔁',t:'Trả vải lỗi cho nhà cung cấp',k:['trả vải lỗi','vải lỗi','trả hàng ncc','trả hàng nhà cung cấp'],ok:()=>R('n_in'),go:()=>$('#hq [data-q=rs]')?.click(),tour:'rs'},
+ {id:'kho',ic:'📦',t:'Kho vải',k:['kho vải','tồn kho','xem kho','trang chủ','hàng tồn','kho hàng','còn hàng'],ok:()=>1,go:()=>show('kho'),h:'kho'},
+ {id:'mau',ic:'🏷️',t:'Thêm mẫu vải mới',k:['mẫu vải mới','thêm mẫu','thêm mã','tạo mã'],ok:()=>R('k_edit'),go:()=>{show('kho');$('#fnew')?.click()},tour:'mau'},
+ {id:'kiem',ic:'📏',t:'Kiểm kê vải',k:['kiểm kê','kiểm kho','đếm hàng'],ok:()=>R('k_edit'),go:()=>{show('kho');$('#fkk')?.click()},tour:'kiem'},
+ {id:'quet',ic:'🏷️',t:'Quét tem QR để bán',k:['quét tem','quét mã','quét qr','tem qr','mã qr'],ok:()=>R('b_out'),go:()=>{show('ban');$('#bscan')?.click()},h:'tem'},
+ {id:'thu',ic:'💵',t:'Thu chi: thu tiền, trả tiền',k:['thu chi','thu tiền','trả tiền','phiếu thu','phiếu chi','thu nợ','trả nợ'],ok:()=>viewOk('thuchi'),go:()=>show('thuchi'),tour:'thu',h:'tc'},
+ {id:'quy',ic:'🏦',t:'Tồn quỹ: tiền mặt, tài khoản',k:['tồn quỹ','tiền mặt','quỹ tiền','sổ quỹ','số dư quỹ','tiền trong két'],ok:canFund,go:()=>fundHist()},
+ {id:'chiphi',ic:'💸',t:'Ghi chi phí',k:['chi phí','ghi chi phí','tiền điện','tiền nhà','thuê nhà','tiền thuê'],ok:()=>R('e_edit'),go:()=>expForm(),tour:'cp'},
+ {id:'luong',ic:'🧾',t:'Lương nhân viên',k:['lương','bảng lương','trả lương','ứng lương'],ok:()=>R('e_edit'),go:()=>expForm(null,{cat:'salary'})},
+ {id:'khach',ic:'👥',t:'Khách hàng',k:['khách hàng','danh sách khách','thêm khách'],ok:()=>R('p_view'),go:tdKind('customer'),tour:'kh'},
+ {id:'ncc',ic:'🏭',t:'Nhà cung cấp',k:['nhà cung cấp','ncc','danh sách ncc'],ok:()=>R('p_view'),go:tdKind('supplier'),tour:'kh'},
+ {id:'don',ic:'🧾',t:'Danh sách phiếu',k:['danh sách phiếu','phiếu','hóa đơn','lịch sử bán','phiếu đã hủy','lịch sử phiếu'],ok:()=>R('d_view'),go:()=>show('don'),h:'phieu'},
+ {id:'bc',ic:'📊',t:'Báo cáo lãi lỗ',k:['báo cáo','lãi lỗ','doanh thu','lợi nhuận','doanh số','tiền lãi'],ok:()=>R('r_view'),go:()=>show('baocao'),h:'bc'},
+ {id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',k:['chốt sổ','chốt ngày','cuối ngày'],ok:()=>R('p_pay')||R('r_view'),go:()=>closeDay(),tour:'chot'},
+ {id:'giao',ic:'🚚',t:'Bàn giao: giao hàng, việc cắt',k:['bàn giao','giao hàng','đơn giao','việc cắt','chờ giao'],ok:()=>viewOk('bangiao'),go:()=>show('bangiao'),h:'giao'},
+ {id:'nv',ic:'🧑‍💼',t:'Tài khoản nhân viên, phân quyền',k:['nhân viên','tài khoản nhân viên','phân quyền','tài khoản','cấp quyền'],ok:()=>viewOk('nhanvien'),go:()=>{TKV='';show('nhanvien')},tour:'nv'},
+ {id:'cn',ic:'🏪',t:'Chi nhánh',k:['chi nhánh','cửa hàng chính','đổi nơi'],ok:()=>full||BRS.length>0,go:()=>brView(),h:'cn'},
+ {id:'cai',ic:'⚙️',t:'Thông tin cửa hàng, cài đặt',k:['cài đặt','thông tin cửa hàng','mật mã','đổi mật mã','sao lưu'],ok:()=>R('a_shop'),go:()=>$('#gear').click(),h:'set'},
+ {id:'nky',ic:'📋',t:'Nhật ký thao tác',k:['nhật ký','ai sửa','ai hủy'],ok:()=>R('d_cancel')||R('r_view'),go:()=>logView(),h:'phieu'},
+ {id:'dauky',ic:'📥',t:'Số dư đầu kỳ',k:['đầu kỳ','số dư kỳ trước','nợ cũ'],ok:()=>full,go:()=>obHub(),tour:'dauky'},
+ {id:'hd',ic:'📖',t:'Hướng dẫn sử dụng',k:['hướng dẫn','cách dùng'],ok:()=>1,go:()=>helpView()}];
 /* người giao, người cắt: chỉ việc của mình */
 const TDFW=[
- {id:'w-lap',ic:'➕',t:'Lập đơn giao',k:['lap don','tao don','don moi'],ok:()=>myRole==='shipper',go:()=>$('#wk-new').click()},
- {id:'w-tim',ic:'🔍',t:'Tìm mã hàng còn bao nhiêu, ở đâu',k:['con hang','ton kho','tim ma','ma hang'],ok:()=>myRole==='shipper',go:()=>$('#wk-q').focus()},
- {id:'w-viec',ic:'🚚',t:'Việc của tôi',k:['don giao','giao hang','viec cat','viec cua toi','don cua toi','viec'],ok:()=>1,go:()=>window.scrollTo(0,0)}];
+ {id:'w-lap',ic:'➕',t:'Lập đơn giao',k:['lập đơn','tạo đơn','đơn mới'],ok:()=>myRole==='shipper',go:()=>$('#wk-new').click()},
+ {id:'w-tim',ic:'🔍',t:'Tìm mã hàng còn bao nhiêu, ở đâu',k:['còn hàng','tồn kho','tìm mã','mã hàng'],ok:()=>myRole==='shipper',go:()=>$('#wk-q').focus()},
+ {id:'w-viec',ic:'🚚',t:'Việc của tôi',k:['đơn giao','giao hàng','việc cắt','việc của tôi','đơn của tôi','việc'],ok:()=>1,go:()=>window.scrollTo(0,0)}];
 const tdFs=()=>isWorker(myRole)?TDFW:TDF;
 const tdJob=()=>myRole==='cutter'?CW:WK;
 /* Một mục → {ic,t,s,open}; null khi không còn hoặc người này không có quyền */
@@ -67,17 +71,21 @@ const tdSal=()=>LOCS().flatMap(l=>atPlace(l.id,()=>stRoster().list).map(x=>({nam
 function tdCard(id){const e=[...$$('#wk-l [data-w],#ct-l [data-w]')].find(x=>x.dataset.w===id);if(!e)return;e.scrollIntoView({block:'center'});e.classList.add('tdhit');setTimeout(()=>e.classList.remove('tdhit'),2500)}
 /* Tìm: trả {t, go, tours, see}; go rỗng là không khớp gì */
 function tdFind(text){const q=' '+tdW(text).join(' ')+' ',raw=String(text).toLowerCase().normalize('NFC'),has=p=>q.includes(' '+p+' ');
+ const RW=raw.split(/[^\p{L}\d]+/u).filter(Boolean),RS=RW.map(tdSig),hasV=v=>{const T=v.split(' ');return RW.some((_,i)=>T.every((t,j)=>RS[i+j]===tdSig(t)||RW[i+j]===norm(t)))};
  /* việc: cụm dài thắng cụm ngắn nằm trong nó */
- let fs=tdFs().map(f=>({f,p:f.k.filter(has).sort((a,b)=>b.length-a.length)[0]})).filter(x=>x.p);
+ let fs=tdFs().map(f=>({f,p:norm(f.k.filter(hasV).sort((a,b)=>b.length-a.length)[0])})).filter(x=>x.p);
  fs=fs.filter(x=>!fs.some(y=>y!==x&&y.p.length>x.p.length&&(' '+y.p+' ').includes(' '+x.p+' '))).sort((a,b)=>b.p.length-a.p.length);
  const deny=fs.filter(x=>!x.f.ok()).map(x=>x.f.t);
  /* phần còn lại của câu là tên */
  let rest=q;for(const x of fs)rest=rest.replace(' '+x.p+' ',' ');for(const p of ['khach hang','khach','nha cung cap','ncc','nhan vien','don hang','don','phieu','hoa don','ma vai','vai','chi nhanh','hang'])rest=rest.replace(' '+p+' ',' ');
  const core=[...new Set(rest.trim().split(' ').filter(w=>w&&!TDSTOP.has(w)))];
+ /* chữ thường dùng cũng có thể là tên (Minh, Hiền, Bảo, Hằng): tính là tên khi gõ đúng dấu, hoặc gõ không dấu mà câu không còn chữ nào khác */
+ const used=new Set(fs.filter(x=>x.p.includes(' ')).flatMap(x=>x.p.split(' '))),soft=RW.map(r=>[r,norm(r)]).filter(([,w])=>w.length>1&&!core.includes(w)&&!used.has(w)&&!TDHO.has(w));
  const hint={pa:has('khach')||has('ncc')||has('nha cung cap')||has('no'),fab:has('vai')||has('ma')||has('ton'),mv:has('phieu')||has('hoa don')||has('don'),tk:has('nhan vien')||has('tai khoan'),sal:has('luong')||has('nhan vien'),br:has('chi nhanh'),h:has('giu')||has('coc'),dl:has('giao'),po:has('dat'),ex:has('chi phi')};
  const code=raw.split(/\s+/).map(w=>norm(w).replace(/[^a-z0-9]/g,'')).filter(w=>w.length>=4&&/\d/.test(w));
  const C=[],nm=(k,id,name,extra,br)=>{const W=tdW(name),X=tdW(extra||'');if(!W.length&&!X.length)return;let s=0,n=0;
    for(const w of core){if(W.includes(w)){s+=10;n++}else if(X.includes(w)){s+=8;n++}else if(w.length>=3&&[...W,...X].some(x=>x.startsWith(w))){s+=5;n++}}
+   if(k!=='fab'){const NW=String(name||'').toLowerCase().normalize('NFC').split(/[^\p{L}\d]+/u);for(const [r,w] of soft)if(NW.includes(r)||!core.length&&r===w&&W.includes(w)){s+=9;n++}}
    const all=W.length&&has(W.join(' '))&&W.some(w=>w.length>1||W.length>1);if(all)s+=30+W.length*5;if(!n&&!all)return;
    if(!all&&n<core.length)s-=6*(core.length-n);if(name&&raw.includes(String(name).toLowerCase().normalize('NFC')))s+=6;else if(core.length&&raw.split(/\s+/).some(w=>w.length>1&&String(name).toLowerCase().normalize('NFC').split(/\s+/).includes(w)))s+=3;
    if(hint[k])s+=8;if((br??BR)===BR)s+=2;C.push({k,id,br,s,n:all?99:n})};

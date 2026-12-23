@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 23/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 23/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -29,14 +29,14 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Bán ghi ngày hôm qua: phiếu, tiền thu nằm ở hôm qua trong báo cáo, sổ khách
-- [ ] Không chọn được ngày mai
-- [ ] Sửa phiếu cũ giữ ngày gốc nếu không đổi
+- [x] Bán ghi ngày hôm qua: phiếu, tiền thu nằm ở hôm qua trong báo cáo, sổ khách
+- [x] Không chọn được ngày mai
+- [x] Sửa phiếu cũ giữ ngày gốc nếu không đổi
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
 | prod | | | |

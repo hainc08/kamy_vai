@@ -109,3 +109,30 @@ for (const role of ['shipper', 'cutter', 'viewer']) test(role + ': có ô trò c
     assert.deepEqual(app.errors, []);
   } finally { await app.close(); await s.stop(); }
 });
+
+test('tên trùng chữ thường dùng, gõ không dấu, tên việc trùng tên người; mọi nút việc mở không lỗi', async () => {
+  const { s, chu, set } = await shop();
+  for (const [i, n] of ['Anh Minh', 'Chị Hiền', 'Chị Hằng', 'Anh Bảo', 'Cô Như', 'Anh Lượng', 'Chị Lan Anh', 'Xưởng Minh Phát'].entries()) await set('partners', 'k' + i, { kind: i === 7 ? 'supplier' : 'customer', name: n, phone: '', addr: '', note: '', at: T0 });
+  await set('fabrics', 'fLanh', { code: 'LANH01', name: 'Lanh tơ', comp: '', width: '', unit: 'm', cost: 1, price: 2, colors: [], min: 0, note: '', imgs: [], at: T0 });
+  await set('settings', 'costs', { items: [], staff: { _: { days: 30, list: [{ name: 'Thợ Sáu', sal: 5000000 }] } } });
+  const app = await openApp(s.url, { cookie: chu }); const { page } = app;
+  try {
+    const tim = (t) => page.evaluate((q) => window.__kamy.tdFind(q).go.map((g) => g.k === 'pa' ? window.__kamy.RAW.PA[g.id].name : g.k === 'f' ? '#' + g.id : g.k + ':' + g.id), t);
+    for (const [q, dau, khong] of [
+      ['công nợ Minh', 'Anh Minh', 'Chị Lan'], ['cong no hien', 'Chị Hiền'], ['xem khách Hằng', 'Chị Hằng'], ['nợ của Bảo', 'Anh Bảo'], ['cô Như còn nợ bao nhiêu', 'Cô Như'], ['Lượng', 'Anh Lượng'],
+      ['cho mình xem công nợ khách Lan', 'Chị Lan', 'Anh Minh'], ['hiện báo cáo', '#bc', 'Chị Hiền'], ['ncc minh phát', 'Xưởng Minh Phát'], ['bán hàng', '#ban', 'Chị Hằng'], ['lanh01', 'fab:fLanh', 'Chị Lan'],
+      ['nợ nhà cung cấp', '#noncc'], ['nhân viên', '#nv'], ['trả tiền', '#thu'], ['chi nhánh test', 'br:cnTest'], ['0900000103', 'Chị Lan'], ['đơn đặt hàng', '#dat'], ['tồn kho', '#kho'],
+    ]) { const r = await tim(q); assert.equal(r[0], dau, q + ' → ' + r); if (khong) assert.ok(!r.includes(khong), q + ' không ra ' + khong + ': ' + r); }
+    assert.ok((await tim('lương Sáu')).some((x) => x.startsWith('sal:')), 'người trong bảng lương');
+
+    for (const q of ['sổ công nợ khách', 'nợ ncc', 'nhắc nợ', 'bán vải', 'giữ hàng', 'nhập vải', 'đơn đặt', 'khách trả lại', 'trả vải lỗi', 'xem kho', 'thêm mẫu', 'kiểm kê', 'quét tem', 'thu chi', 'tồn quỹ', 'chi phí', 'bảng lương', 'khách hàng', 'nhà cung cấp', 'danh sách phiếu', 'báo cáo', 'chốt sổ', 'bàn giao', 'phân quyền', 'chi nhánh', 'cài đặt', 'nhật ký', 'đầu kỳ', 'hướng dẫn']) {
+      await page.evaluate(() => { document.querySelector('#ov2').classList.remove('on'); window.__kamy.go('kho'); });
+      const r = await ask(page, q); assert.ok(r.btn.length, q);
+      await r.last.locator('.tdgo').first().click();
+      await page.waitForFunction(() => !document.querySelector('#mchat'));
+      const mo = await page.evaluate(() => document.querySelector('#ov').classList.contains('on') || document.querySelector('#ov2').classList.contains('on') || !document.querySelector('#v-kho').classList.contains('on'));
+      assert.ok(mo || q === 'xem kho', q + ': bấm xong không mở gì');
+    }
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); await s.stop(); }
+});

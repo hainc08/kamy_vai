@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 23/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 23/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -33,15 +33,15 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Đặt 100 m, nhập 60 m: đơn còn 40 m; hủy phiếu nhập thì còn 100 m
-- [ ] Đơn quá ngày hẹn tô đỏ
-- [ ] Đơn đặt không làm đổi tồn, nợ, vốn
-- [ ] Người không có quyền nhập: server không nhận
+- [x] Đặt 100 m, nhập 60 m: đơn còn 40 m; hủy phiếu nhập thì còn 100 m
+- [x] Đơn quá ngày hẹn tô đỏ
+- [x] Đơn đặt không làm đổi tồn, nợ, vốn
+- [x] Người không có quyền nhập: server không nhận
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
 | prod | | | |

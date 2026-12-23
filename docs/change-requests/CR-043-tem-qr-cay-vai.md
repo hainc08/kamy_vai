@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 23/12/2026
 - **Người yêu cầu**: chủ dự án
-- **Trạng thái**: đã cập nhật spec
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev
+- **Gộp qua dev**: đã, 23/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -33,14 +33,14 @@ Người viết CR tự chọn, chủ dự án sửa được:
 
 ## Nghiệm thu
 
-- [ ] Mã QR tạo ra giải ngược lại đúng mã cây
-- [ ] Quét một cây ở Bán vải: dòng đúng mã, màu, đúng cây
-- [ ] Kiểm kê: quét 2 trong 3 cây thì báo thiếu đúng cây thứ 3
+- [x] Mã QR tạo ra giải ngược lại đúng mã cây
+- [x] Quét một cây ở Bán vải: dòng đúng mã, màu, đúng cây
+- [x] Kiểm kê: quét 2 trong 3 cây thì báo thiếu đúng cây thứ 3
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | | | |
+| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
 | prod | | | |
