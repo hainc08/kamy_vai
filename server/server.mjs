@@ -16,6 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
+import { intoClosed, holdBroken } from "./an-toan.mjs";
 import { makeDeliv, selfDeliv, delivForm, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutOpen, sameCut, cutView } from "./cat.mjs";
 import { stockView, isFabImg } from "./xem-kho.mjs";
@@ -253,6 +254,8 @@ async function selfStep(u, id, b) {
   if ((Array.isArray(b.lines) ? b.lines : []).some((l) => typeof l?.fab === "string" && db.fabrics?.[l.fab]?.off)) return { status: 409, error: "giao-stock" };
   const { error, deliv, rolls } = selfDeliv(undefined, { ...b, partner }, who, c);
   if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error };
+  // Lấn hàng đang giữ (CR-041): nhân viên bán hàng cần mật mã. Người giao đã cầm hàng đi, chủ shop xét lúc chốt đơn.
+  if (!who.worker && !u.admin && !(pinUntil.get(u.uid) > Date.now()) && holdBroken([set("deliv", id, { ...deliv, st: "wait" })], db, db, new Set())) return { status: 403, error: "held-stock" };
   const { status, error: bad, ok } = await commit(u, [...more, set("deliv", id, deliv), ...Object.entries(rolls).map(([k, r]) => set("rolls", k, r)), ...(more.length ? [set("logs", newId(), { act: "edit", what: `Thêm khách ${c.partners[partner].name} khi lập đơn ${deliv.no}`, ref: partner, at: Date.now(), by: u.name })] : []), ...newsOf(u, id, deliv, c.partners)]);
   return { status, error: bad, ok };
 }
@@ -369,15 +372,24 @@ async function applyOps(u, ops, origin) {
     if (r.error) return { status: { "permission-denied": 403, conflict: 409 }[r.error] || 400, error: r.error };
     now.set("deliv/" + id, (list[i].data = d[i] = r.deliv));
   }
-  // Mã vải (CR-017): xét trên dữ liệu sau cả gói. Admin khôi phục sao lưu, xóa toàn bộ (raw) thì ghi đúng như gửi lên.
-  const chk = w.admin ? ops.filter((o) => !o.raw) : ops;
-  if (chk.some((o) => FAB_TABLES.has(o.c))) {
+  const after = () => { // dữ liệu sau cả gói
     const post = { ...db };
     for (const { c, id } of list) {
       if (post[c] === db[c]) post[c] = { ...db[c] };
       const v = now.get(c + "/" + id);
       if (v === undefined) delete post[c][id]; else post[c][id] = v;
     }
+    return post;
+  };
+  // Ghi lùi vào ngày đã chốt, bán lấn hàng đang giữ (CR-041): cần mật mã.
+  if (!pin) {
+    if (intoClosed(list, db, swap, Date.now())) return { status: 403, error: "closed-day" };
+    if (list.some((o) => o.c === "moves" || o.c === "deliv") && holdBroken(list, db, after(), back)) return { status: 403, error: "held-stock" };
+  }
+  // Mã vải (CR-017): xét trên dữ liệu sau cả gói. Admin khôi phục sao lưu, xóa toàn bộ (raw) thì ghi đúng như gửi lên.
+  const chk = w.admin ? ops.filter((o) => !o.raw) : ops;
+  if (chk.some((o) => FAB_TABLES.has(o.c))) {
+    const post = after();
     const { error, open } = fabRules(chk, db, post, back);
     if (error) return { status: 409, error };
     // Hàng quay về mã đã dừng: tự kinh doanh lại, cùng gói, không cần thêm quyền hay mật mã.
@@ -706,6 +718,12 @@ const server = http.createServer(async (req, res) => {
       pinLimit.reset(u.uid);
       pinUntil.set(u.uid, Date.now() + PIN_TTL);
       return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && p === "/api/left") { // số mét mới nhất của các cây sắp bán (CR-041)
+      if (!isMember(u)) return send(res, 403, { error: "permission-denied" });
+      const b = await jsonBody(req);
+      if (!Array.isArray(b?.ids) || b.ids.length > 5000 || !b.ids.every(okName)) return send(res, 400, { error: "invalid-argument" });
+      return send(res, 200, { left: Object.fromEntries(b.ids.map((id) => [id, db.rolls?.[id] ? +db.rolls[id].left || 0 : null])) });
     }
     if (req.method === "POST" && (p === "/api/batch" || p === "/api/set" || p === "/api/delete")) {
       const b = await jsonBody(req);

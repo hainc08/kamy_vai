@@ -71,6 +71,7 @@ h2{font-size:24px;margin:6px 0 12px;line-height:1.15}h3{font-size:18px;margin:16
 .trbox .nay{background:var(--soft);border-color:var(--line);color:var(--ink)}
 .gtw{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .trbox .red{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.edw>div{background:#fee2e2;border:2px solid #dc2626;color:#991b1b;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:15px;line-height:1.4}.edw small{display:block;margin:2px 0 8px}
 .trbox .hot{background:linear-gradient(90deg,#ea580c,#f59e0b);border-color:#c2410c;color:#fff;animation:trpulse 1.4s ease-in-out infinite}
 @keyframes trpulse{0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,.55)}50%{box-shadow:0 0 0 9px rgba(234,88,12,0)}}
 @media (prefers-reduced-motion:reduce){.trbox .hot{animation:none}}

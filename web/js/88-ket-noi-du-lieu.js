@@ -34,7 +34,7 @@ show(location.hash.slice(1)||'kho');
  db.collection('deliv').onSnapshot(s=>{RAW.DL={};s.docs.forEach(d=>RAW.DL[d.id]=d.data());scope();dvGot();soon()},()=>{});
  db.collection('cutjobs').onSnapshot(s=>{RAW.CJ={};s.docs.forEach(d=>RAW.CJ[d.id]=d.data());ctDraw();soon()},()=>{});
  db.collection('chat').onSnapshot(s=>{ntGot(s.docs.map(d=>({...d.data(),id:d.id})));soon()},()=>{});
- db.collection('voids').onSnapshot(s=>{VO=s.docs.map(d=>({...d.data(),id:d.id}));if(cur()==='don')soon()},()=>{});
+ db.collection('voids').onSnapshot(s=>{VO=s.docs.map(d=>({...d.data(),id:d.id}));if(cur()==='don')soon();edwDraw()},()=>{});
  db.collection('closings').onSnapshot(s=>{CL={};s.docs.forEach(d=>CL[d.id]=d.data())},()=>{});
  db.collection('logs').orderBy('at','desc').onSnapshot(s=>{LOGS=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at)},()=>{});
  db.doc('settings/costs').onSnapshot(d=>{COSTA=d.exists?d.data():{items:[]};if(!Array.isArray(COSTA.items))COSTA.items=[];scope();soon()},()=>{});

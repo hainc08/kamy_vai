@@ -183,7 +183,7 @@ $('#nsave').onclick=async()=>{if(!need())return;if(nGone())return;const ret=NMOD
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu phiếu</button><button class="btn back" data-x>Quay lại sửa</button></div>`);
  const meth=NMETH,smeth=NSMETH;
  $('#sh').onclick=async e=>{const bt=e.target.closest('button');if(!bt)return;
-  if('x' in bt.dataset)return close();if(!('sv' in bt.dataset))return;if(editStop(ret?'ret':'in'))return;if(nGone())return;
+  if('x' in bt.dataset)return close();if(!('sv' in bt.dataset))return;if(editStop(ret?'ret':'in'))return;if(nGone())return;if(!(at0&&ymd(at0)===ymd(at))&&!await clGate(at,'phiếu'))return;
   busy(bt,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);
   try{const mref=db.collection('moves').doc();const lines=[],W=[];
    await Promise.all(blks.filter(x=>x.b.nf.length).map(async({b})=>{b.imgs.push(...await upImgs(b.nf));b.nf=[]}));

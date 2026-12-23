@@ -59,7 +59,7 @@ function tcMulti(){if(!R('e_edit'))return;const row=()=>({cat:'other',name:'',am
   if(!('sv' in d)||!need())return;
   const bad=rows.findIndex(r=>(r.name.trim()||r.amount.trim())&&!(mon(r.amount)>0));if(bad>=0){toast('Dòng '+(bad+1)+' chưa có số tiền');$(`#tcmw [data-i="${bad}"][data-k="amount"]`).focus();return}
   const L=rows.filter(r=>mon(r.amount)>0);if(!L.length)return toast('Nhập ít nhất một khoản');busy(b,true);const di=!L.some(r=>r.cat==='salary')||await stAdvAsk();busy(b,false);if(!di)return;
-  const dv=$('#tcmd').value,at=dv&&dv!==ymd()?new Date(dv+'T12:00:00').getTime():Date.now();busy(b,true);
+  const dv=$('#tcmd').value,at=dv&&dv!==ymd()?new Date(dv+'T12:00:00').getTime():Date.now();if(!await clGate(at,'chi phí'))return;busy(b,true);
   try{const W=L.map(r=>({ref:db.collection('expenses').doc(),d:{cat:r.cat,amount:mon(r.amount),method:meth,note:r.name.trim(),at,by:myName,partner:''}}));
    await Promise.all(W.map(w=>w.ref.set(w.d)));for(const w of W)upd1(EX,{...w.d,...(BR?{br:BR}:{}),id:w.ref.id});sheetDirty=false;close();toast('Đã lưu '+L.length+' khoản, tổng '+money(L.reduce((a,r)=>a+mon(r.amount),0)));later(render)}
   catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er))}}}

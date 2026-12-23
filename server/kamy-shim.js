@@ -169,7 +169,7 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-real": "Số cắt thật phải lớn hơn 0", "cat-stock": "Cây vải không còn đủ số mét này, xem lại số cắt thật", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", "sent-before": "Lần lưu trước đã vào sổ rồi. Xem lại danh sách trước khi lưu thêm", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { "closed-day": "Ngày này đã chốt sổ, bấm Lưu lại rồi nhập mật mã", "held-stock": "Hàng này đang giữ cho khách khác, bấm Lưu lại rồi nhập mật mã", "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-real": "Số cắt thật phải lớn hơn 0", "cat-stock": "Cây vải không còn đủ số mét này, xem lại số cắt thật", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", "sent-before": "Lần lưu trước đã vào sổ rồi. Xem lại danh sách trước khi lưu thêm", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
@@ -285,6 +285,12 @@
     if (r && r.ok) return r.json();
     throw err("unavailable", "Chưa tải được danh sách, kiểm tra mạng rồi thử lại");
   };
+  /** Số mét mới nhất trên server của các cây: { id: số | null }. Lỗi mạng thì ném lỗi, app cứ gửi phiếu, server kiểm lần cuối. */
+  const left = async (ids) => {
+    const r = await fetch401(() => fetch("/api/left", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) }));
+    if (r && r.ok) return (await r.json()).left;
+    throw err("unavailable");
+  };
   /** Dọn tin nhắn nhóm: act 'all' xóa hết, 'keep' đặt số ngày giữ. */
   const chatClean = async (act, args) => {
     const r = await fetch401(() => fetch("/api/chat-clean", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...args, act }) }));
@@ -371,7 +377,7 @@
   /** Ngắt kết nối nhận dữ liệu (trang bị ẩn), hoặc nối lại và nhận toàn bộ bản mới. */
   const live = (on) => { if (paused === !on) return; paused = !on; connect(); };
   window.claude = {
-    accounts, deliv, delivForm, chatClean, cut, live,
+    accounts, deliv, delivForm, chatClean, cut, live, left, sync: connect,
     use: async (name) => {
       if (name === "db" || name === "user" || name === "assets") await ready;
       return services[name] ?? null;

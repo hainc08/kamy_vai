@@ -42,7 +42,7 @@ async function sangBan(k){const ta=$('#'+k+'q'),t=ta.value.trim(),bao=h=>{const 
  if((AT.b.length||$('#bq').value.trim())&&!await ask('Ô lệnh ở màn Bán vải còn '+(AT.b.length?AT.b.length+' ảnh, file':'câu lệnh')+' chưa điền. Bỏ phần đó để làm lệnh này?','Bỏ, làm lệnh này'))return;
  if(!await dvFree())return;
  if(isTr()||BHOLD){if(SL.some(l=>l.fab)&&!await ask('Màn Bán vải đang có phiếu <b>'+(BHOLD?'lấy hàng khách giữ':'chuyển hàng')+'</b> làm dở. Bỏ phần đó để lập phiếu bán?','Bỏ, lập phiếu bán'))return;
-  SL=[newSL()];BP='';BLE=false;BHOLD='';BCH='';BX=newBX();TRX=newTRX()}
+  SL=[newSL()];BP='';BLE=false;BHOLD='';BCH=BDATE='';BX=newBX();TRX=newTRX()}
  AT.b=k==='n'?NAT:AT[k];atDraw('b');if(k==='n'){NAT=[];natDraw();$('#nsug').innerHTML=''}else{AT[k]=[];atDraw(k);KCODES=null}
  ta.value='';fit(ta);$('#'+k+'msg').hidden=true;if(k==='k')renderKho();
  show('ban');const q=$('#bq');q.value=t;fit(q);return runCmd('out')}

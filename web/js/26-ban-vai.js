@@ -1,10 +1,11 @@
 /* ================= BÁN VẢI ================= */
 const newTRX=()=>({amt:'',m:'cash',pid:'',paid:false,why:''});/* BLE: người bán đã tự chọn Khách lẻ (BP vẫn rỗng); chưa chọn gì thì không cho lưu */let BP='',BLE=false,BCHK=false,TRX=newTRX();
 /* CR-024: kênh bán của phiếu đang làm (rỗng là kênh đầu danh sách); danh sách do chủ shop sửa ở Cài đặt */
-let BCH='';const CHANS0=['Tại shop','Zalo','Facebook','TikTok','Shopee','Khác'];
+let BCH='',BDATE='';/* ngày bán, rỗng = hôm nay (CR-042) */
+const CHANS0=['Tại shop','Zalo','Facebook','TikTok','Shopee','Khác'];
 const chans=()=>{const L=Array.isArray(SHOP.chans)?SHOP.chans.map(x=>String(x).trim()).filter(Boolean):[];return L.length?L:CHANS0};
 const bChan=()=>BCH||chans()[0];
-function bchR(){const w=$('#bchw');if(!w)return;w.hidden=isTr();const v=bChan();$('#bchan').innerHTML=[...new Set([...chans(),v])].map(k=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(k)}</option>`).join('')}
+function bchR(){const w=$('#bchw');if(!w)return;w.hidden=isTr();$('#bdatew').hidden=isTr()||!!DVM;$('#bdate').max=ymd();$('#bdate').value=bDay();const v=bChan();$('#bchan').innerHTML=[...new Set([...chans(),v])].map(k=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(k)}</option>`).join('')}
 const TRW=[['','— Chọn lý do —'],['loi','Hàng lỗi'],['hong','Hàng hỏng'],['eban','Không bán được'],['khac','Khác']],TRWL=Object.fromEntries(TRW.slice(1));
 const isTr=()=>String(BP||'').startsWith('@br:');
 const trDest=()=>{const v=String(BP||'').slice(4);return v==='main'?'':v};
@@ -93,10 +94,27 @@ function bSums(){const c=sCalc();c.res.forEach((o,i)=>{const ln=$(`#blines [data
 $('#bpart').onchange=e=>{const w=isTr();BLE=e.target.value==='@le';BP=BLE?'':e.target.value;if(isTr()){BX=newBX();BHOLD=''}if(w!==isTr())TRX=newTRX();renderBan()};
 function bmodeR(){const m=$('#bmode');if(!m)return;m.hidden=!BRS.length||dvCls();m.querySelector('[data-bm="sale"]').textContent=dvRep()?'Giao cho khách':'Bán cho khách';m.querySelector('[data-bm="tr"]').textContent=BR?'↩ Trả hàng, chuyển hàng':'🚚 Chuyển hàng đi chi nhánh';$$('#bmode button').forEach(b=>b.classList.toggle('on',(b.dataset.bm==='tr')===isTr()));const l=$('label[for="bpart"]');if(l)l.textContent=isTr()?'Nơi nhận hàng':'Khách hàng';$('#bpartn').hidden=isTr()||dvCls()}
 $('#bmode').onclick=e=>{const b=e.target.closest('[data-bm]');if(!b)return;BCHK=false;if(b.dataset.bm==='tr'){if(isTr())return;const o=LOCS().filter(l=>l.id!==BR);if(!o.length)return toast('Chưa có chi nhánh. Thêm ở 🏪 Chi nhánh cửa hàng');BP='@br:'+(BR?'main':o[0].id);BX=newBX();BHOLD=''}else{if(!isTr())return;BP='';BLE=false}TRX=newTRX();renderBan()};
+const bDay=()=>BDATE||ymd(editAt('out')||Date.now());
+/* giờ ghi vào phiếu: như phiếu nhập. Sửa phiếu mà không đổi ngày thì giữ đúng giờ gốc */
+const bAt=()=>{const a0=DVM?0:editAt('out'),d=DVM?'':BDATE;return a0&&(d||ymd(a0))===ymd(a0)?a0:d&&d!==ymd()?new Date(d+'T12:00:00').getTime():Date.now()};
+$('#bdate').onchange=e=>{const v=e.target.value;if(v>ymd()||v&&v<'2000-01-01'){e.target.value=bDay();return toast(v>ymd()?'Ngày bán không được sau hôm nay':'Ngày không hợp lệ')}BDATE=v===ymd()&&!editAt('out')?'':v;e.target.value=bDay()};
+/* ----- trước khi lưu phiếu bán, phiếu chuyển, báo hàng (CR-041) ----- */
+const bLines=c=>SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0).map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.cuts.reduce((a,x)=>a+(x.book??x.qty),0),sel:o.cuts.filter(x=>x.whole).map(x=>x.roll),cuts:o.cuts}));
+/* hỏi server số mét mới nhất; trả về lời báo nếu không đủ. Mạng lỗi hay chậm thì bỏ qua: server vẫn kiểm lần cuối khi ghi */
+async function leftLack(c){if(dvCls()||typeof window.claude?.left!=='function')return '';const G={};
+ for(const l of bLines(c)){const g=G[l.fab+'|'+l.color]||={...l,qty:0,need:{},ids:Object.entries(RL).filter(([,r])=>r.fab===l.fab&&(r.color||'')===l.color).map(([id])=>id)};g.qty+=l.qty;for(const x of l.cuts)g.need[x.roll]=(g.need[x.roll]||0)+(x.book??x.qty)}
+ let N;try{N=await Promise.race([claude.left(Object.values(G).flatMap(g=>g.ids)),new Promise((_,no)=>setTimeout(no,4000))])}catch{return ''}
+ const out=[];for(const g of Object.values(G)){if(!Object.entries(g.need).some(([r,q])=>q>(N[r]||0)+EPS))continue;const have=r2(g.ids.reduce((a,r)=>a+(+N[r]||0),0)),u=un(F[g.fab]),ten=F[g.fab].code+(g.color?' '+g.color:'');
+  out.push(have+EPS<g.qty?`${ten} chỉ còn ${qf(have)} ${u}, phiếu cần ${qf(g.qty)} ${u}`:`${ten}: cây đang chọn vừa bị lấy bớt, chọn cây khác`)}
+ return out.join('. ')}
+/* true = được lưu. pinned: vừa nhập mật mã xong, chỉ hỏi lại */
+async function bSafe(c,at,pinned){const lack=await leftLack(c);if(lack){claude.sync?.();sheetDirty=false;close();toast('Chưa lưu. '+lack+'. Máy khác vừa bán hoặc chuyển đi.',8000);return false}
+ const M=heldHit(bLines(c),BHOLD),a0=editAt('out');if(M.length)M.push('Vẫn bán thì khách đã đặt có thể thiếu hàng.');if(at&&clOld(at)&&!(a0&&ymd(a0)===ymd(at)))M.push('Ghi phiếu vào ngày cũ.'+clNote(at));
+ return !M.length||!!await gate(M.join('<br>'),'Vẫn lưu',{nopin:!!pinned})}
 $('#bchan').onchange=e=>{BCH=e.target.value};
 $('#bpartn').onclick=()=>partnerForm('customer',null,id=>{BP=id;renderBan()});
 $('#badd').onclick=()=>{SL.push(newSL());renderBan()};
-$('#bclear').onclick=async()=>{if(SL.some(l=>l.fab)&&!await ask('Xóa hết các dòng đang bán?','Làm lại'))return;editEnd('out');dvOff();SL=[newSL()];BP='';BLE=false;BCHK=false;BHOLD='';BCH='';renderBan()};
+$('#bclear').onclick=async()=>{if(SL.some(l=>l.fab)&&!await ask('Xóa hết các dòng đang bán?','Làm lại'))return;editEnd('out');dvOff();SL=[newSL()];BP='';BLE=false;BCHK=false;BHOLD='';BCH=BDATE='';renderBan()};
 $('#bhold').onclick=()=>holdForm();
 $('#bholds').onclick=e=>{const r=e.target.closest('[data-hid]');if(r)holdView(r.dataset.hid)};
 $('#blines').addEventListener('input',e=>{const ln=e.target.closest('[data-i]'),k=e.target.dataset.k;
@@ -134,7 +152,7 @@ $('#bsave').onclick=()=>{if(dvRep())return dvSave();if(dvStop())return;if(isTr()
  const bx=bxCalc(c);
  const old=BP?balance(BP):0;
  const low=rows.filter(({l,o})=>o.amt+0.5<o.cost);const fx=bxCalc(c),noFee=[!fx.sh&&'phí vận chuyển',!fx.cm&&'hoa hồng (cò)'].filter(Boolean);
- sheet(`<h2>Tính tiền</h2><p>Khách: <b>${esc(pName(BP))}</b></p>
+ sheet(`<h2>Tính tiền</h2><p>Khách: <b>${esc(pName(BP))}</b>${DVM?'':` · Ngày bán <b>${fdate(bAt())}</b>`}</p>
  ${noFee.length?`<div class="warn">⚠ Phiếu này chưa có ${noFee.join(' và ')}. Nếu có thì bấm <b>Quay lại sửa</b> để tích vào, nếu không thì cứ lưu.</div>`:''}
  <div id="bp-low"></div>
  <table class="it"><thead><tr><th>Vải, màu</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Tiền</th></tr></thead><tbody>${rows.map(({l,o})=>`<tr><td><b>${esc(F[l.fab].code)}</b> ${esc(F[l.fab].name||'')}<small>${esc(l.color||'')}${cutsLab(o.cuts)}</small></td><td class="r">${qf(o.qty)} ${un(F[l.fab])}</td><td class="r">${money(mon(l.price))}</td><td class="r">${money(o.amt)}</td></tr>`).join('')}</tbody></table>
@@ -161,8 +179,8 @@ $('#bsave').onclick=()=>{if(dvRep())return dvSave();if(dvStop())return;if(isTr()
   const liq=lowCheck()>0;if(liq){const pv=$('#bp-pin')?.value||'';if(!await pinOk(pv)){toast(pv?'Sai mật mã thanh lý':'Bán dưới giá vốn: nhập mật mã thanh lý để lưu',4000);$('#bp-pin')?.focus();return}}
   if(pay>total)pay=total;
   if(!BP&&pay<total)return toast('Khách lẻ phải trả đủ '+money(total)+'. Thiếu '+money(total-pay)+': muốn ghi nợ thì chọn tên khách, muốn bớt tiền thì ghi vào ô Chiết khấu.',6000);
-  if(!sSame(c))return toast(SMOV,5000);
-  busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=editAt('out')||Date.now();
+  if(!sSame(c))return toast(SMOV,5000);const at=bAt(),mo=x=>{busy(b,!x);$$('#sh [data-x]').forEach(y=>y.disabled=!x)};
+  mo(false);if(!await bSafe(c,at,liq))return mo(true);if(!sSame(c)){mo(true);return toast(SMOV,5000)}
   try{const nim=pay>0?[...(BEDIT?.imgs||[]),...await pimgUp()]:[];if(!sSame(c)){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return toast(SMOV,5000)}if(dvStop())return;
    if(editLost('out')){busy(b,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return editStop('out')}
    const mref=db.collection('moves').doc();const W=[];
@@ -195,7 +213,8 @@ function trSave(){if(!need())return;const dest=trDest();if(dest===BR||(dest&&!BR
  $('#sh').onkeydown=null;$('#sh').oninput=null;
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return close();if(!('sv' in b.dataset))return;
   if(dvStop())return;if(!sSame(c))return toast(SMOV,5000);
-  busy(b,true);$$('#sh [data-x]').forEach(x=>x.disabled=true);const at=Date.now();
+  busy(b,true);if(!await bSafe(c))return busy(b,false);if(!sSame(c)){busy(b,false);return toast(SMOV,5000)}
+  $$('#sh [data-x]').forEach(x=>x.disabled=true);const at=Date.now();
   try{const mref=db.collection('moves').doc(),W=[],dec2=dvDec();
    const lines=rows.map(({l,o})=>{const f=F[l.fab];const cuts=o.cuts.map(x=>{const r=RL[x.roll],q=r2(x.book??x.qty),bulk=isBulkCut(x);dec2[x.roll]=(dec2[x.roll]||0)+q;return{roll:x.roll,qty:q,cost:+r.cost||0,...(x.whole?{whole:1}:{}),...(bulk?{bulk:1}:{})}});
     const q=r2(cuts.reduce((a,x)=>a+x.qty,0));return{fab:l.fab,color:l.color||'',qty:q,price:0,amt:0,cost:Math.round(cuts.reduce((a,x)=>a+x.qty*x.cost,0)),whole:l.mode==='roll'?1:0,cuts}});
