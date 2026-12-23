@@ -54,6 +54,8 @@ Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền.
 Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `settings/shop.liqh`. Bắt buộc nhập khi: sửa, hủy, khôi phục phiếu (kể cả yêu cầu hủy đơn chuyển hàng); xóa bất cứ thứ gì; dừng hoặc mở lại kinh doanh một mã vải; bán dưới giá vốn (thanh lý); đổi số dư kỳ trước đã nhập; sửa số lượng tồn kho lý do "đầu kỳ"; khôi phục, xóa toàn bộ dữ liệu. Chỉ admin đổi được mật mã, hoặc đặt lại bằng "Quên mật mã?".
 
 > Code có sẵn một mã băm mặc định (`LIQH0`) dùng khi shop chưa đặt mật mã. Khi triển khai: admin đặt mật mã mới ngay lần đầu. Từ kế hoạch 3, PIN kiểm ở máy chủ (`POST /api/pin`); trình duyệt không còn nhận mã băm. Chủ shop, nhân viên làm thao tác cần PIN mà chưa nhập PIN trong 2 phút thì máy chủ từ chối, kể cả khi gọi thẳng API. Chỉ admin không bị máy chủ đòi PIN (giao diện vẫn hỏi). Nhập sai 5 lần trong 15 phút thì khóa PIN của người đó 15 phút.
+- **Ngày đã chốt sổ** ([CR-041](change-requests/CR-041-luu-phieu-an-toan.md)): ghi thêm phiếu, thu chi vào một ngày đã qua và đã chốt cũng cần mật mã, server kiểm. Hộp mật mã khi sửa, hủy nói rõ ngày đã chốt.
+- **Hàng đang giữ cho khách khác** ([CR-041](change-requests/CR-041-luu-phieu-an-toan.md)): bán, chuyển, báo hàng lấn vào phải có mật mã, server kiểm.
 
 ## 3. Bố cục chung
 
@@ -92,6 +94,9 @@ Một mật mã cho cả shop, lưu dạng SHA-256 (tiền tố `kv:`) ở `sett
 - **Kiểm kê**: cả mẫu (bỏ tích cây không còn, gõ số đo thực tế, chọn lý do) hoặc 1 cây (số đo mới / cây đã hết). Sinh phiếu kiểm kho (`adj`).
 - **Cây mất tem / mất số**: đánh dấu mất số (cây hiện đỏ, vẫn bán được), sau ghi số đo, app gợi ý cây mất số có số cũ gần nhất; lệch ghi phiếu kiểm kho.
 - **✏️ Sửa số lượng tồn kho**: chọn Tăng/Giảm, số mét từng màu (tăng thì gõ giá vốn), chọn lý do: "Phát sinh thêm hàng tồn kho đầu kỳ" (vào Vốn ban đầu, không vào lãi lỗ, cần PIN) hoặc "Phát sinh bình thường" (vào lãi lỗ). Có phiếu ghi lại, hủy phiếu là trả về số cũ.
+- **Phiếu đang sửa dở** ([CR-041](change-requests/CR-041-luu-phieu-an-toan.md)): dải đỏ, nút **Sửa tiếp** và **Đưa về như cũ** (mật mã).
+- Danh sách mẫu vải hiện 50 thẻ đầu, **Xem thêm** từng 50 ([CR-040](change-requests/CR-040-chon-ma-vai-nhanh.md)).
+- **Tem QR cây vải** ([CR-043](change-requests/CR-043-tem-qr-cay-vai.md)): in tem từng cây từ thẻ mẫu vải; **Kiểm kê bằng tem** quét từng cây, báo cây còn thiếu, không tự đổi tồn.
 
 ### 4.2. Nhập vải
 Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ trang NCC/thẻ vải).
@@ -107,6 +112,8 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
   - **Có, tạo mã tiếp**: mở phiếu nhập mới, giữ nguyên thông tin phiếu vừa lưu (tên vải, đơn vị nhập, hệ số quy đổi, các màu, số từng cây, giá, tệ/tỷ giá, cước, giá bán, lô, NCC, đơn vị vận chuyển, ngày, ghi chú); **để trống ô Mã vải, ảnh vải và tiền đã trả**, con trỏ đặt sẵn ở ô Mã vải. Chỉ giữ các khối là mã mới. Lưu tiếp thành phiếu riêng (số phiếu mới, không ghi đè phiếu trước).
   - **Không, về trang chủ**: về Kho vải.
   - **Xem phiếu vừa lưu**: mở hóa đơn phiếu vừa lưu (PDF, Zalo, sửa, hủy như mục 4.4).
+- **Đơn đặt hàng NCC** ([CR-044](change-requests/CR-044-don-dat-hang-ncc.md)): lập đơn (NCC, mã, màu, số lượng, giá, ngày hẹn), theo dõi đã về bao nhiêu, quá hẹn tô đỏ; **Hàng về, lập phiếu nhập** điền sẵn. Không đổi tồn, nợ, vốn cho tới khi có phiếu nhập.
+- Phiếu nhập vừa lưu có nút in tem QR từng cây ([CR-043](change-requests/CR-043-tem-qr-cay-vai.md)).
 
 ### 4.3. Bán vải
 - Chế độ **Bán cho khách** / **🚚 Chuyển hàng đi chi nhánh** (ở chi nhánh: **↩ Trả hàng, chuyển hàng**), chỉ hiện khi có chi nhánh. Chọn khách (+ Mới), hoặc tự chọn **Khách lẻ** (không chọn sẵn; phải trả đủ); chưa chọn thì không lưu được; hoặc **🏪 nơi nhận** (chuyển hàng nội bộ, giá 0, chỉ số lượng; luồng duyệt ở mục 4.11). Có khung cam "đơn hàng từ chi nhánh chờ xác nhận" như trang chủ.
@@ -121,6 +128,10 @@ Ba chế độ: **Nhập từ NCC**, **Khách trả lại**, (trả NCC đi từ
 - Tính tiền: chiết khấu, **Khách đưa** (để trống = ghi nợ cả phiếu; "Khách trả đủ"), tiền mặt/chuyển khoản (+ ảnh chứng từ).
 - Bán **dưới giá vốn** bị chặn, nhập PIN để lưu thành phiếu **Thanh lý**.
 - **📌 Đặt cọc, giữ hàng**: tiền cọc, cách trả, ngày hẹn lấy; kho báo "đang giữ"; khách lấy → làm phiếu bán, cọc tự trừ; hủy giữ (PIN, lý do): trả cọc / giữ cọc / khách bỏ cọc.
+- **Ô chọn mẫu vải** ([CR-040](change-requests/CR-040-chon-ma-vai-nhanh.md)): khung chọn có ô gõ tìm, 50 mã đầu, xem thêm từng 50.
+- **Ngày bán** ([CR-042](change-requests/CR-042-ngay-phieu-ban.md)): mặc định hôm nay, chọn được ngày trước; phiếu, tiền, phí cùng ngày đó.
+- **Quét tem** ([CR-043](change-requests/CR-043-tem-qr-cay-vai.md)): quét QR trên cây để thêm nguyên cây vào phiếu.
+- Bấm lưu thì đọc lại số mét mới nhất từ server; thiếu thì báo mã nào còn bao nhiêu ([CR-041](change-requests/CR-041-luu-phieu-an-toan.md)).
 
 ### 4.4. Sau khi lưu phiếu
 Hóa đơn hiện ngay: Copy gửi Zalo, 📄 PDF, 📊 Excel, **Sửa phiếu** (PIN: hủy phiếu cũ, mở phiếu mới điền sẵn; phiếu, tiền, phí **giữ ngày giờ của phiếu gốc**, số phiếu thêm `-2`, [CR-022](change-requests/CR-022-chinh-sau-chay-thu.md)), **Hủy phiếu** (PIN và **lý do bắt buộc**: chọn nhanh Nhập sai, Khách đổi ý, Hàng lỗi, Trùng phiếu hoặc gõ; vải về kho, tiền, nợ tính lại; áp dụng mọi loại phiếu, mọi nơi; sửa phiếu không hỏi lý do, [CR-012](change-requests/CR-012-ly-do-huy-phieu.md)), ảnh hóa đơn, chứng từ của phiếu (thêm vào phiếu cũ; sửa phiếu vẫn giữ ảnh). Phiếu nhập có cước của đơn vị khác: hóa đơn, PDF, Excel ghi đã trả và còn nợ riêng từng bên; sửa phiếu điền lại đúng hai ô, hủy phiếu bỏ cả hai khoản.
@@ -191,6 +202,7 @@ Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính
 - Hỏi kho ("vải đen còn bao nhiêu mét?"), xuất file ("xuất excel tồn kho", "gửi pdf công nợ chị Lan").
 - Đọc ảnh sổ cũ cho số dư đầu kỳ; hỏi đáp trong Hướng dẫn.
 - Khi AI bận: bảng dự phòng, chép lệnh sang ChatGPT/Gemini…, dán câu trả lời về, xem trước, làm theo.
+- **Trò chuyện chỉ đường** ([CR-045](change-requests/CR-045-tro-chuyen-chi-duong.md)): gõ hoặc nói tên khách, NCC, mẫu vải, số phiếu, nhân viên, chi nhánh hay tên việc thì hiện nút mở đúng trang, không cần AI. Tìm ở mọi nơi, chỉ trong quyền của người hỏi. Mọi vai đều có, kể cả người giao, người cắt (chỉ việc của mình). Không tự lưu, sửa, xóa.
 
 ### 4.11. Chi nhánh
 Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`). Bấm mã vải xem tồn từng màu ở mọi nơi; danh sách chi nhánh (🏪 ở trang chủ) có tổng tồn từng nơi.

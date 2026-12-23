@@ -16,6 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
+- CR-040 … CR-045: đang làm.
 - CR-039: xong.
 - CR-038: xong.
 - CR-026 … CR-031: xong trên dev 22/12/2026.
@@ -78,6 +79,12 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-037](CR-037-lich-su-khach-le.md) | 22/12/2026 | Lịch sử khách lẻ, sửa phiếu đã bán từ lịch sử | Xong trên dev | 22/12/2026 |
 | [CR-038](CR-038-lenh-khach-tra-lai.md) | 22/12/2026 | Lệnh "khách trả lại" lập phiếu khách trả ở mọi ô lệnh | Xong trên dev | đã, 22/12/2026 |
 | [CR-039](CR-039-lenh-ban-o-man-nhap.md) | 22/12/2026 | Lệnh "bán cho …" gõ ở màn Nhập vải mở phiếu bán | Xong trên dev | đã, 22/12/2026 |
+| [CR-040](CR-040-chon-ma-vai-nhanh.md) | 23/12/2026 | Chọn mã vải nhanh: 50 mã đầu, gõ để tìm | Đã cập nhật spec | chưa |
+| [CR-041](CR-041-luu-phieu-an-toan.md) | 23/12/2026 | Lưu phiếu an toàn: đọc lại tồn, phiếu sửa dở, hàng giữ, ngày đã chốt | Đã cập nhật spec | chưa |
+| [CR-042](CR-042-ngay-phieu-ban.md) | 23/12/2026 | Chọn ngày cho phiếu bán | Đã cập nhật spec | chưa |
+| [CR-043](CR-043-tem-qr-cay-vai.md) | 23/12/2026 | Tem QR dán cây vải, quét khi bán và kiểm kê | Đã cập nhật spec | chưa |
+| [CR-044](CR-044-don-dat-hang-ncc.md) | 23/12/2026 | Đơn đặt hàng nhà cung cấp, theo dõi hàng đang về | Đã cập nhật spec | chưa |
+| [CR-045](CR-045-tro-chuyen-chi-duong.md) | 23/12/2026 | Trò chuyện AI: gõ hoặc nói là hiện mục bấm tới đúng chỗ | Đã cập nhật spec | chưa |
 
 ## Mẫu
 

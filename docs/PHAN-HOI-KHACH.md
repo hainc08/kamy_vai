@@ -51,6 +51,12 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-041 | 22/12/2026 | Khách, công nợ | Lịch sử khách lẻ, sửa phiếu đã bán từ lịch sử từng khách ([CR-037](change-requests/CR-037-lich-su-khach-le.md)); số chốt là số của người xác nhận cuối cùng | thêm | 01 mục 4.5, 4.14 |
 | PH-042 | 22/12/2026 | Bán vải, Nhập vải | Lệnh "khách trả lại" lập phiếu khách trả ở mọi ô lệnh ([CR-038](change-requests/CR-038-lenh-khach-tra-lai.md)) | sửa lỗi | 01 mục 4.1, 4.2, 4.3 |
 | PH-043 | 22/12/2026 | Nhập vải, Bán vải | Lệnh "bán cho …" gõ ở màn Nhập vải mở phiếu bán ([CR-039](change-requests/CR-039-lenh-ban-o-man-nhap.md)) | sửa lỗi | 01 mục 4.1 |
+| PH-044 | 23/12/2026 | Bán vải, Kho | Chọn mã vải nhanh: 50 mã đầu, gõ để tìm ([CR-040](change-requests/CR-040-chon-ma-vai-nhanh.md)) | thêm | 01 mục 4.1, 4.3 |
+| PH-045 | 23/12/2026 | Bán vải, Phiếu, Chốt sổ | Lưu phiếu an toàn: đọc lại tồn, phiếu sửa dở, hàng giữ, ngày đã chốt ([CR-041](change-requests/CR-041-luu-phieu-an-toan.md)) | thêm, sửa lỗi | 01 mục 2.4, 3, 4.3, 4.6; 05 |
+| PH-046 | 23/12/2026 | Bán vải | Chọn ngày cho phiếu bán ([CR-042](change-requests/CR-042-ngay-phieu-ban.md)) | thêm | 01 mục 4.3; 02 mục 4 |
+| PH-047 | 23/12/2026 | Kho, Nhập vải, Bán vải | Tem QR dán cây vải, quét khi bán và kiểm kê ([CR-043](change-requests/CR-043-tem-qr-cay-vai.md)) | thêm | 01 mục 4.1, 4.2, 4.3 |
+| PH-048 | 23/12/2026 | Nhập vải | Đơn đặt hàng nhà cung cấp, theo dõi hàng đang về ([CR-044](change-requests/CR-044-don-dat-hang-ncc.md)) | thêm | 01 mục 4.2; 03 mục 7e |
+| PH-049 | 23/12/2026 | Trò chuyện AI, mọi màn | Trò chuyện AI: gõ hoặc nói là hiện mục bấm tới đúng chỗ ([CR-045](change-requests/CR-045-tro-chuyen-chi-duong.md)) | thêm | 01 mục 4.10 |
 
 ## Lỗi phát hiện khi viết test
 
