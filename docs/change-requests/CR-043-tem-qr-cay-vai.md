@@ -42,6 +42,6 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
-| dev | nhánh `feat/cr-040-045` | 23/12/2026 | sửa sau soát độc lập: quét màu thứ hai chỉ chép giá gõ tay, giá máy tự điền thì tính lại theo khách |
+| dev | `598fff6` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
+| dev | `598fff6` | 23/12/2026 | sửa sau soát độc lập: quét màu thứ hai chỉ chép giá gõ tay, giá máy tự điền thì tính lại theo khách |
 | prod | | | |

@@ -38,6 +38,6 @@ Người viết CR tự chọn, chủ dự án sửa được:
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 23/12/2026 | |
-| dev | nhánh `feat/cr-040-045` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
-| dev | nhánh `feat/cr-040-045` | 23/12/2026 | sửa sau soát độc lập: đổi chi nhánh hay bấm Khách lấy hàng thì ngày bán về hôm nay, không mang ngày đã chọn của phiếu trước |
+| dev | `598fff6` | 23/12/2026 | có test tự động cho từng ý nghiệm thu |
+| dev | `598fff6` | 23/12/2026 | sửa sau soát độc lập: đổi chi nhánh hay bấm Khách lấy hàng thì ngày bán về hôm nay, không mang ngày đã chọn của phiếu trước |
 | prod | | | |
