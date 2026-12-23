@@ -5,6 +5,14 @@ const day = (t) => new Date(num(t) + 7 * 36e5).toISOString().slice(0, 10).replac
 export const closeKey = (br, t) => (br ? br + "_" : "") + day(t);
 const DATED = new Set(["moves", "payments", "expenses", "funds"]);
 
+/** Dữ liệu hỏng, trả 400: thời điểm không ra ngày được; đơn đặt hàng có ngày hẹn hay dòng vải sai dạng (chúng hiện ở màn Kho của mọi người). */
+export function badData(c, d) {
+  if (DATED.has(c) && Math.abs(num(d?.at)) > 8e15) return true;
+  if (c !== "porders") return false;
+  return !(d.eta == null || d.eta === "" || typeof d.eta === "string" && /^\d{4}-\d\d-\d\d$/.test(d.eta))
+    || !Array.isArray(d.lines) || d.lines.some((l) => !l || typeof l !== "object" || typeof l.code !== "string");
+}
+
 /**
  * Gói có ghi thêm bản ghi vào một ngày đã qua và đã chốt sổ không. Hôm nay thì bán tiếp bình thường dù đã chốt.
  * `list` = các lệnh của gói, `db` = dữ liệu trước gói, `swap` = id phiếu cũ được thay bằng bản sửa (đã hỏi mật mã lúc bấm Sửa): bản sửa giữ đúng ngày gốc thì thôi.
@@ -31,7 +39,7 @@ export function holdBroken(list, db, post, back) {
     for (const l of d.lines || []) {
       const k = l.fab + "|" + (l.color || "");
       need.set(k, (need.get(k) || 0) + (dv ? (l.cuts || []).reduce((a, x) => a + num(x.qty), 0) : 0)); // đơn báo hàng chưa trừ kho
-      if ((l.cuts || []).some((x) => x.whole && H.some((h) => (h.lines || []).some((y) => (y.sel || []).includes(x.roll))))) return true;
+      if ((l.cuts || []).some((x) => H.some((h) => (h.lines || []).some((y) => (y.sel || []).includes(x.roll))))) return true;
     }
     return [...need].some(([k, q]) => {
       const of = (x) => x?.fab + "|" + (x?.color || "") === k;

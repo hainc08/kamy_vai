@@ -136,3 +136,19 @@ test('tên trùng chữ thường dùng, gõ không dấu, tên việc trùng t�
     assert.deepEqual(app.errors, []);
   } finally { await app.close(); await s.stop(); }
 });
+
+test('đang bán dở mà bấm mục ở nơi khác: hỏi trước, không bỏ phiếu; đổi nơi thì ngày bán về hôm nay', async () => {
+  const { s, chu } = await shop();
+  const app = await openApp(s.url, { cookie: chu }); const { page } = app;
+  try {
+    await page.evaluate((A) => { const k = window.__kamy; k.go('ban'); k.SL = [{ ...k.SL[0], fab: A, color: 'Đen', qty: '5' }]; k.renderBan(); }, A);
+    await page.fill('#bdate', '2026-12-01'); await page.dispatchEvent('#bdate', 'change');
+    let r = await ask(page, 'tuấn'); await r.nut('Anh Tuấn').click();
+    await page.waitForSelector('#sh2 [data-n]'); await page.click('#sh2 [data-n]');
+    assert.equal(await page.evaluate(() => window.__kamy.SL[0].qty), '5'); assert.equal(await page.evaluate(() => window.__kamy.BR), '');
+    r = await ask(page, 'tuấn'); await r.nut('Anh Tuấn').click(); await page.click('#sh2 [data-y]');
+    await page.waitForFunction(() => /Anh Tuấn/.test(document.querySelector('#sh h2')?.textContent || ''));
+    await page.evaluate(() => window.__kamy.go('ban')); assert.notEqual(await page.inputValue('#bdate'), '2026-12-01');
+    assert.deepEqual(app.errors, []);
+  } finally { await app.close(); await s.stop(); }
+});

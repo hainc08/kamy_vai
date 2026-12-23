@@ -2,7 +2,7 @@
 /* Bảng porders. Đơn không đổi tồn, nợ, quỹ. Số đã về luôn tính từ phiếu nhập có trường po (poLeft trong 10-cong-thuc.js). */
 let NPO='';/* đơn đang làm phiếu nhập */
 const poL=()=>Object.entries(RAW.PO).filter(([,o])=>inBr(o)).map(([id,o])=>({...o,id})).sort((a,b)=>String(a.eta||'9').localeCompare(String(b.eta||'9'))||b.at-a.at);
-const poLate=o=>!!o.eta&&o.eta<ymd()&&poOpen(o),poD=e=>e?e.split('-').reverse().join('/'):'';
+const poLate=o=>!!o.eta&&o.eta<ymd()&&poOpen(o),poD=e=>/^\d{4}-\d\d-\d\d$/.test(e)?e.split('-').reverse().join('/'):'';
 const poTag=o=>o.st==='closed'?'<span class="tp">Đã đóng</span>':!poOpen(o)?'<span class="tp in">Đã về đủ</span>':poLate(o)?'<span class="tp out">Quá hẹn</span>':'<span class="tp tr">Đang về</span>';
 const poQ=(L,k)=>{const q={};for(const l of L){const u=USH[l.unit]||'m';q[u]=(q[u]||0)+(+l[k]||0)}return Object.entries(q).filter(([,v])=>v>EPS).map(([u,v])=>qf(r2(v))+' '+u).join(' · ')||'0'};
 /* nút ở Nhập vải và dòng "đang nhập hàng của đơn" */
@@ -29,7 +29,7 @@ function poView(id){const o=RAW.PO[id]&&{...RAW.PO[id],id};if(!o||!R('n_in'))ret
   if('x' in d)return poList();if('poin' in d)return poIn(id);if('poed' in d)return poForm(id);
   if(('pocl' in d||'poop' in d)&&need()){const cl='pocl' in d;if(cl&&!await ask(`Đóng đơn <b>${esc(o.no)}</b>? Còn ${poQ(S,'left')} chưa về sẽ không chờ nữa. Mở lại được.`,'Đóng đơn',false))return;
    busy(b,true);try{const n={...RAW.PO[id],st:cl?'closed':'open'};await db.doc('porders/'+id).set(n);RAW.PO[id]=n;logIt('po',(cl?'Đóng ':'Mở lại ')+o.no+' · '+pName(o.partner),id);poView(id);later(render)}catch(er){busy(b,false);toast('Chưa lưu được: '+wErr(er),5000)}}}}
-function poForm(id,o0){if(!R('n_in'))return;const old=id&&RAW.PO[id],X=old||o0||{},row=()=>({code:'',name:'',color:'',qty:'',unit:LSU()||'m',price:''});let cur=X.cur||'vnd';
+function poForm(id,o0){if(!R('n_in'))return;const old=id&&RAW.PO[id],X=o0||old||{},row=()=>({code:'',name:'',color:'',qty:'',unit:LSU()||'m',price:''});let cur=X.cur||'vnd';
  const dv=v=>v?String(v).replace('.',','):'';let L=(X.lines||[]).map(l=>({...l,qty:dv(l.qty),price:cur==='cny'?dv(l.price):l.price?(+l.price).toLocaleString('vi-VN'):''}));if(!L.length)L=[row()];
  const S=Object.entries(PA).filter(([,p])=>p.kind==='supplier').sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'vi'));
  sheet(`<h2>${old?'Sửa đơn đặt '+esc(old.no):'Đơn đặt hàng mới'}</h2><label class="f" for="po-p">Nhà cung cấp</label><div class="row"><select id="po-p" class="in" style="flex:1"><option value="">— Chọn nhà cung cấp —</option>${S.map(([k,p])=>`<option value="${esc(k)}"${k===X.partner?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="btn g" data-popn>+ Mới</button></div>
@@ -46,7 +46,7 @@ function poForm(id,o0){if(!R('n_in'))return;const old=id&&RAW.PO[id],X=old||o0||
   const now=()=>({...X,partner:$('#po-p').value,eta:$('#po-e').value,note:$('#po-n').value,cur,lines:L.map(l=>({...l,qty:dec(l.qty),price:cur==='cny'?dec(l.price):mon(l.price)}))});
   if('x' in d)return old?poView(id):poList();if(d.poc){cur=d.poc;sheetDirty=true;return draw()}if('poa' in d){L.push({...row(),unit:L[L.length-1]?.unit||'m',code:''});draw();$(`#po-r [data-i="${L.length-1}"]`).focus();return}
   if(d.pord!=null){L.splice(+d.pord,1);if(!L.length)L.push(row());sheetDirty=true;return draw()}
-  if('popn' in d){const k=now();return partnerForm('supplier',null,p=>{poForm(id,{...k,partner:p})})}
+  if('popn' in d){const k=now();return partnerForm('supplier',null,p=>{poForm(id,{...k,partner:p});sheetDirty=true},'',()=>{poForm(id,k);sheetDirty=true})}
   if(!('sv' in d)||!need())return;const v=now(),W=v.lines.filter((l,i)=>L[i].code.trim()||L[i].color.trim()||L[i].qty.trim());
   if(!v.partner)return toast('Chọn nhà cung cấp');if(!W.length)return toast('Chưa có dòng vải nào');
   const seen=new Set();for(const l of W){if(!l.code.trim())return toast('Có dòng chưa ghi mã vải');if(!(l.qty>0))return toast('Mã '+l.code+' chưa có số lượng');if(l.price<0)return toast('Giá của mã '+l.code+' không hợp lệ');{const f=fabByCode(l.code);if(f&&((F[f].unit==='kg')!==(l.unit==='kg')))return toast('Mã '+F[f].code+' tính theo '+un(F[f])+', chọn lại đơn vị')}const k=codeKey(l.code)+'|'+norm(l.color);if(seen.has(k))return toast('Mã '+l.code+(l.color?' màu '+l.color:'')+' ghi 2 lần, gộp vào một dòng');seen.add(k)}
@@ -55,6 +55,6 @@ function poForm(id,o0){if(!R('n_in'))return;const old=id&&RAW.PO[id],X=old||o0||
 /* hàng về: mở phiếu nhập điền sẵn phần còn thiếu, người nhập gõ số từng cây; màu nào chưa về thì để trống số */
 async function poIn(id){const o=RAW.PO[id];if(!o||!R('n_in')||!inBr(o))return;const S=poLeft({...o,id}).filter(l=>l.left>EPS);if(!S.length)return toast('Đơn này đã về đủ');
  if((EDITNO&&EDITT!=='out'||NB.some(b=>b.fab||b.code.trim()))&&!await ask('Màn Nhập vải đang có phiếu làm dở. Bỏ phần đó?','Bỏ, nhập hàng về'))return;
- editEnd('in');setNMode('in');const G={};NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[];NP=PA[o.partner]?o.partner:'';NPO=id;
- for(const l of S){const f=fabByCode(l.code),k=codeKey(l.code);let b=G[k];if(!b){b=G[k]=newNB(f&&!F[f].off?f:'');if(!f||F[f].off){b.code=l.code;b.name=l.name||''}b.cols=[];if(l.unit==='yd'||!f)b.unit=l.unit;b.cur=o.cur==='cny'?'cny':'vnd';if(l.price){if(b.cur==='cny')b.cny=String(l.price).replace('.',',');else b.price=String(l.price)}}b.cols.push({color:l.color||'',rl:['']})}
- NB=Object.values(G);sheetDirty=false;close();show('nhap');toast('Đã điền hàng còn thiếu của đơn '+o.no+'. Gõ số từng cây; mã hay màu chưa về thì bỏ hoặc để trống.',6000)}
+ editEnd('in');setNMode('in');const G={},mix=new Set();NPAY='';NMETH=NSMETH='cash';NNOTE='';NSHIP='';NSPAY='';NDATE='';NAT=[];NP=PA[o.partner]?o.partner:'';NPO=id;
+ for(const l of S){const f=fabByCode(l.code),k=codeKey(l.code);let b=G[k];if(!b){b=G[k]=newNB(f&&!F[f].off?f:'');if(!f||F[f].off){b.code=l.code;b.name=l.name||''}b.cols=[];if(l.unit==='yd'||!f)b.unit=l.unit;b.cur=o.cur==='cny'?'cny':'vnd';b.poP=+l.price||0;if(l.price){if(b.cur==='cny')b.cny=String(l.price).replace('.',',');else b.price=String(l.price)}}else if(b.poP!==(+l.price||0)){mix.add(l.code);b.price=b.cny=''}b.cols.push({color:l.color||'',rl:['']})}
+ NB=Object.values(G).map(({poP,...b})=>b);sheetDirty=false;close();show('nhap');toast('Đã điền hàng còn thiếu của đơn '+o.no+'. Gõ số từng cây; mã hay màu chưa về thì bỏ hoặc để trống.'+(mix.size?' Mã '+[...mix].join(', ')+' có màu khác giá nên giá để trống: nhập riêng từng giá.':''),mix.size?9000:6000)}

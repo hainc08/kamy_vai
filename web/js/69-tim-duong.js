@@ -111,10 +111,12 @@ function tdFind(text){const q=' '+tdW(text).join(' ')+' ',raw=String(text).toLow
  const no1=deny.length&&!F1.length?`Bạn chưa được cấp quyền xem **${deny[0]}**. Cần dùng thì báo chủ shop cấp quyền.`:'';
  const t=go.length?(no1?no1+'\n':'')+(L.length>TDMAX-F1.length?`Có ${L.length} mục khớp, đây là ${go.length} mục gần nhất. Gõ rõ tên hơn để lọc bớt.`:go.length>1?'Bấm vào mục cần xem:':'Bấm để mở:'):no1||'Không tìm thấy mục nào khớp trong phần bạn được xem. Thử gõ tên khách, mã vải, số phiếu hoặc tên việc, ví dụ "công nợ khách", "chốt sổ".';
  return{t,go,tours,see}}
-const tdBtns=(m,i)=>(m.go||[]).map((g,j)=>{const x=tdInfo(g);return x?`<button class="tdgo" data-td="${i}:${j}"><span aria-hidden="true">${x.ic}</span><span><b>${esc(x.t)}</b><small>${esc(x.s||'')}</small></span></button>`:''}).join('');
+/* chỉ vẽ nút của 40 tin gần nhất: mỗi nút tính lại công nợ, tồn kho lúc vẽ */
+const tdBtns=(m,i)=>(i<CH.length-40?[]:m.go||[]).map((g,j)=>{const x=tdInfo(g);return x?`<button class="tdgo" data-td="${i}:${j}"><span aria-hidden="true">${x.ic}</span><span><b>${esc(x.t)}</b><small>${esc(x.s||'')}</small></span></button>`:''}).join('');
 /* Bấm một mục: đóng ô trò chuyện, đổi nơi nếu cần, rồi mở */
 async function tdOpen(g){const x=g&&tdInfo(g);if(!x)return toast('Mục này không còn, hoặc bạn không còn quyền xem');
  if(TSTK.some(s=>s.dirty)&&!await ask('Bỏ phần đang điền dở để mở mục này?','Bỏ, mở'))return;
+ if(x.br!==undefined&&x.br!==BR&&dHas()&&!await ask('Đang có phiếu làm dở. Mục này ở <b>'+esc(brName(x.br))+'</b>, chuyển sang đó thì phiếu đang làm bị bỏ. Chuyển không?','Chuyển'))return;
  sheetDirty=false;TSTK=[];TOOL=false;close0();tBk();
  if(x.br!==undefined&&x.br!==BR){brSet(x.br);later(()=>{const y=tdInfo(g);if(y)y.open()});return}
  x.open()}

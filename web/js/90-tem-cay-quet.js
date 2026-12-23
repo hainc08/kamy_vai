@@ -54,7 +54,7 @@ function scBad(id){const r=RAW.RL[id];if(!r)return 'Không có cây này trong d
 function scSale(id){const bad=scBad(id);if(bad)return{t:bad};const r=RL[id],f=F[r.fab],c=r.color||'';if(!f||f.off)return{t:(f?.code||'Mã này')+' đã dừng kinh doanh, không bán được.'};
  if(SL.some(l=>l.fab===r.fab&&(l.mode==='roll'?l.sel.includes(id):l.roll===id)))return{t:f.code+' '+c+' '+rollLab(r)+' đã có trong phiếu.'};
  let l=SL.find(x=>x.fab===r.fab&&(x.color||'')===c&&x.mode==='roll');
- if(!l){const same=SL.find(x=>x.fab===r.fab&&x.price);l={...newSL(r.fab),color:c,mode:'roll',sel:[],...(same?{price:same.price}:{})};const i=SL.findIndex(x=>!x.fab);if(i>=0)SL[i]=l;else SL.push(l)}
+ if(!l){const same=SL.find(x=>x.fab===r.fab&&x.pman&&x.price);l={...newSL(r.fab),color:c,mode:'roll',sel:[],...(same?{price:same.price,pman:true}:{})};const i=SL.findIndex(x=>!x.fab);if(i>=0)SL[i]=l;else SL.push(l)}
  l.sel=[...l.sel,id];renderBan();const n=SL.reduce((a,x)=>a+(x.fab&&x.mode==='roll'?x.sel.length:0),0);
  return{ok:1,t:f.code+' '+c+' '+rollLab(r)+', '+qf(r.left)+' '+un(f)+'. Phiếu có '+n+' cây.'}}
 function scOpen(){const o=$('#ov2'),s=$('#sh2');s.innerHTML=`<h2 style="font-size:20px">Quét tem cây vải</h2><p class="hint">Mỗi lần quét thêm nguyên một cây vào phiếu. Bán lẻ thì quét xong đổi dòng đó sang <b>Cắt lẻ</b>.</p>${scBox()}<div class="row" style="margin-top:12px"><button class="btn" data-n>Xong</button></div>`;

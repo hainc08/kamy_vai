@@ -6,7 +6,7 @@ import { loadCore } from '../helpers/core.mjs';
 const { set, k } = loadCore();
 const L = (more) => ({ fab: 'f1', code: 'A01', name: '', color: 'Đen', qty: 100, unit: 'm', price: 0, ...more });
 const nhap = (lines, more = {}) => ({ type: 'in', no: 'N1', partner: 'ncc', po: 'd1', at: 10, total: 0, lines, ...more });
-const F = { f1: { code: 'A01', unit: 'm', colors: ['Đen'] }, f2: { code: 'B-02', unit: 'm' } };
+const F = { f1: { code: 'A01', unit: 'm', colors: ['Đen'] }, f2: { code: 'B-02', unit: 'm' }, fy: { code: 'Y1', unit: 'yd' } };
 const run = (lines, moves, more = {}) => { set({ fabrics: F, partners: { ncc: { kind: 'supplier', name: 'N' } }, moves, porders: { d1: { no: 'DH1', partner: 'ncc', st: 'open', at: 1, lines, ...more } } }); return k.poLeft({ id: 'd1', lines }).map((l) => [l.got, l.left]); };
 
 test('về nhiều lần, về dư, phiếu không gắn đơn thì không tính', () => {
@@ -39,4 +39,9 @@ test('đang về: đơn mở còn thiếu; đóng hoặc đủ thì thôi; nơi 
 test('đơn đặt không đổi tồn, nợ, vốn', () => {
   run([L({ price: 50000 })], {});
   assert.equal(k.stockOf('f1').q, 0); assert.equal(k.balance('ncc'), 0); assert.equal(k.realCap().sv, 0);
+});
+test('mẫu có đơn vị kho là yard: đặt yard khớp thẳng, đặt mét quy đổi, đang về ghi theo yard', () => {
+  const y = L({ fab: 'fy', code: 'Y1', unit: 'yd' });
+  assert.deepEqual(run([y], { a: nhap([{ fab: 'fy', color: 'Đen', qty: 92 }]) }), [[92, 8]]); assert.equal(k.poMap().fy.q, 8);
+  assert.deepEqual(run([{ ...y, unit: 'm' }], { a: nhap([{ fab: 'fy', color: 'Đen', qty: 50 }]) }), [[45.72, 54.28]]); assert.equal(k.poMap().fy.q, 59.36);
 });

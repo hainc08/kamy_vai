@@ -75,3 +75,16 @@ test('/api/left: số mét mới nhất của đúng các cây hỏi; người n
   const giao = (await taoTk(s, chu, { username: 'nguoigiao', role: 'shipper' })).cookie;
   assert.equal((await api(s.url, '/api/left', { cookie: giao, body: { ids: ['r1'] } })).status, 403);
 }));
+
+test('cắt lẻ từ cây đang giữ cho khách khác cũng bị chặn, kể cả máy gửi không ghi là nguyên cây', () => shop(async ({ chu, nv, set, batch }) => {
+  await set(chu, 'holds', 'h1', { status: 'open', partner: 'k', lines: [{ fab: 'f', color: 'Đen', qty: 30, sel: ['r2'] }] });
+  assert.equal((await batch(nv, ['moves', 'b', sale('r2', 5)], ['rolls', 'r2', roll(25, 30)])).json.error, 'held-stock');
+  assert.equal((await batch(nv, ['moves', 'b', sale('r1', 5)], ['rolls', 'r1', roll(45)])).status, 200);
+}));
+
+test('dữ liệu hỏng bị trả về: ngày hẹn không phải ngày, đơn đặt không có dòng, thời điểm quá lớn', () => shop(async ({ chu, nv, set }) => {
+  const d = { no: 'DH1', partner: 'k', st: 'open', at: now, eta: '', lines: [{ code: 'K01', color: '', qty: 1, unit: 'm' }] };
+  for (const x of [{ eta: '<img src=x onerror=alert(1)>' }, { eta: 5 }, { eta: '2026-1-2' }, { lines: 'x' }, { lines: [null] }]) for (const ck of [nv, chu]) assert.equal((await set(ck, 'porders', 'd', { ...d, ...x })).status, 400, JSON.stringify(x));
+  assert.equal((await set(nv, 'porders', 'd', { ...d, eta: '2026-12-30' })).status, 200);
+  assert.equal((await set(nv, 'expenses', 'e', { cat: 'other', amount: 1, at: 1e18 })).status, 400);
+}));

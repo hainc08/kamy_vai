@@ -6,7 +6,7 @@ import { openApp } from '../helpers/app.mjs';
 import { seedShop, A, CN } from './seed.mjs';
 
 const R = (n, left, more = {}) => ({ fab: A, color: 'Đen', lot: 'L1', n, len: 50, left, cost: 40000, unit: 'm', at: 1, ...more });
-async function shop(fn) {
+async function shop(fn, opt = {}) {
   const s = await startServer({ env: { KAMY_AUTH: 'none' } });
   let app;
   try {
@@ -14,6 +14,7 @@ async function shop(fn) {
     const set = async (c, id, data) => assert.equal((await api(s.url, '/api/set', { body: { c, id, data } })).status, 200);
     await set('settings', 'branches', { list: [{ id: CN, name: 'Chi nhánh thử' }] });
     for (const [id, r] of Object.entries({ c2: R(2, 45), c3: R(3, 48), het: R(4, 0), xa: R(5, 30, { br: CN }), tr: R(6, 30, { color: 'Trắng' }) })) await set('rolls', id, r);
+    await opt.seed?.(set);
     app = await openApp(s.url);
     await fn(app.page, { s, set });
     assert.deepEqual(app.errors, []);
@@ -56,3 +57,14 @@ test('máy ảnh không dùng được: báo rõ, vẫn quét được bằng m�
   await p.click('#bscan'); await p.click('#sh2 [data-scc]'); await p.waitForFunction(() => /chưa cho phép/.test(document.querySelector('[data-scm]').textContent));
   assert.match(await quet(p, 'KV:c2'), /✓/);
 }));
+
+test('quét màu thứ hai: giá máy tự điền không bị chép thành giá gõ tay', () => shop(async (p) => {
+  await p.evaluate(() => window.__kamy.go('ban')); await p.selectOption('#bpart', 'khachY'); await p.click('#bscan'); await quet(p, 'c2'); await quet(p, 'tr'); await p.click('#sh2 [data-n]');
+  await p.selectOption('#bpart', 'si1');
+  assert.deepEqual(await p.evaluate(() => window.__kamy.SL.map((l) => l.price)), ['50000', '50000']);
+}, { seed: async (set) => { await set('fabrics', A, { code: 'A01', name: 'Vải A', unit: 'm', cost: 40000, price: 60000, priceSi: 50000, colors: ['Đen', 'Trắng'], imgs: [], at: 1 }); await set('partners', 'khachY', { kind: 'customer', name: 'Khách Y', tier: 'le', at: 1 }); await set('partners', 'si1', { kind: 'customer', name: 'Khách Sỉ', tier: 'si', at: 1 }); } }));
+
+test('cắt lẻ tự chọn cây: tránh cây đang giữ cho khách khác', () => shop(async (p) => {
+  await p.evaluate((A) => { const k = window.__kamy; k.go('ban'); k.SL = [{ ...k.SL[0], fab: A, color: 'Đen', mode: 'cut', qty: '10', price: '60000' }]; k.renderBan(); }, A);
+  assert.deepEqual(await p.evaluate(() => window.__kamy.sCalc().res[0].cuts.map((c) => c.roll)), ['c3']);
+}, { seed: (set) => set('holds', 'h', { status: 'open', partner: 'khachX', at: 1, lines: [{ fab: A, color: 'Đen', mode: 'roll', qty: 45, sel: ['c2'] }] }) }));

@@ -12,7 +12,7 @@ function partOpts(sel,kind,val,blank){const L=Object.entries(PA).filter(([,p])=>
 const clashMsg=(name,c,kind)=>c.le?'Tên "Khách lẻ" dành cho khách không ghi tên, đặt tên khác.':`Tên ${c.p.name} đã có ở ${brName(brOf(c.p))}${c.p.kind!==kind?' ('+DKL[c.p.kind]+')':''}. Ghi thêm chữ hoặc số để phân biệt, ví dụ ${freeName(name)}.`;
 /* nhóm giá của khách (CR-033) */
 const TIERS={'':'Chưa chọn',le:'Khách lẻ',si:'Khách sỉ'};
-function partnerForm(kind,id,after,role0){const p=id?PA[id]:{kind,role:role0||'ship'};let role=p.role||'ship',tier=TIERS[p.tier]?p.tier:'';let cur=(p.kind||kind)==='supplier'&&isCny(p)?'cny':'vnd';const rt0=id?pRate(id):mon(LSG('rate'));
+function partnerForm(kind,id,after,role0,back){const p=id?PA[id]:{kind,role:role0||'ship'};let role=p.role||'ship',tier=TIERS[p.tier]?p.tier:'';let cur=(p.kind||kind)==='supplier'&&isCny(p)?'cny':'vnd';const rt0=id?pRate(id):mon(LSG('rate'));
  sheet(`<h2>${id?'Sửa thông tin':kind==='supplier'?'Thêm nhà cung cấp':kind==='service'?'Thêm người nhận chi phí':'Thêm khách hàng'}</h2>
  ${kind==='service'?`<label class="f">Loại</label><div class="seg" id="pf-r" style="margin:0">${Object.entries(SROLE).map(([k,l])=>`<button data-r="${k}" class="${k===role?'on':''}">${l}</button>`).join('')}</div>`:''}
  <label class="f" for="pf-n">Tên</label><input id="pf-n" class="in" value="${esc(p.name||'')}" placeholder="${kind==='supplier'?'VD: Xưởng dệt Minh Phát':kind==='service'?'VD: Xe Phương Trang, anh Tuấn xe ôm, cò chợ Soái Kình Lâm':'VD: Chị Lan chợ Tân Bình'}"><div id="pf-dup" class="fbdup" hidden></div>
@@ -32,7 +32,7 @@ function partnerForm(kind,id,after,role0){const p=id?PA[id]:{kind,role:role0||'s
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('lky' in b.dataset||'lkn' in b.dataset){lk=b.dataset.lky||'';lkNo=b.dataset.lkn||'';chk();$('#pf-n').focus();return}if('tier' in b.dataset){tier=b.dataset.tier;$$('#pf-t button').forEach(x=>x.classList.toggle('on',x===b));sheetDirty=true;return}if(b.dataset.r){role=b.dataset.r;$$('#pf-r button').forEach(x=>x.classList.toggle('on',x===b));return}
   if(b.dataset.cur){const nc=b.dataset.cur;if(nc===cur)return;const r=mon($('#pf-rt')?.value),ob=$('#pf-ob');
    if(ob&&ob.value.trim()&&r>0)ob.value=nc==='cny'?r2c(mon(ob.value)/r).toLocaleString('vi-VN',{maximumFractionDigits:2}):Math.round(decV(ob.value)*r).toLocaleString('vi-VN');
-   cur=nc;$$('#pf-cur button').forEach(x=>x.classList.toggle('on',x===b));$('#pf-rw').hidden=cur!=='cny';if($('#pf-obu'))$('#pf-obu').textContent=cur==='cny'?'(¥ tệ)':'(đ)';sheetDirty=true;return}if('x' in b.dataset)return id?partnerView(id):close();if(!('sv' in b.dataset)||!need())return;
+   cur=nc;$$('#pf-cur button').forEach(x=>x.classList.toggle('on',x===b));$('#pf-rw').hidden=cur!=='cny';if($('#pf-obu'))$('#pf-obu').textContent=cur==='cny'?'(¥ tệ)':'(đ)';sheetDirty=true;return}if('x' in b.dataset)return id?partnerView(id):back?back():close();if(!('sv' in b.dataset)||!need())return;
   const name=$('#pf-n').value.trim();if(!nameKey(name))return toast('Cần có tên');if(chk()){$('#pf-n').focus();$('#pf-dup').scrollIntoView({block:'center'});return}
   const d={...(id?p:{}),kind:p.kind||kind,name,phone:$('#pf-p').value.trim(),addr:$('#pf-a').value.trim(),note:$('#pf-o').value.trim(),at:p.at||Date.now(),...((p.kind||kind)==='service'?{role}:{})};
   if(d.kind==='customer'&&tier)d.tier=tier;else delete d.tier;

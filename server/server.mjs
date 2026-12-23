@@ -16,7 +16,7 @@ import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
 import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
-import { intoClosed, holdBroken } from "./an-toan.mjs";
+import { intoClosed, holdBroken, badData } from "./an-toan.mjs";
 import { makeDeliv, selfDeliv, delivForm, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutOpen, sameCut, cutView } from "./cat.mjs";
 import { stockView, isFabImg } from "./xem-kho.mjs";
@@ -317,6 +317,7 @@ async function applyOps(u, ops, origin) {
     if (o.base !== undefined && !now.has(key) && o.base !== verOf(key)) return { status: 409, error: "conflict" };
     const prev = now.has(key) ? now.get(key) : db[c]?.[id];
     let data = del ? undefined : o.data;
+    if (!del && badData(c, data)) return { status: 400, error: "invalid-argument" };
     if (!del && !o.raw && (c === "deliv" || c === "moves") && isObj(data.cut)) {
       const { cut, ...rest } = data;
       data = d[list.length] = rest;

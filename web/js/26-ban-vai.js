@@ -41,14 +41,15 @@ function autoPrice(){SL.forEach(l=>{if(!l.fab)return;if(l.pauto){if(String(l.pri
 function lastPrice(fab,color){return lastSale(fab,color)?.price||0}
 /* số mét đo thực tế khi bán nguyên cây (sửa tay nếu sổ ghi nhầm) */
 const actOf=(l,rid)=>{const v=l.act&&l.act[rid];return v!=null&&String(v).trim()!==''?r2(dec(v)):0};
-function sCalc(){const left={};for(const [id,r] of Object.entries(RL))left[id]=+r.left||0;let sub=0,cost=0;const q={};
+/* giu: cây khách khác đang giữ, tự chọn thì lấy sau cùng */
+function sCalc(){const left={},giu=new Set(holdsOpen().filter(h=>h.id!==BHOLD).flatMap(h=>(h.lines||[]).flatMap(l=>l.sel||[])));for(const [id,r] of Object.entries(RL))left[id]=+r.left||0;let sub=0,cost=0;const q={};
  const res=SL.map(l=>{const o={cuts:[],qty:0,amt:0,cost:0,err:''};if(!l.fab)return o;const f=F[l.fab],pr=mon(l.price);
   if(l.mode==='roll'){for(const rid of l.sel){if(!RL[rid])continue;if(left[rid]<=EPS){o.err='Có cây đã chọn ở dòng khác';continue}const bk=r2(left[rid]),av=actOf(l,rid);o.cuts.push({roll:rid,qty:av>0?av:bk,whole:1,...(av>0&&Math.abs(av-bk)>EPS?{book:bk}:{})});left[rid]=0}
    if(l.bon){const need=r2(dec(l.bq));if(need>0){const bs=Object.keys(left).filter(id=>RL[id].bulk&&RL[id].fab===l.fab&&(RL[id].color||'')===(l.color||'')&&left[id]>EPS).sort((a,b)=>(RL[a].at||0)-(RL[b].at||0)),tot=r2(bs.reduce((a,id)=>a+left[id],0));
     if(tot+EPS<need)o.err='Tồn kỳ trước chỉ còn '+qf(tot)+' '+un(f)+', không bán '+qf(need)+' được. Sửa số, hoặc vào Kho bấm ô Tồn kỳ trước để kiểm lại.';else{let rest=need;for(const id of bs){if(rest<=EPS)break;const t=Math.min(rest,left[id]);o.cuts.push({roll:id,qty:r2(t),bulk:1});left[id]-=t;rest-=t}}}}}
   else{const need=r2(dec(l.qty));if(need>0){
    if(l.roll){if(!RL[l.roll]||left[l.roll]+EPS<need)o.err='Cây đã chọn chỉ còn '+qf(left[l.roll]||0)+' '+un(f);else{o.cuts.push({roll:l.roll,qty:need});left[l.roll]-=need}}
-   else{const c=Object.keys(left).filter(id=>RL[id].fab===l.fab&&(RL[id].color||'')===l.color&&left[id]>EPS).sort((a,b)=>(!!RL[a].bulk-!!RL[b].bulk)||(!!RL[a].lost-!!RL[b].lost)||left[a]-left[b]);
+   else{const c=Object.keys(left).filter(id=>RL[id].fab===l.fab&&(RL[id].color||'')===l.color&&left[id]>EPS).sort((a,b)=>(giu.has(a)-giu.has(b))||(!!RL[a].bulk-!!RL[b].bulk)||(!!RL[a].lost-!!RL[b].lost)||left[a]-left[b]);
     const one=c.find(id=>left[id]+EPS>=need);
     if(one){o.cuts.push({roll:one,qty:need});left[one]-=need}
     else{const tot=c.reduce((a,id)=>a+left[id],0);if(tot+EPS<need)o.err='Không đủ hàng: màu này chỉ còn '+qf(tot)+' '+un(f);else{let rest=need;for(const id of c){if(rest<=EPS)break;const t=Math.min(rest,left[id]);o.cuts.push({roll:id,qty:r2(t)});left[id]-=t;rest-=t}}}}}}
@@ -99,7 +100,7 @@ const bDay=()=>BDATE||ymd(editAt('out')||Date.now());
 const bAt=()=>{const a0=DVM?0:editAt('out'),d=DVM?'':BDATE;return a0&&(d||ymd(a0))===ymd(a0)?a0:d&&d!==ymd()?new Date(d+'T12:00:00').getTime():Date.now()};
 $('#bdate').onchange=e=>{const v=e.target.value;if(v>ymd()||v&&v<'2000-01-01'){e.target.value=bDay();return toast(v>ymd()?'Ngày bán không được sau hôm nay':'Ngày không hợp lệ')}BDATE=v===ymd()&&!editAt('out')?'':v;e.target.value=bDay()};
 /* ----- trước khi lưu phiếu bán, phiếu chuyển, báo hàng (CR-041) ----- */
-const bLines=c=>SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0).map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.cuts.reduce((a,x)=>a+(x.book??x.qty),0),sel:o.cuts.filter(x=>x.whole).map(x=>x.roll),cuts:o.cuts}));
+const bLines=c=>SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty>0).map(({l,o})=>({fab:l.fab,color:l.color||'',qty:o.cuts.reduce((a,x)=>a+(x.book??x.qty),0),sel:o.cuts.map(x=>x.roll),cuts:o.cuts}));
 /* hỏi server số mét mới nhất; trả về lời báo nếu không đủ. Mạng lỗi hay chậm thì bỏ qua: server vẫn kiểm lần cuối khi ghi */
 async function leftLack(c){if(dvCls()||typeof window.claude?.left!=='function')return '';const G={};
  for(const l of bLines(c)){const g=G[l.fab+'|'+l.color]||={...l,qty:0,need:{},ids:Object.entries(RL).filter(([,r])=>r.fab===l.fab&&(r.color||'')===l.color).map(([id])=>id)};g.qty+=l.qty;for(const x of l.cuts)g.need[x.roll]=(g.need[x.roll]||0)+(x.book??x.qty)}

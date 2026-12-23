@@ -99,7 +99,7 @@ function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BCH=
 /* ----- phiếu sửa dở (CR-041): phiếu cũ đã rút khỏi sổ mà bản sửa chưa lưu. Báo đỏ ở trang chủ.
    Của mình thì báo ngay khi máy này không còn mở; của người khác thì sau 15 phút, lúc đó coi như bỏ dở ----- */
 const EDW=15*6e4;
-const edwL=()=>!R('d_cancel')?[]:voidsHere().filter(v=>v.edit&&!v.rep&&brOf(v)===BR&&v.id!==EDITID&&(v.vBy===myName||Date.now()-v.vAt>EDW)).sort((a,b)=>b.vAt-a.vAt);
+const edwL=()=>!R('d_cancel')?[]:VO.filter(v=>v.edit&&!v.rep&&brOf(v)===BR&&v.id!==EDITID&&(v.vBy===myName||Date.now()-v.vAt>EDW)&&!RAW.MV.some(m=>m.id===v.id&&trSt(m)!=='cx')).sort((a,b)=>b.vAt-a.vAt);
 const edwCan=v=>R({out:'b_out',in:'n_in',ret:'n_ret'}[v.type]||'-');
 function edwDraw(){const w=$('#edw');if(!w)return;const h=(me&&loaded?edwL():[]).map(v=>`<div><b>⚠ ${esc(voidTyp(v))} ${esc(v.no)}</b>${voidWho(v)?' · '+esc(voidWho(v)):''}${v.m.total?' · '+money(v.m.total):''}<small>Đang sửa dở từ ${when(v.vAt)}${v.vBy?' ('+esc(v.vBy)+')':''}, chưa lưu. Kho và công nợ đang thiếu phiếu này.</small><span class="row">${edwCan(v)?`<button class="btn" data-edc="${esc(v.id)}">Sửa tiếp</button>`:''}<button class="btn g" data-edb="${esc(v.id)}">Đưa về như cũ</button></span></div>`).join('');
  if(w.innerHTML!==h)setH(w,h);w.hidden=!h}

@@ -210,6 +210,8 @@ test('PIN: xóa ảnh chứng từ', () => {
 test('PIN: xóa dòng quỹ', () => {
   assert.equal(pinDel('funds', { kind: 'add' }), true);
   assert.equal(pinSet('funds', { kind: 'add' }), false);
+  assert.equal(pinSet('funds', { kind: 'add', amount: 9 }, { kind: 'add', amount: 5 }), true, 'sửa khoản quỹ đã ghi');
+  assert.equal(pinSet('funds', { kind: 'add', note: 'a' }, { kind: 'add' }), false);
 });
 
 // ---------- review cuối nhánh: ghi đè bản ghi đã có ----------

@@ -38,7 +38,7 @@ test('đặt 100, về 60 còn 40, hủy phiếu nhập thì còn 100; đặt kh
   assert.equal(await p.inputValue('#npart'), 'ncc1'); assert.match(await p.innerText('#npo'), new RegExp(o.no));
   await p.selectOption('#npart', 'ncc2'); assert.match(await p.innerText('#npo'), /nhà cung cấp khác/); await p.selectOption('#npart', 'ncc1');
   await p.evaluate(() => { const k = window.__kamy; k.NB[0].cols[0].rl = ['60']; k.renderNhap(); });
-  await p.click('#nsave'); await p.click('#sh [data-sv]'); await p.waitForFunction(() => window.__kamy.RAW.MV.some((m) => m.po));
+  await p.click('#nsave'); await p.click('#sh [data-sv]'); await p.waitForFunction(() => window.__kamy.RAW.MV.some((m) => m.po) && /Đã nhập 1 cây/.test(document.querySelector('#sh').textContent));
   const mv = await p.evaluate(() => window.__kamy.RAW.MV.find((m) => m.po)); assert.equal(mv.po, o.id); assert.equal(mv.total, 2700000);
   await p.evaluate((id) => window.__kamy.poView(id), o.id); assert.match(await p.innerText('#sh table.it tbody tr'), /100 m\s+60\s+40/);
   await p.evaluate(() => window.__kamy.go('nhap')); assert.equal(await p.isHidden('#npo'), true, 'phiếu sau không còn gắn đơn');
@@ -61,3 +61,18 @@ test('điện thoại 360 px: khung đặt hàng không tràn ngang', () => shop
   assert.ok(await p.evaluate(() => { const s = document.querySelector('#sh'); return s.scrollWidth <= s.clientWidth + 1; }));
   await p.screenshot({ path: process.env.ANH_DD || undefined });
 }, { app: { viewport: { width: 360, height: 740 } } }));
+
+test('+ Mới nhà cung cấp khi đang sửa đơn: hủy hay lưu đều giữ phần đã gõ', () => shop(async (p) => {
+  await p.evaluate(() => window.__kamy.poForm('d')); await p.fill('#po-r [data-k="qty"]', '77');
+  await p.click('#sh [data-popn]'); await p.waitForSelector('#pf-n'); await p.click('#shbk'); await p.waitForSelector('#po-p');
+  assert.equal(await p.inputValue('#po-r [data-k="qty"]'), '77');
+  await p.click('#sh [data-popn]'); await p.fill('#pf-n', 'NCC Ba'); await p.click('#sh [data-sv]');
+  await p.waitForFunction(() => document.querySelector('#po-p')?.selectedOptions[0]?.textContent === 'NCC Ba');
+  assert.equal(await p.inputValue('#po-r [data-k="qty"]'), '77');
+  await p.click('#sh [data-sv]'); await p.waitForFunction(() => window.__kamy.RAW.PO.d.lines[0].qty === 77);
+}, { seed: (set) => set('porders', 'd', D()) }));
+
+test('hai màu hai giá trong một mã: phiếu nhập để trống giá và báo', () => shop(async (p) => {
+  await p.evaluate(() => window.__kamy.poView('d')); await p.click('#sh [data-poin]'); await p.waitForFunction(() => document.querySelector('#v-nhap').classList.contains('on'));
+  assert.equal(await p.evaluate(() => window.__kamy.NB[0].price || ''), ''); assert.match(await p.innerText('#toast'), /A01[\s\S]*khác giá/);
+}, { seed: (set) => { const l = D().lines[0]; return set('porders', 'd', D({ lines: [{ ...l, price: 50000 }, { ...l, color: 'Đỏ', price: 60000 }] })); } }));

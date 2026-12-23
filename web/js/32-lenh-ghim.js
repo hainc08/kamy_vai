@@ -48,7 +48,7 @@ async function sangBan(k){const ta=$('#'+k+'q'),t=ta.value.trim(),bao=h=>{const 
  show('ban');const q=$('#bq');q.value=t;fit(q);return runCmd('out')}
 function kMsg(h,ok){const b=$('#kmsg');b.hidden=!h;b.className='note'+(ok?' ok':'');b.innerHTML=h}
 async function khoGo(){const ta=$('#kq'),t=ta.value.trim(),A=AT.k;if(!t&&!A.length)return;const v=t?verbOf(t):null;if(v==='out')return sangBan('k');if(v)return sangNhap(v,'k');
- const n=norm(t),hits=$$('#klist [data-fab]').length,question=/\?|bao nhieu|\bnao\b|con khong|het chua|sap het|con lai|tong|\bmay\b|nhieu nhat|it nhat/.test(n);
+ const n=norm(t),hits=$('#klist [data-fab]')?KHIT:0,question=/\?|bao nhieu|\bnao\b|con khong|het chua|sap het|con lai|tong|\bmay\b|nhieu nhat|it nhat/.test(n);
  if(!A.length&&hits&&!question&&n.split(/\s+/).length<=3)return kMsg(`Đang lọc theo "<b>${esc(t)}</b>": ${hits} mẫu khớp. Muốn hỏi AI thì gõ thành câu hỏi, ví dụ: "${esc(t)} còn bao nhiêu mét?"`,true);
  if(!sample)return kMsg(hits?'':'Không có mẫu nào khớp. Máy này chưa dùng được AI để hỏi câu tự do.');
  const go=ta.closest('.bar').querySelector('.go');go.disabled=true;kMsg(A.length?'AI đang đọc '+A.length+' ảnh, file và xem kho…':'AI đang xem kho…');const {imgs,txt}=atSplit(A);

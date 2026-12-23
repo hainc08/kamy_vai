@@ -1,5 +1,5 @@
 /* ================= KHO ================= */
-let KF='',KCODES=null,KN=50,KNK='';/* KN: số thẻ đang hiện (CR-040); KNK: bộ lọc của lần vẽ trước, đổi thì về 50 */
+let KF='',KCODES=null,KN=50,KNK='',KHIT=0;/* KN: số thẻ đang hiện (CR-040); KNK: bộ lọc của lần vẽ trước, đổi thì về 50 */
 /* CR-028: cách xếp bảng kho, nhớ trên máy */
 let KSORT=(()=>{try{return localStorage.getItem('kv_ksort')||'code'}catch{return 'code'}})();const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 $('#ksort').onchange=e=>{KSORT=e.target.value;try{localStorage.setItem('kv_ksort',KSORT)}catch{}renderKho()};
@@ -24,7 +24,7 @@ function renderKho(){try{trBanners();dvHome()}catch(e){console.warn(e)}const HB=
  if(KSORT!=='code'){const g=KSORT==='asc'?1:-1;list.sort((a,b)=>g*(S[a].q-S[b].q)||byCode(a,b))}
  {const k=[KF,q,KSORT,BR,KCODES?[...KCODES].join():''].join('|');if(k!==KNK){KNK=k;KN=50}}
  const PO=R('n_in')||R('b_out')||R('k_edit')?poMap():{};
- setH($('#klist'),list.slice(0,KN).map(id=>{const f=F[id],s=S[id],u=un(f);const cs=Object.entries(s.by).sort((a,b)=>b[1].q-a[1].q);
+ KHIT=list.length;setH($('#klist'),list.slice(0,KN).map(id=>{const f=F[id],s=S[id],u=un(f);const cs=Object.entries(s.by).sort((a,b)=>b[1].q-a[1].q);
   return `<div class="tag" data-fab="${esc(id)}"><div class="hd">${fabImgs(f).length?`<img class="sw" src="${blobUrl(fabImgs(f)[0])}" alt="" loading="lazy">`:`<div class="sw" style="--swc:${swc(f.code)}">${esc(String(f.code).slice(0,6))}</div>`}<div style="flex:1">
   <div class="cd">${esc(f.code)} <span style="font-weight:500">${esc(f.name||'')}</span></div>
   <div class="nm">${esc([f.comp,f.width?'khổ '+f.width:'',f.price?money(f.price)+'/'+u:'',f.priceSi?'sỉ '+money(f.priceSi)+'/'+u:''].filter(Boolean).join(' · '))}</div>${fabLoc(f)?`<div class="loc">📍 ${esc(fabLoc(f))}</div>`:''}${PO[id]?`<div class="poc">🚚 Đang về ${qf(PO[id].q)} ${u}${PO[id].eta?' · hẹn '+poD(PO[id].eta):''}</div>`:''}${RS[id]?`<div class="rst">🛒 Nên nhập: bán 30 ngày ${qf(RS[id].b30)} ${u} · còn đủ khoảng ${RS[id].days} ngày · gợi ý nhập thêm ${qf(RS[id].add)} ${u}</div>`:''}${s.ln?`<div class="lostt">⚠ ${s.ln} cây mất số (${qf(s.lq)} ${u} theo sổ), cần đo lại</div>`:''}${(()=>{const hq=heldQ(id);return hq?`<div class="lostt" style="color:#b45309">📌 Đang giữ cho khách ${qf(hq)} ${u}</div>`:''})()}${(()=>{const dq=dueQ(id);return dq?`<div class="lostt" style="color:#0f766e">🚚 Đang chờ giao ${qf(dq)} ${u}</div>`:''})()}

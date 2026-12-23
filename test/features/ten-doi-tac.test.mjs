@@ -153,7 +153,7 @@ describe('tên đối tác không trùng, nối người ở hai nơi', () => {
   });
 
   test('nợ đầu kỳ gõ tay: tên của nơi khác thì không lưu', async () => {
-    await p.evaluate(() => window.__kamy.obQuick('customer')); await p.click('[data-oqadd]');
+    await p.evaluate(() => window.__kamy.obQuick('customer')); await p.click('[data-oqadd]'); await p.waitForFunction(() => document.activeElement?.dataset.k === 'name'); // như form(): chờ app đặt con trỏ
     await p.fill('#oq-n [data-k="name"]', 'chị lan cn1'); await p.fill('#oq-n [data-k="amt"]', '5000'); await p.click('[data-oqsv]');
     await toast(/Chị Lan CN1 đã có ở Chi nhánh thử/); assert.deepEqual(await tim('chị lan cn1'), []);
     assert.deepEqual(app.errors.filter(e => !/409/.test(e)), []);
