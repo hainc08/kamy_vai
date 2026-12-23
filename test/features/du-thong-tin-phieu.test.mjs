@@ -1,4 +1,5 @@
 // CR-008: phiếu phải đủ tên, giá mới cho xác nhận; báo một lần đủ mọi điểm thiếu. Các ca nối tiếp nhau trên một trang.
+import { pickFab } from '../helpers/chon-ma.mjs';
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -13,7 +14,7 @@ const dem = () => p.evaluate(() => ['MV', 'PY', 'EX'].map(k => Object.keys(windo
 const moHop = () => p.evaluate(() => document.querySelector('#ov').classList.contains('on'));
 const dong = async () => { await p.click('#shbk'); await p.waitForFunction(() => !document.querySelector('#ov').classList.contains('on')); };
 const cat = async (qty, gia = '150000') => {
-  await p.selectOption('#blines [data-k="fab"]', 'f1');
+  await pickFab(p.locator('#blines .ln').first(), 'f1');
   if (!await p.locator('#blines [data-mode="cut"]').count()) await p.selectOption('#blines [data-k="color"]', 'Đen');
   await p.click('#blines [data-mode="cut"]'); await p.fill('#blines [data-k="qty"]', qty);
   if (gia != null) await p.fill('#blines [data-k="price"]', gia);

@@ -1,5 +1,6 @@
 // Nhân viên dùng giao diện với quyền của mình: server (kế hoạch 3) không được chặn nhầm thao tác hợp lệ,
 // và chặn đúng khi gọi thẳng API vượt quyền.
+import { pickFab } from '../helpers/chon-ma.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -32,7 +33,7 @@ async function sell(p) {
   await p.evaluate(() => window.__kamy.go('ban'));
   await p.selectOption('#bpart', X);
   const ln = p.locator('#blines .ln').first();
-  await ln.locator('select[data-k="fab"]').selectOption(A);
+  await pickFab(ln, A);
   await ln.locator('select[data-k="color"]').selectOption('Đen');
   await p.locator('#blines .ln').first().locator('[data-mode="cut"]').click();
   await p.locator('#blines .ln').first().locator('input[data-k="qty"]').fill('2');

@@ -24,8 +24,6 @@ let NB=[newNB()];NB[0].code='';
 function setNMode(m){if(m!==NMODE){NMODE=m;NP='';NPAY='';NSHIP='';NSPAY='';NCHK=false;NB.forEach(b=>{if(b.fab&&F[b.fab])b.price=b.pa=''})}
  $('#v-nhap').dataset.m=m;$$('#nmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 $('#nmode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){setNMode(b.dataset.m);renderNhap()}};
-function fabOpts(val){const ids=Object.keys(F).filter(id=>!F[id].off||id===val).sort((a,b)=>String(F[a].code).localeCompare(String(F[b].code),'vi',{numeric:true}));
- return `<option value="">— Chọn mẫu vải —</option>`+ids.map(id=>`<option value="${esc(id)}"${id===val?' selected':''}>${esc(fabName(id))}</option>`).join('')}
 const rlQ=c=>c.rl.map(dec).filter(x=>x>0).map(r2);
 function shipAuto(b){return Math.round(dec(b.kg)*mon(b.kgp))}
 function bCalc(b){let n=0,q=0;for(const c of b.cols){const a=rlQ(c);n+=a.length;q+=a.reduce((x,y)=>x+y,0)}q=r2(q);const K=KFAC(b),Q=Math.round(q*K*100)/100;

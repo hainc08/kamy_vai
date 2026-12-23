@@ -1,4 +1,5 @@
 // Màn Tài khoản (CR-004 đợt 1): danh sách → chi tiết từng người, đăng nhập bằng tên tài khoản, ai thấy gì.
+import { pickFab } from '../helpers/chon-ma.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -78,7 +79,7 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
     await q.evaluate(() => window.__kamy.go('ban'));
     await q.selectOption('#bpart', khach || '@le');
     const ln = () => q.locator('#blines .ln').first();
-    await ln().locator('select[data-k="fab"]').selectOption(A);
+    await pickFab(ln(), A);
     await ln().locator('select[data-k="color"]').selectOption('Đen');
     await ln().locator('[data-mode="cut"]').click();
     await ln().locator('input[data-k="qty"]').fill('2');
@@ -99,7 +100,7 @@ test('không có giá niêm yết thì nhắc báo chủ shop', () => shop(async
   const { page: q } = await mo((await taoTk(s, ad, { username: 'banhang' })).cookie);
   await q.evaluate(() => window.__kamy.go('ban'));
   const ln = () => q.locator('#blines .ln').first();
-  await ln().locator('select[data-k="fab"]').selectOption(A);
+  await pickFab(ln(), A);
   await ln().locator('select[data-k="color"]').selectOption('Đen');
   await ln().locator('[data-mode="cut"]').click();
   await ln().locator('input[data-k="qty"]').fill('2');

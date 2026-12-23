@@ -1,5 +1,6 @@
 // Nhớ giá theo khách (docs/01-SPEC-CHUC-NANG.md mục 4.3; docs/04-KIEM-THU.md mục D):
 // chọn khách và mã vải thì giá tự điền là giá của lần bán (hoặc sửa phiếu) GẦN NHẤT của đúng mã đó cho đúng khách đó.
+import { pickFab } from '../helpers/chon-ma.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.mjs';
@@ -61,7 +62,7 @@ test('ô giá tự điền khi chọn khách và mã', async () => {
     await p.evaluate(() => window.__kamy.go('ban'));
     await p.selectOption('#bpart', X);
     const ln = p.locator('#blines .ln').first();
-    await ln.locator('select[data-k="fab"]').selectOption(A);
+    await pickFab(ln, A);
     await ln.locator('select[data-k="color"]').selectOption('Đen');
     await assert.doesNotReject(p.waitForFunction(() => document.querySelector('#blines input[data-k="price"]')?.value === '53000', null, { timeout: 3000 }));
     assert.deepEqual(app.errors, []);
