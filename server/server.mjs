@@ -15,12 +15,13 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh.mjs";
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
-import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName } from "./quyen.mjs";
+import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName, priceLock, holdLock, editRights } from "./quyen.mjs";
 import { intoClosed, holdBroken, badData } from "./an-toan.mjs";
 import { makeDeliv, selfDeliv, delivForm, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutOpen, sameCut, cutView } from "./cat.mjs";
 import { stockView, isFabImg } from "./xem-kho.mjs";
-import { USERNAME, cleanUsername, cleanRights, checkInput, checkPassword, canManage, needsEmail, isMemberRole, hasAccounts, isWorker as workerRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
+import { placeOf, isPlace, lens, guard, PLACE_ROLES } from "./noi-lam.mjs";
+import { USERNAME, cleanUsername, cleanRights, cleanPlace, checkInput, checkPassword, canManage, needsEmail, isMemberRole, hasAccounts, isWorker as workerRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_HTML = path.join(HERE, "..", "web", "index.html");
@@ -136,7 +137,17 @@ const START = Date.now() * 1000;
 let seq = START;
 const versions = new Map(); // "bảng/id" -> phiên bản; giữ cả bản ghi đã xóa
 const verOf = (key) => versions.get(key) ?? START;
-const versionsFor = (u) => ({ start: START, docs: canRead(u) ? Object.fromEntries(versions) : {} });
+/** Bản ghi c/id như người `u` được thấy; undefined = không thấy (CR-047). `see` = lens của nơi người đó làm, không có = mọi nơi. */
+const viewDoc = (u, see, c, id, d) => {
+  if (!d || accLog(u, c, d)) return undefined;
+  if (see && c === "members") return id === u.uid ? d : undefined;
+  if (see && c === "staff") { const p = placeOf(db, { uid: id, role: d.role }); return id === u.uid || p === undefined || p === placeOf(db, u) ? hideAcc(u, c, id, d) : undefined; }
+  const x = see ? see(c, id, d) : d;
+  return x && hideAcc(u, c, id, hidePin(c, id, x));
+};
+const lensOf = (u) => { const p = placeOf(db, u); return typeof p === "string" ? lens(db, p) : null; };
+const versionsFor = (u, see) => ({ start: START, docs: !canRead(u) ? {} : !see ? Object.fromEntries(versions)
+  : Object.fromEntries([...versions].filter(([key]) => { const i = key.indexOf("/"), c = key.slice(0, i), id = key.slice(i + 1), d = db[c]?.[id]; return !d || viewDoc(u, see, c, id, d); })) }); // bản đã xóa vẫn cần phiên bản để khôi phục phiếu
 const isObj = (d) => !!d && typeof d === "object" && !Array.isArray(d);
 let turn = Promise.resolve();
 /** Ghi một gói lệnh { type: "set"|"del", c, id, data?, base? }: tất cả hoặc không lệnh nào. Trả { status, ...nội dung trả lời }. */
@@ -162,22 +173,27 @@ function inTurn(fn) {
   return p;
 }
 const FAB_TABLES = new Set(["fabrics", "rolls", "moves", "holds", "deliv"]);
-const crewOf = (role) => Object.fromEntries(Object.values(accounts).filter((a) => a.role === role && !a.locked).map((a) => [a.uid, a.name || a.username]));
+/** Người giao, người cắt nhận được việc của nơi `br`: gắn nơi đó hoặc ở mọi nơi (CR-047). */
+const crewOf = (role, br) => Object.fromEntries(Object.values(accounts).filter((a) => a.role === role && !a.locked && [undefined, br].includes(placeOf(db, a))).map((a) => [a.uid, a.name || a.username]));
 /** Dữ liệu cho luật đơn bàn giao (server/giao.mjs). */
-const delivCtx = (id) => ({
+const delivCtx = (id, br = db.deliv?.[id]?.br || "") => ({
   id, now: Date.now(), moveId: newId(), rolls: db.rolls || {}, fabrics: db.fabrics, partners: db.partners,
   places: { "": "Cửa hàng chính", ...Object.fromEntries((db.settings?.branches?.list || []).map((b) => [b.id, b.name])) },
-  crew: crewOf("shipper"),
+  crew: crewOf("shipper", br),
   taken: (no) => ["moves", "deliv"].some((c) => Object.values(db[c] || {}).some((d) => d.no === no)),
 });
-const delivWho = (u) => ({ uid: u.uid, name: u.name, owner: u.owner, worker: u.role === "shipper" });
+/** Chủ shop, Quản lý; Quản lý chi nhánh thì trong nơi của mình (nơi nào do guard, otherPlace chặn). */
+const isBoss = (u) => u.owner || !!rightsOf(db, u).boss;
+/** Việc của nơi `br` có ngoài nơi làm việc của `u` không. */
+const otherPlace = (u, br) => { const p = placeOf(db, u); return p !== undefined && p !== (br || ""); };
+const delivWho = (u) => ({ uid: u.uid, name: u.name, owner: isBoss(u), worker: u.role === "shipper" });
 const set = (c, id, data) => ({ type: "set", c, id, data });
 /** Tin nhắn nhóm: tên, vai, giờ do server ghi. */
 const chatOf = (u, text, more) => ({ text, by: u.name, byId: u.uid, role: u.role, at: Date.now(), ...more });
-const newsOf = (u, id, deliv, partners = db.partners) => { const t = delivNews(deliv, { ...db, partners }); return t ? [set("chat", newId(), chatOf(u, t, { deliv: id, auto: 1 }))] : []; };
+const newsOf = (u, id, deliv, partners = db.partners) => { const t = delivNews(deliv, { ...db, partners }); return t ? [set("chat", newId(), chatOf(u, t, { deliv: id, auto: 1, br: deliv.br || "", ...(typeof deliv.dest === "string" ? { to: deliv.dest } : {}) }))] : []; };
 /* ---------- việc cắt (CR-004, server/cat.mjs) ---------- */
-const cutWho = (u) => ({ uid: u.uid, name: u.name, owner: u.owner, cutter: u.role === "cutter" });
-const cutCtx = () => ({ now: Date.now(), crew: crewOf("cutter") });
+const cutWho = (u) => ({ uid: u.uid, name: u.name, owner: isBoss(u), cutter: u.role === "cutter" });
+const cutCtx = (br = "") => ({ now: Date.now(), crew: crewOf("cutter", br) });
 /** Phiếu `id` (đã hủy) có gốc từ một đơn bàn giao không, kể cả qua nhiều lần sửa. */
 function fromDeliv(id) {
   for (let i = 0; id && i < 50; i++) {
@@ -191,15 +207,15 @@ function fromDeliv(id) {
  * @param raw khóa "bảng/id" admin ghi nguyên bản (khôi phục sao lưu): bỏ qua @param back id phiếu đang khôi phục @param picks id -> { to, note }
  */
 function cutOps(u, list, { raw = new Set(), back = new Set(), picks = new Map() } = {}) {
-  const who = cutWho(u), c = cutCtx(), ops = [], put = (id, cut) => { if (cut) ops.push(set("cutjobs", id, cut)); };
-  const plan = (o, src, prev) => {
-    const { error, cut } = planCut({ src, no: o.data.no, br: o.data.br, lines: o.data.lines }, prev, picks.get(o.id), who, c);
-    if (!error) put(o.id, cut);
-    return error;
-  };
+  const who = cutWho(u), ops = [], put = (id, cut) => { if (cut) ops.push(set("cutjobs", id, cut)); };
   for (const o of list) {
     if (!["deliv", "moves"].includes(o.c) || raw.has(o.c + "/" + o.id)) continue;
-    const j = db.cutjobs?.[o.id], prev = db[o.c]?.[o.id], d = o.data, live = j && j.st !== "cancel";
+    const j = db.cutjobs?.[o.id], prev = db[o.c]?.[o.id], d = o.data, live = j && j.st !== "cancel", c = cutCtx((d || prev)?.br || "");
+    const plan = (o, src, prev) => {
+      const { error, cut } = planCut({ src, no: o.data.no, br: o.data.br, lines: o.data.lines }, prev, picks.get(o.id), who, c);
+      if (!error) put(o.id, cut);
+      return error;
+    };
     const drop = () => { if (live) put(o.id, cancelCut(j, who, c.now)); }, finish = () => { if (cutOpen(j)) put(o.id, finishCut(j, who, c.now)); };
     // Hàng có từ trước khi có việc cắt: phần cắt không đổi thì không sinh việc, trừ khi chủ shop chọn người cắt.
     const cu = (lines) => sameCut(lines, d.lines) && !picks.get(o.id)?.to;
@@ -228,11 +244,12 @@ function cutOps(u, list, { raw = new Set(), back = new Set(), picks = new Map() 
 async function cutStep(u, id, b) {
   if (u.role !== "cutter" && !isMember(u)) return { status: 403, error: "permission-denied" };
   const j = db.cutjobs?.[id], d = db.deliv?.[id], m = db.moves?.[id];
+  if (j && u.role !== "cutter" && otherPlace(u, j.br)) return { status: 403, error: "place" };
   const gone = j?.src === "deliv" ? !["wait", "ask"].includes(d?.st) : !m || (m.type === "tr" && m.st !== "wait");
   // Số cắt thật không quá số còn của cây; phiếu lập thẳng đã trừ kho phần này rồi thì cộng lại.
   const avail = {};
   for (const l of j?.lines || []) for (const x of l.cuts) avail[x.roll] = (avail[x.roll] ?? (+db.rolls?.[x.roll]?.left || 0)) + (j.src === "move" ? x.qty : 0);
-  const { error, cut } = stepCut(j, b.act, b, cutWho(u), { ...cutCtx(), gone, avail });
+  const { error, cut } = stepCut(j, b.act, b, cutWho(u), { ...cutCtx(j?.br || ""), gone, avail });
   if (error) return { status: { "permission-denied": 403, conflict: 409 }[error] || 400, error };
   const { status, error: bad, ok } = await commit(u, [set("cutjobs", id, cut)]);
   return { status, error: bad, ok };
@@ -240,7 +257,8 @@ async function cutStep(u, id, b) {
 /** Người giao, người bán hàng tự giao: lập đơn đã giao, trừ kho; người giao gõ tên khách mới thì tạo khách, tất cả trong một gói. */
 async function selfStep(u, id, b) {
   if (["deliv", "moves", "voids"].some((t) => db[t]?.[id])) return { status: 409, error: "conflict" };
-  const c = delivCtx(id), who = { ...delivWho(u), seller: !u.owner && !!rightsOf(db, u).rights.b_out }, more = [];
+  if (otherPlace(u, typeof b.br === "string" ? b.br : "")) return { status: 403, error: "place" };
+  const c = delivCtx(id, typeof b.br === "string" ? b.br : ""), w = rightsOf(db, u), who = { ...delivWho(u), seller: !u.owner && w.rights.b_out && w.rights.g_deliv }, more = [];
   let partner = b.partner;
   if (who.worker && !partner && typeof b.newName === "string") {
     const name = b.newName.trim().replace(/\s+/g, " ").slice(0, 120), str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -263,6 +281,7 @@ async function selfStep(u, id, b) {
 async function delivStep(u, id, b) {
   if (u.role !== "shipper" && !isMember(u)) return { status: 403, error: "permission-denied" };
   if (b.act === "self") return selfStep(u, id, b);
+  if (db.deliv?.[id] && u.role !== "shipper" && otherPlace(u, db.deliv[id].br)) return { status: 403, error: "place" };
   if (b.act === "sent" && u.role === "shipper" && db.deliv?.[id]?.who === u.uid && cutOpen(db.cutjobs?.[id])) return { status: 409, error: "giao-cut" };
   const c = delivCtx(id), { error, lack, deliv, rolls, move, expense } = stepDeliv(db.deliv?.[id], b.act, b, delivWho(u), c);
   if (error) return { status: { "permission-denied": 403, conflict: 409, "giao-stock": 409 }[error] || 400, error, lack };
@@ -302,16 +321,22 @@ async function chatClean(u, b) {
 }
 const freeOps = (u, uid) => [...freeCrew(db.deliv, uid, u.name, Date.now()).map((x) => set("deliv", x.id, x.deliv)), ...freeCutter(db.cutjobs, uid, u.name, Date.now()).map((x) => set("cutjobs", x.id, x.cut))];
 async function applyOps(u, ops, origin) {
-  const w = rightsOf(db, u), pin = w.admin || pinUntil.get(u.uid) > Date.now();
+  const w = rightsOf(db, u);
+  const set1 = w.place !== undefined ? guard(ops, db, w.place) : null; // người gắn một nơi: chỉ ghi vào nơi đó
+  if (w.member && set1?.error) return { status: 403, error: set1.error };
+  if (set1?.data?.size) ops = ops.map((o, i) => (set1.data.has(i) ? { ...o, data: set1.data.get(i) } : o));
+  const pin = w.admin || pinUntil.get(u.uid) > Date.now();
   const now = new Map(), list = []; // now: bản ghi sau các lệnh đứng trước trong gói
   // Đơn chuyển được chốt hủy trong gói này: phí vận chuyển ghi kèm (cùng move) được xóa theo, như một phần của bước chốt.
   const trDrop = new Set(ops.filter((o) => o.c === "moves" && o.type !== "del" && trCancels(o.data, db.moves?.[o.id])).map((o) => o.id));
+  const wFor = editRights(w, ops, db); // Sửa phiếu theo quyền riêng (CR-047)
   const { keep, back, swap } = voidSteps(ops, db); // cất, khôi phục phiếu đã hủy (CR-015)
   const closing = []; // đơn bàn giao được chốt trong gói này (CR-019)
   const closes = (o) => o.c === "deliv" && o.type !== "del" && o.data.st === "done" && ops.some((x) => x.c === "moves" && x.type !== "del" && x.id === o.data.move);
   const d = {}; // bản server đặt lại, trả cho máy vừa gửi
   const extra = []; // lệnh server tự thêm: nhật ký, dòng tin của đơn
   const picks = new Map(); // người cắt, lời dặn chọn lúc lập đơn, phiếu: gửi kèm ở trường `cut`, không lưu trong đơn, phiếu
+  if (set1?.data) for (const i of set1.data.keys()) d[i] = ops[i].data;
   for (const o of ops) {
     const { c, id } = o, key = c + "/" + id, del = o.type === "del";
     if (o.base !== undefined && !now.has(key) && o.base !== verOf(key)) return { status: 409, error: "conflict" };
@@ -327,16 +352,31 @@ async function applyOps(u, ops, origin) {
     if (!del && !o.raw && !prev && (c === "deliv" || c === "moves")) for (const t of c === "deliv" ? ["moves", "voids"] : ["deliv"]) if (now.has(t + "/" + id) ? now.get(t + "/" + id) : db[t]?.[id]) return { status: 409, error: "conflict" };
     if (c === "moves" && prev && picks.has(id) && !w.rights.b_out) return { status: 403, error: "permission-denied" };
     const free = del && w.member && trDrop.has(prev?.move) && (c === "expenses" || (c === "payments" && prev.exp));
-    // Người được nhập, trả NCC ghi được chi phí vận chuyển đi cùng đúng phiếu trả NCC mới trong gói (CR-022).
-    const rsFee = !del && !prev && c === "expenses" && data?.cat === "ship" && data.amount > 0 && w.rights.n_in && !db.moves?.[data.move]
-      && ops.some((x) => x.c === "moves" && x.type !== "del" && x.id === data.move && x.data?.type === "rs" && x.data.lines?.length && (x.data.br || "") === (data.br || ""))
+    // Người được nhập, trả NCC ghi được chi phí vận chuyển đi cùng đúng phiếu trả NCC mới trong gói (CR-022); người được chuyển hàng thì đi cùng đơn chuyển mới (CR-047).
+    const rsFee = !del && !prev && c === "expenses" && data?.cat === "ship" && data.amount > 0 && !db.moves?.[data.move]
+      && ops.some((x) => x.c === "moves" && x.type !== "del" && x.id === data.move && ((x.data?.type === "rs" && w.rights.n_in) || (x.data?.type === "tr" && w.rights.t_send)) && x.data.lines?.length && (x.data.br || "") === (data.br || ""))
       && ops.filter((x) => x.c === "expenses" && x.data?.move === data.move).length === 1;
+    // Phí vận chuyển của đơn chuyển mới đó trả ngay: đúng một khoản chi, đúng số tiền.
+    const trPay = !del && !prev && c === "payments" && w.rights.t_send && data?.dir === "out" && !!data.move && !db.moves?.[data.move] && ops.some((x) => x.c === "moves" && x.id === data.move && x.data?.type === "tr")
+      && ops.some((x) => x.c === "expenses" && x.id === data.exp && x.data?.move === data.move && x.data.amount === data.amount) && ops.filter((x) => x.c === "payments" && x.data?.move === data.move).length === 1;
     // Khôi phục: cần quyền hủy phiếu và mật mã; phiếu dựng lại đúng bản đã cất nên không kiểm lại quyền lập phiếu, tên, giá.
     const revive = (c === "moves" || c === "voids") && back.has(id), mark = c === "voids" && !del && (keep.has(id) || swap.has(id));
-    if (revive && !w.rights.d_cancel) return { status: 403, error: "permission-denied" };
-    if (!free && !rsFee && !revive && !(mark && w.member) && !(o.raw && w.admin && (c === "chat" || c === "cutjobs")) && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    const wo = wFor(o, prev);
+    if (revive && !wo.rights.d_cancel) return { status: 403, error: "permission-denied" };
+    if (!free && !rsFee && !trPay && !revive && !(mark && w.member) && !(o.raw && w.admin && (c === "chat" || c === "cutjobs")) && !canWriteDoc(wo, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
     // Admin không bị chặn: khôi phục sao lưu ghi lại cả phiếu cũ thiếu tên, thiếu giá.
     if (!w.admin && !del && !revive && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
+    // Không có quyền sửa giá thì server cũng khóa giá (CR-047). Phiếu sửa, khách lấy hàng đã giữ: giá đã ghi ở đó dùng lại được.
+    const lock = !del && !revive && !w.owner && !w.rights.b_price;
+    if (lock && c === "holds" && holdLock(data, prev, db)) return { status: 403, error: "price-lock" };
+    if (lock && c === "moves" && !(prev && ["type", "partner", "lines", "disc", "total"].every((k) => JSON.stringify(prev[k]) === JSON.stringify(data[k]))) && priceLock(data, db, [
+      ...(prev?.type === "out" ? [prev] : []),
+      ...ops.filter((x) => x.c === "voids" && x.data?.repId === id && swap.has(x.id)).map((x) => db.voids[x.id].m),
+      ...ops.filter((x) => x.c === "holds" && x.data?.move === id && db.holds?.[x.id]?.status === "open").map((x) => ({ lines: db.holds[x.id].lines }))])) return { status: 403, error: "price-lock" };
+    if (c === "settings" && id === "branches" && !del && !o.raw) { // còn tài khoản gắn với chi nhánh thì chưa xóa được (CR-047)
+      const con = new Set((Array.isArray(data.list) ? data.list : []).map((x) => x?.id));
+      if ((prev?.list || []).some((x) => !con.has(x?.id) && Object.values(accounts).some((a) => db.staff?.[a.uid]?.place === x?.id && x?.id))) return { status: 409, error: "br-staff" };
+    }
     // Bản ghi của bảng c như sẽ có sau các lệnh đứng trước trong gói (hai mẫu cùng mã trong một gói cũng là trùng).
     const seen = () => { const t = { ...db[c] }; for (const [k, v] of now) if (k.startsWith(c + "/")) { if (v === undefined) delete t[k.slice(c.length + 1)]; else t[k.slice(c.length + 1)] = v; } return t; };
     // Phần giữ hàng đã lấy hoặc đã hủy thì máy khác không lấy, không hủy lần nữa (LT-012).
@@ -347,7 +387,7 @@ async function applyOps(u, ops, origin) {
     if (c === "deliv" && !del && !(o.raw && w.admin)) {
       if (closes(o)) closing.push(list.length);
       else {
-        const r = makeDeliv(data, prev, delivWho(u), delivCtx(id));
+        const r = makeDeliv(data, prev, delivWho(u), delivCtx(id, data.br || ""));
         if (r.error) return { status: ["conflict", "giao-stock"].includes(r.error) ? 409 : 400, error: r.error };
         data = d[list.length] = r.deliv;
       }
@@ -403,19 +443,25 @@ async function applyOps(u, ops, origin) {
   const cuts = cutOps(u, list, { back, picks, raw: new Set(w.admin ? ops.filter((o) => o.raw).map((o) => o.c + "/" + o.id) : []) });
   if (cuts.error) return { status: cuts.error === "permission-denied" ? 403 : 400, error: cuts.error };
   list.push(...cuts.ops, ...extra);
-  const r = await commit(u, list, origin);
+  const r = await commit(u, list, origin), see = lensOf(u);
+  if (see) for (const i of Object.keys(d)) { const x = viewDoc(u, see, list[i].c, list[i].id, list[i].data); if (x) d[i] = x; else delete d[i]; }
   return r.ok && Object.keys(d).length ? { ...r, d } : r;
 }
 /** Ghi một gói đã kiểm quyền. */
 async function commit(u, list, origin) {
+  // Nhật ký, tin nhắn của người gắn một nơi mang dấu nơi đó (CR-047): nơi khác không thấy.
+  const p = placeOf(db, u);
+  if (typeof p === "string") for (const o of list) if (o.type === "set" && (o.c === "logs" || (o.c === "chat" && o.data.br === undefined))) o.data = { ...o.data, br: p };
   // Ghi xuống nơi lưu trước, thành công mới cập nhật bộ nhớ và báo cho các máy.
   try { await store.apply(list, u); }
   catch (e) { console.error("Lỗi ghi DB:", e.message); return { status: 503, error: "unavailable" }; }
+  const was = new Map(); // bản ghi trước gói, để máy ở nơi khác biết bản nào vừa hết được thấy
   for (const o of list) {
+    if (!was.has(o)) was.set(o, db[o.c]?.[o.id]);
     if (o.type === "set") (db[o.c] ||= {})[o.id] = o.data; else if (db[o.c]) delete db[o.c][o.id];
     versions.set(o.c + "/" + o.id, (o.v = ++seq));
   }
-  broadcast(list, origin);
+  broadcast(list, origin, was);
   return { status: 200, ok: true, v: list.map((o) => o.v) };
 }
 
@@ -438,23 +484,24 @@ const isWorker = (u) => workerRole(u.role) || u.role === "viewer";
 const workFor = (u) => ({ ...(u.role === "viewer" ? stockView(db) : { work: (u.role === "cutter" ? cutView : workView)(u.uid, db, Date.now()) }), staff: { [u.uid]: { role: u.role } }, $v: { start: START, docs: {} } });
 /** Nhật ký tài khoản và quyền của người khác chỉ dành cho người quản tài khoản (admin, chủ shop). */
 const accLog = (u, c, d) => !u.accounts && c === "logs" && d?.act === "account";
-const hideAcc = (u, c, id, d) => (u.accounts || c !== "staff" || id === u.uid || !d ? d : { role: d.role, name: d.name, ...(d.locked ? { locked: 1 } : {}) });
+const hideAcc = (u, c, id, d) => (u.accounts || c !== "staff" || id === u.uid || !d ? d : { role: d.role, name: d.name, ...(d.locked ? { locked: 1 } : {}), ...(typeof d.place === "string" ? { place: d.place } : {}) });
 function snapshotFor(u) {
   if (isWorker(u)) return workFor(u);
-  const out = {}, read = canRead(u);
+  const out = {}, read = canRead(u), see = lensOf(u);
   for (const [c, docs] of Object.entries(db)) {
     const o = {};
-    if (read) for (const [id, d] of Object.entries(docs)) if (!accLog(u, c, d)) o[id] = hideAcc(u, c, id, hidePin(c, id, d));
+    if (read) for (const [id, d] of Object.entries(docs)) { const x = viewDoc(u, see, c, id, d); if (x) o[id] = x; }
     out[c] = o;
   }
-  out.$v = versionsFor(u); // "$" không hợp lệ trong tên bảng nên không trùng bảng nào
+  out.$v = versionsFor(u, see); // "$" không hợp lệ trong tên bảng nên không trùng bảng nào
   return out;
 }
 
 /* ---------- realtime (SSE) ---------- */
 const clients = new Set(); // { res, uid, token }
 const sse = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
-function broadcast(list, origin) {
+function broadcast(list, origin, was) {
+  const linked = list.some((o) => o.c === "partners" && (o.data?.same || "") !== (was.get(o)?.same || "")); // nối, bỏ nối tên: nơi kia thấy thêm hoặc bớt cả sổ nợ
   const permsChanged = list.some((o) => o.c === "staff" || o.c === "invites");
   const stock = list.some((o) => ["fabrics", "rolls", "settings", "staff"].includes(o.c)); // máy Chỉ xem kho chỉ cần khi các bảng này đổi
   for (const cl of clients) {
@@ -467,9 +514,16 @@ function broadcast(list, origin) {
       continue;
     }
     if (!canRead(u)) continue;
-    if (permsChanged) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
+    const see = lensOf(u);
+    if (permsChanged || (see && linked)) sse(cl.res, "snapshot", snapshotFor(u)); // quyền có thể đổi: gửi lại toàn bộ
     else {
-      const ops = list.filter((o) => !accLog(u, o.c, o.data)).map((o) => ({ ...o, data: hidePin(o.c, o.id, o.data), origin }));
+      const ops = list.flatMap((o) => {
+        const x = o.type === "set" ? viewDoc(u, see, o.c, o.id, o.data) : undefined;
+        if (x) return [{ ...o, data: x, origin }];
+        // Xóa, hoặc bản ghi vừa hết được thấy. Bản của nơi khác từ đầu thì không báo gì.
+        const old = was.get(o), saw = !see ? o.type === "del" : old && (viewDoc(u, see, o.c, o.id, old) || o.c === "moves" || o.c === "expenses" || o.c === "payments");
+        return saw && !accLog(u, o.c, o.data) ? [{ type: "del", c: o.c, id: o.id, v: o.v, origin }] : [];
+      });
       if (ops.length) sse(cl.res, ops.length === 1 ? "op" : "ops", ops.length === 1 ? ops[0] : ops); // cả gói một sự kiện: không máy nào thấy nửa phiếu
     }
   }
@@ -482,10 +536,13 @@ function kick(uid, except) {
 }
 
 /* ---------- quản lý tài khoản (admin, chủ shop) ---------- */
-const publicAccount = (a) => ({ uid: a.uid, username: a.username, name: a.name, email: a.email, role: a.role, locked: !!a.locked, at: a.at, by: a.by, rights: isMemberRole(a.role) ? rightsOf(db, a).rights : {} });
+const publicAccount = (a) => ({ uid: a.uid, username: a.username, name: a.name, email: a.email, role: a.role, locked: !!a.locked, at: a.at, by: a.by, rights: isMemberRole(a.role) ? rightsOf(db, a).rights : {}, ...cleanPlace(a.role, db.staff?.[a.uid]?.place) });
 const logOp = (u, what, ref) => ({ type: "set", c: "logs", id: newId(), data: { act: "account", what, ref, at: Date.now(), by: u.name } });
 // staff/<uid> có cả với chủ shop (không quyền nào được tích): máy của người đó thấy vai đổi thì tải lại app.
-const staffOp = (a, rights) => ({ type: "set", c: "staff", id: a.uid, data: { rights: cleanRights(a.role, rights), role: a.role, name: a.name, ...(a.locked ? { locked: 1 } : {}), at: Date.now() } });
+const staffOp = (a, rights, place) => ({ type: "set", c: "staff", id: a.uid, data: { rights: cleanRights(a.role, rights), role: a.role, name: a.name, ...(a.locked ? { locked: 1 } : {}), ...cleanPlace(a.role, place), at: Date.now() } });
+/** Nơi làm việc gửi lên có dùng được không: "" = cửa hàng chính, null = mọi nơi. Trả câu báo lỗi. */
+const badPlace = (role, place) => (typeof place === "string" && !isPlace(db, place) ? "Không có chi nhánh này" : role === "brman" && !place ? "Quản lý chi nhánh cần chọn một chi nhánh" : "");
+const placeName = (p) => (typeof p !== "string" ? "mọi nơi" : p ? (db.settings?.branches?.list || []).find((b) => b.id === p)?.name || "?" : "cửa hàng chính");
 const DENIED = { status: 403, error: "Không có quyền với tài khoản này" };
 /**
  * Lưu tài khoản trước rồi mới lưu quyền: hỏng giữa chừng thì người mới chưa có quyền nào.
@@ -506,34 +563,40 @@ async function createAccount(u, b) {
   if (!canManage(u, data.role)) return DENIED;
   if (needsEmail(data.role) && !data.email) return { status: 400, error: "Chủ shop cần có email" };
   if (byUsername(data.username)) return { status: 409, error: "Tên tài khoản này đã có người dùng" };
+  if (badPlace(data.role, b.place)) return { status: 400, error: badPlace(data.role, b.place) };
+  if (b.place === undefined && PLACE_ROLES.includes(data.role) && db.settings?.branches?.list?.length) return { status: 400, error: "Chọn nơi làm việc cho tài khoản này" }; // null = mọi nơi
   const a = { uid: newId(28), email: "", ...data, locked: false, at: Date.now(), by: u.username, ...newPassword(b.password) };
-  return saveAccount(u, a, [staffOp(a, b.rights), logOp(u, `Tạo tài khoản ${a.username}`, a.uid)]);
+  return saveAccount(u, a, [staffOp(a, b.rights, b.place), logOp(u, `Tạo tài khoản ${a.username}`, a.uid)]);
 }
 async function updateAccount(u, uid, b) {
   const a = accountOf(uid);
   if (!a) return { status: 404, error: "Không có tài khoản này" };
   const self = u.admin && uid === u.uid; // admin chỉ tự đổi được tên đăng nhập, tên hiển thị và email
   if (self ? b.role !== undefined || b.locked !== undefined || b.rights !== undefined : !canManage(u, a.role)) return DENIED;
-  const { error, data } = checkInput({ username: b.username, name: b.name, email: b.email, role: b.role, rights: b.rights, locked: b.locked });
+  const { error, data } = checkInput({ username: b.username, name: b.name, email: b.email, role: b.role, rights: b.rights, locked: b.locked, place: b.place });
   if (error) return { status: 400, error };
   if (data.role && !canManage(u, data.role)) return DENIED;
   const next = { ...a, ...data, locked: b.locked ?? !!a.locked };
   if ((data.role || data.email !== undefined) && needsEmail(next.role) && !next.email)
     return { status: 400, error: b.email === undefined ? "Chủ shop cần có email. Điền và lưu email ở khối Thông tin trước" : "Tài khoản này cần có email" };
   if (next.username !== a.username && byUsername(next.username)) return { status: 409, error: "Tên tài khoản này đã có người dùng" };
+  const placeWas = cleanPlace(a.role, db.staff?.[uid]?.place).place, place = cleanPlace(next.role, b.place === undefined ? placeWas : b.place).place, moved = place !== placeWas;
+  if ((moved || next.role !== a.role) && badPlace(next.role, place)) return { status: 400, error: badPlace(next.role, place) };
   const what = [];
   if (next.username !== a.username) what.push(`đổi tên đăng nhập thành ${next.username}`);
   if (next.name !== a.name || next.email !== a.email) what.push("sửa thông tin");
   if (next.role !== a.role) what.push("đổi vai");
   if (b.rights && isMemberRole(next.role)) what.push("đổi quyền");
+  if (moved) what.push(`đổi nơi làm việc: ${placeName(place)}`);
   if (next.locked !== !!a.locked) what.push(next.locked ? "khóa" : "mở khóa");
   if (!what.length) return { status: 200, ok: true, uid };
-  const busy = next.role !== a.role && Object.values(db.deliv || {}).filter((d) => d.who === uid && delivOpen(d)).length;
-  const cutting = next.role !== a.role && Object.values(db.cutjobs || {}).filter((j) => j.who === uid && cutOpen(j)).length;
-  if (cutting) return { status: 409, error: `Người này còn ${cutting} việc cắt chưa xong. Giao cho người khác trước khi đổi vai` };
-  if (busy) return { status: 409, error: `Người này còn ${busy} đơn giao chưa xong. Giao cho người khác hoặc chốt đơn trước khi đổi vai` };
+  const out = (d) => next.role !== a.role || (moved && place !== undefined && (d.br || "") !== place); // việc đang làm mà vai mới, nơi mới không nhận
+  const busy = Object.values(db.deliv || {}).filter((d) => d.who === uid && delivOpen(d) && out(d)).length;
+  const cutting = Object.values(db.cutjobs || {}).filter((j) => j.who === uid && cutOpen(j) && out(j)).length;
+  if (cutting) return { status: 409, error: `Người này còn ${cutting} việc cắt chưa xong. Giao cho người khác trước khi đổi ${next.role !== a.role ? "vai" : "nơi làm việc"}` };
+  if (busy) return { status: 409, error: `Người này còn ${busy} đơn giao chưa xong. Giao cho người khác hoặc chốt đơn trước khi đổi ${next.role !== a.role ? "vai" : "nơi làm việc"}` };
   const rights = b.rights || (next.role === a.role ? db.staff?.[uid]?.rights : undefined); // đổi vai: về quyền mẫu
-  return saveAccount(u, next, [...(self ? [] : [staffOp(next, rights)]), ...(next.locked ? freeOps(u, uid) : []), logOp(u, `Tài khoản ${a.username}: ${what.join(", ")}`, uid)], next.locked ? "" : undefined);
+  return saveAccount(u, next, [...(self ? [] : [staffOp(next, rights, place)]), ...(next.locked ? freeOps(u, uid) : []), logOp(u, `Tài khoản ${a.username}: ${what.join(", ")}`, uid)], next.locked ? "" : undefined);
 }
 /** Xóa hẳn tài khoản cùng mọi phiên và quyền. Phiếu, nhật ký cũ lưu sẵn tên người làm nên không đổi. */
 async function deleteAccount(u, uid) {
@@ -679,7 +742,7 @@ const server = http.createServer(async (req, res) => {
     const u = who(req);
     if (p === "/api/me") {
       if (!u) return send(res, 401, { error: "login" });
-      return send(res, 200, { ...u, member: isMember(u) });
+      { const { member, boss, place } = rightsOf(db, u), p = place !== undefined ? place : placeOf(db, u) ?? undefined; return send(res, 200, { ...u, member, ...(boss ? { boss } : {}), ...(p !== undefined ? { place: p } : {}) }); }
     }
     if (!u && (p.startsWith("/api/") || p.startsWith("/_blob/"))) return send(res, 401, { error: "session_expired" });
 
@@ -742,7 +805,7 @@ const server = http.createServer(async (req, res) => {
       const { status, ...out } = await inTurn(() => { const now = who(req); return now ? (what === "cut" ? cutStep : delivStep)(now, id, b) : EXPIRED; });
       return send(res, status, out);
     }
-    if (req.method === "GET" && p === "/api/deliv-form") return u.role === "shipper" ? send(res, 200, delivForm(db)) : send(res, 403, { error: "permission-denied" });
+    if (req.method === "GET" && p === "/api/deliv-form") return u.role === "shipper" && placeOf(db, u) !== null ? send(res, 200, delivForm(db, placeOf(db, u))) : send(res, 403, { error: "permission-denied" });
     if (req.method === "POST" && p === "/api/chat-clean") {
       const b = await jsonBody(req);
       if (!isObj(b)) return send(res, 400, { error: "invalid-argument" });

@@ -169,7 +169,7 @@
 
   /* Các lệnh ghi gọi liền nhau (một lần bấm Lưu) đi chung một gói /api/batch: server ghi tất cả hoặc không ghi gì.
      Các gói gửi lần lượt. */
-  const MSG = { "closed-day": "Ngày này đã chốt sổ, bấm Lưu lại rồi nhập mật mã", "held-stock": "Hàng này đang giữ cho khách khác, bấm Lưu lại rồi nhập mật mã", "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-real": "Số cắt thật phải lớn hơn 0", "cat-stock": "Cây vải không còn đủ số mét này, xem lại số cắt thật", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", "sent-before": "Lần lưu trước đã vào sổ rồi. Xem lại danh sách trước khi lưu thêm", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
+  const MSG = { place: "Việc này thuộc nơi khác, tài khoản của bạn chỉ làm ở nơi của mình", "price-lock": "Giá bán không đúng giá đã đặt mà bạn chưa có quyền sửa giá. Tải lại trang rồi làm lại", "br-staff": "Còn tài khoản gắn với chi nhánh này. Vào Tài khoản đổi nơi làm việc của họ trước", "closed-day": "Ngày này đã chốt sổ, bấm Lưu lại rồi nhập mật mã", "held-stock": "Hàng này đang giữ cho khách khác, bấm Lưu lại rồi nhập mật mã", "giao-cut": "Vải chưa cắt xong, chưa giao được", "cat-real": "Số cắt thật phải lớn hơn 0", "cat-stock": "Cây vải không còn đủ số mét này, xem lại số cắt thật", "cat-who": "Người cắt này không còn dùng được, chọn người khác", "giao-to": "Chọn lại nơi nhận hàng của đơn", "giao-stock": "Cây vải không còn đủ số mét của đơn", "giao-chon": "Chọn người giao, hoặc Shop tự giao", "giao-who": "Người giao này không còn dùng được, chọn người khác", "giao-ship": "Chọn đơn vị vận chuyển cho cước", "giao-why": "Cần ghi lý do", "giao-zero": "Chưa giao cây nào. Không giao được thì xin hủy đơn", "fab-lock": "Mã vải đã có phiếu hoặc cây vải, không đổi được mã", "fab-del": "Không xóa được mẫu vải, chỉ dừng kinh doanh", "fab-stock": "Mã này còn hàng, đang chuyển hoặc khách đang giữ", "fab-off": "Mã vải này đã dừng kinh doanh, mở lại trước khi nhập", "dup-name": "Tên này đã có", "dup-code": "Mã vải này đã có", incomplete: "Phiếu chưa đủ tên hoặc giá", "sent-before": "Lần lưu trước đã vào sổ rồi. Xem lại danh sách trước khi lưu thêm", conflict: "Máy khác vừa thay đổi dữ liệu này. Mở lại rồi làm lại", "pin-required": "Cần nhập lại mật mã", "permission-denied": "Không có quyền ghi" };
   let group = null, sending = Promise.resolve();
   async function write(type, c, id, data, raw) {
     if (!loaded) await loadedP;
@@ -233,7 +233,7 @@
       const isNew = ops.find((o) => o.type === "set" && o.fresh), rid = newId();
       const r = await post({ rid, probe: isNew ? [isNew.c, isNew.id] : undefined, ops: ops.map((o) => ({ type: o.type, c: o.c, id: o.id, data: o.data, raw: o.raw, base: !o.after ? o.base : ops.includes(o.after) ? undefined : o.after.v })), origin: ORIGIN }, WAIT);
       if (!r) { code = "unavailable"; setLost({ rid, probe: isNew ? [isNew.c, isNew.id] : undefined, sig: sigOf(ops) }); }
-      else if (r.ok) { again = !r.b.v; v = r.b.v || []; for (const [i, x] of Object.entries(r.b.d || {})) ops[i].data = x; }
+      else if (r.ok) { again = !r.b.v; v = r.b.v || []; for (const [i, x] of Object.entries(r.b.d || {})) { ops[i].data = x; ops[i].fixed = true; } }
       else code = r.b.error || "unavailable";
     }
     ops.forEach((o, i) => { o.failed = !!code; o.blind = again; o.v = v[i]; if (!code) take(o); });
@@ -242,7 +242,7 @@
       if (last.get(key) !== o) continue; // còn lệnh ghi sau, chờ lệnh đó
       const now = real.get(key);
       last.delete(key); real.delete(key);
-      if (now !== o.data) { view(o, now); notify(o.c); }
+      if (now !== o.data || o.fixed) { view(o, now); notify(o.c); } // fixed: server lưu khác bản đã gửi, màn hình đang giữ bản đã gửi
     }
     if (code) for (const o of ops) notify(o.c); // app đã sửa tạm biến của nó: vẽ lại theo bản đúng
     if (code === "conflict" || again) connect(); // có thể đã lỡ sự kiện: tải lại toàn bộ
@@ -303,7 +303,7 @@
   /* ---------- user ---------- */
   const user = {
     id: async () => (await ready).uid,
-    me: async () => { const u = await ready; return { name: u.name, username: u.username, role: u.role }; },
+    me: async () => { const u = await ready; return { name: u.name, username: u.username, role: u.role, place: u.place, boss: u.boss }; }, // place: nơi làm việc (CR-047)
     isOwner: async () => !!(await ready).admin, // app: chủ phần mềm, đổi PIN, khôi phục, xóa hết
     canEdit: async () => !!(await ready).owner,
     can: async (perm) => {

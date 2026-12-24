@@ -16,7 +16,7 @@ const tcSum=L=>L.reduce((s,l)=>{if(l.on)s[l.v<0?'out':'in']+=Math.abs(l.v);retur
 const tcNow=()=>tcLines(...rng(TCP),{kind:TCF,acc:TCA,q:$('#tcq').value});
 function renderThuChi(){const all=tcAll(),ex=R('e_edit');perSeg($('#tcper'),TCP,p=>{TCP=p;TCN=100;renderThuChi()});
  $('#tch').textContent='Thu chi'+(BRS.length?' · '+brName(BR):'');
- $$('#tcb [data-tc]').forEach(b=>b.hidden=!(['in','out','fund'].includes(b.dataset.tc)?all:ex));
+ $$('#tcb [data-tc]').forEach(b=>b.hidden=!({in:all,out:all,fund:canFund(),sal:R('e_sal')}[b.dataset.tc]??ex));
  $('#tcfix').innerHTML=fixNote();
  {const ks=Object.keys(TCK).filter(k=>all||TCEX.includes(k));if(!ks.includes(TCF))TCF='';$('#tck').innerHTML='<option value="">Tất cả các loại</option>'+ks.map(k=>`<option value="${k}"${k===TCF?' selected':''}>${TCK[k]}</option>`).join('')}
  $$('#tca button').forEach(b=>b.classList.toggle('on',b.dataset.a===TCA));
@@ -32,7 +32,7 @@ $('#tcq').oninput=()=>{TCN=100;renderThuChi()};
 $('#tclist').onclick=e=>{if(e.target.closest('[data-tcmore]')){TCN+=300;return renderThuChi()}const r=e.target.closest('[data-tci]'),l=r&&$('#tclist')._L?.[+r.dataset.tci];if(l)tcOpen(l.ref)};
 /* mở phiếu hoặc khoản gốc của một dòng */
 function tcOpen({k,x}){if(k==='fu')return fundHist();const m=x.move&&MV.find(y=>y.id===x.move);if(m&&R('d_view'))return slipView(m.id,m);
- if(k==='ex')return R('e_edit')?expForm(x.id):toast('Bạn chưa được cấp quyền sửa chi phí');if(R('e_edit')&&EX.some(e=>e.id===x.exp))return expForm(x.exp);BKTC=1;payView(x.id)}
+ if(k==='ex')return canEx(x)?expForm(x.id):toast('Bạn chưa được cấp quyền sửa khoản này');if(canEx(EX.find(e=>e.id===x.exp))&&EX.some(e=>e.id===x.exp))return expForm(x.exp);BKTC=1;payView(x.id)}
 $('#tcb').onclick=e=>{const t=e.target.closest('[data-tc]')?.dataset.tc;if(!t)return;
  ({in:()=>tcWho('in'),out:()=>tcWho('out'),ex:()=>expForm(),many:tcMulti,inc:()=>expForm(null,{cat:'inc'}),sal:()=>expForm(null,{cat:'salary'}),fix:fixForm,fund:()=>fundForm()})[t]()};
 /* Thu tiền khách, trả tiền NCC và bên vận chuyển: chọn người (người còn nợ nhiều ở trên) rồi mở hộp thu, trả đã có */
@@ -45,7 +45,7 @@ function tcWho(dir){if(!tcAll()||!need())return;const inn=dir==='in',P=Object.en
 /* Ghi nhiều khoản chi một lần, coi như đã trả. Mọi dòng đi chung một gói: được cả hoặc không dòng nào */
 function tcMulti(){if(!R('e_edit'))return;const row=()=>({cat:'other',name:'',amount:''});let rows=[row(),row(),row()],meth='cash';
  const tot=()=>{$('#tcmt').innerHTML=`Tổng: <b>${money(rows.reduce((a,r)=>a+Math.max(0,mon(r.amount)),0))}</b>`};
- const draw=()=>{$('#tcmw').innerHTML=rows.map((r,i)=>`<div class="fxr"><input class="in" data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="Nội dung" aria-label="Nội dung dòng ${i+1}"><select class="in" data-i="${i}" data-k="cat" aria-label="Loại dòng ${i+1}">${Object.entries(ECAT).filter(([k])=>k!=='inc').map(([k,l])=>`<option value="${k}"${k===r.cat?' selected':''}>${l}</option>`).join('')}</select><input class="in" data-i="${i}" data-k="amount" inputmode="numeric" value="${esc(r.amount)}" placeholder="Số tiền" aria-label="Số tiền dòng ${i+1}"><button class="ib sm" data-rm="${i}" aria-label="Bỏ dòng ${i+1}">✕</button></div>`).join('');tot()};
+ const draw=()=>{$('#tcmw').innerHTML=rows.map((r,i)=>`<div class="fxr"><input class="in" data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="Nội dung" aria-label="Nội dung dòng ${i+1}"><select class="in" data-i="${i}" data-k="cat" aria-label="Loại dòng ${i+1}">${Object.entries(ECAT).filter(([k])=>k!=='inc'&&canEx({cat:k})).map(([k,l])=>`<option value="${k}"${k===r.cat?' selected':''}>${l}</option>`).join('')}</select><input class="in" data-i="${i}" data-k="amount" inputmode="numeric" value="${esc(r.amount)}" placeholder="Số tiền" aria-label="Số tiền dòng ${i+1}"><button class="ib sm" data-rm="${i}" aria-label="Bỏ dòng ${i+1}">✕</button></div>`).join('');tot()};
  sheet(`<h2>Ghi nhiều khoản chi</h2><p class="hint">Mỗi dòng một khoản đã trả tiền. Dòng để trống thì bỏ qua. Khoản ghi nợ hoặc có ảnh chứng từ thì dùng <b>+ Ghi chi phí</b>.</p><div id="tcmw"></div><button class="btn g s" data-add>+ Thêm dòng</button>
  <div class="note" id="tcmt" style="margin-top:10px"></div>
  <div class="fbg2"><div><label class="f" for="tcmd">Ngày chi</label><input id="tcmd" class="in" type="date" value="${ymd()}"></div><div><label class="f">Trả bằng</label><div class="seg" id="tcmm" style="margin:0"><button data-m="cash" class="on">Tiền mặt</button><button data-m="transfer">Chuyển khoản</button></div></div></div>

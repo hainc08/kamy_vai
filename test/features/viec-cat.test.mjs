@@ -21,7 +21,7 @@ async function shop(fn, { crew = true, vai = 'chu' } = {}) {
     const don = (id, o = {}) => put('deliv', id, { partner: 'kh', lines: [{ fab: 'f1', color: 'Đen', whole: 0, cuts: [{ roll: 'r1', qty: 10 }] }], who: giao.uid, ...o });
     const moApp = async (cookie, viewport = { width: 430, height: 900 }) => { const app = await openApp(s.url, { cookie, viewport }); mo.push(app); return app.page; };
     const p = await moApp({ chu, ban }[vai].cookie);
-    const lines = (L) => p.evaluate((L) => { window.__kamy.SL = L.map((l) => ({ fab: 'f1', color: 'Đen', mode: 'cut', qty: '', roll: '', sel: [], price: '70000', ...l })); window.__kamy.renderBan(); }, L);
+    const lines = (L) => p.evaluate(([L, gia]) => { window.__kamy.SL = L.map((l) => ({ fab: 'f1', color: 'Đen', mode: 'cut', qty: '', roll: '', sel: [], price: gia, ...l })); window.__kamy.renderBan(); }, [L, vai === 'ban' ? '60000' : '70000']); // người bán không có quyền sửa giá: giá niêm yết (CR-047)
     const banv = async (L, to = 'kh') => { await p.evaluate(() => window.__kamy.go('ban')); if (to.startsWith('@br')) await p.click('#bmode [data-bm="tr"]'); await p.selectOption('#bpart', to); await lines(L); await p.click('#bsave'); await p.waitForSelector('#sh [data-sv]'); };
     const viec = () => p.evaluate(() => window.__kamy.RAW.CJ);
     const go = async (tab) => { await p.evaluate(() => document.querySelector('#nav [data-v="kho"]').click()); await p.click('#hdv'); if (tab) await p.click(`#dvtab [data-dvt="${tab}"]`); };
@@ -39,10 +39,16 @@ test('bán thẳng: có cắt lẻ thì chủ shop chọn người cắt và d�
   await co(p, /Cắt vải[\s\S]*Chờ cắt[\s\S]*Cắt thẳng canh/);
   const [id, j] = Object.entries(await viec())[0];
   assert.deepEqual([j.who, j.note, j.st], [a.uid, 'Cắt thẳng canh', 'wait']);
-  assert.equal(await p.evaluate((id) => 'cut' in window.__kamy.RAW.MV.find((m) => m.id === id), id), false);
+  await p.waitForFunction((id) => { const m = window.__kamy.RAW.MV.find((m) => m.id === id); return m && !('cut' in m); }, id);
   await p.selectOption('#sh [data-ctb] select', b.uid); await p.waitForFunction(([id, u]) => window.__kamy.RAW.CJ[id].who === u, [id, b.uid]);
   await p.click('#sh [data-cta="done"]'); await co(p, /Đã cắt/);
   await p.click('#sh [data-cta="reopen"]'); await co(p, /Chờ cắt/);
+}));
+
+test('máy vừa lưu lấy bản server đã chỉnh dù câu trả lời về trước sự kiện đồng bộ', () => shop(async ({ p, a, banv }) => {
+  await p.route('**/api/events*', (r) => r.abort()); await p.evaluate(() => window.claude.live?.(false)); // không còn sự kiện nào về
+  await banv(LE); await p.selectOption('#sh [data-ctw]', a.uid); await p.click('#sh [data-sv]'); await p.waitForSelector('#sh .okb');
+  await p.waitForFunction(() => { const m = window.__kamy.RAW.MV[0]; return m && !('cut' in m); });
 }));
 
 test('nhân viên bán: không có ô chọn người cắt, việc nằm ở "Chưa giao cho ai", chỉ xem', () => shop(async ({ p, banv, viec, go }) => {

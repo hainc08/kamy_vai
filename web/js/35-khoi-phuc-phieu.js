@@ -60,7 +60,7 @@ function voidList(a,z,q){const L=voidsHere().filter(v=>v.vAt>=a&&v.vAt<z&&(!q||n
  $('#dsum').textContent=L.length+' phiếu đã hủy, xếp theo giờ hủy';
  $('#dlist').innerHTML=L.slice(0,300).map(v=>`<div class="pr" data-vid="${esc(v.id)}"><div><div class="nm"><span class="tp ${v.m?.liq?'liq':esc(v.type)}">${esc(voidTyp(v))}</span>${esc(v.no)}</div><div class="sb">${voidWho(v)?esc(voidWho(v))+' · ':''}Lý do: ${esc(voidWhy(v))}</div><div class="sb">Hủy ${when(v.vAt)} · ${esc(v.vBy||'?')}</div></div><div class="bl">${['adj','tr'].includes(v.type)?'':money(v.m?.total)}</div></div>`).join('')||'<div class="empty">Không có phiếu nào bị hủy trong khoảng này.</div>'}
 function voidView(id){const v=voidOf(id);if(!v)return toast('Phiếu này không còn trong mục Đã hủy');
- const P=voidPlan(v),can=R('d_cancel'),shut=brOf(v)===BR&&CL[dkey(v.m.at)];
+ const P=voidPlan(v),can=R('d_cancel')||(v.edit&&!v.rep&&R('d_edit')),shut=brOf(v)===BR&&CL[dkey(v.m.at)];
  const li=A=>`<ul style="margin:6px 0 0;padding-left:20px">${A.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  const inv=voidSim(v,v.m,()=>slipInv(id,{...v.m,id},1)).join('');
  sheet(`<div class="note vdh" style="border-color:#dc2626"><b>Phiếu đã hủy</b> · ${when(v.vAt)} · ${esc(v.vBy||'?')}<br>${v.rep?'':'Lý do: '}<b>${esc(voidWhy(v))}</b></div>${inv}
@@ -99,8 +99,8 @@ function editDrop(){if(EDITT==='out'){BHOLD='';SL=[newSL()];BP='';BLE=false;BCH=
 /* ----- phiếu sửa dở (CR-041): phiếu cũ đã rút khỏi sổ mà bản sửa chưa lưu. Báo đỏ ở trang chủ.
    Của mình thì báo ngay khi máy này không còn mở; của người khác thì sau 15 phút, lúc đó coi như bỏ dở ----- */
 const EDW=15*6e4;
-const edwL=()=>!R('d_cancel')?[]:VO.filter(v=>v.edit&&!v.rep&&brOf(v)===BR&&v.id!==EDITID&&(v.vBy===myName||Date.now()-v.vAt>EDW)&&!RAW.MV.some(m=>m.id===v.id&&trSt(m)!=='cx')).sort((a,b)=>b.vAt-a.vAt);
-const edwCan=v=>R({out:'b_out',in:'n_in',ret:'n_ret'}[v.type]||'-');
+const edwL=()=>!R('d_cancel')&&!R('d_edit')?[]:VO.filter(v=>v.edit&&!v.rep&&brOf(v)===BR&&v.id!==EDITID&&(v.vBy===myName||Date.now()-v.vAt>EDW)&&!RAW.MV.some(m=>m.id===v.id&&trSt(m)!=='cx')).sort((a,b)=>b.vAt-a.vAt);
+const edwCan=v=>R('d_edit')&&R({out:'b_out',in:'n_in',ret:'n_ret'}[v.type]||'-')&&(!v.m?.liq||R('b_liq'));
 function edwDraw(){const w=$('#edw');if(!w)return;const h=(me&&loaded?edwL():[]).map(v=>`<div><b>⚠ ${esc(voidTyp(v))} ${esc(v.no)}</b>${voidWho(v)?' · '+esc(voidWho(v)):''}${v.m.total?' · '+money(v.m.total):''}<small>Đang sửa dở từ ${when(v.vAt)}${v.vBy?' ('+esc(v.vBy)+')':''}, chưa lưu. Kho và công nợ đang thiếu phiếu này.</small><span class="row">${edwCan(v)?`<button class="btn" data-edc="${esc(v.id)}">Sửa tiếp</button>`:''}<button class="btn g" data-edb="${esc(v.id)}">Đưa về như cũ</button></span></div>`).join('');
  if(w.innerHTML!==h)setH(w,h);w.hidden=!h}
 setInterval(()=>{if(cur()==='kho')edwDraw()},6e4);

@@ -57,9 +57,9 @@ test('chủ shop tạo tài khoản bán hàng qua màn hình; người đó bá
   const { page: p, errors } = await mo(chu);
   await p.click('#nav [data-v="nhanvien"]');
   await p.click('#tkb [data-new]');
-  assert.deepEqual(await p.locator('#sh #tk-role option').evaluateAll(L => L.map(o => o.value)), ['manager', 'accountant', 'sales', 'stock', 'viewer', 'cutter', 'shipper'], 'chủ shop không tạo được chủ shop');
+  assert.deepEqual(await p.locator('#sh #tk-role option').evaluateAll(L => L.map(o => o.value)), ['manager', 'brman', 'accountant', 'sales', 'stock', 'viewer', 'cutter', 'shipper'], 'chủ shop không tạo được chủ shop');
   await p.selectOption('#sh #tk-role', 'sales');
-  await p.fill('#tk-user', 'BanHang1');
+  await p.fill('#tk-user', 'BanHang1'); await p.selectOption('#sh #tk-place', '*');
   await p.fill('#tk-name', 'Bán Hàng Một');
   await p.fill('#tk-email', 'bh1@x.vn');
   await p.fill('#tk-pw', '12345');
@@ -113,13 +113,13 @@ test('bấm vào một người: thấy đúng quyền đang gán, đổi thông
   const { page: p, errors } = await mo(chu);
   await vaoTk(p, 'banhang');
   const tich = () => p.locator('#tkb [data-rk]:checked').evaluateAll(L => L.map(x => x.dataset.rk).sort());
-  assert.deepEqual(await tich(), ['b_out', 'r_view']);
+  assert.deepEqual(await tich(), ['b_hold', 'b_liq', 'b_out', 'g_deliv', 'r_view', 't_send'], 'ô mới chưa có thì theo quyền cũ (CR-047)');
   assert.equal(await p.inputValue('#tk-email'), 'banhang@x.vn');
   const dem = (nhom) => p.locator(`#tkb .tkq:has-text("${nhom}") [data-n]`).innerText();
-  assert.deepEqual([await dem('Bán vải'), await dem('Khách, công nợ')], ['1/2', '0/3'], 'số quyền đang tích của từng nhóm');
+  assert.deepEqual([await dem('Bán vải'), await dem('Khách, công nợ')], ['3/4', '0/5'], 'số quyền đang tích của từng nhóm');
   await p.fill('#tk-name', 'Tên Mới');
   await p.check('#tkb [data-rk="p_pay"]');
-  assert.equal(await dem('Khách, công nợ'), '1/3');
+  assert.equal(await dem('Khách, công nợ'), '1/5');
   // Máy khác ghi dữ liệu làm app vẽ lại: phần đang điền dở phải còn.
   await api(s.url, '/api/set', { cookie: ad, body: { c: 'partners', id: 'moi', data: { kind: 'customer', name: 'Z', at: 1 } } });
   await p.waitForTimeout(500);
@@ -127,19 +127,19 @@ test('bấm vào một người: thấy đúng quyền đang gán, đổi thông
   // Lưu từng khối: lưu thông tin không mất, cũng không lưu hộ quyền đang tích dở.
   await luu(p, 'info', /Đã lưu thông tin/);
   let a = (await ds(s, ad)).banhang;
-  assert.deepEqual([a.name, Object.keys(a.rights).filter(k => a.rights[k]).sort()], ['Tên Mới', ['b_out', 'r_view']]);
+  assert.deepEqual([a.name, Object.keys(a.rights).filter(k => a.rights[k]).sort()], ['Tên Mới', ['b_hold', 'b_liq', 'b_out', 'g_deliv', 'r_view', 't_send']]);
   assert.match(await p.locator('#tkb .tkt').innerText(), /Tên Mới/);
   assert.ok(await p.isChecked('#tkb [data-rk="p_pay"]'), 'quyền đang tích dở còn nguyên');
   await luu(p, 'quyen', /Đã lưu quyền/);
   a = (await ds(s, ad)).banhang;
-  assert.deepEqual(Object.keys(a.rights).filter(k => a.rights[k]).sort(), ['b_out', 'p_pay', 'r_view']);
+  assert.deepEqual(Object.keys(a.rights).filter(k => a.rights[k]).sort(), ['b_hold', 'b_liq', 'b_out', 'g_deliv', 'p_pay', 'r_view', 't_send'], 'màn hình gửi đủ mọi ô: tích Thu tiền không tự kéo theo quỹ, chốt sổ');
   // Email sai: lỗi hiện trong khối Thông tin.
   await p.fill('#tk-email', 'sai');
   await p.click('#tkb [data-blk="info"] [data-ok]');
   await p.waitForFunction(() => /[Ee]mail/.test(document.querySelector('#tkb [data-blk="info"] [role="alert"]').textContent));
   await p.fill('#tk-email', 'banhang@x.vn');
   await p.selectOption('#tk-role', 'stock');
-  assert.deepEqual(await tich(), ['d_view', 'k_edit', 'n_in', 'n_ret'], 'đổi vai về quyền mẫu');
+  assert.deepEqual(await tich(), ['d_view', 'k_edit', 'n_in', 'n_po', 'n_ret', 't_send'], 'đổi vai về quyền mẫu');
   await p.click('#tkb [data-back]');
   await p.click('#sh2 [data-n]');
   assert.ok(await p.isVisible('#tk-name'), 'đang sửa dở thì hỏi trước khi bỏ');
@@ -337,7 +337,7 @@ test('tạo tài khoản: email bắt buộc hay không đổi theo vai trò', (
   await p.fill('#tk-user', 'chumoi'); await p.fill('#tk-name', 'Chủ Mới'); await p.fill('#tk-pw', '123456');
   await p.click('#sh [data-create]');
   await p.waitForFunction(() => /[Ee]mail/.test(document.querySelector('#sh [role="alert"]').textContent));
-  await p.selectOption('#tk-role', 'sales');
+  await p.selectOption('#tk-role', 'sales'); await p.selectOption('#sh #tk-place', '*');
   await p.click('#sh [data-create]');
   await toast(p, /Đã tạo chumoi/);
 }));
@@ -360,7 +360,7 @@ test('vai Nhân viên giao: tạo trên màn hình không cần email, màn chi 
   await p.click('#tkb [data-new]');
   await p.selectOption('#tk-role', 'shipper');
   assert.match(await p.locator('#sh label[for="tk-email"]').innerText(), /không bắt buộc/);
-  await p.fill('#tk-user', 'giao1'); await p.fill('#tk-name', 'Giao Một'); await p.fill('#tk-pw', '123456');
+  await p.selectOption('#sh #tk-place', '*'); await p.fill('#tk-user', 'giao1'); await p.fill('#tk-name', 'Giao Một'); await p.fill('#tk-pw', '123456');
   await p.click('#sh [data-create]');
   await toast(p, /Đã tạo giao1/);
   await p.click('#tkb [data-tk]:has-text("Giao Một")');

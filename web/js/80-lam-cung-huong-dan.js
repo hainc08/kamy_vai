@@ -35,7 +35,7 @@ const TOURS=[
   ['#npart','Chọn khách trả hàng.'],
   ['#nsave','Bấm "Tiếp tục: kiểm tra, lưu".'],
   ['#sh [data-sv]','Bấm "Lưu phiếu".']]},
- {id:'hold',h:'hold',t:'Đặt cọc, giữ hàng cho khách',ok:()=>R('b_out'),go:vw('ban'),s:[
+ {id:'hold',h:'hold',t:'Đặt cọc, giữ hàng cho khách',ok:()=>R('b_hold'),go:vw('ban'),s:[
   ['#bpart','Chọn khách đặt cọc.'],
   ['#blines [data-k=fab]','Chọn mẫu vải khách giữ.'],
   ['#blines [data-k=color]','Chọn màu.'],
@@ -102,7 +102,7 @@ const TOURS=[
   ['#dc-c','Chọn hạng mục (hoặc để tất cả).'],
   ['#sh [data-pdf]','Bấm "📄 PDF gom ảnh chứng từ" để lưu file nộp thuế.'],
   ['#sh [data-xl]','Cần danh sách thì bấm "📊 Excel danh sách".',1]]},
- {id:'chot',h:'chot',t:'Chốt sổ cuối ngày',ok:()=>R('p_pay')||R('r_view'),go:vw('baocao'),s:[
+ {id:'chot',h:'chot',t:'Chốt sổ cuối ngày',ok:()=>R('c_close'),go:vw('baocao'),s:[
   ['#rclose','Bấm "Chốt sổ cuối ngày". Đang xem báo cáo Tất cả thì chọn nơi cần chốt.'],
   ['#cd-o','Kiểm tra tiền mặt đầu ngày.'],
   ['#cd-c','Đếm tiền mặt trong két, gõ số thực tế.'],
@@ -111,7 +111,7 @@ const TOURS=[
  {id:'xuat',h:'slip',t:'Gửi phiếu cho khách (PDF, Excel)',ok:()=>R('d_view'),go:vw('don'),s:[
   ['#dlist [data-mid]','Bấm vào phiếu cần gửi.'],
   ['#sh [data-xpf="pdf"]','Bấm "📄 PDF" (hoặc "📊 Excel") để lưu file, rồi gửi qua Zalo.']]},
- {id:'sao',h:'set',t:'Sao lưu toàn bộ dữ liệu',ok:()=>full,go:()=>{},s:[
+ {id:'sao',h:'set',t:'Sao lưu toàn bộ dữ liệu',ok:()=>fullAll(),go:()=>{},s:[
   ['#gear','Bấm nút ⚙ ở góc trên.'],
   ['#sh [data-bk]','Bấm "💾 Sao lưu toàn bộ dữ liệu". File Excel lưu về máy.']]},
  {id:'dauky',h:'dauky',t:'Nhập số dư đầu kỳ (tồn kho, nợ cũ)',ok:()=>full,go:()=>{},s:[

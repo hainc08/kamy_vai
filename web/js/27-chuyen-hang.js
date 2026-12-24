@@ -14,8 +14,8 @@ const trNays=()=>MV.filter(m=>m.noAt&&trDoing(m)&&brOf(m)===BR);
 const trShip=m=>trSt(m)==='cx'&&!RAW.EX.some(x=>x.move===m.id)?0:+m.ship||0;
 const trShipGone=xs=>xs.length?'. Đã bỏ phí vận chuyển '+money(xs.reduce((a,x)=>a+(+x.amount||0),0))+'; xe đã chạy thì tự ghi lại ở Chi phí cửa hàng':'';
 const trQty=m=>{const q={};for(const l of m.lines||[]){const u=un(F[l.fab]);q[u]=(q[u]||0)+(+l.qty||0)}return Object.entries(q).map(([u,v])=>qf(r2(v))+' '+u).join(' · ')};
-/* duyệt, chốt đơn: người bán hàng hoặc nhập hàng (server kiểm cùng luật ở quyen.mjs) */
-const trCan=()=>R('b_out')||R('n_in');
+/* duyệt, chốt đơn: ô quyền Chuyển hàng (server kiểm cùng luật ở quyen.mjs) */
+const trCan=()=>R('t_send');
 function trBanners(){const can=trCan(),a=can?trIn():[],b=can?trBack():[],c=can?trAsks():[],n=can||R('d_cancel')?trNays():[];const set=(id,h)=>{const e=document.getElementById(id);if(!e)return;e.hidden=!h;e.innerHTML=h||''};
  const red=a.length?'<button class="red" data-trlist="in">🔴 Có <b>'+a.length+'</b> đơn chuyển hàng mới cần duyệt<small>'+(a.length===1?esc(a[0].no)+' · từ '+esc(brName(brOf(a[0])))+' · '+trQty(a[0])+' · '+when(a[0].at)+'. ':'')+'Bấm để xác nhận hoặc chỉnh sửa đơn.</small></button>':'';
  const ask=c.length?'<button class="red" data-trlist="ask">✋ '+(c.length===1?esc(brName(brOf(c[0])))+' yêu cầu hủy đơn '+esc(c[0].no)+'<small>Lý do: '+esc(c[0].askWhy||'')+' · '+trQty(c[0])+'. Bấm để trả lời.</small>':'Có <b>'+c.length+'</b> đơn chuyển hàng bị yêu cầu hủy<small>Bấm để trả lời từng đơn.</small>')+'</button>':'';

@@ -12,12 +12,12 @@ function ntDing(){try{NTA=NTA||new (window.AudioContext||window.webkitAudioConte
 const ntDay=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Hôm nay':d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'})};
 function ntRender(){/* chỉ tính tin của người khác: tin mình vừa gửi tạm mang giờ máy này, có thể chạy nhanh */
  const seen=NTL.findLast(m=>m.byId!==me)?.at;if(ntOpen()&&seen)ntSet(ntKey(),String(Math.max(+ntGet(ntKey())||0,seen)));
- $('#chw').hidden=!full;if(document.activeElement!==$('#chk'))$('#chk').value=String(NTK);$('#cht0').textContent=NTK?'tự xóa sau '+NTK+' ngày':'không tự xóa';$('#cha').disabled=!NTL.length;
+ $('#chw').hidden=!fullAll();if(document.activeElement!==$('#chk'))$('#chk').value=String(NTK);$('#cht0').textContent=NTK?'tự xóa sau '+NTK+' ngày':'không tự xóa';$('#cha').disabled=!NTL.length;
  $('#chb').textContent=ntBell()?'🔔':'🔕';$('#chb').setAttribute('aria-pressed',ntBell()?'true':'false');$('#chb').title=ntBell()?'Đang có chuông. Bấm để tắt':'Đang tắt chuông. Bấm để bật';
  const q=norm($('#chq').value),A=q?NTL.filter(m=>norm(m.text+' '+m.by).includes(q)):NTL,L=A.slice(-NTN),el=$('#chl'),low=el.scrollHeight-el.scrollTop-el.clientHeight<60||!el.childElementCount;let day='';
  const h=(A.length>L.length?'<button class="btn g s" data-chm>Xem tin cũ hơn</button>':'')+L.map(m=>{const d=ntDay(m.at),mine=m.byId===me,t=new Date(m.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}),sep=d===day?'':`<div class="day">${day=d}</div>`;
   if(m.auto)return sep+`<button class="au" data-cho="${esc(m.deliv||'')}">🚚 ${esc(m.text)} <small>${esc(m.by)} · ${t}</small></button>`;
-  return sep+`<div class="msg ${mine?'u':'a'}"><small>${mine?'':esc(m.by)+' · '+esc((TKR[m.role]||'').toLowerCase())+' · '}${t}</small><p>${esc(m.text)}</p>${mine||full?`<button class="md" data-chd="${esc(m.id)}">Xóa</button>`:''}</div>`}).join('')||`<div class="empty">${q?'Không có tin nào khớp.':'Chưa có tin nhắn. Tin ở đây mọi người ở cửa hàng và chi nhánh đều thấy, trừ người giao hàng.'}</div>`;
+  return sep+`<div class="msg ${mine?'u':'a'}"><small>${mine?'':esc(m.by)+' · '+esc((TKR[m.role]||'').toLowerCase())+' · '}${t}</small><p>${esc(m.text)}</p>${mine||fullAll()||boss&&m.br===BR?`<button class="md" data-chd="${esc(m.id)}">Xóa</button>`:''}</div>`}).join('')||`<div class="empty">${q?'Không có tin nào khớp.':'Chưa có tin nhắn. Tin ở đây mọi người ở cửa hàng và chi nhánh đều thấy, trừ người giao hàng.'}</div>`;
  if(el._h!==h){el._h=h;el.innerHTML=h}if(low)el.scrollTop=el.scrollHeight}
 async function ntSend(){const t=$('#cht'),v=t.value.trim(),b=$('#chs');if(!v||!need())return;busy(b,true);
  try{await db.collection('chat').doc().set({text:v,by:myName,byId:me,role:myRole,at:Math.max(Date.now(),(NTL.at(-1)?.at||0)+1)});if(t.value.trim()===v)t.value='';$('#chl').scrollTop=1e9}catch(e){toast('Chưa gửi được, chữ vẫn còn trong ô: '+wErr(e),5000)}finally{busy(b,false)}}

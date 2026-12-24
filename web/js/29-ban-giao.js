@@ -4,7 +4,9 @@ const DVS={wait:'Chờ giao',ask:'Xin hủy',sent:'Chờ xác nhận',done:'Đã
 const DVA={new:'Báo hàng',self:'Tự giao hàng, gửi chủ shop',edit:'Sửa đơn',assign:'Giao cho',sent:'Đã giao hàng',ask:'Xin hủy đơn',keep:'Giữ đơn, giao tiếp',back:'Trả lại người giao',cancel:'Hủy đơn',done:'Chốt đơn',free:'Chuyển về chưa giao cho ai'};
 /* DVM: màn Bán vải đang làm việc với đơn bàn giao: {m:'new'|'edit'|'close', id, no, n: số dòng lịch sử lúc mở, x: {phone,addr,note,who}} */
 let DVM=null,DVOK=false,DVBUSY=false,DVW='',CREW=[],DVT='open',DVP='month',DVN=100;
-const crewL=(s,r)=>s.docs.map(d=>({...d.data(),uid:d.id})).filter(x=>x.role===r&&!x.locked).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));
+/* chỉ người ở nơi đang xem hoặc ở mọi nơi (CR-047) */
+let CREWS=null;function crewSet(){if(CREWS){CREW=crewL(CREWS,'shipper');CCREW=full?crewL(CREWS,'cutter'):[]}}
+const crewL=(s,r)=>s.docs.map(d=>({...d.data(),uid:d.id})).filter(x=>x.role===r&&!x.locked&&(typeof x.place!=='string'||x.place===BR)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));
 const dvRep=()=>!!DVM&&DVM.m!=='close',dvCls=()=>DVM?.m==='close';
 const dvBr=d=>typeof d.dest==='string',dvTo=d=>dvBr(d)?brName(d.dest):RAW.PA[d.partner]?.name||'Khách đã xóa';
 const dvOpenL=()=>Object.entries(RAW.DL).filter(([,d])=>inBr(d)&&['wait','ask','sent'].includes(d.st)).map(([id,d])=>({...d,id}));
@@ -35,7 +37,7 @@ async function dvStart(M,fill){if(!need())return;if(SL.some(l=>l.fab)&&!await as
  editEnd('out');BHOLD='';dvEnd();DVM=M;dvScope('ban');fill?.();sheetDirty=false;close();show('ban')}
 const dvAmt=d=>d.ship?d.ship.toLocaleString('vi-VN'):'';
 /* báo hàng mới, hoặc sửa đơn chờ giao */
-function dvEdit(id){if(!R('b_out'))return;const d=id&&RAW.DL[id];if(!d)return dvStart({m:'new',id:'',no:'',n:0,x:dvNew()});if(d.st!=='wait')return dvView(id);
+function dvEdit(id){if(!R('g_deliv'))return;const d=id&&RAW.DL[id];if(!d)return dvStart({m:'new',id:'',no:'',n:0,x:dvNew()});if(d.st!=='wait')return dvView(id);
  return dvStart({m:'edit',id,no:d.no,n:(d.hist||[]).length,x:{phone:d.phone||'',addr:d.addr||'',note:d.note||'',who:d.who||(d.shop?'@shop':''),cutTo:RAW.CJ[id]?.who||'',cutNote:RAW.CJ[id]?.note||'',cut0:[RAW.CJ[id]?.who||'',RAW.CJ[id]?.note||'']}},()=>{BP=dvBr(d)?'@br:'+(d.dest||'main'):d.partner;DVM.to=BP;const p=(dvBr(d)?BRS.find(b=>b.id===d.dest):RAW.PA[d.partner])||{};DVM.pre={phone:p.phone||'',addr:p.addr||''};BCH=d.chan||'';TRX={...newTRX(),pid:d.shipTo||'',amt:dvAmt(d)};SL=dvLines(d.lines)})}
 /* chủ shop chốt: điền sẵn số người giao đã nhập (chưa giao thì số báo), giá theo lần bán trước */
 function dvClose(id){const d=RAW.DL[id];if(!full||!d||!['wait','sent'].includes(d.st))return dvView(id);
@@ -102,7 +104,7 @@ function dvView(id){const d=RAW.DL[id];if(!d)return toast('Không còn đơn nà
  <table class="dvtb"><thead><tr><th>Vải, màu</th><th class="r">Báo</th>${b?'<th class="r">Đã giao</th>':''}${c?'<th class="r">Trên phiếu</th>':''}</tr></thead><tbody>${L.map(x=>{const u=un(F[x.fab]);return `<tr><td><b>${esc(fabName(x.fab))}</b><small>${esc(x.color)}</small></td><td class="r">${qf(x.a)} ${u}</td>${b?cell(x.b,x.a,u):''}${c?cell(x.c,b?x.b:x.a,u):''}</tr>`}).join('')}</tbody></table>
  ${ctBox(id)}${s.gone&&d.st==='done'?'<div class="note">Phiếu của đơn này đã hủy.</div>':''}
  <h3>Quá trình</h3><div class="dvh">${(d.hist||[]).map(h=>`<div><small>${when(h.at)}</small> <b>${esc(h.by||'?')}</b>: ${DVA[h.act]||esc(h.act)}${h.txt?' · '+esc(h.txt):''}</div>`).join('')}</div>
- <div class="row" style="margin-top:14px">${full&&(w||st)?bt('close','✓ Chốt đơn',''):''}${full&&ak?bt('keep','Giữ đơn, giao tiếp',''):''}${w&&R('b_out')?bt('edit','Sửa đơn'):''}${full&&st?bt('back',cg?'Trả lại người giao':'Trả lại, chưa chốt'):''}${c&&R('d_view')?bt('slip','Xem phiếu'):''}${(full&&(w||st||ak))||(w&&d.byId===me)?bt('cancel','Hủy đơn','r s'):''}<button class="btn back" data-x>Đóng</button></div></div>`);
+ <div class="row" style="margin-top:14px">${full&&(w||st)?bt('close','✓ Chốt đơn',''):''}${full&&ak?bt('keep','Giữ đơn, giao tiếp',''):''}${w&&R('g_deliv')?bt('edit','Sửa đơn'):''}${full&&st?bt('back',cg?'Trả lại người giao':'Trả lại, chưa chốt'):''}${c&&R('d_view')?bt('slip','Xem phiếu'):''}${(full&&(w||st||ak))||(w&&d.byId===me)?bt('cancel','Hủy đơn','r s'):''}<button class="btn back" data-x>Đóng</button></div></div>`);
  DVW=id;$('#sh').onchange=e=>{if(e.target.id==='dv-as')dvAct(id,'assign',{to:e.target.value},e.target)};
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)return close();const k=b.dataset.dvb;
   if(k==='close')return dvClose(id);if(k==='edit')return dvEdit(id);if(k==='slip')return s.vo?voidView(s.id):slipView(s.id,s.m);if(k==='keep')return dvAct(id,k,{},b);
@@ -123,7 +125,7 @@ const dvRow=d=>`<div class="pr" data-dvo="${esc(d.id)}"><div><div class="nm">${e
 const dvHRow=x=>`<div class="pr" ${x.k==='dv'?'data-dvo':'data-dvm'}="${esc(x.id)}"><div><div class="nm">${esc(x.to)} ${x.k==='dv'?dvTag(x.st):`<span class="dvt mv">${x.st==='tr'?'Chuyển thẳng':'Bán thẳng'}</span>`}${x.gone?' <span class="dvt cancel">phiếu đã hủy</span>':''}</div>
  <div class="sb">${x.diff?`báo ${esc(x.a)} → <b class="dvd">chốt ${esc(x.c)}</b>`:esc(x.c||x.a)}</div><div class="sb">${esc(x.no)}${x.no2?' → '+esc(x.no2):''} · ${when(x.at)}${x.by?' · '+esc(x.by):''}${x.why?' · lý do: '+esc(x.why):''}</div></div></div>`;
 const DVTABS=[['open','Phiếu giao hàng'],['cat','Việc cắt'],['hist','Lịch sử'],['chat','Nhắn tin']];
-function renderBanGiao(){const O=dvOpenL().sort((a,b)=>a.at-b.at),rep=R('b_out'),nc=ctList().length,N={open:O.length,cat:nc,chat:ntNew()};$('#dvh').textContent='Bàn giao'+(BRS.length?' · '+brName(BR):'');$('#dvnew').hidden=!rep;
+function renderBanGiao(){const O=dvOpenL().sort((a,b)=>a.at-b.at),rep=R('g_deliv'),nc=ctList().length,N={open:O.length,cat:nc,chat:ntNew()};$('#dvh').textContent='Bàn giao'+(BRS.length?' · '+brName(BR):'');$('#dvnew').hidden=!rep;
  setH($('#dvtab'),DVTABS.filter(([k])=>k!=='cat'||nc||CCREW.length||DVT==='cat').map(([k,l])=>`<button data-dvt="${k}" class="${k===DVT?'on':''}">${l}${N[k]?' ('+N[k]+')':''}</button>`).join(''));for(const [k] of DVTABS)$('#dv-'+k).hidden=DVT!==k;
  if(DVT==='open'){const G=[['Người giao xin hủy, cần trả lời',O.filter(d=>d.st==='ask')],['Đã giao, chờ chủ shop chốt',O.filter(d=>d.st==='sent')],['Chưa giao cho ai',O.filter(d=>d.st==='wait'&&!d.who&&!d.shop)],['Shop tự giao',O.filter(d=>d.st==='wait'&&dvShop(d))],['Chờ giao',O.filter(d=>d.st==='wait'&&d.who&&!dvShop(d))]];
   setH($('#dv-open'),G.filter(g=>g[1].length).map(([h,L])=>`<h3>${h} (${L.length})</h3>${L.map(dvRow).join('')}`).join('')||`<div class="empty">Không có đơn nào đang chờ.${rep?'<br>Bấm <b>+ Báo hàng trở</b> khi có hàng cần giao cho khách hoặc chi nhánh.':''}</div>`)}

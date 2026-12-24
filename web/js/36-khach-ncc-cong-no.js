@@ -39,7 +39,7 @@ function partnerView(id){const p=PA[id];if(!p)return;const sup=isOwe(p.kind),svc
   :`<div class="pr" data-yid="${esc(x.y.id)}"><div><div class="nm"><span class="tp ${x.y.dir==='in'?'pin':'pout'}">${x.y.dir==='in'?(sup?'NCC hoàn':'Thu tiền'):(svc?'Đã trả':sup?'Trả NCC':'Trả khách')}</span>${esc(METHOD[x.y.method]||'')}</div><div class="sb">${when(x.at)}${x.y.note?' · '+esc(x.y.note):''}${cy&&x.y.rate?' · tỷ giá '+(+x.y.rate).toLocaleString('vi-VN'):''}</div></div><div class="bl">${cy?dualH(yCny(x.y,cr),x.y.amount):money(x.y.amount)}</div></div>`).join('')||'<div class="hint">Chưa có giao dịch.</div>'}
  ${linkBox(id)}${R('p_edit')?`<div class="row" style="margin-top:18px"><button class="btn r s" data-del>Xóa ${svc?'người này':sup?'nhà cung cấp':'khách'}</button></div>`:''}`);
  $('#sh').onclick=async e=>{if(linkClick(e,id,()=>partnerView(id)))return;const r=e.target.closest('[data-mid]');if(r){const m=MV.find(x=>x.id===r.dataset.mid);return m&&slipView(m.id,m)}
-  const xr=e.target.closest('[data-exid]');if(xr){const x=EX.find(z=>z.id===xr.dataset.exid);if(x&&x.move&&MV.find(m=>m.id===x.move))return slipView(x.move);if(x&&R('e_edit'))return expForm(x.id,{back:id});return}
+  const xr=e.target.closest('[data-exid]');if(xr){const x=EX.find(z=>z.id===xr.dataset.exid);if(x&&x.move&&MV.find(m=>m.id===x.move))return slipView(x.move);if(x&&canEx(x))return expForm(x.id,{back:id});return}
   if(e.target.closest('[data-exn]'))return expForm(null,{partner:id,back:id});
   if(e.target.closest('[data-obe]')){if(R('p_edit'))return partnerForm(p.kind,id);if(full||R('p_pay'))return obQuick(p.kind);return}
   const yr=e.target.closest('[data-yid]');if(yr)return payView(yr.dataset.yid);

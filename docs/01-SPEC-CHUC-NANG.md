@@ -208,7 +208,8 @@ Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính
   - **Ngôn ngữ phiếu bán**: Tiếng Việt (mặc định), English, 中文. Đổi chữ in sẵn trên phiếu bán gửi khách: tên phiếu, nhãn cột, các dòng tổng, chi tiết cây, chữ ký, đơn vị (tiếng Trung: 米, 公斤, 码), tiền ghi "VND". Áp cho xem phiếu, PDF, Excel, Copy gửi Zalo. Không dịch dữ liệu người dùng gõ (tên vải, màu, tên khách, ghi chú, dòng cuối hóa đơn), không đổi phiếu nhập/trả/chuyển/kiểm kho và màn hình thao tác. Lưu trong `settings/shop.saleLang`, dùng chung mọi máy.
   - **Cỡ chữ màn Bán vải và phiếu bán**: thanh kéo 70–160% (mặc định 100%). Phóng màn Bán vải, khung xem phiếu bán (bảng rộng thì cuộn ngang trong phiếu) và chữ trên PDF phiếu bán (trang hẹp lại rồi in phóng to, vẫn khổ A4). Lưu trong `settings/shop.saleFs` (0,7–1,6), dùng chung mọi máy.
 - **🗂 Mã dừng kinh doanh** (CR-017): mã, tên, ảnh, ngày dừng, người dừng, có ô tìm; dùng chung mọi nơi. Bấm vào xem thông tin mẫu và các phiếu cũ của mã ở mọi nơi; nút **Kinh doanh lại** (k_edit, cần PIN).
-- **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu).
+- **🏪 Chi nhánh**: thêm, sửa (tên, địa chỉ, SĐT in trên phiếu). Mỗi chi nhánh có nút **👤 Tạo tài khoản cho …** (người quản tài khoản), mở hộp tạo tài khoản đã chọn sẵn nơi (CR-047).
+- Tài khoản không có quyền `a_shop` (mọi tài khoản gắn một nơi) chỉ thấy phần Cài đặt của riêng máy, không thấy các mục trên (CR-047).
 - **📥 Số dư đầu kỳ**: ngày chốt; tồn kho đầu kỳ từ Excel mẫu (mã, tên, đơn vị, màu, số mét từng cây hoặc `10x50`, giá vốn, giá bán; cột "Tồn kỳ trước" cho tổng không chia cây) hoặc ảnh sổ (AI đọc); công nợ đầu kỳ từ Excel mẫu (loại Khách/NCC/Chi phí, tên, SĐT, số nợ, ngày, ghi chú; NCC có tệ + tỷ giá).
 - **📥 Số dư kỳ trước** (trung tâm): 💵 tiền mặt kỳ trước, 🏦 tài khoản kỳ trước, 📦 hàng tồn kho kỳ trước, 👥 khách nợ, 🏭 nợ NCC, 🚚 chi phí còn nợ → Vốn ban đầu.
 - 💾 Sao lưu toàn bộ dữ liệu (Excel), ♻ Khôi phục (admin; chỉ khi đã xóa hết dữ liệu, CR-022), 🗑 Xóa toàn bộ dữ liệu (admin, PIN + gõ `XOA HET`; giữ thông tin cửa hàng, mật mã, tài khoản).
@@ -223,6 +224,8 @@ Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính
 
 ### 4.11. Chi nhánh
 Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`); tài khoản gắn một nơi (CR-047) thì cố định ở nơi đó. Còn tài khoản gắn với chi nhánh thì chưa xóa được chi nhánh. Bấm mã vải xem tồn từng màu ở mọi nơi; danh sách chi nhánh (🏪 ở trang chủ) có tổng tồn từng nơi.
+
+**Quyền chuyển hàng** (CR-047): `t_send`. Chỉ có `t_send` mà không có `b_out` thì màn Bán vải mở thẳng ở chế độ chuyển hàng. Tài khoản gắn một nơi chỉ làm bước của nơi mình.
 
 **Chuyển hàng, trả hàng giữa các nơi** ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)), duyệt hai bước:
 1. **Nơi gửi lập phiếu** ở Bán vải, chế độ chuyển: chọn nơi nhận, chỉ số lượng (giá 0). Chi nhánh trả hàng về cửa hàng chính chọn **lý do trả** (hàng lỗi, hàng hỏng, không bán được, khác). **🚚 Chi phí vận chuyển**: đơn vị vận chuyển (chọn hoặc + Mới), số tiền, Ghi nợ đơn vị vận chuyển (mặc định) hoặc Trả ngay (tiền mặt/chuyển khoản); có tiền thì phải có tên và ngược lại; ghi vào chi phí vận chuyển của nơi gửi. Chi phí vận chuyển chỉ phát sinh ở đây, lúc nơi gửi lập phiếu (chốt 18/12/2026). Lưu: hàng **rời kho nơi gửi ngay** (đang chuyển), **chưa vào kho nơi nhận**. Trạng thái `wait`.
@@ -243,7 +246,7 @@ Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, cô
 
 ### 4.13. Bàn giao
 [CR-019](change-requests/CR-019-ban-giao-bao-hang-phieu-giao.md). Vào từ nút ở trang chủ; mỗi nơi có đơn riêng.
-1. **Báo hàng trở** (`b_out`): khách hoặc chi nhánh nhận, vải, số cây hoặc mét, bên vận chuyển, cước, địa chỉ, ghi chú. Không có giá. Kho chưa trừ, kho hiện "đang chờ giao"; bán vượt thì cảnh báo.
+1. **Báo hàng trở** (`g_deliv`; tài khoản gắn một nơi chỉ chọn được người giao, người cắt của nơi mình hoặc của mọi nơi, CR-047): khách hoặc chi nhánh nhận, vải, số cây hoặc mét, bên vận chuyển, cước, địa chỉ, ghi chú. Không có giá. Kho chưa trừ, kho hiện "đang chờ giao"; bán vượt thì cảnh báo.
 2. **Phiếu giao hàng**: đơn hiện ngay ở đây. Người lập đơn phải chọn **người giao** hoặc **Shop tự giao** mới xác nhận được (shop chưa có tài khoản giao thì không hỏi); sau đó chỉ chủ shop đổi được. Đơn có người giao bị khóa, và đơn cũ chưa chọn, nằm ở "Chưa giao cho ai" ([CR-021](change-requests/CR-021-ban-giao-chon-nguoi-giao-nguoi-giao-lap-don.md)). Người giao sửa số thực tế, bấm **Hoàn thành** (kho trừ lúc này) hoặc **Không giao được** kèm lý do.
 3. **Chốt**: đơn đi khách do chủ shop xác nhận, điền giá (gợi ý giá lần trước), sửa lần cuối, thành phiếu bán. Đơn đi chi nhánh thành phiếu chuyển ngay khi người giao hoàn thành, rồi theo mục 4.11. Không có người giao thì chủ shop chốt một bước. Cước ghi nợ bên vận chuyển lúc này.
 4. **Lịch sử**: đơn bàn giao và cả phiếu bán, phiếu chuyển lập thẳng; số báo và số chốt cạnh nhau, lệch thì tô màu; ai làm, lúc nào. Hủy, trả lại đều phải ghi lý do.

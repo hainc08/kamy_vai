@@ -46,7 +46,7 @@ function wfSave(){if(!WF)return;const{D,e,...o}=WF;try{if(o.name||o.note||o.phon
 function wfDraft(){try{const r=JSON.parse(localStorage.getItem(wfKey())||'null');return r&&Date.now()-r.at<48*3600e3&&r.o?.id&&Array.isArray(r.o.L)&&r.o.L.length?r.o:null}catch{return null}}
 /* mở màn lập đơn, có nháp thì mở lại nháp; hàng, khách trong nháp không còn thì bỏ chọn */
 async function wfOpen(){const D=await claude.delivForm(),o=wfDraft();if(WF)return;WF={id:dbRaw.collection('deliv').doc().id,br:'',cust:'',name:'',chan:(D.chans||[])[0]||'',L:[wfL()],phone:'',addr:'',note:'',...o,D,e:''};
- if(!D.places.some(x=>x.id===WF.br))WF.br='';if(!WF.chan)WF.chan=(D.chans||[])[0]||'';WF.cust=wfFind(WF.name)?.id||'';const R=wfR();WF.L=WF.L.map(l=>{const A=R.filter(r=>r.fab===l.fab),C=A.filter(r=>r.color===l.color);return{...wfL(),...l,...(A.length?C.length?C.some(r=>r.id===l.roll)?{}:{roll:''}:{color:'',roll:''}:{fab:'',color:'',roll:''})}});
+ if(!D.places.some(x=>x.id===WF.br))WF.br=D.places[0]?.id||'';/* gắn một nơi thì chỉ có nơi đó (CR-047) */if(!WF.chan)WF.chan=(D.chans||[])[0]||'';WF.cust=wfFind(WF.name)?.id||'';const R=wfR();WF.L=WF.L.map(l=>{const A=R.filter(r=>r.fab===l.fab),C=A.filter(r=>r.color===l.color);return{...wfL(),...l,...(A.length?C.length?C.some(r=>r.id===l.roll)?{}:{roll:''}:{color:'',roll:''}:{fab:'',color:'',roll:''})}});
  wfDraw();if(o)toast('Đã mở lại đơn đang lập dở',4500)}
 /* nhắc khi lấy vào phần đang giữ, đang chờ giao (như màn Bán vải), không chặn */
 function wfWarn(){WF.L.forEach((l,i)=>{const el=$(`#wk-f [data-i="${i}"] [data-wn]`),same=x=>x.fab===l.fab&&x.color===l.color,b=WF.D.busy.find(x=>x.br===WF.br&&same(x))?.q||0,C=wfR().filter(same),q=WF.L.filter(same).reduce((a,x)=>a+(r2(dec(x.qty))||0),0);

@@ -1,5 +1,5 @@
 /* ================= NỐI TÊN CỦA CÙNG MỘT NGƯỜI Ở HAI NƠI (CR-016): xem chéo công nợ, không cộng chung ================= */
-const canLink=()=>R('p_edit')&&R('p_view');
+const canLink=()=>!placed()&&R('p_edit')&&R('p_view');
 const lkGrp=(id,p)=>p&&p.same?Object.keys(RAW.PA).filter(k=>RAW.PA[k].same===p.same&&RAW.PA[k].kind===p.kind):[id];
 /* Nối bản ghi d (id, có thể chưa lưu) với người oid ở nơi khác. Trả {d, W:[[id, bản ghi cần ghi thêm]]}, hoặc {err}. Mỗi nơi chỉ một tên trong nhóm. */
 function linkPlan(id,d,oid){const P=RAW.PA,o=P[oid];if(!o)return{err:'Người này vừa bị xóa'};if(o.kind!==d.kind)return{err:'Chỉ nối được hai người cùng loại'};
@@ -16,7 +16,7 @@ function linkBox(id){if(!R('p_view'))return '';return linkedOf(id).map(k=>{const
   const row=(tp,cls,t,at,c,v)=>`<div class="pr" style="cursor:default"><div><div class="nm"><span class="tp ${cls}">${tp}</span>${esc(t)}</div><div class="sb">${when(at)}</div></div><div class="bl">${M(c,v)}</div></div>`;
   const ev=[...B.L.map(x=>({at:x.at,h:x.k==='ob'?row(svc?'Chi phí đầu kỳ':'Nợ đầu kỳ','adj','',x.at,x.c,x.v):x.k==='ex'?row(ECAT[x.x.cat]||'Chi phí','out',x.x.note||'',x.at,0,x.v):x.k==='sh'?row('Cước vận chuyển','in',x.m.no||'',x.at,0,x.v):row(TYP[x.m.type],x.m.type,x.m.no||'',x.at,x.c,x.v)})),
    ...B.P.map(x=>({at:x.at,h:row(x.neg?(svc?'Hoàn lại':sup?'NCC hoàn':'Trả khách'):(svc?'Đã trả':sup?'Trả NCC':'Thu tiền'),x.neg?'pout':'pin',METHOD[x.y.method]||'',x.at,x.c,x.v)}))].sort((a,b)=>b.at-a.at);
-  return `<div class="lkb"><div class="lkh"><b>🏪 ${esc(brName(BR))} · ${esc(q.name)}</b><span>chỉ xem</span></div><p>${st}</p>${ev.map(x=>x.h).join('')||'<div class="hint">Chưa có giao dịch.</div>'}<p class="hint">Nợ của ${esc(brName(BR))}, không cộng vào số ở trên. Muốn thu, trả tiền thì chuyển sang nơi đó.</p>${canLink()?`<button class="btn g s" data-lkdel="${esc(k)}">Bỏ nối</button>`:''}</div>`})}).join('')}
+  return `<div class="lkb"><div class="lkh"><b>🏪 ${esc(brName(BR))} · ${esc(q.name)}</b><span>chỉ xem</span></div><p>${st}</p>${ev.map(x=>x.h).join('')||'<div class="hint">Chưa có giao dịch.</div>'}<p class="hint">Nợ của ${esc(brName(BR))}, không cộng vào số ở trên.${placed()?'':' Muốn thu, trả tiền thì chuyển sang nơi đó.'}</p>${canLink()?`<button class="btn g s" data-lkdel="${esc(k)}">Bỏ nối</button>`:''}</div>`})}).join('')}
 /* Bấm nút nối, bỏ nối trong trang của một người; true = đã xử lý. back: vẽ lại trang đó */
 function linkClick(e,id,back){const b=e.target.closest('[data-lkadd],[data-lkdel]');if(!b)return false;
  if('lkadd' in b.dataset)linkForm(id,back);else linkDel(id,b.dataset.lkdel,back);return true}

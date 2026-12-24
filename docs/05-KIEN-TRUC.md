@@ -33,7 +33,7 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | Hiện tại | Đích (kế hoạch 2) | Nội dung |
 |---|---|---|
 | `web/index.html`, `web/app.css`, `web/js/*.js` | giữ; dần đổi sang ES module khi tách màn (kế hoạch 3 trở đi) | Giao diện và nghiệp vụ (xem mục dưới) |
-| `server/` | giữ | `server.mjs` (HTTP, SSE), `cau-hinh.mjs` (cấu hình, chốt chặn bản thật), `store.mjs` (lưu trữ), `quyen.mjs`, `gioi-han.mjs`, `sao-luu.mjs`, `khoi-phuc.mjs`, `kamy-shim.js`, `db/` (cấu trúc DB) |
+| `server/` | giữ | `server.mjs` (HTTP, SSE), `cau-hinh.mjs` (cấu hình, chốt chặn bản thật), `store.mjs` (lưu trữ), `quyen.mjs`, `noi-lam.mjs` (lọc dữ liệu, chặn ghi theo nơi làm việc, CR-047), `gioi-han.mjs`, `sao-luu.mjs`, `khoi-phuc.mjs`, `kamy-shim.js`, `db/` (cấu trúc DB) |
 | `local/` | giữ | Chỉ cho máy phát triển: Docker MySQL, `.env`, dữ liệu, ảnh |
 | `test/` | giữ | `helpers/` (bật server, mở app, nạp công thức), `fixtures/` (dữ liệu mẫu), `golden/` (số liệu, ảnh chụp giao diện), `core/` (unit test công thức), `features/`, test API |
 | `docs/` | giữ | Spec, công thức, dữ liệu, kiểm thử, kiến trúc, sổ góp ý |
@@ -69,7 +69,7 @@ Toàn bộ dữ liệu được nạp vào bộ nhớ server khi khởi động;
 | `GET /kamy-shim.js`, `/robots.txt` | – | Shim; `robots.txt` là `Disallow: /` khi `KAMY_NOINDEX=1`, ngược lại `Allow: /` |
 | `POST /api/login` `{username,password}` | – | 200 + cookie. 401 cùng một câu khi sai tên, sai mật khẩu hay tài khoản bị khóa; 429 sai 5 lần trong 15 phút với cùng tên từ cùng địa chỉ IP, hoặc 50 lần từ mọi địa chỉ (địa chỉ từng đăng nhập đúng không bị khóa theo mức này); khóa 15 phút, có `Retry-After`. Không tự đăng ký |
 | `/api/logout` | – | Xóa phiên |
-| `GET /api/me` | đăng nhập | `{uid,username,name,role,admin,owner,accounts,member}`; 401 khi chưa đăng nhập |
+| `GET /api/me` | đăng nhập | `{uid,username,name,role,admin,owner,accounts,member,boss,place}`; `boss` là làm được mọi việc trong phạm vi của mình, `place` là nơi làm việc (không có = mọi nơi, `''` = cửa hàng chính, `null` = nơi không còn nữa nên không vào được); 401 khi chưa đăng nhập |
 | `GET /api/accounts` | admin, chủ shop | `{list:[{uid,username,name,email,role,locked,rights,at,by}]}`; chủ shop chỉ thấy nhân viên |
 | `POST /api/accounts` `{username,name,email,role,password,rights?}` | như trên | Tạo. 400 dữ liệu sai (email chỉ bắt buộc với chủ shop); 403 vai không được tạo; 409 trùng tên |
 | `POST /api/accounts/<uid>` `{username?,name?,email?,role?,rights?,locked?}` | như trên | Sửa, khóa. Đổi vai mà không gửi `rights` thì về quyền mẫu. Khóa thì mất mọi phiên, đóng SSE. 403, 404, 409 trùng tên |
