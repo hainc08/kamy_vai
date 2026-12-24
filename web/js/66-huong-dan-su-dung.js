@@ -33,6 +33,7 @@ const HELP=[
 <li><b>Cách tay</b>: điền <b>Mã vải</b> (mã mới tự tạo mẫu vải), <b>Tên vải</b>, gắn ảnh vải nếu muốn.</li><li>Chọn đơn vị: <b>Yard</b>, <b>Mét</b> hoặc <b>Kg</b>.</li>
 <li>Mỗi màu: gõ tên màu, rồi gõ <b>số của từng cây</b> (ví dụ 50 48 52 là 3 cây).</li>
 <li><b>Giá</b>: ghi giá 1 đơn vị bằng tiền Việt, hoặc bằng <b>tệ</b> kèm <b>tỷ giá</b>. Có <b>cước</b> thì ghi số kg và giá 1 kg. Phần mềm tự tính <b>giá vốn 1 mét</b> (đã gồm cước).</li>
+<li><b>Kiểm số kg</b>: mã có khổ và gam/m² thì dưới ô số kg hiện số kg chuẩn của lô. Số kg thật nhiều hơn hiện <b>đỏ</b>, ít hơn hiện <b>xanh lam</b>, kèm số lệch để báo bên vận chuyển hoặc NCC.</li>
 <li>Nhập theo Yard: phần mềm tự đổi ra <b>mét chính phẩm</b> (1 y = 0,9144 m, sửa được).</li><li>Muốn nhập nhiều mẫu: bấm <b>+ Thêm mẫu vải khác vào phiếu</b>.</li>
 <li>Chọn <b>Nhà cung cấp</b> (chưa có thì bấm <b>+ Mới</b>). Ghi số tiền <b>đã trả ngay</b>: <b>Chưa trả</b>, <b>Trả đủ</b> hoặc gõ số. Cước của đơn vị vận chuyển khác thì có thêm ô <b>Trả bên vận chuyển</b> riêng. Chọn tiền mặt hay chuyển khoản. Chọn ngày nhập.</li>
 <li>Bấm <b>Tiếp tục: kiểm tra, lưu</b>. Xem lại bảng, bấm <b>Lưu</b>.</li></ol>
@@ -83,7 +84,7 @@ const HELP=[
 <li>Ghi <b>tiền mặt đầu ngày</b> (tự lấy số đếm lần chốt trước, cộng thu chi tiền mặt từ lúc đó, kể cả ngày quên chốt).</li><li><b>Đếm tiền trong két</b>, ghi vào ô <b>đếm thực tế</b>. Phần mềm báo <b>khớp</b>, <b>dư</b> hay <b>thiếu</b>.</li>
 <li>Bấm <b>Chốt sổ</b>. Có thể <b>Copy gửi Zalo</b> cho chủ, hoặc xuất PDF, Excel.</li></ol>`},
  {g:'Kho, kiểm hàng',id:'mau',ic:'🏷️',t:'Thêm, sửa mẫu vải',ok:()=>R('k_edit'),b:`
-<ol><li>Ở Kho bấm <b>+ Thêm mẫu vải</b>.</li><li>Điền mã vải, tên, chất liệu, khổ, đơn vị bán, giá nhập, giá bán, các màu, mức báo sắp hết.</li><li>Bấm <b>Lưu mẫu vải</b>.</li>
+<ol><li>Ở Kho bấm <b>+ Thêm mẫu vải</b>.</li><li>Điền mã vải, tên, chất liệu, đơn vị bán, giá bán, các màu, mức báo sắp hết.</li><li>Điền <b>khổ vải</b> (ví dụ 1m6), <b>gam/m²</b>, <b>giá cước 1 kg</b>: app ra số kg và tiền cước của 1 mét.</li><li>Chọn đơn vị nhập, điền giá nhập bằng tệ hoặc tiền Việt: app ra <b>giá vốn chuẩn</b>, điền sẵn khi nhập tồn đầu kỳ.</li><li>Bấm <b>Lưu mẫu vải</b>.</li>
 <li>Sửa: bấm thẻ vải → <b>Sửa thông tin</b>. Mã đã có phiếu hoặc cây vải thì không đổi được mã.</li></ol>
 <h4>Dừng kinh doanh một mã</h4><ol><li>Mã phải hết hàng ở mọi nơi. Bấm thẻ vải → <b>Dừng kinh doanh mã này</b>, nhập mật mã. Mẫu đã có cây vải hoặc phiếu thì không xóa được; mẫu tạo nhầm, chưa dùng lần nào, thì có nút <b>🗑 Xóa mẫu này</b>.</li><li>Tìm lại ở <b>⚙ Cài đặt</b> → <b>🗂 Mã dừng kinh doanh</b>. Bấm <b>Kinh doanh lại</b> để mở.</li><li>Khách trả vải của mã đã dừng: nhận như thường, mã tự kinh doanh lại.</li></ol>
 <div class="tip">💡 Khi nhập vải với mã mới, phần mềm tự tạo mẫu vải, không cần thêm trước.</div>`},

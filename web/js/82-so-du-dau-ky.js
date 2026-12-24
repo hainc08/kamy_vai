@@ -35,13 +35,15 @@ Trả về đúng JSON: {"items":[{"kind":"customer" nếu là khách nợ shop,
 "12tr5" = 12500000, "800k" = 800000. Không bịa dòng không có.${txt?'\n'+txt:''}`;
  const r=await aiJSON(prompt,imgs.length?{modelTier:'default',images:imgs.map(a=>a.blob)}:{modelTier:'default'});return Array.isArray(r?.items)?r.items:[]}
 function obFabOf(code){return fabByCode(code)}
+/* dòng tồn đầu kỳ chưa ghi giá vốn: lấy giá vốn chuẩn của mã (CR-046), đổi về đơn vị của dòng */
+const obCost=x=>{const f=F[obFabOf(x.code)],sc=+f?.stdCost||0,yd=x.unit==='yd';return x.cost||!sc||(f.unit||'m')!==(yd?'m':x.unit)?x:{...x,cost:yd?sc*(dec(defK())||YDM):sc,std:1}};
 function obPartOf(name,kind){const n=nameKey(name);return Object.keys(PA).find(id=>PA[id].kind===kind&&nameKey(PA[id].name)===n)}
 /* lỗi tên của từng dòng {name,kind} trước khi ghi (CR-016): tên của người ở nơi khác hay loại khác, hai dòng cùng tên. '' = ghi được */
 function obNameErr(L){const seen={};return L.map(x=>{const n=nameKey(x.name),ex=obPartOf(x.name,x.kind)||'',s=seen[n];if(s!=null&&!(ex&&s&&ex!==s))return 'hai dòng cùng tên '+x.name;seen[n]=ex;if(ex)return '';const c=nameClash(x.name,'',x.kind);return c?clashMsg(x.name,c,x.kind):''})}
 function obSPrev(){const box=$('#ob-sp');if(!box)return;if(!OBS){box.innerHTML='';$('#ob-ss').hidden=true;return}
- const L=OBS.filter(x=>x.code&&(x.lens.length||x.bulk>0));const nR=L.reduce((a,x)=>a+x.lens.length,0),nB=L.filter(x=>x.bulk>0).length,val=L.reduce((a,x)=>a+(x.lens.reduce((b,y)=>b+y,0)+(x.bulk||0))*(x.cost||0),0);
+ const L=OBS.filter(x=>x.code&&(x.lens.length||x.bulk>0)).map(obCost);const nR=L.reduce((a,x)=>a+x.lens.length,0),nB=L.filter(x=>x.bulk>0).length,val=L.reduce((a,x)=>a+(x.lens.reduce((b,y)=>b+y,0)+(x.bulk||0))*(x.cost||0),0);
  box.innerHTML=`<div class="note ok" style="margin-top:8px">Đọc được <b>${L.length}</b> dòng · <b>${nR}</b> cây${nB?' · <b>'+nB+'</b> dòng tồn kỳ trước':''} · giá trị vốn khoảng <b>${money(Math.round(val))}</b>${OBS.length>L.length?` · bỏ qua ${OBS.length-L.length} dòng thiếu mã hoặc số mét`:''}</div>
- <div class="obt"><table class="it"><thead><tr><th>Mã, màu</th><th class="r">Cây</th><th class="r">Tổng</th><th class="r">Giá vốn</th></tr></thead><tbody>${L.map(x=>{const ex=obFabOf(x.code);return `<tr><td><b>${esc(x.code)}</b> ${esc(x.name||(ex?F[ex].name:''))}<small>${esc(x.color||'không màu')} · ${ex?'mã có sẵn':'<b style="color:#b45309">mã mới, sẽ tạo</b>'}${!x.cost?' · <b style="color:#dc2626">chưa có giá vốn</b>':''}</small></td><td class="r">${x.lens.length}${x.bulk>0?'<small>+ kỳ trước '+qf(x.bulk)+'</small>':''}</td><td class="r">${qf(r2(x.lens.reduce((a,b)=>a+b,0)+(x.bulk||0)))} ${x.unit}</td><td class="r">${x.cost?money(x.cost):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+ <div class="obt"><table class="it"><thead><tr><th>Mã, màu</th><th class="r">Cây</th><th class="r">Tổng</th><th class="r">Giá vốn</th></tr></thead><tbody>${L.map(x=>{const ex=obFabOf(x.code);return `<tr><td><b>${esc(x.code)}</b> ${esc(x.name||(ex?F[ex].name:''))}<small>${esc(x.color||'không màu')} · ${ex?'mã có sẵn':'<b style="color:#b45309">mã mới, sẽ tạo</b>'}${!x.cost?' · <b style="color:#dc2626">chưa có giá vốn</b>':x.std?' · giá vốn chuẩn của mã':''}</small></td><td class="r">${x.lens.length}${x.bulk>0?'<small>+ kỳ trước '+qf(x.bulk)+'</small>':''}</td><td class="r">${qf(r2(x.lens.reduce((a,b)=>a+b,0)+(x.bulk||0)))} ${x.unit}</td><td class="r">${x.cost?money(x.cost):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
  $('#ob-ss').hidden=!L.length}
 function obDPrev(){const box=$('#ob-dp');if(!box)return;if(!OBD){box.innerHTML='';$('#ob-ds').hidden=true;return}
  const L=OBD.filter(x=>x.name&&x.amount),ER=obNameErr(L);const tc=L.filter(x=>x.kind==='customer').reduce((a,x)=>a+x.amount,0),ts=L.filter(x=>x.kind==='supplier').reduce((a,x)=>a+x.amount,0),tv=L.filter(x=>x.kind==='service').reduce((a,x)=>a+x.amount,0);
@@ -59,7 +61,7 @@ async function obLoad(which,fs){const msg=$('#ob-'+which+'m');msg.hidden=false;m
   if(!rows||!rows.length){msg.className='note';msg.textContent='Không đọc được dòng nào. Hãy dùng file Excel mẫu, giữ nguyên dòng tiêu đề.';return}
   if(which==='s')OBS=rows;else OBD=rows;msg.hidden=true;which==='s'?obSPrev():obDPrev()}
  catch(e){msg.className='note';msg.innerHTML=e?.code?esc(aiErr(e,'đọc file').replace(/<[^>]+>/g,'')):'Không đọc được file: '+esc(e?.message||'lỗi')}}
-async function obSaveStock(btn){if(!need())return;const L=(OBS||[]).filter(x=>x.code&&(x.lens.length||x.bulk>0));if(!L.length)return;
+async function obSaveStock(btn){if(!need())return;const L=(OBS||[]).filter(x=>x.code&&(x.lens.length||x.bulk>0)).map(obCost);if(!L.length)return;
  {const offs=offOf(L.map(x=>obFabOf(x.code)));if(offs.length)return toast('Mã '+offs.join(', ')+' đã dừng kinh doanh. Mở lại ở ⚙ Cài đặt › Mã dừng kinh doanh rồi nhập.',6000)}
  const at=obDate($('#ob-d').value?$('#ob-d').value.split('-').reverse().join('/'):'',Date.now());const old=MV.filter(m=>m.type==='open');
  if(old.length&&!await ask(`Đã có ${old.length} phiếu tồn đầu kỳ (${old.map(m=>m.no).join(', ')}). Nhập thêm phiếu nữa?`,'Nhập thêm',false))return;if(!await clGate(at,'tồn đầu kỳ'))return;
