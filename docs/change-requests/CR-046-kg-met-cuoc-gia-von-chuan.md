@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 24/12/2026
 - **Người yêu cầu**: khách, qua chủ dự án
-- **Trạng thái**: đã cập nhật spec, chủ dự án duyệt thiết kế 24/12/2026
-- **Gộp qua dev**: chưa
+- **Trạng thái**: xong trên dev, chủ dự án duyệt thiết kế 24/12/2026
+- **Gộp qua dev**: đã, 24/12/2026
 
 ## Yêu cầu (tóm lại)
 
@@ -38,16 +38,16 @@
 
 ## Nghiệm thu
 
-- [ ] Khổ 1m6, 200 g/m², cước 35.000 đ/kg: 0,32 kg/m, 11.200 đ/m
-- [ ] Giá 12,5 tệ/y × 3.650, 1 y = 0,9144 m: giá vốn chuẩn 61.096 đ/m
-- [ ] Tồn đầu kỳ của mã đó điền sẵn 61.096
-- [ ] Nhập 500 m, 172 kg: đỏ, nhiều hơn chuẩn 12 kg (7,5%); 150 kg: xanh lam, ít hơn 10 kg
-- [ ] Bỏ trống 5 ô: phiếu và số tiền như trước
+- [x] Khổ 1m6, 200 g/m², cước 35.000 đ/kg: 0,32 kg/m, 11.200 đ/m
+- [x] Giá 12,5 tệ/y × 3.650, 1 y = 0,9144 m: giá vốn chuẩn 61.096 đ/m
+- [x] Tồn đầu kỳ của mã đó điền sẵn 61.096
+- [x] Nhập 500 m, 172 kg: đỏ, nhiều hơn chuẩn 12 kg (7,5%); 150 kg: xanh lam, ít hơn 10 kg
+- [x] Bỏ trống 5 ô: phiếu và số tiền như trước
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | CR, spec (dev) | commit thêm CR này | 24/12/2026 | |
-| dev | | | |
+| dev | `0222001` | 24/12/2026 | có test tự động cho từng ý nghiệm thu; đã soát độc lập và sửa |
 | prod | | | |
