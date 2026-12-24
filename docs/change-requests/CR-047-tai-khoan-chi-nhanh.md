@@ -2,8 +2,8 @@
 
 - **Ngày nhận**: 24/12/2026
 - **Người yêu cầu**: khách (mục 15)
-- **Trạng thái**: đã duyệt 24/12/2026, đang làm
-- **Gộp qua dev**: chưa
+- **Trạng thái**: đã duyệt 24/12/2026, đã lên dev, chờ khách xem
+- **Gộp qua dev**: 24/12/2026
 
 ## Nguyên văn yêu cầu
 
@@ -69,19 +69,19 @@ Tìm ra 2 lỗi nặng, 5 lỗi quan trọng, 6 lỗi nhỏ; đã sửa hết, m
 
 ## Nghiệm thu
 
-- [ ] Tạo tài khoản cho chi nhánh, đăng nhập là vào thẳng chi nhánh đó, không đổi được nơi
-- [ ] Máy của tài khoản chi nhánh không nhận giá vốn cây vải, công nợ, quỹ, phiếu của nơi khác; vẫn thấy số lượng tồn
-- [ ] Gọi thẳng API ghi vào nơi khác bị từ chối
-- [ ] Chuyển hàng đi đủ các bước giữa hai tài khoản ở hai nơi, tồn và giá vốn đúng
-- [ ] Mỗi ô quyền mới tắt thì việc đó bị chặn ở cả màn hình và server
-- [ ] Tài khoản cũ vẫn làm được việc cũ
+- [x] Tạo tài khoản cho chi nhánh, đăng nhập là vào thẳng chi nhánh đó, không đổi được nơi
+- [x] Máy của tài khoản chi nhánh không nhận giá vốn cây vải, công nợ, quỹ, phiếu của nơi khác; vẫn thấy số lượng tồn
+- [x] Gọi thẳng API ghi vào nơi khác bị từ chối
+- [x] Chuyển hàng đi đủ các bước giữa hai tài khoản ở hai nơi, tồn và giá vốn đúng
+- [x] Mỗi ô quyền mới tắt thì việc đó bị chặn ở cả màn hình và server
+- [x] Tài khoản cũ vẫn làm được việc cũ
 
 ## Tiến độ
 
 | Nhánh | Commit | Ngày | Ghi chú |
 |---|---|---|---|
 | spec (dev) | commit thêm CR này | 24/12/2026 | |
-| dev | | | |
+| dev | ca02ca5 | 24/12/2026 | Gộp sau soát độc lập, toàn bộ test xanh |
 | prod | | | |
 
 ## Kiểm thử

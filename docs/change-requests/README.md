@@ -16,7 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
-- CR-040 … CR-046: xong.
+- CR-040 … CR-047: xong.
 - CR-039: xong.
 - CR-038: xong.
 - CR-026 … CR-031: xong trên dev 22/12/2026.
@@ -86,7 +86,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-044](CR-044-don-dat-hang-ncc.md) | 23/12/2026 | Đơn đặt hàng nhà cung cấp, theo dõi hàng đang về | Xong trên dev | đã, 23/12/2026 |
 | [CR-045](CR-045-tro-chuyen-chi-duong.md) | 23/12/2026 | Trò chuyện AI: gõ hoặc nói là hiện mục bấm tới đúng chỗ | Xong trên dev | đã, 23/12/2026 |
 | [CR-046](CR-046-kg-met-cuoc-gia-von-chuan.md) | 24/12/2026 | Khổ × gam/m², cước 1 mét, giá vốn chuẩn, kiểm số kg lô nhập | Xong trên dev | đã, 24/12/2026 |
-| [CR-047](CR-047-tai-khoan-chi-nhanh.md) | 24/12/2026 | Tài khoản riêng từng chi nhánh, tách quyền cho đủ các việc | Đang làm | chưa |
+| [CR-047](CR-047-tai-khoan-chi-nhanh.md) | 24/12/2026 | Tài khoản riêng từng chi nhánh, tách quyền cho đủ các việc | Xong trên dev | đã, 24/12/2026 |
 
 ## Mẫu
 
