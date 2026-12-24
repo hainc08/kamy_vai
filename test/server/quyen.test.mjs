@@ -1,7 +1,7 @@
 // Quyền ghi của nhân viên kiểm ở server (server/quyen.mjs). Vai trò như ROLES trong web/js/00-nen.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rightsOf, canWriteDoc, needsPin, slipLack, dupName, RIGHT_KEYS } from '../../server/quyen.mjs';
+import { rightsOf, canWriteDoc, needsPin, slipLack, dupName, priceLock, fillRights, RIGHT_KEYS } from '../../server/quyen.mjs';
 
 const ROLE = {
   viewer: [],
@@ -9,7 +9,7 @@ const ROLE = {
   stock: ['k_edit', 'n_in', 'n_ret', 'd_view'],
   cashier: ['b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'r_view', 'k_cost', 'e_edit'],
 };
-const nv = (list, uid = 'u1') => ({ uid, owner: false, member: true, rights: Object.fromEntries(RIGHT_KEYS.map(k => [k, list.includes(k)])) });
+const nv = (list, uid = 'u1') => ({ uid, owner: false, member: true, rights: fillRights(Object.fromEntries(list.map(k => [k, true]))) }); // như tài khoản lập trước CR-047: ô mới lấy theo quyền cũ
 const AD = { uid: 'ad', owner: true, admin: true, member: true, rights: {} };
 const CHU = { uid: 'chu', owner: true, admin: false, member: true, rights: Object.fromEntries(RIGHT_KEYS.map(k => [k, true])) };
 const LA = { uid: 'la', owner: false, member: false, rights: {} };
@@ -407,4 +407,62 @@ test('đơn đặt NCC (CR-044): người nhập vải ghi được, không ai t
   assert.equal(set(w, 'porders', 'd1', { ...d, st: 'closed' }, d), true);
   assert.equal(del(w, 'porders', 'd1', d), false);
   for (const r of [ROLE.sales, ROLE.viewer, ['n_ret'], ['p_pay']]) assert.equal(set(nv(r), 'porders', 'd1', d), false, r.join());
+});
+
+/* ---------- CR-047: tách quyền, vai Quản lý chi nhánh, khóa giá ở server ---------- */
+const chi = (...list) => ({ uid: 'u1', owner: false, member: true, rights: Object.fromEntries(RIGHT_KEYS.map(k => [k, list.includes(k)])) });
+test('CR-047: ô mới chưa có thì theo quyền cũ, đã có (kể cả tắt) thì theo đúng ô', () => {
+  const on = r => Object.keys(fillRights(r)).filter(k => fillRights(r)[k]).sort();
+  assert.deepEqual(on({ b_out: true }), ['b_hold', 'b_liq', 'b_out', 'g_deliv', 't_send']);
+  assert.deepEqual(on({ n_in: true }), ['n_in', 'n_po', 't_send']);
+  assert.deepEqual(on({ p_pay: true, e_edit: true, d_cancel: true }), ['c_close', 'd_cancel', 'd_edit', 'e_edit', 'e_sal', 'p_pay', 'q_fund']);
+  assert.deepEqual(on({ b_out: true, b_hold: false, b_liq: false, g_deliv: false, t_send: false }), ['b_out']);
+  assert.deepEqual(on({ r_view: true }), ['r_view'], 'xem báo cáo không còn chốt sổ được');
+});
+
+test('CR-047: mỗi ô mới tắt thì việc đó bị chặn, bật riêng thì làm được', () => {
+  const ca = [
+    ['t_send', 'b_out', 'moves', { type: 'tr', st: 'wait' }], ['b_liq', 'b_out', 'moves', { type: 'out', liq: 1 }, ['b_out']], ['b_hold', 'b_out', 'holds', { status: 'open' }],
+    ['g_deliv', 'b_out', 'deliv', { st: 'wait' }], ['n_po', 'n_in', 'porders', { st: 'open' }], ['q_fund', 'p_pay', 'funds', { kind: 'add' }],
+    ['c_close', 'p_pay', 'closings', { at: 1 }], ['e_sal', 'e_edit', 'expenses', { cat: 'salary', amount: 1 }],
+  ];
+  for (const [k, cu, c, d, kem = []] of ca) {
+    assert.equal(set(chi(cu), c, 'x', d), false, 'tắt ' + k);
+    assert.equal(set(chi(k, ...kem), c, 'x', d), true, 'bật ' + k);
+  }
+  assert.equal(set(chi('e_sal'), 'expenses', 'x', { cat: 'rent' }), false);
+  assert.equal(set(chi('e_edit'), 'expenses', 'x', { cat: 'rent' }, { cat: 'salary' }), false, 'không đổi khoản lương thành khoản khác');
+  assert.equal(del(chi('e_edit'), 'expenses', 'x', { cat: 'salary' }), false);
+  assert.equal(set(chi('b_out'), 'holds', 'h', { status: 'done', move: 'm' }, { status: 'open' }), true, 'khách lấy hàng đã giữ');
+  assert.equal(set(chi('b_out'), 'holds', 'h', { status: 'cancel' }, { status: 'open' }), false);
+  assert.equal(set(chi('n_in'), 'porders', 'o', { st: 'open' }, { st: 'open' }), false);
+});
+
+test('CR-047: danh sách lương và chi phí cố định ở settings/costs theo hai quyền', () => {
+  const cu = { items: [{ key: 'k1' }], staff: { _: { list: [1] } } };
+  assert.equal(set(chi('e_edit'), 'settings', 'costs', { ...cu, items: [] }, cu), true);
+  assert.equal(set(chi('e_edit'), 'settings', 'costs', { ...cu, staff: {} }, cu), false);
+  assert.equal(set(chi('e_sal'), 'settings', 'costs', { ...cu, staff: {} }, cu), true);
+  assert.equal(set(chi('e_sal'), 'settings', 'costs', { ...cu, items: [] }, cu), false);
+});
+
+test('CR-047: Quản lý chi nhánh ghi mọi bảng của chi nhánh, không đụng cài đặt chung', () => {
+  const db = { staff: { q: { role: 'brman', place: 'b1' }, r: { role: 'brman' } }, settings: { branches: { list: [{ id: 'b1', name: 'A' }] } } };
+  const w = rightsOf(db, { uid: 'q', role: 'brman' });
+  assert.deepEqual([w.member, w.owner, w.boss, w.place, w.rights.k_cost, w.rights.r_all, w.rights.a_shop], [true, false, true, 'b1', true, false, false]);
+  for (const c of ['moves', 'rolls', 'partners', 'payments', 'expenses', 'holds', 'funds', 'closings', 'deliv', 'porders', 'fabrics']) assert.equal(set(w, c, 'x', { type: 'out' }), true, c);
+  assert.equal(del(w, 'closings', 'b1_20261201', {}), true);
+  for (const id of ['shop', 'branches', 'chat']) assert.equal(set(w, 'settings', id, {}), false, id);
+  assert.equal(set(w, 'staff', 'u1', {}), false);
+  assert.equal(set(w, 'cutjobs', 'x', {}), false);
+  assert.equal(rightsOf(db, { uid: 'r', role: 'brman' }).member, false, 'chưa gắn chi nhánh thì chưa vào được');
+});
+
+test('CR-047: không có quyền sửa giá thì chỉ bán theo giá đã có', () => {
+  const db = { fabrics: { f1: { price: 60000, priceSi: 50000 } }, partners: { si: { tier: 'si' }, k: {} }, moves: { c: { type: 'out', partner: 'k', lines: [{ fab: 'f1', price: 55000 }] } } };
+  const ban = (price, partner = 'k', more = {}, ctx) => priceLock({ type: 'out', partner, disc: 0, total: price * 2, lines: [{ fab: 'f1', qty: 2, price }], ...more }, db, ctx);
+  assert.deepEqual([ban(60000), ban(55000), ban(50000, 'si')], [false, false, false]);
+  assert.deepEqual([ban(50000), ban(55000, ''), ban(1000), ban(60000, 'k', { disc: 5000, total: 115000 }), ban(60000, 'k', { total: 1 })], [true, true, true, true, true]);
+  const cu = { lines: [{ fab: 'f1', price: 45000 }], disc: 5000 };
+  assert.deepEqual([ban(45000, 'k', { disc: 5000, total: 85000 }, [cu]), ban(45000, 'k', { disc: 6000, total: 84000 }, [cu])], [false, true], 'phiếu đang sửa, phần giữ hàng: theo giá đã ghi');
 });

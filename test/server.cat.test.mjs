@@ -17,11 +17,11 @@ async function shop(fn, { crew = true } = {}) {
     const set = async (c, id, data, ck) => ok(await ops([{ type: 'set', c, id, data }], ck));
     const db = (c) => { try { return JSON.parse(fs.readFileSync(s.dataDir + '/db/' + c + '.json', 'utf8')); } catch { return {}; } };
     await set('settings', 'branches', { list: [{ id: 'b1', name: 'Chi nhánh Một' }] });
-    await set('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: ['Đen'], cost: 40000 });
+    await set('fabrics', 'f1', { code: 'K01', name: 'Kate', unit: 'm', colors: ['Đen'], cost: 40000, price: 70000 });
     for (const [id, n, left] of [['r1', 1, 50], ['r2', 2, 30]]) await set('rolls', id, { fab: 'f1', color: 'Đen', lot: 'L1', n, len: left, left, cost: 40000 });
     await set('partners', 'kh', { kind: 'customer', name: 'Khách Thử' });
     const don = (id, lines, o = {}, ck) => ops([{ type: 'set', c: 'deliv', id, data: { partner: 'kh', lines, who: giao.uid, ...o } }], ck);
-    const phieu = (lines, o = {}) => ({ type: 'out', no: 'B-' + (o.no || 1), partner: 'kh', lines: lines.map((l) => ({ ...l, price: 70000, qty: l.cuts[0].qty, amt: 1, cost: 1 })), total: 1, at: 1, by: 'x', ...o });
+    const phieu = (lines, o = {}) => ({ type: 'out', no: 'B-' + (o.no || 1), partner: 'kh', lines: lines.map((l) => ({ ...l, price: 70000, qty: l.cuts[0].qty, amt: 1, cost: 1 })), total: lines.reduce((a, l) => a + l.cuts[0].qty * 70000, 0), at: 1, by: 'x', ...o });
     const ban1 = (id, lines, o, ck) => ops([{ type: 'set', c: 'moves', id, data: phieu(lines, o) }], ck);
     const cat = (id, act, args, ck) => post('/api/cut/' + id, { act, ...args }, ck);
     const di = (id, act, args, ck = giao.cookie) => post('/api/deliv/' + id, { act, ...args }, ck);

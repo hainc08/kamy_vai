@@ -99,17 +99,19 @@ export function selfDeliv(d, data, who, c) {
 /** Kênh bán mặc định (CR-024); chủ shop sửa ở settings/shop.chans */
 export const CHANS = ["Tại shop", "Zalo", "Facebook", "TikTok", "Shopee", "Khác"];
 export const chansOf = (db) => { const L = db.settings?.shop?.chans; return Array.isArray(L) && L.some((x) => typeof x === "string" && x.trim()) ? L.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 40)) : CHANS; };
-export function delivForm(db) {
+/** @param place người giao gắn một nơi (CR-047): chỉ khách, hàng của nơi đó; undefined = mọi nơi */
+export function delivForm(db, place) {
+  const here = (br) => place === undefined || (br || "") === place;
   // Tổng đang giữ cho khách và đang chờ giao (kho chưa trừ) theo nơi, vải, màu; không nói của ai.
   const busy = new Map(), giu = (br, fab, color, qty) => { const o = { br: br || "", fab, color: color || "", q: 0 }, k = JSON.stringify([o.br, o.fab, o.color]), x = busy.get(k) || o; x.q = r2(x.q + num(qty)); busy.set(k, x); };
   for (const h of Object.values(db.holds || {})) if (h.status === "open") for (const l of h.lines || []) giu(h.br, l.fab, l.color, l.qty);
   for (const d of Object.values(db.deliv || {})) if (d.st === "wait" || d.st === "ask") for (const l of d.lines || []) for (const x of l.cuts || []) giu(d.br, l.fab, l.color, x.qty);
   return {
     chans: chansOf(db),
-    places: [{ id: "", name: "Cửa hàng chính" }, ...(db.settings?.branches?.list || []).map((b) => ({ id: b.id, name: b.name }))],
-    busy: [...busy.values()].filter((x) => x.q > 0),
-    customers: Object.entries(db.partners || {}).filter(([, p]) => p.kind === "customer").map(([id, p]) => ({ id, name: p.name || "", br: p.br || "" })),
-    rolls: Object.entries(db.rolls || {}).filter(([, r]) => num(r.left) > EPS && db.fabrics?.[r.fab] && !db.fabrics[r.fab].off).map(([id, r]) => {
+    places: [{ id: "", name: "Cửa hàng chính" }, ...(db.settings?.branches?.list || []).map((b) => ({ id: b.id, name: b.name }))].filter((b) => here(b.id)),
+    busy: [...busy.values()].filter((x) => x.q > 0 && here(x.br)),
+    customers: Object.entries(db.partners || {}).filter(([, p]) => p.kind === "customer" && here(p.br)).map(([id, p]) => ({ id, name: p.name || "", br: p.br || "" })),
+    rolls: Object.entries(db.rolls || {}).filter(([, r]) => here(r.br) && num(r.left) > EPS && db.fabrics?.[r.fab] && !db.fabrics[r.fab].off).map(([id, r]) => {
       const f = db.fabrics[r.fab];
       return { id, br: r.br || "", fab: r.fab, name: [f.code, f.name].filter(Boolean).join(" "), color: r.color || "", roll: rollName(r), left: num(r.left), unit: f.unit || "m", ...(text(f.locs?.[r.br || ""], 60) ? { loc: text(f.locs[r.br || ""], 60) } : {}), ...(r.bulk ? { bulk: 1 } : {}), ...(r.lost ? { lost: 1 } : {}) };
     }),

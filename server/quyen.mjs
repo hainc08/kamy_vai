@@ -3,42 +3,50 @@
 // quyền mà giao diện dùng để ghi bảng đó. Thêm chỗ ghi mới trong app → cập nhật bảng này và test/server/quyen.test.mjs.
 
 import { delivOpen } from './giao.mjs';
+import { placeOf } from './noi-lam.mjs';
 
-export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'r_all', 'a_shop'];
+export const RIGHT_KEYS = ['k_edit', 'k_cost', 'n_in', 'n_ret', 'b_out', 'b_price', 'p_view', 'p_edit', 'p_pay', 'd_view', 'd_cancel', 'e_edit', 'r_view', 'r_all', 'a_shop',
+  't_send', 'g_deliv', 'b_hold', 'b_liq', 'n_po', 'q_fund', 'c_close', 'e_sal', 'd_edit'];
+/** Ô quyền tách ra ở CR-047 và quyền trước đây bao việc đó: tài khoản chưa có ô mới thì theo quyền cũ. Giống RPAR trong web/js/00-nen.js. */
+export const RIGHT_FROM = { t_send: ['b_out', 'n_in'], g_deliv: ['b_out'], b_hold: ['b_out'], b_liq: ['b_out'], n_po: ['n_in'], q_fund: ['p_pay'], c_close: ['p_pay'], e_sal: ['e_edit'], d_edit: ['d_cancel'] };
+export const fillRights = (r = {}) => Object.fromEntries(RIGHT_KEYS.map((k) => [k, typeof r[k] === 'boolean' || !RIGHT_FROM[k] ? r[k] === true : RIGHT_FROM[k].some((x) => r[x] === true)]));
 
 const STAFF_ROLES = ['sales', 'stock', 'accountant'];
-/** Quyền theo vai của tài khoản: admin, chủ shop, quản lý (CR-034; phần tài khoản do server/tai-khoan.mjs chặn) → mọi quyền; nhân viên → staff/<uid>.rights. */
+/** place: nơi làm việc (server/noi-lam.mjs), undefined = mọi nơi. boss: Quản lý chi nhánh, đủ quyền trong nơi của mình.
+ * Quyền theo vai của tài khoản: admin, chủ shop, quản lý (CR-034; phần tài khoản do server/tai-khoan.mjs chặn) → mọi quyền; nhân viên → staff/<uid>.rights. */
 export function rightsOf(db, u) {
   if (!u) return { uid: '', owner: false, admin: false, member: false, rights: {} };
   const admin = u.role === 'admin';
   if (admin || u.role === 'owner' || u.role === 'manager') return { uid: u.uid, owner: true, admin, member: true, rights: Object.fromEntries(RIGHT_KEYS.map((k) => [k, true])) };
-  const rec = db.staff?.[u.uid], member = STAFF_ROLES.includes(u.role); // vai khác (nhân viên cắt, giao, chỉ xem kho): không có quyền nào
-  const rights = {};
-  for (const k of RIGHT_KEYS) rights[k] = member && !!rec?.rights?.[k];
-  return { uid: u.uid, owner: false, admin: false, member, rights };
+  const rec = db.staff?.[u.uid], place = placeOf(db, u), boss = u.role === 'brman' && !!place;
+  const member = boss || (STAFF_ROLES.includes(u.role) && place !== null); // vai khác (nhân viên cắt, giao, chỉ xem kho), chi nhánh không còn: không có quyền nào
+  const rights = boss ? Object.fromEntries(RIGHT_KEYS.map((k) => [k, k !== 'r_all' && k !== 'a_shop'])) : fillRights(member ? rec?.rights || {} : {});
+  return { uid: u.uid, owner: false, admin: false, member, rights, ...(boss ? { boss } : {}), ...(place !== undefined ? { place } : {}) };
 }
 
 // Ghi (set) theo bảng; moves theo type.
 const SET = {
   fabrics: ['k_edit', 'n_in', 'n_ret', 'd_cancel'],
-  rolls: ['k_edit', 'n_in', 'n_ret', 'b_out', 'd_cancel'],
-  partners: ['p_edit', 'n_in', 'n_ret', 'b_out', 'p_pay'],
-  payments: ['b_out', 'n_in', 'n_ret', 'p_pay', 'e_edit', 'd_cancel'],
+  rolls: ['k_edit', 'n_in', 'n_ret', 'b_out', 't_send', 'd_cancel'],
+  partners: ['p_edit', 'n_in', 'n_po', 'n_ret', 'b_out', 'b_hold', 't_send', 'g_deliv', 'p_pay'],
+  payments: ['b_out', 'b_hold', 'n_in', 'n_ret', 'p_pay', 'e_edit', 'e_sal', 'd_cancel'],
   expenses: ['b_out', 'e_edit', 'd_cancel'],
-  holds: ['b_out', 'd_cancel'],
-  funds: ['p_pay'],
-  closings: ['p_pay', 'r_view'],
-  porders: ['n_in'],
+  holds: ['b_hold', 'b_out', 'd_cancel'],
+  funds: ['q_fund'],
+  closings: ['c_close'],
+  porders: ['n_po'],
 };
 const DEL = {
   fabrics: ['k_edit'],
-  rolls: ['k_edit', 'n_in', 'n_ret', 'b_out', 'd_cancel'],
+  rolls: ['k_edit', 'n_in', 'n_ret', 'b_out', 't_send', 'd_cancel'],
   partners: ['p_edit'],
   payments: ['p_pay', 'd_cancel'],
   expenses: ['e_edit', 'd_cancel'],
   holds: ['d_cancel'],
 };
-const MOVE = { in: ['n_in'], ret: ['n_ret'], rs: ['n_in'], out: ['b_out'], tr: ['b_out'], adj: ['k_edit', 'n_in'], open: ['k_edit', 'n_in'] };
+/** Bảng của một nơi: Quản lý chi nhánh ghi được hết, nơi nào thì server/noi-lam.mjs đã chặn. */
+const BOSS = new Set(['fabrics', 'rolls', 'moves', 'partners', 'payments', 'expenses', 'holds', 'funds', 'closings', 'porders']);
+const MOVE = { in: ['n_in'], ret: ['n_ret'], rs: ['n_in'], out: ['b_out'], tr: ['t_send'], adj: ['k_edit', 'n_in'], open: ['k_edit', 'n_in'] };
 const IMGS = ['d_cancel', 'b_out', 'n_in', 'n_ret'];
 
 const any = (w, list) => !!list && list.some((k) => w.rights[k]);
@@ -59,7 +67,7 @@ const TR_NEXT = { wait: ['recv', 'rej'], recv: ['done'], rej: ['cx'], ask: ['cx'
 const TR_ASK = ['st', 'was', 'askAt', 'askBy', 'askWhy', 'noAt', 'noBy', 'noNote'];
 const trOpen = (m) => m?.type === 'tr' && !!TR_NEXT[m.st];
 const has = (v) => !!String(v || '').trim();
-const TR_RIGHT = ['b_out', 'n_in'];
+const TR_RIGHT = ['t_send'];
 const EPS = 0.005;
 const near = (a, b) => Math.abs(num(a) - num(b)) <= EPS;
 /** Mỗi cây của phiếu cũ khớp một cây của phiếu mới, và `ok(cũ, mới)` đúng với mọi cây. */
@@ -163,14 +171,14 @@ export function voidSteps(ops, db) {
 export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
   // Tin nhắn nhóm (CR-019): ai cũng gửi được, không ai sửa; xóa tin của mình, chủ shop và admin xóa mọi tin.
-  if (c === 'chat') return del ? w.owner || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
+  if (c === 'chat') return del ? w.owner || !!w.boss || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
   if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
   if (c === 'cutjobs') return false; // việc cắt do server lập theo đơn, phiếu (server/cat.mjs)
   if (w.admin) return true;
   if (c === 'voids') return false; // chỉ qua voidSteps (server.mjs)
   if (c === 'logs') return !del && !prev; // nhật ký chỉ thêm, không sửa
   // Đơn bàn giao (CR-019): lập và sửa đơn chờ giao; mọi bước khác qua server/giao.mjs, không ai xóa.
-  if (c === 'deliv') return !del && any(w, ['b_out']);
+  if (c === 'deliv') return !del && any(w, ['g_deliv']);
   // PIN chỉ admin đặt. Từ chối cả khi gửi đúng mã băm đang dùng, để không ai dò được PIN qua đây.
   if (c === 'settings' && id === 'shop' && (del || data?.liqh !== undefined)) return false;
   // Đơn chuyển đang làm dở: chỉ đi từng bước, không ai xóa thẳng hay nhảy bước (CR-011).
@@ -180,22 +188,27 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
     if (trAsk(data, prev)) return any(w, ['d_cancel']);
     return trStep(data, prev) && any(w, trBackStep(data, prev) ? [...TR_RIGHT, 'd_cancel'] : TR_RIGHT);
   }
-  if (w.owner) return true;
+  if (w.owner || (w.boss && BOSS.has(c))) return true;
   if (c === 'members') return id === w.uid;
   if (c === 'settings') {
     if (del) return false;
     if (id === 'shop') return w.rights.a_shop;
-    if (id === 'costs') return w.rights.e_edit;
+    // Danh sách lương (staff) và chi phí cố định (items) là hai quyền (CR-047).
+    if (id === 'costs') return any(w, ['e_edit', 'e_sal']) && (w.rights.e_sal || same(data?.staff || {}, prev?.staff || {})) && (w.rights.e_edit || sameExcept(data, prev, 'staff'));
     return false;
   }
   if (c === 'moves') {
     if (del) return any(w, ['d_cancel']) || (openDel(prev, rolls) && any(w, MOVE.open));
-    if (!prev) return any(w, MOVE[data?.type]) && (data.type !== 'tr' || data.st === 'wait');
+    if (!prev) return any(w, MOVE[data?.type]) && (data.type !== 'tr' || data.st === 'wait') && (!data.liq || w.rights.b_liq);
     if (sameExcept(data, prev, 'imgs') && any(w, IMGS)) return true;
     if (openEdit(data, prev, rolls)) return any(w, MOVE.open);
     // Ghi đè phiếu đã có = hủy phiếu cũ rồi lập phiếu mới: cần quyền hủy và quyền của cả hai loại.
     return any(w, ['d_cancel']) && any(w, MOVE[prev.type]) && any(w, MOVE[data?.type]);
   }
+  // Lương, ứng lương (CR-047): sửa, xóa hay đổi loại một khoản lương đều cần quyền lương.
+  if (c === 'expenses' && (data?.cat === 'salary' || prev?.cat === 'salary')) return w.rights.e_sal || (!!del && w.rights.d_cancel);
+  // Giữ hàng (CR-047): khách lấy hàng thì chỉ cần quyền bán; hủy phiếu bán thì phần giữ mở lại.
+  if (c === 'holds' && !del) return any(w, ['b_hold', ...(prev ? ['d_cancel'] : []), ...(prev && data?.status === 'done' ? ['b_out'] : [])]);
   if (del) return any(w, DEL[c]);
   if (!any(w, SET[c])) return false;
   // Nối với tên ở nơi khác (same) là cho hai nơi xem công nợ của nhau (CR-016).
@@ -211,6 +224,20 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   }
   if (c === 'partners' && (num(data?.ob) !== num(prev?.ob) || num(data?.obCny) !== num(prev?.obCny))) return w.rights.p_pay;
   return true;
+}
+
+/* ---------- khóa giá bán (CR-047) ---------- */
+/**
+ * Phiếu bán mới của người không có quyền sửa giá (b_price) có giá lạ hay chiết khấu không. Giá được dùng: niêm yết, theo nhóm khách,
+ * đã bán cho đúng khách đó, hoặc ghi trong `from` (phiếu đang sửa, phần giữ hàng đang lấy). Cùng nguồn với autoPrice trong web/js/26-ban-vai.js.
+ */
+export function priceLock(data, db, from = []) {
+  if (data?.type !== 'out') return false;
+  const L = data.lines || [], si = db.partners?.[data.partner]?.tier === 'si', disc = num(data.disc);
+  const old = [...from, ...(data.partner ? Object.values(db.moves || {}).filter((m) => m?.type === 'out' && m.partner === data.partner && !m.liq) : [])];
+  const ok = (l) => { const f = db.fabrics?.[l?.fab], p = num(l?.price); return p === num(f?.price) || (si && p === num(f?.priceSi)) || old.some((m) => (m?.lines || []).some((x) => x?.fab === l?.fab && num(x.price) === p)); };
+  if (!L.every(ok) || disc > Math.max(0, ...from.map((m) => num(m?.disc)))) return true;
+  return num(data.total) < L.reduce((a, l) => a + num(l.qty) * num(l.price), 0) - disc - L.length; // tổng tiền phải khớp số lượng nhân giá, sai số làm tròn mỗi dòng 1 đ
 }
 
 /* ---------- dừng kinh doanh mã vải (CR-017) ---------- */

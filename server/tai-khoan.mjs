@@ -1,18 +1,19 @@
 // Quy tắc tài khoản (CR-004): dạng dữ liệu, ai quản được ai, băm mật khẩu. Không đọc ghi kho dữ liệu.
 import crypto from "node:crypto";
-import { RIGHT_KEYS } from "./quyen.mjs";
+import { fillRights } from "./quyen.mjs";
+import { PLACE_ROLES } from "./noi-lam.mjs";
 
 export const USERNAME = /^[a-z0-9][a-z0-9._-]{2,29}$/;
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PW_MIN = 6, PW_MAX = 200;
 
 /** Quyền mẫu của từng vai nhân viên, giống ROLES trong web/js/00-nen.js. */
-const MEMBER = { sales: ["b_out", "p_view", "d_view"], stock: ["k_edit", "n_in", "n_ret", "d_view"], accountant: ["k_cost", "p_view", "p_edit", "p_pay", "d_view", "e_edit", "r_view"], manager: [], viewer: [], cutter: [], shipper: [] };
+const MEMBER = { sales: ["b_out", "b_hold", "b_liq", "t_send", "g_deliv", "p_view", "d_view"], stock: ["k_edit", "n_in", "n_ret", "n_po", "t_send", "d_view"], accountant: ["k_cost", "p_view", "p_edit", "p_pay", "q_fund", "c_close", "d_view", "e_edit", "e_sal", "r_view"], manager: [], brman: [], viewer: [], cutter: [], shipper: [] };
 export const isMemberRole = (role) => Object.hasOwn(MEMBER, role);
 /** Vai chỉ nhận việc được giao (CR-004, CR-019): không có quyền nào, chỉ thấy việc của mình. */
 export const isWorker = (role) => role === "shipper" || role === "cutter";
-/** Vai có quyền cố định, không tích thêm bớt được: việc được giao, Quản lý (như chủ shop trừ tài khoản), Chỉ xem kho (CR-034). */
-const isFixed = (role) => isWorker(role) || role === "manager" || role === "viewer";
+/** Vai có quyền cố định, không tích thêm bớt được: việc được giao, Quản lý (như chủ shop trừ tài khoản), Chỉ xem kho (CR-034), Quản lý chi nhánh (CR-047). */
+const isFixed = (role) => isWorker(role) || role === "manager" || role === "brman" || role === "viewer";
 /** Được vào phần tài khoản. Quản lý thì không, dù `owner` là true. */
 export const hasAccounts = (role) => role === "admin" || role === "owner";
 const KNOWN = ["admin", "owner", ...Object.keys(MEMBER)];
@@ -25,7 +26,9 @@ export const needsEmail = (role) => !isMemberRole(role);
 
 export const cleanUsername = (s) => (typeof s === "string" ? s.trim().toLowerCase() : "");
 /** Chỉ giữ các quyền app biết; không gửi quyền thì lấy quyền mẫu của vai. */
-export const cleanRights = (role, rights) => Object.fromEntries(RIGHT_KEYS.map((k) => [k, isFixed(role) ? false : rights ? rights[k] === true : !!MEMBER[role]?.includes(k)]));
+export const cleanRights = (role, rights) => fillRights(isFixed(role) ? {} : rights || Object.fromEntries((MEMBER[role] || []).map((k) => [k, true])));
+/** Nơi làm việc lưu ở staff/<uid> (CR-047): vai luôn ở mọi nơi thì không có. */
+export const cleanPlace = (role, place) => (PLACE_ROLES.includes(role) && typeof place === "string" ? { place } : {});
 
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 /** Câu báo lỗi, rỗng = mật khẩu dùng được. */
@@ -56,6 +59,7 @@ export function checkInput(b, need = []) {
   }
   if (b.rights !== undefined && (!b.rights || typeof b.rights !== "object" || Array.isArray(b.rights))) return { error: "Quyền không hợp lệ" };
   if (b.locked !== undefined && typeof b.locked !== "boolean") return { error: "Trạng thái khóa không hợp lệ" };
+  if (b.place !== undefined && b.place !== null && typeof b.place !== "string") return { error: "Nơi làm việc không hợp lệ" };
   return { data };
 }
 

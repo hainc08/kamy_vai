@@ -15,7 +15,7 @@ async function shop(fn) {
     const batch = (ck, ...ops) => api(s.url, '/api/batch', { cookie: ck, body: { ops: ops.map(([c, id, data]) => (data ? { type: 'set', c, id, data } : { type: 'del', c, id })) } });
     const ok = async (r) => assert.equal((await r).status, 200);
     await ok(set(chu, 'settings', 'shop', { name: 'S', liqh: crypto.createHash('sha256').update('kv:' + PIN).digest('hex') }));
-    await ok(set(chu, 'fabrics', 'f', { code: 'K01', colors: ['Đen'], unit: 'm' }));
+    await ok(set(chu, 'fabrics', 'f', { code: 'K01', colors: ['Đen'], unit: 'm', price: 1 }));
     await ok(set(chu, 'rolls', 'r1', { fab: 'f', color: 'Đen', len: 50, left: 50, cost: 1 }));
     await ok(set(chu, 'rolls', 'r2', { fab: 'f', color: 'Đen', len: 30, left: 30, cost: 1 }));
     await ok(set(chu, 'closings', key(OLD), { date: key(OLD) }));
