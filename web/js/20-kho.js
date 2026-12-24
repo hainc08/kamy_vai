@@ -37,9 +37,9 @@ $('#kxp').onclick=()=>xpAsk('báo cáo tồn kho',khoSpec);
 
 function fabView(id){const f=F[id];if(!f)return;if(f.off)return offView(id);const s=stockOf(id),u=un(f);
  const cs=Object.keys(s.by).sort((a,b)=>s.by[b].q-s.by[a].q);
- sheet(`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(f.code)} ${esc(f.name||'')}</h2><div class="hint" style="margin:4px 0">${esc([f.comp,f.width?'khổ '+f.width:'','đơn vị: '+u].filter(Boolean).join(' · '))}</div></div><button class="btn back s" data-x>Đóng</button></div>
+ sheet(`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(f.code)} ${esc(f.name||'')}</h2><div class="hint" style="margin:4px 0">${esc([f.comp,f.width?'khổ '+f.width:'',f.gsm?qf(f.gsm)+' g/m²':'',kgM(f.width,f.gsm)?kgmF(kgM(f.width,f.gsm))+' kg/m':'','đơn vị: '+u].filter(Boolean).join(' · '))}</div></div><button class="btn back s" data-x>Đóng</button></div>
  ${fabImgs(f).length?`<div class="strip">${fabImgs(f).map(x=>`<img src="${blobUrl(x)}" alt="" loading="lazy">`).join('')}</div>`:''}
- <div class="kp"><div><b>${s.n}</b><span>cây đang còn</span></div><div><b>${qf(s.q)} ${u}</b><span>${BRS.length?'tồn ở '+esc(brName(BR)):'tổng tồn'}${s.ln?' (chắc chắn '+qf(r2(s.q-s.lq))+' '+u+')':''}</span></div>${BRS.length?(x=>`<div><b>${qf(x?.q||0)} ${u}</b><span>tổng mọi nơi · ${x?.n||0} cây${x?.go?', gồm '+qf(x.go)+' '+u+' đang chuyển':''}</span></div>`)(stockAll()[id]):''}${s.ln?`<div class="bad"><b>${s.ln} cây · ${qf(s.lq)} ${u}</b><span>mất số mét, số theo sổ chưa chắc</span></div>`:''}${R('k_cost')?(()=>{const rs=Object.values(RL).filter(r=>r.fab===id&&r.left>EPS),q=rs.reduce((a,r)=>a+r.left,0),v=rs.reduce((a,r)=>a+r.left*(+r.cost||0),0),cs=[...new Set(rs.map(r=>Math.round(+r.cost||0)))];return `<div><b>${money(q?Math.round(v/q):(f.cost||0))}</b><span>vốn bình quân / ${u}${cs.length>1?' ('+cs.length+' mức giá: '+money(Math.min(...cs))+' đến '+money(Math.max(...cs))+')':''}</span></div><div><b>${money(f.cost||0)}</b><span>giá nhập lần gần nhất</span></div>`})():''}<div><b>${money(f.price||0)}</b><span>${f.priceSi?'giá lẻ':'giá bán'} / ${u}</span></div>${f.priceSi?`<div><b>${money(f.priceSi)}</b><span>giá sỉ / ${u}</span></div>`:''}</div>
+ <div class="kp"><div><b>${s.n}</b><span>cây đang còn</span></div><div><b>${qf(s.q)} ${u}</b><span>${BRS.length?'tồn ở '+esc(brName(BR)):'tổng tồn'}${s.ln?' (chắc chắn '+qf(r2(s.q-s.lq))+' '+u+')':''}</span></div>${BRS.length?(x=>`<div><b>${qf(x?.q||0)} ${u}</b><span>tổng mọi nơi · ${x?.n||0} cây${x?.go?', gồm '+qf(x.go)+' '+u+' đang chuyển':''}</span></div>`)(stockAll()[id]):''}${s.ln?`<div class="bad"><b>${s.ln} cây · ${qf(s.lq)} ${u}</b><span>mất số mét, số theo sổ chưa chắc</span></div>`:''}${R('k_cost')?(()=>{const rs=Object.values(RL).filter(r=>r.fab===id&&r.left>EPS),q=rs.reduce((a,r)=>a+r.left,0),v=rs.reduce((a,r)=>a+r.left*(+r.cost||0),0),cs=[...new Set(rs.map(r=>Math.round(+r.cost||0)))];return `<div><b>${money(q?Math.round(v/q):(f.cost||0))}</b><span>vốn bình quân / ${u}${cs.length>1?' ('+cs.length+' mức giá: '+money(Math.min(...cs))+' đến '+money(Math.max(...cs))+')':''}</span></div><div><b>${money(f.cost||0)}</b><span>giá nhập lần gần nhất</span></div>${f.stdCost?`<div><b>${money(f.stdCost)}</b><span>giá vốn chuẩn / ${u}</span></div>`:''}`})():''}<div><b>${money(f.price||0)}</b><span>${f.priceSi?'giá lẻ':'giá bán'} / ${u}</span></div>${f.priceSi?`<div><b>${money(f.priceSi)}</b><span>giá sỉ / ${u}</span></div>`:''}</div>
  ${allLocHTML(id)}
  ${R('k_cost')?(()=>{const ci=costInfo(id);if(!ci.B.length)return '';
   const bi=g=>{const m=MV.find(x=>x.id===g.src);const b=m?.buy?.find(x=>norm(x.code)===norm(f.code));return{m,b}};
@@ -65,30 +65,60 @@ function fabView(id){const f=F[id];if(!f)return;if(f.off)return offView(id);cons
   if('kk' in b.dataset)return fabCount(id);
   if('stop' in b.dataset)return fabStop(id);if('fdel' in b.dataset)return fabDel(id);if('loc' in b.dataset)return locForm(id)}}
 
+/* hàng khổ × gam/m² = kg/m × giá cước = cước 1 m (CR-046), dùng ở form mẫu vải và màn Nhập; o: {id, w, g, p, bk: đánh dấu ô của khối nhập, ro} */
+const numTx=v=>+v?String(v).replace('.',','):'';
+function w5Row(o){const inp=(k,l,v,ph,m)=>`<span><label class="f" for="${o.id[k]}">${l}</label><input id="${o.id[k]}" class="in"${o.bk?` data-bk="${k}"`:''} inputmode="${m}" value="${esc(v)}" placeholder="${ph}"${o.ro?' readonly':''}></span>`,out=(k,l)=>`<span><label class="f">${l}</label><output class="in" data-wo="${k}">—</output></span>`;
+ return `<div class="fw5" data-w5><div>${inp('wid','Khổ vải',o.w,'VD: 1m6','text')}<i>×</i>${inp('gsm','Gam/m²',o.g,'VD: 200','decimal')}<i>=</i>${out('kgm','Kg/m')}</div><div><i>×</i>${inp('skg','Giá cước 1 kg',o.p,'VD: 35k','numeric')}<i>=</i>${out('ship','Cước 1 m')}</div></div><div class="hint fw5n" data-wo="note" hidden>Ghi khổ như <b>1m6</b>, <b>1,6</b> hoặc <b>160</b> thì app mới tính được kg/m.</div>`}
+function w5Draw(el,w,g,p){const x=kgM(w,g),s=mon(p);const o=k=>el.querySelector(`[data-wo="${k}"]`);if(!o('kgm'))return x;
+ o('kgm').textContent=x?kgmF(x):'—';o('ship').textContent=x&&s>0?money(x*s):'—';o('note').hidden=!(String(w||'').trim()&&dec(g)>0&&!widM(w));return x}
+const kgmF=x=>(+x||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
+/* số kg chuẩn và lệch của một khối phiếu nhập; s = {m, kgm, kg} */
+const stdTx=s=>`Chuẩn ${qf(s.kg)} kg (${qf(s.m)} m × ${kgmF(s.kgm)} kg/m)`;
+/* khối giá lưu vào mẫu vải */
+const stdOf=b=>({u:b.u,cur:b.cur==='cny'?'cny':'vnd',cny:b.cur==='cny'?dec(b.cny):0,rate:b.cur==='cny'?mon(b.rate):0,price:b.cur==='cny'?0:mon(b.price),k:b.u==='yd'?dec(b.k)||YDM:1});
+const gapTx=(kg,s)=>{const x=wtGap(kg,s.kg);return Math.abs(x.d)<EPS?'Đúng bằng chuẩn':`${x.d>0?'Nhiều':'Ít'} hơn chuẩn ${qf(Math.abs(x.d))} kg (${String(x.pct).replace('.',',')}%)`};
+const gapHTML=(kg,s)=>{const d=wtGap(kg,s.kg).d;return `<b class="${Math.abs(d)<EPS?'wte':d>0?'wto':'wtu'}">${gapTx(kg,s)}</b>`};
+
 function fabForm(id,after){const f=id?F[id]:{unit:'m',colors:[]};let unit=f.unit||'m';const lock=!!id&&fabUsed(id);
+ /* khối giá: mã chưa có giá chuẩn mà chưa dùng thì lấy lại giá nhập đã gõ */
+ const P0=f=>{const S0=f.std;return S0?{u:S0.u,cur:S0.cur,cny:numTx(S0.cny),rate:S0.rate?String(S0.rate):'',price:S0.price?String(S0.price):'',k:S0.u==='yd'?numTx(S0.k):''}:{u:id?unit:['yd','m','kg'].includes(LSU())?LSU():'yd',cur:id?'vnd':LSG('cur')||'cny',cny:'',rate:LSG('rate'),price:id&&!lock&&+f.cost?String(f.cost):'',k:''}},P=P0(f),T={};/* T: ô người dùng đã sửa */
+ const W=()=>kgM($('#ff-width').value,$('#ff-gsm').value),calc=()=>stdCalc({...P,k:P.k||defK(),su:unit,kgm:W(),kgp:mon($('#ff-skg').value)}),hasP=()=>P.cur==='cny'?dec(P.cny)>0:mon(P.price)>0;
+ const pbDraw=()=>{const u=USH[P.u];$('#ff-pb').innerHTML=`<div class="row" style="gap:8px;align-items:center"><span class="hint" style="margin:0">Đơn vị nhập</span><div class="seg" style="margin:0">${Object.entries(UNL).map(([k,l])=>`<button type="button" data-iu="${k}" class="${P.u===k?'on':''}">${l}</button>`).join('')}</div></div>
+  ${P.u==='yd'&&unit==='m'?`<label class="f" for="ff-k">Quy đổi: 1 y = ? mét chính phẩm</label><input id="ff-k" class="in" data-fp0="k" inputmode="decimal" value="${esc(P.k||defK())}" style="max-width:180px">`:''}
+  <label class="f">Giá và cước</label><div class="seg" style="margin:0 0 6px"><button type="button" data-ic="cny" class="${P.cur==='cny'?'on':''}">Giá theo tệ</button><button type="button" data-ic="vnd" class="${P.cur!=='cny'?'on':''}">Giá tiền Việt</button></div>
+  <div class="fbg2">${P.cur==='cny'?`<div><label class="f" for="ff-cny">Giá nhập 1 ${u} (tệ)</label><input id="ff-cny" class="in" data-fp0="cny" inputmode="decimal" value="${esc(P.cny)}" placeholder="VD: 12,5"></div><div><label class="f" for="ff-rate">Tỷ giá (đ/tệ)</label><input id="ff-rate" class="in" data-fp0="rate" inputmode="numeric" value="${esc(P.rate)}" placeholder="VD: 3.650"></div>`:`<div><label class="f" for="ff-cost">Giá nhập 1 ${u} (đ)</label><input id="ff-cost" class="in" data-fp0="price" inputmode="numeric" value="${esc(P.price)}" placeholder="VD: 45k"></div>`}</div>
+  <div class="note" id="ff-res" style="margin:8px 0 0"></div>`;res()};
+ const need1=()=>P.cur==='cny'&&!(mon(P.rate)>0)?'Điền tỷ giá (đ/tệ) để tính giá vốn':'Nhập và bán khác đơn vị: điền khổ vải và gam/m² để đổi kg ra mét';
+ const res=()=>{const x=w5Draw($('#sh'),$('#ff-width').value,$('#ff-gsm').value,$('#ff-skg').value),c=calc(),u=UN[unit];$('#ff-res').innerHTML=c?`Giá vốn chuẩn 1 ${u} = ${money(c.goods)}${c.ship?` + cước ${money(c.ship)}`:''} = <b>${money(c.cost)}</b>${c.ship?'':`<br><span class="hint" style="margin:0">Chưa gồm cước${x||unit==='kg'?'':': điền khổ vải, gam/m² và giá cước'}.</span>`}`:hasP()?need1()+'.':`Điền giá nhập để có giá vốn chuẩn, dùng khi nhập tồn đầu kỳ.${lock&&+f.cost?` Giá nhập gần nhất: <b>${money(f.cost)}</b>/${un(f)}.`:''}`};
  sheet(`<h2>${id?'Sửa mẫu vải':'Thêm mẫu vải mới'}</h2>
  <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-code">Mã vải</label><input id="ff-code" class="in" style="text-transform:uppercase" value="${esc(f.code||'')}" placeholder="VD: K01"${lock?' readonly':''}>${lock?'<div class="hint" style="margin:4px 2px">Mã đã có phiếu hoặc cây vải nên không đổi được.</div>':''}</div>
  <div style="flex:2;min-width:180px"><label class="f" for="ff-name">Tên vải</label><input id="ff-name" class="in" value="${esc(f.name||'')}" placeholder="VD: Kate Ý, Lụa satin, Kaki thun"></div></div>
- <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-comp">Chất liệu</label><input id="ff-comp" class="in" value="${esc(f.comp||'')}" placeholder="VD: 65% cotton"></div>
- <div style="flex:1;min-width:140px"><label class="f" for="ff-width">Khổ vải</label><input id="ff-width" class="in" value="${esc(f.width||'')}" placeholder="VD: 1m6"></div></div>
+ <label class="f" for="ff-comp">Chất liệu</label><input id="ff-comp" class="in" value="${esc(f.comp||'')}" placeholder="VD: 65% cotton">
+ ${w5Row({id:{wid:'ff-width',gsm:'ff-gsm',skg:'ff-skg'},w:f.width||'',g:numTx(f.gsm),p:f.shipKg?String(f.shipKg):id?'':LSG('kgp')})}
  <label class="f">Bán theo đơn vị</label><div class="seg" id="ff-unit">${Object.entries(UN).map(([k,l])=>`<button type="button" data-u="${k}" class="${k===unit?'on':''}">${l}</button>`).join('')}</div>
- <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-cost">Giá nhập / đơn vị (đ)</label><input id="ff-cost" class="in" inputmode="numeric" value="${f.cost||''}" placeholder="VD: 45k"></div>
- <div style="flex:1;min-width:140px"><label class="f" for="ff-price">Giá lẻ / đơn vị (đ)</label><input id="ff-price" class="in" inputmode="numeric" value="${f.price||''}" placeholder="VD: 65k"></div>
+ <div id="ff-pb" class="ffpb"></div>
+ <div class="row"><div style="flex:1;min-width:140px"><label class="f" for="ff-price">Giá lẻ / đơn vị (đ)</label><input id="ff-price" class="in" inputmode="numeric" value="${f.price||''}" placeholder="VD: 65k"></div>
  <div style="flex:1;min-width:140px"><label class="f" for="ff-si">Giá sỉ / đơn vị (đ)</label><input id="ff-si" class="in" inputmode="numeric" value="${f.priceSi||''}" placeholder="Có thể để trống"></div></div>
  <label class="f" for="ff-colors">Các màu (cách nhau dấu phẩy)</label><input id="ff-colors" class="in" value="${esc((f.colors||[]).join(', '))}" placeholder="VD: Đen, Trắng, Đỏ đô, Xanh than">
  <div class="hint" style="margin:4px 2px">Màu mới khi nhập vải sẽ tự thêm vào đây.</div>
  <label class="f" for="ff-min">Báo sắp hết khi tổng tồn còn ≤ (để trống nếu không cần)</label><input id="ff-min" class="in" inputmode="decimal" value="${f.min||''}" placeholder="VD: 100">
  <label class="f" for="ff-note">Ghi chú</label><textarea id="ff-note" class="in">${esc(f.note||'')}</textarea>
  <div class="row" style="margin-top:14px"><button class="btn" data-sv>Lưu mẫu vải</button><button class="btn g" data-x>Hủy</button></div>`);
+ pbDraw();
+ $('#sh').oninput=e=>{const t=e.target,k=t.dataset.fp0;if(k){P[k]=t.value;T.p=1}else T[t.id]=1;if(k||t.closest('[data-w5]'))res();sheetDirty=true};
  $('#sh').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.u){unit=b.dataset.u;$$('#ff-unit button').forEach(x=>x.classList.toggle('on',x===b));sheetDirty=true;return}
+  if(b.dataset.u){unit=b.dataset.u;$$('#ff-unit button').forEach(x=>x.classList.toggle('on',x===b));sheetDirty=true;return pbDraw()}
+  if(b.dataset.iu){P.u=b.dataset.iu;T.p=1;sheetDirty=true;return pbDraw()}if(b.dataset.ic){P.cur=b.dataset.ic;T.p=1;sheetDirty=true;return pbDraw()}
   if('x' in b.dataset)return id?fabView(id):close();
   if(!('sv' in b.dataset)||!need())return;
   const code=$('#ff-code').value.trim().toUpperCase();if(!code)return toast('Cần có mã vải');
   if(id&&F[id]?.off)return toast(offMsg(f.code),5000);if(id&&code!==String(f.code).toUpperCase()&&fabUsed(id))return toast('Mã '+f.code+' đã có phiếu hoặc cây vải, không đổi được mã',4500);
   if((!id||codeKey(f.code)!==codeKey(code))&&Object.entries(F).some(([k,x])=>k!==id&&codeKey(x.code)===codeKey(code)))return toast(F[fabByCode(code)]?.off?offMsg(F[fabByCode(code)].code):'Mã '+code+' đã có rồi',5000);
+  const now=id&&F[id]||f;/* máy khác vừa ghi khổ, gam/m², giá chuẩn (phiếu nhập): ô chưa sửa thì lấy số mới */
+  if(now!==f){if(!T['ff-width'])$('#ff-width').value=now.width||'';if(!T['ff-gsm'])$('#ff-gsm').value=numTx(now.gsm);if(!T['ff-skg']&&now.shipKg)$('#ff-skg').value=String(now.shipKg);if(!T.p&&now.std)Object.assign(P,P0(now))}
+  const c=calc();if(!c&&hasP())return toast(need1(),4500);const gsm=dec($('#ff-gsm').value),skg=mon($('#ff-skg').value);
   const colors=[...new Set($('#ff-colors').value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean))];
-  const d={code:lock?f.code:code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:mon($('#ff-cost').value),price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};{const si=mon($('#ff-si').value);if(si>0)d.priceSi=si}if(id&&F[id]?.locs)d.locs=F[id].locs;/* CR-031: lấy bản mới nhất, máy khác có thể vừa ghi */
+  const d={code:lock?f.code:code,name:$('#ff-name').value.trim(),comp:$('#ff-comp').value.trim(),width:$('#ff-width').value.trim(),unit,cost:id&&fabUsed(id)&&+now.cost?+now.cost:c?c.cost:0,price:mon($('#ff-price').value),colors,min:dec($('#ff-min').value)||0,note:$('#ff-note').value.trim(),imgs:fabImgs(f),at:id?(f.at||Date.now()):Date.now()};{const si=mon($('#ff-si').value);if(si>0)d.priceSi=si}if(gsm>0)d.gsm=gsm;if(skg>0&&(W()||unit==='kg'))d.shipKg=skg;if(c){d.std=stdOf({...P,k:P.k||defK()});d.stdCost=c.cost}if(id&&F[id]?.locs)d.locs=F[id].locs;/* CR-031: lấy bản mới nhất, máy khác có thể vừa ghi */
   b.disabled=true;try{const ref=id?db.doc('fabrics/'+id):db.collection('fabrics').doc();await ref.set(d);F[ref.id]=d;sheetDirty=false;toast('Đã lưu mẫu '+code);if(after){close();after(ref.id)}else fabView(ref.id);render()}catch(er){b.disabled=false;toast('Chưa lưu được: '+wErr(er))}}}
 
 /* màn kiểm kho mở sẵn mà máy khác vừa bán, nhập: không ghi đè bằng số cũ (LT-012) */
@@ -114,7 +144,7 @@ const estR=(q,f)=>{if(!(q>EPS)||f?.unit==='kg')return '';const per=f?.unit==='yd
 function bulkForm(fab,color0,back){const f=F[fab];if(!f)return;if(!canBulk())return toast('Bạn chưa có quyền nhập tồn kho');const u=un(f);
  const cols=[...new Set([...(f.colors||[]),...recsOf(fab).map(r=>r.color||'')])].filter(c=>c!=null);
  let color=color0!=null?color0:(cols.length===1?cols[0]:'');const done=()=>{close();later(render);if(back)back()};
- const avgC=()=>{const ci=costInfo(fab);return ci.avg||+f.cost||0};
+ const avgC=()=>{const sc=+F[fab]?.stdCost;if(sc>0)return sc;/* giá vốn chuẩn (CR-046) */const ci=costInfo(fab);return ci.avg||+f.cost||0};
  const addRecs=async(items,cost,at)=>{const mref=db.collection('moves').doc(),W=[],lines=[],nr={};
   for(const it of items){const rr=db.collection('rolls').doc(),rd={fab,color:it.color,lot:'Tồn kỳ trước',n:0,len:it.q,left:it.q,cost,unit:f.unit||'m',src:mref.id,at,open:1,bulk:1};W.push(rr.set(rd));nr[rr.id]=rd;lines.push({fab,color:it.color,lot:'Tồn kỳ trước',lens:[it.q],qty:it.q,price:cost,cost,rolls:[rr.id],bulk:1})}
   const mv={type:'open',no:slipNo('DK',at),partner:'',lines,total:lines.reduce((a,l)=>a+Math.round(l.qty*cost),0),note:'Tồn kỳ trước theo tổng số '+u+', không chia cây (không tính vào chi phí, lãi lỗ, dòng tiền)',at,by:myName};W.push(mref.set(mv));

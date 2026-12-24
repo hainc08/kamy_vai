@@ -235,3 +235,18 @@ function poMap(){const O={};for(const [id,o] of Object.entries(RAW.PO))if(inBr(o
  const f=F[l.fab]?l.fab:Object.keys(F).find(k=>codeKey(F[k].code)===codeKey(l.code));if(!f)continue;const x=O[f]=O[f]||{q:0,eta:''},fu=F[f].unit||'m';if((fu==='kg')!==(l.unit==='kg'))continue;
  x.q=r2(x.q+(l.unit===fu?l.left:l.unit==='yd'?l.left*YDM:fu==="yd"?l.left/YDM:l.left));if(o.eta&&(!x.eta||o.eta<x.eta))x.eta=o.eta}
  for(const k in O)if(!(O[k].q>EPS))delete O[k];return O}
+/* ----- Khổ × gam/m², cước 1 mét, giá vốn chuẩn, số kg chuẩn của lô nhập (CR-046). Chỉ để tham khảo và so, không vào công nợ, quỹ, lãi lỗ ----- */
+/* khổ vải ra mét: 1m6, 1,6, 160, 160cm, 60"; ghi mơ hồ (58, 150-160) thì 0, không đoán */
+function widM(v){const s=norm(v).replace(/\s/g,'').replace(/^kho/,'').replace(/[”“″]/g,'"');let m,x=0;
+ if((m=s.match(/^(\d)m(\d{1,2})$/)))x=+m[1]+ +m[2]/10**m[2].length;
+ else if((m=s.match(/^(\d+(?:[.,]\d+)?)(m|cm|"|''|inch|in)?$/))){const n=dec(m[1]),u=m[2];x=u==='cm'?n/100:u==='m'?n:u?n*.0254:n>=80?n/100:n<=5?n:0}
+ return x>=.3&&x<=5?Math.round(x*1e4)/1e4:0}
+const kgM=(w,g)=>{const x=widM(w)*dec(g)/1000;return x>0?Math.round(x*1e6)/1e6:0};
+/* giá vốn chuẩn 1 đơn vị kho (su); o: {kgm, kgp: giá cước 1 kg, su, u: đơn vị nhập, cur, cny, rate, price, k}. null khi chưa đủ số để tính */
+function stdCalc(o){const P=o.cur==='cny'?dec(o.cny)*mon(o.rate):mon(o.price),K=dec(o.k)||YDM,kgm=+o.kgm||0;if(!(P>0))return null;
+ const mp=o.su==='yd'?YDM:o.u==='yd'?YDM/K:1, /* số mét thật trong 1 đơn vị kho */
+  n=o.su===o.u?1:o.su==='kg'?(kgm?1/((o.u==='yd'?YDM:1)*kgm):0):o.u==='kg'?mp*kgm:o.su==='m'?1/K:YDM; /* số đơn vị nhập cho 1 đơn vị kho */
+ if(!(n>0))return null;const g=P*n,s=(+o.kgp||0)*(o.su==='kg'?1:mp*kgm);return{goods:Math.round(g),ship:Math.round(s),cost:Math.round(g+s)}}
+/* số kg chuẩn của q đơn vị nhập; yard luôn tính 0,9144 m vì vải vẫn nặng như vậy dù hệ số chính phẩm khác */
+function stdKg(u,q,kgm){const m=u==='yd'?q*YDM:u==='m'?q:0;return m>0&&kgm>0?{m:r2(m),kgm,kg:r2(m*kgm)}:null}
+const wtGap=(kg,std)=>{const d=r2(kg-std);return{d,pct:Math.round(Math.abs(d)/std*1000)/10}};

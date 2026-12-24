@@ -62,7 +62,7 @@ Trường chung: `type` (xem bảng loại phiếu ở tài liệu 02), `no` (s�
 
 ### `in` (nhập), `ret` (khách trả)
 - `lines[]`: `{fab, color, lot, lens:number[] (số mét từng cây), qty, price, cost, rolls:id[], yd?:number[], k?:hệ số yard}`
-- `buy[]` (chỉ `in`, mỗi khối mẫu vải): `{code, cur:'vnd'|'cny', cny (giá tệ/đv), rate (tỷ giá), vnd (tiền vải VND), kg, kgp (giá 1 kg), ship (cước), k, std?:{m (mét thật), kgm (kg/m), kg (kg chuẩn)}}` (`std` chỉ có khi so được số kg, CR-046)
+- `buy[]` (chỉ `in`, mỗi khối mẫu vải): `{code, cur:'vnd'|'cny', cny (giá tệ/đv), rate (tỷ giá), vnd (tiền vải VND), kg, kgp (giá 1 kg), ship (cước), k, std?:{m (mét thật), kgm (kg/m), kg (kg chuẩn)}}` (`std` chỉ có khi so được số kg; `set:1` khi phiếu này đặt giá vốn chuẩn của mã, sửa phiếu thì đặt lại theo; CR-046)
 - `shipTo?`, `ship?`: cước ghi nợ cho người khác (id partners, số tiền)
 
 ### `out` (bán), `tr` (chuyển kho)

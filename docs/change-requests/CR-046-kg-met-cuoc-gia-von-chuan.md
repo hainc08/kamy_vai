@@ -22,7 +22,7 @@
 | Ý | Quyết định |
 |---|---|
 | Ô khổ | Vẫn là chữ tự do. Hiểu `1m6`, `1,6`, `160`, `160cm`, `60"`. Không hiểu thì nhắc cách ghi, không tính |
-| Lô nhập sau | Không đổi giá vốn chuẩn |
+| Lô nhập sau | Không đổi giá vốn chuẩn. Mã đã có khổ, gam/m² mà chưa có giá thì phiếu nhập kế tiếp đặt giá. Sửa phiếu đã đặt giá thì giá chuẩn sửa theo, trừ khi đã sửa ở thẻ mẫu vải |
 | Nhập yard | Số kg chuẩn tính theo 1 y = 0,9144 m, không theo hệ số chính phẩm |
 | Mã tính kho bằng kg | Không so lệch |
 | Mã đã đủ khổ và gam/m² | Ở màn Nhập chỉ xem; sửa ở thẻ mẫu vải. Mã chưa có thì điền ngay ở phiếu nhập, lưu vào mã |
