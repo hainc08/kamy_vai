@@ -16,6 +16,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 
 ## Chưa gộp qua dev
 
+- CR-046: chưa, đang làm.
 - CR-040 … CR-045: xong.
 - CR-039: xong.
 - CR-038: xong.
@@ -85,6 +86,7 @@ Trạng thái: **mới** → **đã cập nhật spec** → **đã có trên dev
 | [CR-043](CR-043-tem-qr-cay-vai.md) | 23/12/2026 | Tem QR dán cây vải, quét khi bán và kiểm kê | Xong trên dev | đã, 23/12/2026 |
 | [CR-044](CR-044-don-dat-hang-ncc.md) | 23/12/2026 | Đơn đặt hàng nhà cung cấp, theo dõi hàng đang về | Xong trên dev | đã, 23/12/2026 |
 | [CR-045](CR-045-tro-chuyen-chi-duong.md) | 23/12/2026 | Trò chuyện AI: gõ hoặc nói là hiện mục bấm tới đúng chỗ | Xong trên dev | đã, 23/12/2026 |
+| [CR-046](CR-046-kg-met-cuoc-gia-von-chuan.md) | 24/12/2026 | Khổ × gam/m², cước 1 mét, giá vốn chuẩn, kiểm số kg lô nhập | Đã cập nhật spec | chưa |
 
 ## Mẫu
 

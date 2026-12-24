@@ -45,6 +45,10 @@ Cho một khối mẫu vải trên phiếu nhập (`bCalc`):
 - Phiếu khách trả (`ret`): giá vốn cây trả về = giá nhập hiện tại của mẫu (`fabrics.cost`), tiền trừ nợ = số × giá trả.
 - Giá trả lại gợi ý (`retPrice`, CR-033): khách có nhóm giá: `lastSale` → `tierPrice`; khách khác: `price`.
 - Lưu phiếu nhập cập nhật `fabrics.cost` = giá vốn mới, thêm màu mới, ảnh mới.
+- Số chuẩn của mẫu vải (CR-046), chỉ để tham khảo, không vào công nợ, quỹ, lãi lỗ:
+  - Khổ đổi ra mét (`widM`); `kg/m = khổ × gam/m² / 1000` (`kgM`); cước 1 m = `kg/m × giá cước 1 kg`.
+  - Giá vốn chuẩn 1 đơn vị kho (`stdCalc`) = giá nhập đổi về đơn vị kho + cước. Kho mét, nhập yard: `giá_1y / K + kg/m × giá cước × 0,9144 / K`. Nhập kg, kho mét: `(giá_1kg + giá cước) × kg/m`.
+  - Số kg chuẩn của khối (`stdKg`) = số mét thật × kg/m; nhập yard thì mét thật = `q × 0,9144`, không theo `K`; kho kg thì không tính. Lệch = kg thật − kg chuẩn.
 - Giá vốn hàng nhập bằng tệ cố định theo tỷ giá lúc nhập, không tính lại khi trả tiền sau với tỷ giá khác. Chủ dự án chấp nhận sai số này (PH-035, 22/12/2026); trả tiền ngay lúc nhập thì không sai.
 
 ## 4. Bán hàng

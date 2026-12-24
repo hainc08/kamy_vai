@@ -32,6 +32,7 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 - ☐ Nhập vải trên điện thoại, gõ mã đã có: thấy khung "Mã … đã có", hai nút bấm được, chưa chọn thì không lưu được.
 - ☐ Tạo mã vải + màu; nhập phiếu theo cây (yard → mét quy đổi 0,9144).
 - ☐ Phiếu nhập giá tệ + tỷ giá + cước (kg × giá/kg): giá vốn mỗi đơn vị = (tiền vải + cước) / tổng số lượng; ¥ hiện trước, VND bên cạnh.
+- ☐ Mẫu vải khổ 1m6, 200 g/m², cước 35.000 đ/kg: 0,32 kg/m, 11.200 đ/m; nhập 500 m ghi 172 kg thì đỏ, thừa 12 kg; ghi 150 kg thì xanh lam, thiếu 10 kg. Xem cả trên điện thoại (CR-046).
 - ☐ "Cước vận chuyển ghi nợ cho" một đơn vị chi phí khác: nợ cước sang đơn vị đó, giá vốn vẫn gồm cước.
 - ☐ Tồn kỳ trước: nhập tổng mét cho nhiều màu, đặt về 0 thì ô hiện ＋; hết hàng thì cột ẩn.
 - ☐ ✏ Sửa số lượng tồn kho: lý do "tồn kho đầu kỳ" làm đổi Vốn ban đầu; "bình thường" vào lãi lỗ.
