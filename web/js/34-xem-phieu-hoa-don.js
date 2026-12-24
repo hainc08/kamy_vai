@@ -95,6 +95,7 @@ async function editSlip(id,m){if(!need())return;const T=m.type;
  const hold=T==='out'?Object.keys(H).find(k=>H[k].move===id)||'':'',spays=PY.filter(y=>y.move===id&&y.ship),pays=PY.filter(y=>y.move===id&&!y.exp&&!y.ship&&!y.hold),paid=pays.reduce((a,y)=>a+(+y.amount||0),0),meth=pays[0]?.method||'cash',xs=EX.filter(x=>x.move===id).map(x=>({...x,paid:PY.some(y=>y.exp===x.id)}));
  if(!await cancelSlip(id,m,true))return;editFill(id,m,{hold,spays,pays,paid,meth,xs});
  toast('Đã mở lại phiếu '+m.no+' để sửa. Sửa xong bấm lưu'+(offs.length?offBack(offs)+', bán hết thì dừng lại nếu cần.':'.'),offs.length?7000:4500)}
+const stdN=s=>s&&[s.u,s.cur,+s.cny,+s.rate,+s.price,+s.k];
 /* điền phiếu cũ lên màn Bán, Nhập: dùng cho Sửa phiếu và Sửa tiếp (CR-041) */
 function editFill(id,m,{hold,spays,pays,paid,meth,xs}){const T=m.type;
  if(T==='out')dvOff();EDITNO=m.no;EDITID=id;EDITT=T;EDITIMG=Array.isArray(m.imgs)?m.imgs.slice():[];
@@ -108,6 +109,7 @@ function editFill(id,m,{hold,spays,pays,paid,meth,xs}){const T=m.type;
     if(l.yd){b.unit='yd';b.k=String(l.k||'').replace('.',',')}else b.unit=f.unit||'m';
     if(T==='ret')b.price=String(l.price||'');else if(bu){b.cur=bu.cur==='cny'?'cny':'vnd';if(b.cur==='cny'){b.cny=String(bu.cny).replace('.',',');b.rate=String(bu.rate||'')}else b.price=String(Math.round((bu.vnd||0)/Math.max(EPS,(m.lines||[]).filter(x=>x.fab===l.fab).reduce((a,x)=>a+(x.yd?x.yd.reduce((p,q)=>p+q,0):x.qty),0))));b.kg=bu.kg?String(bu.kg).replace('.',','):'';b.kgp=bu.kgp?String(bu.kgp):'';/* cước gõ tay khác kg × giá thì giữ số đã gõ (LT-006) */b.ship=(+bu.ship||0)!==shipAuto(b)?String(+bu.ship||0):''}
     else{b.cur='vnd';b.price=String(l.price||'')}
+    /* phiếu này đã đặt giá vốn chuẩn của mã và chưa ai sửa ở thẻ mẫu vải: sửa phiếu thì đặt lại theo (CR-046) */if(bu?.set&&JSON.stringify(stdN(f.std))===JSON.stringify(stdN(bStdP(b))))b.fix=1;
     b.lot=l.lot&&l.lot!==day(m.at)?l.lot:'';G[l.fab]=b}
    b.cols.push({color:l.color||'',rl:(l.yd||l.lens||[]).map(x=>String(x).replace('.',','))})}
   NB=Object.values(G);if(!NB.length)NB=[newNB()];close();show('nhap');renderNhap()}}

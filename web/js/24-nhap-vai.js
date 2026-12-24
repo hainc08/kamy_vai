@@ -18,12 +18,14 @@ function newNB(fab){const f=fab&&F[fab];let unit=LSU()||'yd';if(f)unit=f.unit||'
  /* ok: người nhập đã chủ ý nhập thêm vào mã có sẵn; gõ hay AI đọc ra mã có sẵn thì phải bấm xác nhận (CR-009) */
  return{fab:f?fab:'',ok:!!f,code:f?f.code:'',name:f?(f.name||''):'',unit,imgs:[],nf:[],cols:[{color:'',rl:['']}],price:'',sale:'',lot:'',cur:LSG('cur')||'cny',cny:'',rate:LSG('rate'),k:'',kg:'',kgp:LSG('kgp'),ship:'',...fwOf(f)}}
 /* khổ, gam/m², giá cước của khối (CR-046): mã đã đủ khổ và gam/m² thì lấy theo mã, chỉ xem */
-function fwOf(f){return{wid:f?.width||'',gsm:numTx(f?.gsm),skg:f?.shipKg?String(f.shipKg):LSG('kgp')}}
-const bW5=b=>{const f=b.fab&&F[b.fab];return f&&kgM(f.width,f.gsm)?{ro:1,w:f.width,g:numTx(f.gsm),p:f.shipKg?String(f.shipKg):''}:{ro:0,w:b.wid||'',g:b.gsm||'',p:b.skg||''}};
+function fwOf(f){return{wid:f?.width||'',gsm:numTx(f?.gsm),skg:f?.shipKg?String(f.shipKg):LSG('kgp'),skt:f?.shipKg?1:0/* đã có giá cước riêng, không theo ô giá 1 kg */,fix:0}}
+const skgFol=b=>{if(!b.skt)b.skg=b.kgp};
+const bW5=b=>{const f=b.fab&&F[b.fab];return f&&kgM(f.width,f.gsm)&&!b.fix?{ro:1,w:f.width,g:numTx(f.gsm),p:f.shipKg?String(f.shipKg):''}:{ro:0,w:b.wid||'',g:b.gsm||'',p:b.skg||''}};
 const bStd=(b,c)=>{if(NMODE==='ret')return null;const w=bW5(b);return stdKg(b.unit,c.q,kgM(w.w,w.g))};
+const bStdP=b=>stdOf({u:b.unit,cur:b.cur,cny:b.cny,rate:b.rate,price:b.price,k:conv(b)?KFAC(b):defK()});
 /* thông tin khổ, giá vốn chuẩn ghi vào mẫu vải khi lưu phiếu; {} khi không điền hoặc mã đã có */
-function bFabStd(b,f){const w=bW5(b),x=kgM(w.w,w.g),o={};if(w.ro)return o;if(w.w.trim())o.width=w.w.trim();if(dec(w.g)>0)o.gsm=dec(w.g);if(!x)return o;const sk=mon(w.p);if(sk>0)o.shipKg=sk;
- const std=f?.std||stdOf({u:b.unit,cur:b.cur,cny:b.cny,rate:b.rate,price:b.price,k:KFAC(b)}),c=stdCalc({...std,su:stU(b),kgm:x,kgp:sk});if(c){o.std=std;o.stdCost=c.cost}return o}
+function bFabStd(b,f){const w=bW5(b),x=kgM(w.w,w.g),o={};if(w.ro&&+f.stdCost)return o;if(!w.ro){if(w.w.trim())o.width=w.w.trim();if(dec(w.g)>0)o.gsm=dec(w.g)}if(!x)return o;const sk=mon(w.p);if(sk>0)o.shipKg=sk;
+ const std=!b.fix&&f?.std||bStdP(b),c=stdCalc({...std,su:stU(b),kgm:x,kgp:sk});if(c){o.std=std;o.stdCost=c.cost}return o}
 /* giá trả lại tự điền theo khách (CR-033); pa: số máy đã điền, khác đi là người dùng đã gõ thì giữ */
 function retFill(b){if(!b.fab||!F[b.fab]||(String(b.price||'').trim()&&b.price!==b.pa))return;const v=retPrice(b.fab,NP);b.price=b.pa=v>0?String(v):''}
 let NPAY='',NMETH='cash',NDATE='',NNOTE='',NSHIP='',NSPAY='',NSMETH='cash',NCHK=false;
@@ -134,13 +136,14 @@ $('#nmeth').onclick=e=>{const b=e.target.closest('[data-m]');if(b){NMETH=b.datas
 $('#nspay').oninput=e=>{NSPAY=e.target.value;nOwe()};$('#nspay0').onclick=()=>{NSPAY='';nOwe()};$('#nspayf').onclick=()=>{NSPAY=nShipX().toLocaleString('vi-VN');nOwe()};
 $('#nsmeth').onclick=e=>{const b=e.target.closest('[data-m]');if(b){NSMETH=b.dataset.m;nOwe()}};
 $('#ndate').onchange=e=>NDATE=e.target.value;$('#nnote').oninput=e=>NNOTE=e.target.value;
-function setCode(i,v){const b=NB[i];b.code=v;const id=fabByCode(v);if(id){const f=F[id];if(b.fab!==id){b.ok=false;Object.assign(b,fwOf(f))}if(NB.some((x,k)=>k!==i&&x.fab===id)){toast('Mã '+f.code+' đã có ở trên, nhập thêm màu vào đó');}b.fab=id;b.code=f.code;b.name=f.name||'';if(!unitsOk(b).includes(b.unit))b.unit=f.unit||'m';if(NMODE==='ret')retFill(b)}else if(b.fab){b.fab='';b.name='';b.ok=false;Object.assign(b,fwOf())}}
+function setCode(i,v){const b=NB[i];b.code=v;const id=fabByCode(v);if(id){const f=F[id];if(b.fab!==id){const o=b.fab?{}:b,n=fwOf(f);b.ok=false;Object.assign(b,n,{wid:n.wid||o.wid||'',gsm:n.gsm||o.gsm||''},!n.skt&&o.skt?{skg:o.skg,skt:1}:{})}if(NB.some((x,k)=>k!==i&&x.fab===id)){toast('Mã '+f.code+' đã có ở trên, nhập thêm màu vào đó');}b.fab=id;b.code=f.code;b.name=f.name||'';if(!unitsOk(b).includes(b.unit))b.unit=f.unit||'m';if(NMODE==='ret')retFill(b)}else if(b.fab){b.fab='';b.name='';b.ok=false;Object.assign(b,fwOf())}}
 $('#npart').onchange=e=>{NP=e.target.value;poBtn();if(NMODE==='ret')renderNhap();nPayUI();nOwe()};
 $('#npartn').onclick=()=>partnerForm(NMODE==='ret'?'customer':'supplier',null,id=>{NP=id;renderNhap()});
 $('#nadd').onclick=()=>{NB.push(newNB());renderNhap();$(`#bc-${NB.length-1}`)?.focus()};
 $('#nclear').onclick=async()=>{if(NB.some(b=>!blkEmpty(b))&&!await ask('Xóa hết các mẫu vải đang nhập?','Làm lại'))return;editEnd('in');NB=[newNB()];NP='';NPAY='';NSHIP='';NSPAY='';NNOTE='';NDATE='';NPO='';NAT=[];NCHK=false;natDraw();renderNhap()};
 $('#nblocks').addEventListener('input',e=>{const t=e.target,d=t.dataset,bl=t.closest('[data-b]');if(!bl)return;const i=+bl.dataset.b,b=NB[i];
  if(d.bk&&d.bk!=='code'){b[d.bk]=t.value;if(d.bk==='price')b.pa='';
+  if(d.bk==='skg')b.skt=1;if(d.bk==='kgp'&&!b.skt){skgFol(b);const x=$('#bf-'+i);if(x&&!x.readOnly)x.value=b.skg}
   if(d.bk==='kg'||d.bk==='kgp'){b.ship='';const sh=$(`#nblocks [data-ship="${i}"]`);if(sh){const v=shipAuto(b);sh.value=v?v.toLocaleString('vi-VN'):''}}
   if(d.bk==='rate'&&t.value.trim())LSS('rate',t.value.trim());if(d.bk==='kgp'&&t.value.trim())LSS('kgp',t.value.trim());if(d.bk==='k'&&t.value.trim())LSS('k_yd',t.value.trim());
   if(d.bk==='k'||d.bk==='rate'||d.bk==='cny'){for(const x of NB){if(x!==b&&d.bk!=='cny'&&!String(x[d.bk]).trim())x[d.bk]=t.value}}
@@ -202,15 +205,15 @@ $('#nsave').onclick=async()=>{if(!need())return;if(nGone())return;const ret=NMOD
    /* ảnh tải lên lâu: máy khác có thể vừa khôi phục phiếu cũ */
    if(editLost(ret?'ret':'in')){busy(bt,false);$$('#sh [data-x]').forEach(x=>x.disabled=false);return editStop(ret?'ret':'in')}
    if(nGone())return;
-   for(const {b,c} of blks){const pr=c.ppu;let fab=b.fab;
+   for(const x of blks){const {b,c}=x,pr=c.ppu;let fab=b.fab;
     const colsNow=b.cols.filter(x=>rlQ(x).length).map(x=>x.color.trim()).filter(Boolean);
-    if(!fab){const ref=db.collection('fabrics').doc();const d={code:b.code.trim().toUpperCase(),name:b.name.trim(),comp:'',width:'',unit:stU(b),cost:pr,price:mon(b.sale),colors:[...new Set(colsNow)],min:0,note:'',imgs:b.imgs,at,...bFabStd(b)};W.push(ref.set(d));F[ref.id]=d;fab=ref.id}
-    else{const f=F[fab];const addC=colsNow.filter(x=>!(f.colors||[]).some(y=>norm(y)===norm(x))),fs=ret?{}:bFabStd(b,f);if(Object.keys(fs).some(k=>JSON.stringify(fs[k])!==JSON.stringify(f[k]))||addC.length||b.imgs.length||(!ret&&pr>0&&pr!==+f.cost)){const nf={...f,colors:[...(f.colors||[]),...new Set(addC)],imgs:[...fabImgs(f),...b.imgs],...(!ret&&pr>0?{cost:pr}:{}),...fs};W.push(db.doc('fabrics/'+fab).set(nf));F[fab]=nf}}
+    if(!fab){const ref=db.collection('fabrics').doc();const d={code:b.code.trim().toUpperCase(),name:b.name.trim(),comp:'',width:'',unit:stU(b),cost:pr,price:mon(b.sale),colors:[...new Set(colsNow)],min:0,note:'',imgs:b.imgs,at,...bFabStd(b)};x.set=!!d.std;W.push(ref.set(d));F[ref.id]=d;fab=ref.id}
+    else{const f=F[fab];const addC=colsNow.filter(x=>!(f.colors||[]).some(y=>norm(y)===norm(x))),fs=ret?{}:bFabStd(b,f);x.set=!!fs.std;if(Object.keys(fs).some(k=>JSON.stringify(fs[k])!==JSON.stringify(f[k]))||addC.length||b.imgs.length||(!ret&&pr>0&&pr!==+f.cost)){const nf={...f,colors:[...(f.colors||[]),...new Set(addC)],imgs:[...fabImgs(f),...b.imgs],...(!ret&&pr>0?{cost:pr}:{}),...fs};W.push(db.doc('fabrics/'+fab).set(nf));F[fab]=nf}}
     const f=F[fab],lot=b.lot.trim()||day(at),K=c.K,ucost=ret?(+f.cost||0):pr;
     for(const col of b.cols){const L0=rlQ(col);if(!L0.length)continue;const L=L0.map(x=>Math.round(x*K*100)/100);const ids=[];let k=0;
      for(const len of L){const raw=L0[k];k++;const rr=db.collection('rolls').doc();const rd={fab,color:col.color.trim(),lot,n:k,len,left:len,cost:ucost,unit:f.unit||'m',src:mref.id,at,...(conv(b)?{yd:raw}:{}),...(ret?{ret:1}:{})};W.push(rr.set(rd));RL[rr.id]=rd;ids.push(rr.id)}
      const q=r2(L.reduce((x,y)=>x+y,0));lines.push({fab,color:col.color.trim(),lot,lens:L,qty:q,price:ret?mon(b.price):pr,cost:ucost,rolls:ids,...(conv(b)?{yd:L0,k:K}:{})})}}
-   const buy=ret?null:blks.map(({b,c,s})=>({code:b.code,cur:b.cur,cny:b.cur==='cny'?dec(b.cny):0,rate:b.cur==='cny'?mon(b.rate):0,vnd:c.vnd,kg:dec(b.kg),kgp:mon(b.kgp),ship:c.ship,k:c.K,...(s&&dec(b.kg)>0?{std:s}:{})}));
+   const buy=ret?null:blks.map(({b,c,s,set})=>({code:b.code,cur:b.cur,cny:b.cur==='cny'?dec(b.cny):0,rate:b.cur==='cny'?mon(b.rate):0,vnd:c.vnd,kg:dec(b.kg),kgp:mon(b.kgp),ship:c.ship,k:c.K,...(s&&dec(b.kg)>0?{std:s}:{}),...(set?{set:1}:{})}));
    const mv={type:ret?'ret':'in',no:slipNo(ret?'T':'N',at),partner:NP||'',lines,total,...(buy?{buy}:{}),...poFor(),...(shipTo?{shipTo,ship:shipT}:{}),note:NNOTE.trim(),at,by:myName,...(editOn(ret?'ret':'in')?{edited:EDITNO,edAt:Date.now(),...(EDITIMG.length?{imgs:EDITIMG}:{})}:{})};W.push(mref.set(mv));editDone(W,mv.no,mref.id,mv.type);
    let y=null;if(pay>0&&NP){const pr=db.collection('payments').doc();y={partner:NP,dir:'out',amount:pay,method:meth,move:mref.id,note:(ret?'Hoàn tiền phiếu ':'Trả tiền phiếu ')+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(y)))}
    let ys=null;if(spay>0){const pr=db.collection('payments').doc();ys={partner:shipTo,dir:'out',amount:spay,method:smeth,move:mref.id,ship:1,note:'Trả cước phiếu '+mv.no,at,by:myName,id:pr.id};W.push(pr.set(stripId(ys)))}
@@ -267,7 +270,7 @@ function applyIn(res,src){const msg=[],ret=NMODE==='ret';let added=0,rolls=0;con
   let b=NB.find(x=>(fab&&x.fab===fab)||(!fab&&code&&codeKey(x.code)===codeKey(code)));
   if(!b){b=newNB(fab);b.ok=false;if(!fab){b.code=code||autoCode();b.name=String(fx.name||'').trim();const u=String(fx.unit||'').toLowerCase();if(['yd','y','yard'].includes(u))b.unit='yd';else if(u==='kg')b.unit='kg';else if(u==='m')b.unit='m';msg.push(`<b>${esc(b.code)}</b> là mã mới, sẽ tạo mẫu vải khi lưu.`)}b.cols=[];NB.push(b);added++}
   if(+fx.cny>0){b.cur='cny';b.cny=String(+fx.cny).replace('.',',')}else if(+fx.price>0){if(!ret)b.cur='vnd';b.price=String(Math.round(+fx.price));b.pa=''}
-  if(+fx.rate>0)b.rate=String(Math.round(+fx.rate));if(+fx.kg>0)b.kg=String(+fx.kg).replace('.',',');if(+fx.kgp>0)b.kgp=String(Math.round(+fx.kgp));if(+fx.ship>0)b.ship=String(Math.round(+fx.ship));if(+fx.sale>0&&!b.fab)b.sale=String(Math.round(+fx.sale));if(fx.lot)b.lot=String(fx.lot);
+  if(+fx.rate>0)b.rate=String(Math.round(+fx.rate));if(+fx.kg>0)b.kg=String(+fx.kg).replace('.',',');if(+fx.kgp>0){b.kgp=String(Math.round(+fx.kgp));skgFol(b)}if(+fx.ship>0)b.ship=String(Math.round(+fx.ship));if(+fx.sale>0&&!b.fab)b.sale=String(Math.round(+fx.sale));if(fx.lot)b.lot=String(fx.lot);
   for(const c of fx.colors||[]){const L=(c.rolls||[]).map(Number).filter(x=>x>0).map(x=>String(r2(x)).replace('.',','));if(!L.length)continue;rolls+=L.length;
    const nm=(b.fab&&findColor(b.fab,c.color||''))||String(c.color||'').trim();let col=b.cols.find(x=>norm(x.color)===norm(nm));if(!col){col={color:nm,rl:[]};b.cols.push(col)}col.rl=[...col.rl.filter(x=>String(x).trim()!==''),...L]}
   if(!b.cols.length)b.cols=[{color:'',rl:['']}];

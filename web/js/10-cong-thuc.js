@@ -237,7 +237,7 @@ function poMap(){const O={};for(const [id,o] of Object.entries(RAW.PO))if(inBr(o
  for(const k in O)if(!(O[k].q>EPS))delete O[k];return O}
 /* ----- Khổ × gam/m², cước 1 mét, giá vốn chuẩn, số kg chuẩn của lô nhập (CR-046). Chỉ để tham khảo và so, không vào công nợ, quỹ, lãi lỗ ----- */
 /* khổ vải ra mét: 1m6, 1,6, 160, 160cm, 60"; ghi mơ hồ (58, 150-160) thì 0, không đoán */
-function widM(v){const s=norm(v).replace(/\s/g,'').replace(/^kho/,'');let m,x=0;
+function widM(v){const s=norm(v).replace(/\s/g,'').replace(/^kho/,'').replace(/[”“″]/g,'"');let m,x=0;
  if((m=s.match(/^(\d)m(\d{1,2})$/)))x=+m[1]+ +m[2]/10**m[2].length;
  else if((m=s.match(/^(\d+(?:[.,]\d+)?)(m|cm|"|''|inch|in)?$/))){const n=dec(m[1]),u=m[2];x=u==='cm'?n/100:u==='m'?n:u?n*.0254:n>=80?n/100:n<=5?n:0}
  return x>=.3&&x<=5?Math.round(x*1e4)/1e4:0}

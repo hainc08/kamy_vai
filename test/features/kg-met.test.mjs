@@ -1,6 +1,7 @@
 // CR-046: khổ × gam/m², cước 1 mét, giá vốn chuẩn, so số kg lô nhập. Các ca nối tiếp nhau.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { startServer, api } from '../helpers/server.mjs';
 import { openApp } from '../helpers/app.mjs';
 
@@ -25,6 +26,7 @@ describe('kg/m, cước 1 mét, giá vốn chuẩn', { concurrency: 1 }, () => {
     s = await startServer({ env: { KAMY_AUTH: 'none' } });
     await api(s.url, '/api/set', { body: { c: 'partners', id: 'ncc', data: { kind: 'supplier', name: 'Xưởng Test', phone: '', addr: '', note: '', at: 1 } } });
     await api(s.url, '/api/set', { body: { c: 'fabrics', id: 'cu', data: { code: 'CU1', name: 'Mã cũ', comp: '', width: '1m5', unit: 'm', cost: 40000, price: 60000, colors: ['Đen'], min: 0, note: '', imgs: [], at: 1 } } });
+    await api(s.url, '/api/set', { body: { c: 'settings', id: 'shop', data: { name: 'Shop thử', liqh: crypto.createHash('sha256').update('kv:2468').digest('hex') } } });
     app = await openApp(s.url); p = app.page; p.setDefaultTimeout(5000);
   });
   after(async () => { await app?.close(); await s?.stop(); });
@@ -101,5 +103,52 @@ describe('kg/m, cước 1 mét, giá vốn chuẩn', { concurrency: 1 }, () => {
     assert.match(await text('[data-wt="0"]'), /Chuẩn 27,43 kg \(91,44 m × 0,3 kg\/m\)/);
     await save(); const f = await fab('CU1'); assert.equal(f.gsm, 200); assert.ok(f.stdCost > 40000); assert.equal(f.name, 'Mã cũ');
     assert.deepEqual(app.errors, []);
+  });
+
+  const idOf = (c) => p.evaluate((x) => Object.keys(window.__kamy.F).find((i) => window.__kamy.F[i].code === x), c);
+  const setFab = async (c, more) => { const id = await idOf(c); await api(s.url, '/api/set', { body: { c: 'fabrics', id, data: { ...await fab(c), ...more } } }); return id; };
+
+  test('review: sửa giá phiếu nhập đầu tiên thì giá vốn chuẩn sửa theo; đã sửa ở thẻ mẫu vải thì giữ', async () => {
+    const nhap = async (c) => { await goNhap(); await code(c); await lens('100'); await p.click('[data-bcur="0|vnd"]'); await p.fill('#bp-0', '500000'); await p.fill('#bw-0', '1m6'); await p.fill('#bg-0', '200'); await p.fill('#bf-0', '30000'); await save(); await closeSheet(); };
+    const sua = async (c) => {
+      await p.evaluate((x) => { const k = window.__kamy; k.slipView(k.MV.find((y) => y.type === 'in' && y.buy[0].code === x).id); }, c);
+      await p.click('#sh [data-edit]'); await p.fill('#gt-p', '2468'); await p.click('#sh2 [data-y]');
+      await p.waitForFunction(() => /Đang sửa phiếu/.test(document.querySelector('#nedit').innerText)); await p.fill('#bp-0', '50000'); const ro = await p.locator('#bg-0').getAttribute('readonly'); await save(); await closeSheet(); return ro;
+    };
+    await nhap('N1'); assert.equal((await fab('N1')).stdCost, 509600);
+    assert.equal(await sua('N1'), null); assert.equal((await fab('N1')).stdCost, 59600);
+    await nhap('N2'); await p.evaluate((i) => window.__kamy.fabForm(i), await idOf('N2')); await p.fill('#ff-cost', '70000'); await p.click('#sh [data-sv]');
+    await p.waitForFunction(() => Object.values(window.__kamy.F).find((f) => f.code === 'N2').stdCost === 79600); await closeSheet();
+    assert.equal(await sua('N2'), ''); assert.equal((await fab('N2')).stdCost, 79600);
+  });
+
+  test('review: máy khác vừa ghi gam/m², giá: lưu form đang mở không xóa mất', async () => {
+    const id = await idOf('V3'); await closeSheet(); await p.evaluate((i) => window.__kamy.fabForm(i), id);
+    await setFab('V3', { width: '1m6', gsm: 200, shipKg: 35000, stdCost: 61200, std: { u: 'm', cur: 'vnd', cny: 0, rate: 0, price: 50000, k: 1 } });
+    await p.waitForFunction((i) => window.__kamy.F[i].gsm === 200, id);
+    await p.fill('#ff-note', 'ghi chú'); await p.click('#sh [data-sv]'); await p.waitForFunction((i) => window.__kamy.F[i].note === 'ghi chú', id);
+    const f = await fab('V3'); assert.deepEqual([f.width, f.gsm, f.shipKg, f.stdCost, f.std.price], ['1m6', 200, 35000, 61200, 50000]);
+  });
+
+  test('review: giá chuẩn lưu theo mét, đổi sang yard thì hệ số là 0,9144', async () => {
+    await closeSheet(); await p.evaluate((i) => window.__kamy.fabForm(i), await idOf('V3')); await p.click('[data-iu="yd"]');
+    assert.equal(await p.inputValue('#ff-k'), '0,9144'); await p.click('#sh [data-x]');
+  });
+
+  test('review: giá cước của mã theo giá 1 kg đang gõ, tới khi tự sửa', async () => {
+    await goNhap(); await code('N3'); await p.fill('[data-b="0"] [data-bk="kgp"]', '40000'); assert.equal(await p.inputValue('#bf-0'), '40000');
+    await p.fill('#bf-0', '38000'); await p.fill('[data-b="0"] [data-bk="kgp"]', '41000'); assert.equal(await p.inputValue('#bf-0'), '38000');
+  });
+
+  test('review: đổi sang mã đã có mà mã đó chưa có gam/m²: giữ số đã gõ', async () => {
+    await setFab('V2', { gsm: 0, width: '', stdCost: 0, std: undefined }); await p.waitForFunction(() => !Object.values(window.__kamy.F).find((f) => f.code === 'V2').gsm);
+    await p.fill('#bw-0', '1m7'); await p.fill('#bg-0', '210'); await code('V2', true);
+    assert.deepEqual([await p.inputValue('#bw-0'), await p.inputValue('#bg-0')], ['1m7', '210']);
+  });
+
+  test('review: mã có khổ, gam/m² nhưng chưa có giá vốn chuẩn: phiếu nhập đầu tiên tạo giá', async () => {
+    await setFab('V2', { gsm: 200, width: '1m6', shipKg: 35000, stdCost: 0, std: undefined }); await p.waitForFunction(() => Object.values(window.__kamy.F).find((f) => f.code === 'V2').gsm === 200);
+    await p.evaluate(() => window.__kamy.renderNhap?.()); await goNhap(); await lens('100'); await p.click('[data-bcur="0|vnd"]'); await p.fill('#bp-0', '50000'); await save();
+    assert.equal((await fab('V2')).stdCost, 61200); assert.deepEqual(app.errors, []);
   });
 });
