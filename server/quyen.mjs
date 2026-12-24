@@ -119,6 +119,8 @@ function trStep(data, prev) {
 const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
   ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => [k, canon(v[k])])) : v);
 const eq = (a, b) => text(canon(a)) === text(canon(b));
+/** Khoản cố định xếp theo nơi rồi mã khoản, để so không phụ thuộc thứ tự. */
+const byKey = (d) => (Array.isArray(d?.items) ? d.items : []).map((x) => text(canon(x)) || '').sort();
 const TR_LATER = ['recvAt', 'recvBy', 'recvNote', 'rejWhy', 'doneAt', 'doneBy', 'was', 'askAt', 'askBy', 'askWhy', 'noAt', 'noBy', 'noNote'];
 const r2 = (n) => Math.round((num(n) + Number.EPSILON) * 100) / 100;
 /** Đơn chuyển khôi phục: về bước chờ duyệt với số đã gửi. Giống trFresh trong web/js/35-khoi-phuc-phieu.js. */
@@ -171,7 +173,7 @@ export function voidSteps(ops, db) {
 export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   if (!w || !w.member) return false;
   // Tin nhắn nhóm (CR-019): ai cũng gửi được, không ai sửa; xóa tin của mình, chủ shop và admin xóa mọi tin.
-  if (c === 'chat') return del ? w.owner || !!w.boss || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
+  if (c === 'chat') return del ? w.owner || (!!w.boss && prev?.br === w.place) || (!!prev && !prev.auto && prev.byId === w.uid) : !prev;
   if (c === 'staff' || c === 'invites') return false; // quyền nhân viên chỉ đổi qua /api/accounts
   if (c === 'cutjobs') return false; // việc cắt do server lập theo đơn, phiếu (server/cat.mjs)
   if (w.admin) return true;
@@ -194,7 +196,7 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
     if (del) return false;
     if (id === 'shop') return w.rights.a_shop;
     // Danh sách lương (staff) và chi phí cố định (items) là hai quyền (CR-047).
-    if (id === 'costs') return any(w, ['e_edit', 'e_sal']) && (w.rights.e_sal || same(data?.staff || {}, prev?.staff || {})) && (w.rights.e_edit || sameExcept(data, prev, 'staff'));
+    if (id === 'costs') return any(w, ['e_edit', 'e_sal']) && (w.rights.e_sal || eq(data?.staff || {}, prev?.staff || {})) && (w.rights.e_edit || (eq(byKey(data), byKey(prev)) && sameExcept(data, prev, 'staff', 'items')));
     return false;
   }
   if (c === 'moves') {
@@ -226,6 +228,29 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
   return true;
 }
 
+/* ---------- quyền Sửa phiếu (CR-047) ---------- */
+/**
+ * Sửa phiếu = hủy phiếu cũ, cất bản "đang sửa", rồi lập lại (CR-041): các lệnh thuộc đúng phiếu đó theo quyền Sửa phiếu thay cho quyền Hủy phiếu.
+ * Đưa phiếu sửa dở về như cũ thì có một trong hai quyền là được. Trả hàm (lệnh, bản cũ) → w dùng để xét lệnh đó.
+ */
+export function editRights(w, ops, db) {
+  const E = w.owner ? [] : ops.filter((o) => o.c === 'voids').flatMap((o) => {
+    const back = o.type === 'del', v = back ? db.voids?.[o.id] : o.data, m = back ? v?.m : db.moves?.[o.id];
+    if (!v?.edit || v.rep || !m) return [];
+    const L = m.lines || [], ids = (k) => (Array.isArray(v[k]) ? v[k] : []).map((x) => x?.id);
+    return [{ id: o.id, can: w.rights.d_edit || (back && w.rights.d_cancel), old: back ? { payments: ids('py'), expenses: ids('ex'), holds: ids('ho') } : {},
+      rolls: new Set([...ids('rl'), ...L.flatMap((l) => [...(l.rolls || []), ...(l.cuts || []).map((x) => x.roll)])]), fabs: new Set(L.map((l) => l.fab)) }];
+  });
+  const part = (e, o, prev) => {
+    if (o.c === 'moves' || o.c === 'voids') return o.id === e.id;
+    if (o.c === 'rolls') return e.rolls.has(o.id);
+    if (o.c === 'fabrics') return o.type !== 'del' && e.fabs.has(o.id);
+    if (!['payments', 'expenses', 'holds'].includes(o.c)) return false;
+    return (prev || o.data)?.move === e.id || (o.type !== 'del' && !!e.old[o.c]?.includes(o.id));
+  };
+  return (o, prev) => { const e = E.find((x) => part(x, o, prev)); return e ? { ...w, rights: { ...w.rights, d_cancel: !!e.can } } : w; };
+}
+
 /* ---------- khóa giá bán (CR-047) ---------- */
 /**
  * Phiếu bán mới của người không có quyền sửa giá (b_price) có giá lạ hay chiết khấu không. Giá được dùng: niêm yết, theo nhóm khách,
@@ -233,11 +258,23 @@ export function canWriteDoc(w, c, id, data, prev, del, rolls) {
  */
 export function priceLock(data, db, from = []) {
   if (data?.type !== 'out') return false;
-  const L = data.lines || [], si = db.partners?.[data.partner]?.tier === 'si', disc = num(data.disc);
-  const old = [...from, ...(data.partner ? Object.values(db.moves || {}).filter((m) => m?.type === 'out' && m.partner === data.partner && !m.liq) : [])];
-  const ok = (l) => { const f = db.fabrics?.[l?.fab], p = num(l?.price); return p === num(f?.price) || (si && p === num(f?.priceSi)) || old.some((m) => (m?.lines || []).some((x) => x?.fab === l?.fab && num(x.price) === p)); };
-  if (!L.every(ok) || disc > Math.max(0, ...from.map((m) => num(m?.disc)))) return true;
+  const L = data.lines || [], disc = num(data.disc);
+  if (!L.every(priceOk(data, db, from)) || disc > Math.max(0, ...from.map((m) => num(m?.disc)))) return true;
   return num(data.total) < L.reduce((a, l) => a + num(l.qty) * num(l.price), 0) - disc - L.length; // tổng tiền phải khớp số lượng nhân giá, sai số làm tròn mỗi dòng 1 đ
+}
+/** Giữ hàng của người không có quyền sửa giá: giá ghi ở đó dùng lại được lúc bán, nên cũng phải là giá được dùng. Chưa ghi giá thì được. */
+export const holdLock = (data, prev, db) => !(data?.lines || []).every((l) => !tien(l?.price) || priceOk(data, db, prev ? [prev] : [])({ ...l, price: tien(l.price) }));
+/** Giá lưu ở phần giữ hàng cũ là chữ người bán gõ: 85k, 85.000. Như mon trong web/js/00-nen.js cho các cách gõ giá một mét. */
+function tien(v) {
+  if (typeof v === 'number') return num(v);
+  const s = bare(v).replace(/\s/g, '').replace(/\/(m|met|kg|yd|yard|cay)$/, '').replace(/(vnd|d)$/, ''), k = /^(.+?)(k|nghin|ngan)$/.exec(s);
+  if (!k) return num(s.replace(/[^\d-]/g, ''));
+  return Math.round(num(/^\d{1,3}(\.\d{3})+$/.test(k[1]) ? k[1].replace(/\./g, '') : k[1].replace(',', '.')) * 1000);
+}
+function priceOk(data, db, from) {
+  const si = db.partners?.[data.partner]?.tier === 'si';
+  const old = [...from, ...(data.partner ? Object.values(db.moves || {}).filter((m) => m?.type === 'out' && m.partner === data.partner && !m.liq) : [])];
+  return (l) => { const f = db.fabrics?.[l?.fab], p = num(l?.price); return p === num(f?.price) || (si && p === num(f?.priceSi)) || old.some((m) => (m?.lines || []).some((x) => x?.fab === l?.fab && tien(x.price) === p)); };
 }
 
 /* ---------- dừng kinh doanh mã vải (CR-017) ---------- */

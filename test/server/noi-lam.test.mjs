@@ -104,8 +104,9 @@ test('nơi nhận đồng ý hủy: cây ở nơi gửi do server cộng lại, 
 
 test('hủy đơn đã xong từ nơi gửi: xóa được đúng cây đã sinh ở nơi nhận', () => {
   const db = DB();
-  db.moves.t1 = tr({ st: 'done' }, { sq: 20, nr: 'r2' });
-  assert.equal(guard([del('moves', 't1'), del('rolls', 'r2')], db, '').error, undefined);
+  db.moves.t1 = tr({ st: 'done' }, { sq: 20, nr: 'r2' }); db.rolls.r2.src = 't1';
+  const ve = set('rolls', 'r1', { left: 1 });
+  assert.equal(guard([del('moves', 't1'), del('rolls', 'r2'), ve], db, '').error, undefined);
   assert.equal(guard([del('rolls', 'r2')], db, '').error, 'place');
   assert.deepEqual(guard([del('moves', 't1'), del('rolls', 'r2'), set('rolls', 'r1', { left: 1 })], db, 'b1').data.get(2), { ...db.rolls.r1, left: 50 });
 });

@@ -93,7 +93,7 @@ const ok = (r, what) => { if (r.status !== 200) throw new Error(`${what}: ${r.st
  * @returns {Promise<{ uid: string, cookie: string }>}
  */
 export async function taoTk(s, by, { username, role = 'sales', rights, ...more }) {
-  const body = { username, role, name: username, email: username + '@x.vn', password: '123456', ...more, ...(rights ? { rights: Object.fromEntries(rights.map((k) => [k, true])) } : {}) };
+  const body = { username, role, name: username, place: null, email: username + '@x.vn', password: '123456', ...more, ...(rights ? { rights: Object.fromEntries(rights.map((k) => [k, true])) } : {}) };
   const { json } = ok(await api(s.url, '/api/accounts', { cookie: by, body }), 'tạo ' + username);
   return { uid: json.uid, cookie: ok(await dangNhap(s, username, body.password), 'đăng nhập ' + username).cookie };
 }

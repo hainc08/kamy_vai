@@ -15,12 +15,12 @@ import { fileURLToPath } from "node:url";
 import { loadConfig, dataDirOf, openStore, prodProblems, ENVS } from "./cau-hinh.mjs";
 import { startDaily } from "./sao-luu.mjs";
 import { makeLimiter } from "./gioi-han.mjs";
-import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName, priceLock } from "./quyen.mjs";
+import { fabRules, rightsOf, canWriteDoc, needsPin, trCancels, voidSteps, slipLack, dupCode, dupName, priceLock, holdLock, editRights } from "./quyen.mjs";
 import { intoClosed, holdBroken, badData } from "./an-toan.mjs";
 import { makeDeliv, selfDeliv, delivForm, stepDeliv, closeDeliv, freeCrew, delivOpen, workView, delivNews } from "./giao.mjs";
 import { planCut, stepCut, cancelCut, reviveCut, finishCut, freeCutter, cutOpen, sameCut, cutView } from "./cat.mjs";
 import { stockView, isFabImg } from "./xem-kho.mjs";
-import { placeOf, isPlace, lens, guard } from "./noi-lam.mjs";
+import { placeOf, isPlace, lens, guard, PLACE_ROLES } from "./noi-lam.mjs";
 import { USERNAME, cleanUsername, cleanRights, cleanPlace, checkInput, checkPassword, canManage, needsEmail, isMemberRole, hasAccounts, isWorker as workerRole, newPassword, samePassword, adminFromEnv } from "./tai-khoan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -321,10 +321,7 @@ async function chatClean(u, b) {
 }
 const freeOps = (u, uid) => [...freeCrew(db.deliv, uid, u.name, Date.now()).map((x) => set("deliv", x.id, x.deliv)), ...freeCutter(db.cutjobs, uid, u.name, Date.now()).map((x) => set("cutjobs", x.id, x.cut))];
 async function applyOps(u, ops, origin) {
-  let w = rightsOf(db, u);
-  // Sửa phiếu = hủy phiếu cũ, cất bản "đang sửa", rồi lập lại (CR-041): cả chuỗi đó theo quyền Sửa phiếu, không theo quyền Hủy phiếu (CR-047).
-  const cat = ops.filter((o) => o.c === "voids").map((o) => [o.id, o.type === "del" ? db.voids?.[o.id] : o.data]);
-  if (!w.owner && cat.length && cat.every(([, v]) => v?.edit) && ops.every((o) => o.c !== "moves" || o.type !== "del" || cat.some(([id]) => id === o.id))) w = { ...w, rights: { ...w.rights, d_cancel: w.rights.d_edit } };
+  const w = rightsOf(db, u);
   const set1 = w.place !== undefined ? guard(ops, db, w.place) : null; // người gắn một nơi: chỉ ghi vào nơi đó
   if (w.member && set1?.error) return { status: 403, error: set1.error };
   if (set1?.data?.size) ops = ops.map((o, i) => (set1.data.has(i) ? { ...o, data: set1.data.get(i) } : o));
@@ -332,6 +329,7 @@ async function applyOps(u, ops, origin) {
   const now = new Map(), list = []; // now: bản ghi sau các lệnh đứng trước trong gói
   // Đơn chuyển được chốt hủy trong gói này: phí vận chuyển ghi kèm (cùng move) được xóa theo, như một phần của bước chốt.
   const trDrop = new Set(ops.filter((o) => o.c === "moves" && o.type !== "del" && trCancels(o.data, db.moves?.[o.id])).map((o) => o.id));
+  const wFor = editRights(w, ops, db); // Sửa phiếu theo quyền riêng (CR-047)
   const { keep, back, swap } = voidSteps(ops, db); // cất, khôi phục phiếu đã hủy (CR-015)
   const closing = []; // đơn bàn giao được chốt trong gói này (CR-019)
   const closes = (o) => o.c === "deliv" && o.type !== "del" && o.data.st === "done" && ops.some((x) => x.c === "moves" && x.type !== "del" && x.id === o.data.move);
@@ -363,12 +361,16 @@ async function applyOps(u, ops, origin) {
       && ops.some((x) => x.c === "expenses" && x.id === data.exp && x.data?.move === data.move && x.data.amount === data.amount) && ops.filter((x) => x.c === "payments" && x.data?.move === data.move).length === 1;
     // Khôi phục: cần quyền hủy phiếu và mật mã; phiếu dựng lại đúng bản đã cất nên không kiểm lại quyền lập phiếu, tên, giá.
     const revive = (c === "moves" || c === "voids") && back.has(id), mark = c === "voids" && !del && (keep.has(id) || swap.has(id));
-    if (revive && !w.rights.d_cancel) return { status: 403, error: "permission-denied" };
-    if (!free && !rsFee && !trPay && !revive && !(mark && w.member) && !(o.raw && w.admin && (c === "chat" || c === "cutjobs")) && !canWriteDoc(w, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
+    const wo = wFor(o, prev);
+    if (revive && !wo.rights.d_cancel) return { status: 403, error: "permission-denied" };
+    if (!free && !rsFee && !trPay && !revive && !(mark && w.member) && !(o.raw && w.admin && (c === "chat" || c === "cutjobs")) && !canWriteDoc(wo, c, id, data, prev, del, db.rolls)) return { status: 403, error: "permission-denied" };
     // Admin không bị chặn: khôi phục sao lưu ghi lại cả phiếu cũ thiếu tên, thiếu giá.
     if (!w.admin && !del && !revive && slipLack(c, data, prev)) return { status: 400, error: "incomplete" };
     // Không có quyền sửa giá thì server cũng khóa giá (CR-047). Phiếu sửa, khách lấy hàng đã giữ: giá đã ghi ở đó dùng lại được.
-    if (c === "moves" && !del && !prev && !revive && !w.owner && !w.rights.b_price && priceLock(data, db, [
+    const lock = !del && !revive && !w.owner && !w.rights.b_price;
+    if (lock && c === "holds" && holdLock(data, prev, db)) return { status: 403, error: "price-lock" };
+    if (lock && c === "moves" && !(prev && ["type", "partner", "lines", "disc", "total"].every((k) => JSON.stringify(prev[k]) === JSON.stringify(data[k]))) && priceLock(data, db, [
+      ...(prev?.type === "out" ? [prev] : []),
       ...ops.filter((x) => x.c === "voids" && x.data?.repId === id && swap.has(x.id)).map((x) => db.voids[x.id].m),
       ...ops.filter((x) => x.c === "holds" && x.data?.move === id && db.holds?.[x.id]?.status === "open").map((x) => ({ lines: db.holds[x.id].lines }))])) return { status: 403, error: "price-lock" };
     if (c === "settings" && id === "branches" && !del && !o.raw) { // còn tài khoản gắn với chi nhánh thì chưa xóa được (CR-047)
@@ -562,6 +564,7 @@ async function createAccount(u, b) {
   if (needsEmail(data.role) && !data.email) return { status: 400, error: "Chủ shop cần có email" };
   if (byUsername(data.username)) return { status: 409, error: "Tên tài khoản này đã có người dùng" };
   if (badPlace(data.role, b.place)) return { status: 400, error: badPlace(data.role, b.place) };
+  if (b.place === undefined && PLACE_ROLES.includes(data.role) && db.settings?.branches?.list?.length) return { status: 400, error: "Chọn nơi làm việc cho tài khoản này" }; // null = mọi nơi
   const a = { uid: newId(28), email: "", ...data, locked: false, at: Date.now(), by: u.username, ...newPassword(b.password) };
   return saveAccount(u, a, [staffOp(a, b.rights, b.place), logOp(u, `Tạo tài khoản ${a.username}`, a.uid)]);
 }

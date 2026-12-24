@@ -29,7 +29,7 @@ function holdView(hid){const h={...H[hid],id:hid};if(!H[hid])return;const dep=ho
      W.push(logSet('unhold',pName(h.partner)+' · cọc '+money(dep)+' · '+(k==='refund'?'trả lại cọc':k==='keep'?'giữ cọc':'khách bỏ cọc'),hid,why));await Promise.all(W);close();toast('Đã hủy giữ hàng');later(render)}catch(er){busy(b2,false);toast('Chưa lưu được: '+wErr(er))}finally{delete $('#sh').dataset.dang}}}}}
 function holdForm(){if(!R('b_hold'))return;if(!BP)return toast('Chọn hoặc thêm khách trước (giữ hàng cần tên khách)');
  const c=sCalc();const bad=c.res.findIndex((o,i)=>SL[i].fab&&(o.err||!o.qty));if(bad>=0)return toast('Dòng '+(bad+1)+' chưa đủ: '+(c.res[bad].err||'chưa có số lượng'));
- const lines=SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty).map(({l,o})=>({fab:l.fab,color:l.color||'',mode:l.mode,qty:r2(o.qty),sel:l.mode==='roll'?l.sel.slice():[],...(l.mode==='roll'&&l.bon&&dec(l.bq)>0?{bon:1,bq:l.bq}:{}),price:l.price||''}));if(!lines.length)return toast('Chưa có dòng vải nào');
+ const lines=SL.map((l,i)=>({l,o:c.res[i]})).filter(x=>x.l.fab&&x.o.qty).map(({l,o})=>({fab:l.fab,color:l.color||'',mode:l.mode,qty:r2(o.qty),sel:l.mode==='roll'?l.sel.slice():[],...(l.mode==='roll'&&l.bon&&dec(l.bq)>0?{bon:1,bq:l.bq}:{}),price:mon(l.price)||''}));if(!lines.length)return toast('Chưa có dòng vải nào');
  let meth='cash';const est=c.res.reduce((a,o)=>a+(o.amt||0),0);
  sheet(`<h2>Đặt cọc, giữ hàng</h2><p>Khách: <b>${esc(pName(BP))}</b><br>${lines.map(l=>esc((F[l.fab]?.code||'')+' '+l.color+' '+qf(l.qty)+un(F[l.fab]))).join(', ')}${est?'<br>Tạm tính: <b>'+money(est)+'</b>':''}</p>
  <label class="f" for="hd-d">Tiền cọc (đ)</label><input id="hd-d" class="in" inputmode="numeric" placeholder="VD: 500k (để 0 nếu không cọc)">

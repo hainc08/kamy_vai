@@ -23,6 +23,8 @@ const pick = (d, keys) => Object.fromEntries(keys.filter((k) => d[k] !== undefin
 const ROLL = ["fab", "color", "lot", "n", "len", "left", "unit", "at", "br", "bulk", "ret"];
 const PARTNER = ["kind", "role", "name", "same", "br", "cur", "rate", "ob", "obCny", "obAt", "obNote", "at"];
 const trLive = (m) => m?.type === "tr" && ["wait", "recv", "rej", "ask"].includes(m.st);
+/** Phiếu nhập, trả của NCC đã nối tên: nơi kia chỉ cần tổng nợ, không thấy từng món và giá nhập. */
+const sumBuy = (buy) => { const R = new Map(); for (const b of buy || []) { const k = b?.cur === "cny" ? num(b.rate) : 0; R.set(k, num(R.get(k)) + num(b?.vnd)); } return [...R].map(([rate, vnd]) => (rate ? { cur: "cny", rate, vnd } : { cur: "vnd", vnd })); };
 const noCost = (l) => { const { cost, cuts, ...o } = l || {}; return o; };
 const costKey = (place) => place || "_"; // như stKey trong web/js/48-luong-nhan-vien.js
 
@@ -41,7 +43,7 @@ export function lens(db, place) {
       case "partners": return linked.has(id) ? pick(d, PARTNER) : undefined;
       case "moves":
         if (toMe(d)) return d;
-        if (linked.has(d.partner) || linked.has(d.shipTo)) { const { cost, imgs, ...m } = d; return { ...m, lines: (d.lines || []).map(noCost) }; }
+        if (linked.has(d.partner) || linked.has(d.shipTo)) { const { cost, imgs, ...m } = d; if (d.type === "in" || d.type === "rs") return { ...m, lines: [], ...(d.buy ? { buy: sumBuy(d.buy) } : {}) }; return { ...m, lines: (d.lines || []).map(noCost) }; }
         return trLive(d) ? { ...pick(d, ["type", "br", "to", "st", "at"]), lines: (d.lines || []).map((l) => ({ ...pick(l, ["fab", "color", "qty"]), cuts: (l.cuts || []).map((x) => pick(x, ["roll", "qty"])) })) } : undefined;
       case "payments": case "expenses": return linked.has(d.partner) || (d.move && toMe(db.moves?.[d.move])) ? d : undefined; // phí đi kèm đơn gửi tới mình: bị bỏ cùng đơn khi hủy
       case "voids": return toMe(d.m) ? d : undefined;
@@ -77,17 +79,23 @@ export function guard(ops, db, place) {
     if (m?.type !== "tr" || (br(m) !== place && (m.to || "") !== place)) continue;
     if (del ? !trLive(m) : o.data.st === "cx") {
       gone.add(o.id);
-      if (m.st !== "cx") for (const x of cutsOf(m)) { back.set(x.roll, (back.get(x.roll) || 0) + num(x.qty)); if (del && x.nr) drop.add(x.nr); }
+      if (m.st !== "cx") for (const x of cutsOf(m)) { if (br(db.rolls?.[x.roll]) === br(m)) back.set(x.roll, (back.get(x.roll) || 0) + num(x.qty)); const r = db.rolls?.[x.nr]; if (del && r && r.src === o.id && br(r) === (m.to || "") && near(r.left, r.len)) drop.add(x.nr); }
     } else if (!del && m.st === "recv" && o.data.st === "done") for (const x of cutsOf(o.data)) if (x.nr) made.set(x.nr, { ...x, to: m.to || "", src: o.id });
   }
-  const stranger = (id) => { const p = id && (db.partners?.[id] || fresh.get(id)); return !!p && br(p) !== place; };
+  const at = (c, id) => db[c]?.[id] || ops.find((o) => o.c === c && o.id === id && o.type !== "del")?.data;
+  // Cây sinh ở nơi nhận phải là cây mới, tạo trong chính gói này; cây trả về phải có lệnh cộng lại đi kèm.
+  for (const id of made.keys()) if (db.rolls?.[id] || !ops.some((o) => o.c === "rolls" && o.id === id && o.type !== "del")) return bad;
+  for (const [id, q] of back) if (q > EPS && db.rolls?.[id] && !ops.some((o) => o.c === "rolls" && o.id === id && o.type !== "del")) return bad;
+  /** Đơn chuyển mới (hoặc khôi phục đơn đã hủy): từ bước chờ, sang nơi khác có thật, chỉ gồm cây của nơi mình. */
+  const newTr = (d) => d.st === "wait" && (d.to || "") !== place && isPlace(db, d.to || "") && cutsOf(d).every((x) => x.nr === undefined && x.sq === undefined && at("rolls", x.roll) && br(at("rolls", x.roll)) === place);
+  const REF = { partner: "partners", shipTo: "partners", move: "moves", exp: "expenses", hold: "holds" };
   for (const [i, o] of ops.entries()) {
     const { c, id } = o, prev = db[c]?.[id], del = o.type === "del", d = del ? undefined : o.data;
     if (c === "logs") { if (!del) data.set(i, { ...d, br: place }); continue; }
     if (c === "settings") {
       if (id === "costs" && !del) {
         const k = costKey(place), { [k]: _, ...others } = prev?.staff || {}, s = d.staff?.[k];
-        data.set(i, { ...prev, items: [...(prev?.items || []).filter((x) => br(x) !== place), ...(Array.isArray(d.items) ? d.items : []).filter((x) => x && br(x) === place)], staff: { ...others, ...(s ? { [k]: s } : {}) } });
+        data.set(i, { ...prev, items: [...(prev?.items || []).filter((x) => br(x) !== place), ...(Array.isArray(d.items) ? d.items : []).filter((x) => x && br(x) === place)], staff: { ...others, ...(s ? { [k]: s } : {}) } }); // thứ tự đổi được: quyen.mjs so không theo thứ tự
       } else if (id !== "shop" || place) return bad;
       continue;
     }
@@ -96,14 +104,17 @@ export function guard(ops, db, place) {
     if (c === "moves" && prev?.type === "tr" && !del && !onlyImgs(prev, d)) {
       const side = (s) => !!STEP[s][prev.st]?.includes(d.st);
       if (br(d) !== br(prev) || (d.to || "") !== (prev.to || "")) return bad;
-      if (trLive(prev) ? !((br(prev) === place && side("from")) || ((prev.to || "") === place && side("to"))) : !own) return bad;
+      if (!trLive(prev)) { if (!own || prev.st !== "cx" || d.type !== "tr" || !newTr(d)) return bad; continue; }
+      if (!((br(prev) === place && side("from")) || ((prev.to || "") === place && side("to")))) return bad;
       continue;
     }
+    if (c === "moves" && own && !prev && !del && d.type === "tr") { if (!newTr(d)) return bad; continue; }
+    if (own && c === "moves" && !del && (d.type === "tr" || prev?.type === "tr") && !(prev && onlyImgs(prev, d))) return bad; // đơn chuyển đã xong, phiếu loại khác: không ghi đè
     if (own) {
       if (c === "closings" && !(place ? id.startsWith(place + "_") : !id.includes("_"))) return bad;
       if (c === "partners" && !del && (d.same || "") !== (prev?.same || "")) return bad;
       if (c === "voids" && !del && br(d.m) !== place) return bad;
-      if (!del) for (const k of ["partner", "shipTo"]) if (d[k] !== prev?.[k] && stranger(d[k])) return bad;
+      if (!del) for (const [k, t] of Object.entries(REF)) if (d[k] && d[k] !== prev?.[k] && at(t, d[k]) && br(at(t, d[k])) !== place) return bad;
       continue;
     }
     // Còn lại là bản ghi của nơi khác: chỉ khi đi cùng một bước của đơn chuyển giữa hai nơi.

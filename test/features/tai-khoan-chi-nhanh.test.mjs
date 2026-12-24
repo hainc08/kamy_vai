@@ -108,3 +108,19 @@ test('ghi chi phí mà không có quyền Lương: không có nút lương, khô
   const q = await mo((await tk({ username: 'luong', place: '', rights: ['e_sal'] })).cookie); await q.waitForFunction(() => !document.querySelector('#nav [data-v=thuchi]').hidden);
   await q.click('#nav [data-v=thuchi]'); assert.equal(await hien(q, '#tcb [data-tc=ex]'), false); await q.click('#tcb [data-tc=sal]'); await q.waitForSelector('#ex-st [data-stk=name]');
 }));
+
+test('người giao gắn chi nhánh lập được đơn bằng hàng và khách của chi nhánh', () => shop(async ({ mo, tk }) => {
+  const p = await mo((await tk({ username: 'giaocn', role: 'shipper', place: CN })).cookie);
+  await p.click('#wk-new'); await p.waitForSelector('#wk-f [data-f=cust]'); assert.equal(await p.locator('#wf-b').count(), 0, 'một nơi thì không hỏi lấy hàng ở đâu');
+  await p.fill('#wf-c', 'Khách chi nhánh'); if (!(await p.inputValue('#wf-k'))) await p.selectOption('#wf-k', { index: 1 }).catch(() => {});
+  await p.selectOption('#wf-f0', A); await p.fill('#wf-q0', '5'); await p.click('#wk-f [data-wfs]'); await p.click('#sh2 [data-y]');
+  await p.waitForSelector('#wk-l .wk.ok'); assert.match(await p.innerText('#wk-l'), /Khách chi nhánh/);
+}));
+
+test('phiếu thanh lý: không có quyền Thanh lý thì không có nút Sửa', () => shop(async ({ put, mo, tk }) => {
+  await put('moves', 'tl1', { type: 'out', liq: 1, no: 'TL1', partner: X, lines: [{ fab: A, color: 'Đen', qty: 1, price: 10000, amt: 10000, cost: 40000, cuts: [{ roll: 'rollA1', qty: 1, cost: 40000 }] }], sub: 10000, disc: 0, total: 10000, cost: 40000, at: Date.now(), by: 'Chủ' });
+  for (const [ten, them, nut] of [['coliq', ['b_liq'], 1], ['koliq', [], 0]]) {
+    const p = await mo((await tk({ username: ten, place: '', rights: ['b_out', 'd_view', 'd_edit', 'p_view', ...them] })).cookie); await p.waitForFunction(() => window.__kamy.MV.length === 1);
+    await p.evaluate(() => window.__kamy.slipView('tl1')); await p.waitForSelector('#sh [data-x]'); assert.equal(await p.locator('#sh [data-edit]').count(), nut, ten);
+  }
+}));
