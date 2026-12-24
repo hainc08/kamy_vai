@@ -141,7 +141,7 @@ Id = id đơn bàn giao hoặc id phiếu bán, phiếu chuyển lập thẳng. 
 `{no, partner, br, lines: [{fab, code, name, color, qty, unit: 'm'|'yd'|'kg', price}], cur: 'vnd'|'cny', eta: 'YYYY-MM-DD' hoặc rỗng, note, st: 'open'|'closed', at, by}`. Không xóa đơn, chỉ đóng. `fab` rỗng khi đặt mã chưa có. Phiếu nhập làm từ đơn có trường `po` = id đơn; số đã về luôn tính từ các phiếu đó, không lưu trong đơn. Không công thức tồn, nợ, quỹ, vốn nào đọc bảng này.
 
 ## 7c. `chat`: tin nhắn nhóm (CR-019)
-`{text (tối đa 2.000 ký tự), by (tên), byId, role, at, deliv?, auto? (dòng server tự thêm khi đơn mới lập, xong, hủy)}`. Tên, vai, giờ do server ghi; không sửa được tin. Tin đã đọc nhớ trên từng máy. Dùng chung mọi nơi, không có `br`. Hạn tự xóa ở `settings/chat` `{keep: số ngày, 0 = không tự xóa; at, by}`; server xóa tin quá hạn lúc khởi động và mỗi 10 phút (CR-020).
+`{text (tối đa 2.000 ký tự), by (tên), byId, role, at, deliv?, auto? (dòng server tự thêm khi đơn mới lập, xong, hủy)}`. Tên, vai, giờ do server ghi; không sửa được tin. Tin đã đọc nhớ trên từng máy. `br` (CR-047): nơi của người gửi khi tài khoản gắn một nơi; không có = người Mọi nơi gửi, ai cũng thấy. Hạn tự xóa ở `settings/chat` `{keep: số ngày, 0 = không tự xóa; at, by}`; server xóa tin quá hạn lúc khởi động và mỗi 10 phút (CR-020).
 
 ## 8. `funds`: tồn quỹ
 `{acc:'cash'|'bank', amount, kind:'add'|'out'|'set'|'open', open?:1 (tiền dư kỳ trước), moc?:1 (`open`: `at` là ngày chốt, tính quỹ từ ngày này), to? (số tiền thật lúc đặt), why? (lý do rút, chỉ với `out`: `self` chi tiêu cá nhân, `profit` chủ lấy lãi, `ext` việc chung ngoài shop, `debt` trả nợ riêng, `lend` cho mượn, `other` khác; CR-026), note, at, by, br}`
@@ -151,7 +151,7 @@ Id = ngày `YYYYMMDD` (chi nhánh có tiền tố mã chi nhánh).
 `{date, opening, expected, counted, diff, note, sum:{out, nOut, inC, inT, outC, outT, debt}, at, by, br}`
 
 ## 10. `logs`: nhật ký
-`{act, what, ref, at, by, why?}`. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, back (khôi phục phiếu), fabstop, fabopen (dừng, mở lại mã vải), account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
+`{act, what, ref, at, by, why?, br?}`. `br` (CR-047): nơi xảy ra; người gắn một nơi chỉ thấy dòng có `br` là nơi mình, dòng cũ không có `br` thì chỉ người Mọi nơi thấy. `why`: lý do hủy phiếu, hủy giữ hàng, yêu cầu hủy đơn chuyển (CR-012); ghi cùng gói với lệnh hủy. `act`: tr, branch, fund, open, cancel, edit, del, editpay, editexp, hold, unhold, close, remind, lost, back (khôi phục phiếu), fabstop, fabopen (dừng, mở lại mã vải), account (tài khoản, server ghi), perm (bản cũ), backup, restore, wipe, pin.
 
 ## 10b. `voids`: phiếu đã hủy (CR-015)
 Id = id phiếu. Không tham gia công thức nào.
@@ -186,4 +186,4 @@ Key quyền: xem tài liệu 01 mục 2.2.
 Mỗi collection trong `fabrics, rolls, moves, partners, payments, expenses, holds, closings, funds, logs, voids` là một trang tính, cột `id` và `data` (JSON của bản ghi); trang `settings` (shop, costs, branches); trang `thong-tin`. Không gồm ảnh (chỉ id ảnh), không gồm `staff, members, invites`.
 
 ## 15. Gợi ý chỉ mục, truy vấn
-App đọc **toàn bộ** mỗi collection (onSnapshot không lọc), chỉ `moves` và `logs` sắp `at` giảm dần; lọc chi nhánh làm ở trình duyệt. Khi dữ liệu lớn (vài chục nghìn phiếu), cân nhắc: chỉ mục `at` cho `moves`, `logs`; đổi sang tải theo khoảng thời gian (cần sửa app).
+App đọc **toàn bộ** mỗi collection (onSnapshot không lọc), chỉ `moves` và `logs` sắp `at` giảm dần; lọc chi nhánh làm ở trình duyệt; riêng tài khoản gắn một nơi thì server lọc trước khi gửi (`server/noi-lam.mjs`, CR-047). Khi dữ liệu lớn (vài chục nghìn phiếu), cân nhắc: chỉ mục `at` cho `moves`, `logs`; đổi sang tải theo khoảng thời gian (cần sửa app).

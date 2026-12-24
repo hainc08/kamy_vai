@@ -41,9 +41,9 @@ test('chỉ xem kho: chỉ màn Kho, thấy tồn và giá lẻ, không giá v�
 test('màn Tài khoản: chủ shop chọn được ba vai mới; Quản lý, Chỉ xem kho không có ô tích quyền', () => shop(async ({ s, chu, mo }) => {
   const p = await mo(chu); await p.click('#nav [data-v="nhanvien"]'); await p.click('#tkb [data-new]');
   for (const [k, v] of [['#tk-user', 'xem1'], ['#tk-name', 'Người Xem'], ['#tk-pw', '123456']]) await p.fill('#sh ' + k, v);
-  await p.selectOption('#sh #tk-role', 'viewer'); assert.match(await p.innerText('#sh [data-rh]'), /Kho/); await p.click('#sh [data-create]'); await p.click('#tkb [data-tk]:has-text("Người Xem")');
+  await p.selectOption('#sh #tk-role', 'viewer'); await p.selectOption('#sh #tk-place', '*'); assert.match(await p.innerText('#sh [data-rh]'), /Kho/); await p.click('#sh [data-create]'); await p.click('#tkb [data-tk]:has-text("Người Xem")');
   assert.equal(await p.locator('#tkb [data-rk]').count(), 0); await p.selectOption('#tkb #tk-role', 'manager'); assert.equal(await p.locator('#tkb [data-rk]').count(), 0);
-  await p.selectOption('#tkb #tk-role', 'accountant'); assert.deepEqual(await p.$$eval('#tkb [data-rk]:checked', (L) => L.map((x) => x.dataset.rk).sort()), ['d_view', 'e_edit', 'k_cost', 'p_edit', 'p_pay', 'p_view', 'r_view']);
+  await p.selectOption('#tkb #tk-role', 'accountant'); assert.deepEqual(await p.$$eval('#tkb [data-rk]:checked', (L) => L.map((x) => x.dataset.rk).sort()), ['c_close', 'd_view', 'e_edit', 'e_sal', 'k_cost', 'p_edit', 'p_pay', 'p_view', 'q_fund', 'r_view']);
   await p.click('#tkb [data-blk="quyen"] [data-ok]'); await p.waitForFunction(() => /Đã lưu quyền/.test(document.querySelector('#toast').textContent));
   assert.equal((await api(s.url, '/api/accounts', { cookie: chu })).json.list.find((a) => a.username === 'xem1').role, 'accountant');
 }));

@@ -16,9 +16,9 @@ const TDF=[
  {id:'noncc',ic:'📒',t:'Sổ công nợ nhà cung cấp',k:['công nợ ncc','công nợ nhà cung cấp','nợ ncc','nợ nhà cung cấp'],ok:()=>R('p_view'),go:()=>debtList('supplier'),h:'socn'},
  {id:'nhac',ic:'⏰',t:'Nhắc nợ quá hạn',k:['nhắc nợ','quá hạn','nợ lâu'],ok:()=>R('p_view'),go:tdKind('customer'),tour:'nhac'},
  {id:'ban',ic:'✂️',t:'Bán vải',k:['bán vải','bán hàng','bán lẻ','bán nguyên cây','cắt lẻ','lập phiếu bán','tạo phiếu bán','làm phiếu bán','sale'],ok:()=>R('b_out'),go:()=>show('ban'),tour:'ban'},
- {id:'giu',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',k:['giữ hàng','đặt cọc','đơn giữ','tiền cọc'],ok:()=>R('b_out'),go:()=>{show('ban');later(()=>$('#bholds')?.scrollIntoView({block:'center'}))},tour:'hold'},
+ {id:'giu',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',k:['giữ hàng','đặt cọc','đơn giữ','tiền cọc'],ok:()=>R('b_hold'),go:()=>{show('ban');later(()=>$('#bholds')?.scrollIntoView({block:'center'}))},tour:'hold'},
  {id:'nhap',ic:'⬇️',t:'Nhập vải',k:['nhập vải','nhập hàng','nhập kho','phiếu nhập'],ok:()=>R('n_in'),go:()=>{show('nhap');if(NMODE!=='in')$('#nmode [data-m=in]')?.click()},tour:'nhap'},
- {id:'dat',ic:'📋',t:'Đơn đặt hàng nhà cung cấp',k:['đặt hàng','đơn đặt','hàng đang về','đang về'],ok:()=>R('n_in'),go:()=>poList(),h:'dathang'},
+ {id:'dat',ic:'📋',t:'Đơn đặt hàng nhà cung cấp',k:['đặt hàng','đơn đặt','hàng đang về','đang về'],ok:()=>R('n_po'),go:()=>poList(),h:'dathang'},
  {id:'ret',ic:'↩️',t:'Khách trả lại vải',k:['khách trả lại','trả lại vải','khách trả vải','khách trả hàng'],ok:()=>R('n_ret'),go:()=>{show('nhap');$('#nmode [data-m=ret]')?.click()},tour:'ret'},
  {id:'rs',ic:'🔁',t:'Trả vải lỗi cho nhà cung cấp',k:['trả vải lỗi','vải lỗi','trả hàng ncc','trả hàng nhà cung cấp'],ok:()=>R('n_in'),go:()=>$('#hq [data-q=rs]')?.click(),tour:'rs'},
  {id:'kho',ic:'📦',t:'Kho vải',k:['kho vải','tồn kho','xem kho','trang chủ','hàng tồn','kho hàng','còn hàng'],ok:()=>1,go:()=>show('kho'),h:'kho'},
@@ -28,15 +28,15 @@ const TDF=[
  {id:'thu',ic:'💵',t:'Thu chi: thu tiền, trả tiền',k:['thu chi','thu tiền','trả tiền','phiếu thu','phiếu chi','thu nợ','trả nợ'],ok:()=>viewOk('thuchi'),go:()=>show('thuchi'),tour:'thu',h:'tc'},
  {id:'quy',ic:'🏦',t:'Tồn quỹ: tiền mặt, tài khoản',k:['tồn quỹ','tiền mặt','quỹ tiền','sổ quỹ','số dư quỹ','tiền trong két'],ok:canFund,go:()=>fundHist()},
  {id:'chiphi',ic:'💸',t:'Ghi chi phí',k:['chi phí','ghi chi phí','tiền điện','tiền nhà','thuê nhà','tiền thuê'],ok:()=>R('e_edit'),go:()=>expForm(),tour:'cp'},
- {id:'luong',ic:'🧾',t:'Lương nhân viên',k:['lương','bảng lương','trả lương','ứng lương'],ok:()=>R('e_edit'),go:()=>expForm(null,{cat:'salary'})},
+ {id:'luong',ic:'🧾',t:'Lương nhân viên',k:['lương','bảng lương','trả lương','ứng lương'],ok:()=>R('e_sal'),go:()=>expForm(null,{cat:'salary'})},
  {id:'khach',ic:'👥',t:'Khách hàng',k:['khách hàng','danh sách khách','thêm khách'],ok:()=>R('p_view'),go:tdKind('customer'),tour:'kh'},
  {id:'ncc',ic:'🏭',t:'Nhà cung cấp',k:['nhà cung cấp','ncc','danh sách ncc'],ok:()=>R('p_view'),go:tdKind('supplier'),tour:'kh'},
  {id:'don',ic:'🧾',t:'Danh sách phiếu',k:['danh sách phiếu','phiếu','hóa đơn','lịch sử bán','phiếu đã hủy','lịch sử phiếu'],ok:()=>R('d_view'),go:()=>show('don'),h:'phieu'},
  {id:'bc',ic:'📊',t:'Báo cáo lãi lỗ',k:['báo cáo','lãi lỗ','doanh thu','lợi nhuận','doanh số','tiền lãi'],ok:()=>R('r_view'),go:()=>show('baocao'),h:'bc'},
- {id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',k:['chốt sổ','chốt ngày','cuối ngày'],ok:()=>R('p_pay')||R('r_view'),go:()=>closeDay(),tour:'chot'},
+ {id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',k:['chốt sổ','chốt ngày','cuối ngày'],ok:()=>R('c_close'),go:()=>closeDay(),tour:'chot'},
  {id:'giao',ic:'🚚',t:'Bàn giao: giao hàng, việc cắt',k:['bàn giao','giao hàng','đơn giao','việc cắt','chờ giao'],ok:()=>viewOk('bangiao'),go:()=>show('bangiao'),h:'giao'},
  {id:'nv',ic:'🧑‍💼',t:'Tài khoản nhân viên, phân quyền',k:['nhân viên','tài khoản nhân viên','phân quyền','tài khoản','cấp quyền'],ok:()=>viewOk('nhanvien'),go:()=>{TKV='';show('nhanvien')},tour:'nv'},
- {id:'cn',ic:'🏪',t:'Chi nhánh',k:['chi nhánh','cửa hàng chính','đổi nơi'],ok:()=>full||BRS.length>0,go:()=>brView(),h:'cn'},
+ {id:'cn',ic:'🏪',t:'Chi nhánh',k:['chi nhánh','cửa hàng chính','đổi nơi'],ok:()=>!placed()&&(full||BRS.length>0),go:()=>brView(),h:'cn'},
  {id:'cai',ic:'⚙️',t:'Thông tin cửa hàng, cài đặt',k:['cài đặt','thông tin cửa hàng','mật mã','đổi mật mã','sao lưu'],ok:()=>R('a_shop'),go:()=>$('#gear').click(),h:'set'},
  {id:'nky',ic:'📋',t:'Nhật ký thao tác',k:['nhật ký','ai sửa','ai hủy'],ok:()=>R('d_cancel')||R('r_view'),go:()=>logView(),h:'phieu'},
  {id:'dauky',ic:'📥',t:'Số dư đầu kỳ',k:['đầu kỳ','số dư kỳ trước','nợ cũ'],ok:()=>full,go:()=>obHub(),tour:'dauky'},
@@ -57,12 +57,12 @@ function tdInfo(g){const w=isWorker(myRole);
   return{ic:sup?'🏭':'👤',t:p.name,br:brOf(p),s:S(DKL[p.kind],v>0?(sup?'shop nợ ':'đang nợ ')+M:v<0?'dư '+M:'không nợ',br(p)),open:()=>partnerView(g.id)}}
  if(g.k==='fab'){const f=F[g.id];if(!f)return null;const s=stockAll()[g.id];return{ic:'📦',t:S(f.code,f.name),s:f.off?'Đã dừng kinh doanh':'còn '+qf(s?.q||0)+' '+un(f)+(BRS.length?' ở mọi nơi':''),open:()=>fabView(g.id)}}
  if(g.k==='mv'){const m=RAW.MV.find(x=>x.id===g.id);if(!m||!R('d_view'))return null;return{ic:'🧾',t:TYP[m.type]+' '+m.no,br:brOf(m),s:S(m.type==='adj'||m.type==='tr'?'':partyOf(m.partner,m.type),fdate(m.at),br(m)),open:()=>slipView(g.id)}}
- if(g.k==='h'){const h=RAW.H[g.id];if(!h||!R('b_out'))return null;return{ic:'📌',t:'Giữ hàng cho '+partyOf(h.partner),br:brOf(h),s:S(fdate(h.at),br(h)),open:()=>holdView(g.id)}}
+ if(g.k==='h'){const h=RAW.H[g.id];if(!h||!(R('b_out')||R('b_hold')))return null;return{ic:'📌',t:'Giữ hàng cho '+partyOf(h.partner),br:brOf(h),s:S(fdate(h.at),br(h)),open:()=>holdView(g.id)}}
  if(g.k==='dl'){const d=RAW.DL[g.id];if(!d||!viewOk('bangiao'))return null;return{ic:'🚚',t:'Đơn giao '+d.no,br:brOf(d),s:S(dvTo(d),br(d)),open:()=>dvView(g.id)}}
  if(g.k==='po'){const o=RAW.PO[g.id];if(!o||!R('n_in'))return null;return{ic:'📋',t:'Đơn đặt '+o.no,br:brOf(o),s:S(partyOf(o.partner),poOpen(o)?'đang về':'đã xong',br(o)),open:()=>poView(g.id)}}
- if(g.k==='ex'){const x=RAW.EX.find(e=>e.id===g.id);if(!x||!R('e_edit'))return null;return{ic:'💸',t:x.note||ECAT[x.cat]||'Chi phí',br:brOf(x),s:S(money(Math.abs(+x.amount||0)),fdate(x.at),br(x)),open:()=>expForm(g.id)}}
+ if(g.k==='ex'){const x=RAW.EX.find(e=>e.id===g.id);if(!x||!canEx(x))return null;return{ic:'💸',t:x.note||ECAT[x.cat]||'Chi phí',br:brOf(x),s:S(money(Math.abs(+x.amount||0)),fdate(x.at),br(x)),open:()=>expForm(g.id)}}
  if(g.k==='tk'){const a=(TKL||[]).find(x=>x.uid===g.id);if(!a||!viewOk('nhanvien'))return null;return{ic:'🧑‍💼',t:a.name,s:'Tài khoản '+(TKR[a.role]||''),open:()=>{TKV=g.id;show('nhanvien')}}}
- if(g.k==='sal'){if(!R('e_edit'))return null;const e=tdSal().find(x=>x.key===g.id);return e?{ic:'🧾',t:e.name,br:e.br,s:S('Lương nhân viên',BRS.length?brName(e.br):''),open:()=>expForm(null,{cat:'salary'})}:null}
+ if(g.k==='sal'){if(!R('e_sal'))return null;const e=tdSal().find(x=>x.key===g.id);return e?{ic:'🧾',t:e.name,br:e.br,s:S('Lương nhân viên',BRS.length?brName(e.br):''),open:()=>expForm(null,{cat:'salary'})}:null}
  if(g.k==='br'){const o=LOCS().find(l=>l.id===g.id);return o?{ic:'🏪',t:o.name,s:o.id===BR?'Đang làm ở đây':'Chuyển sang nơi này',br:o.id,open:()=>show('kho')}:null}
  return null}
 const partyOf=(id,t)=>RAW.PA[id]?.name||(t==='in'||t==='rs'?'NCC đã xóa':'Khách lẻ');
@@ -95,12 +95,12 @@ function tdFind(text){const q=' '+tdW(text).join(' ')+' ',raw=String(text).toLow
   if(R('p_view'))for(const [id,p] of Object.entries(RAW.PA))nm('pa',id,p.name,p.phone,brOf(p));
   for(const [id,f] of Object.entries(F))nm('fab',id,f.code,f.name);
   if(R('d_view')&&code.length)for(const m of RAW.MV)no('mv',m.id,m);
-  if(R('b_out')&&hint.h)for(const [id,h] of Object.entries(RAW.H))if(h.status==='open')nm('h',id,partyOf(h.partner),'',brOf(h));
+  if((R('b_out')||R('b_hold'))&&hint.h)for(const [id,h] of Object.entries(RAW.H))if(h.status==='open')nm('h',id,partyOf(h.partner),'',brOf(h));
   if(viewOk('bangiao'))for(const [id,d] of Object.entries(RAW.DL)){no('dl',id,d);if(hint.dl)nm('dl',id,dvTo(d),'',brOf(d))}
-  if(R('n_in'))for(const [id,o] of Object.entries(RAW.PO)){no('po',id,o);if(hint.po)nm('po',id,partyOf(o.partner),'',brOf(o))}
-  if(R('e_edit')){for(const x of RAW.EX)if(x.note&&hint.ex)nm('ex',x.id,x.note,'',brOf(x));for(const x of tdSal())nm('sal',x.key,x.name,'',x.br)}
+  if(R('n_po'))for(const [id,o] of Object.entries(RAW.PO)){no('po',id,o);if(hint.po)nm('po',id,partyOf(o.partner),'',brOf(o))}
+  for(const x of RAW.EX)if(x.note&&hint.ex&&canEx(x))nm('ex',x.id,x.note,'',brOf(x));if(R('e_sal')){for(const x of tdSal())nm('sal',x.key,x.name,'',x.br)}
   if(viewOk('nhanvien'))for(const a of TKL||[])nm('tk',a.uid,a.name,a.username);
-  for(const l of BRS.length?LOCS():[])nm('br',l.id,l.name,'',l.id);
+  for(const l of BRS.length&&!placed()?LOCS():[])nm('br',l.id,l.name,'',l.id);
  }
  const best=Math.max(0,...C.map(c=>c.n)),hit=C.filter(c=>c.n===99||c.n===best&&best>=Math.ceil(core.length/2)).sort((a,b)=>b.s-a.s);
  /* hỏi phiếu, đơn của một người: thêm 3 phiếu mới nhất của người đó */

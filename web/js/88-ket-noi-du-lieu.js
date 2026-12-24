@@ -5,23 +5,25 @@ function micOn(){claude.use('dictation').then(d=>{if(!d)return;dict=d;$$('.bar.c
   d.onPartial(({text})=>{if(vt){vt.ta.value=vt.base+vt.fin+text;fit(vt.ta)}});
   d.onFinal(({text})=>{if(vt){vt.fin+=text+' ';vt.ta.value=vt.base+vt.fin;fit(vt.ta)}});
   d.onState(({state})=>{if(state==='idle'&&vt){const v=vt;vt=null;v.btn.classList.remove('rec');v.ta.value=v.ta.value.trim();fit(v.ta);if(v.ta.value){v.ta.dispatchEvent(new Event('input'));v.kind==='kho'?khoGo():v.kind!=='m'?runCmd(v.kind):v.ta.id==='mci'&&chatSend()}}})}).catch(()=>{});}
+/* vai và nơi làm việc: đổi một trong hai thì tải lại app */
+const vaiO=d=>{const x=d.exists?d.data():{};return x.role?x.role+'|'+(typeof x.place==='string'?'@'+x.place:''):''};
 show(location.hash.slice(1)||'kho');
 (async()=>{
  if(!window.claude){status('Hãy mở phần mềm này trên claude.ai để lưu và dùng chung dữ liệu.');$('#who').textContent='';return}
  const tm=setTimeout(()=>status('Chưa kết nối được dữ liệu, kiểm tra mạng…'),10000);
  [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(db){dbRaw=db;db=scopeDb(db,wTrack)}
  if(!db){clearTimeout(tm);status('Cần đăng nhập claude.ai để dùng kho chung.');$('#who').textContent='';return}
- try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myUser=mv?.username||'';myRole=mv?.role||'';isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());}}catch{}
- computePerm();if(isWorker(myRole)){clearTimeout(tm);status('');let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai)location.reload();vai=v||vai},()=>{});micOn();return wkStart()}
+ try{if(user){me=await user.id();const mv=await user.me();myName=mv?.name||'';myUser=mv?.username||'';myRole=mv?.role||'';MYP=mv?.place;boss=!!mv?.boss;if(placed())BR=MYP;isOwn=!!(await user.isOwner());editor=!!(await user.canEdit());}}catch{}
+ computePerm();if(isWorker(myRole)){clearTimeout(tm);status('');let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=vaiO(d);if(vai&&v&&v!==vai)location.reload();vai=v||vai},()=>{});micOn();return wkStart()}
  brBar();
  /* Chỉ xem kho: bỏ nháp phiếu của vai cũ, ẩn app thì nhả kết nối (Hostinger giới hạn số kết nối) */
  if(myRole==='viewer'){try{localStorage.removeItem(dKey())}catch{}document.addEventListener('visibilitychange',()=>claude.live(document.visibilityState!=='hidden'))}
  const rs=()=>{const was=JSON.stringify(RT);computePerm();return was!==JSON.stringify(RT)};
- if(!full)db.collection('staff').onSnapshot(s=>{CREW=crewL(s,'shipper');if(dvRep()&&cur()==='ban')soon()},()=>{});
- if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(s=>{CREW=crewL(s,'shipper');CCREW=crewL(s,'cutter');tk()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
+ if(!full)db.collection('staff').onSnapshot(s=>{CREWS=s;crewSet();if(dvRep()&&cur()==='ban')soon()},()=>{});
+ if(full){const tk=()=>{if(cur()==='nhanvien')renderStaff()};db.collection('staff').onSnapshot(s=>{CREWS=s;crewSet();tk()},()=>{});db.collection('members').onSnapshot(s=>{MB={};s.docs.forEach(d=>MB[d.id]=d.data());tk()},()=>{})}
  /* vai của mình vừa bị đổi: tải lại app theo vai mới (lần nhận đầu chỉ ghi nhớ) */
- if(me){let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=d.exists?d.data().role||'':'';if(vai&&v&&v!==vai){dSave();location.reload()}vai=v||vai},()=>{})}
- if(!full){let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
+ if(me){let vai='';db.doc('staff/'+me).onSnapshot(d=>{const v=vaiO(d);if(vai&&v&&v!==vai){/* sang nơi khác thì phiếu làm dở không dùng được nữa */if(v.split('|')[1]!==vai.split('|')[1])wipeLocal();else dSave();location.reload()}vai=v||vai},()=>{})}
+ if(!fullAll()){let first=true;const chg=()=>{if(rs()&&!first)toast('Chủ shop vừa thay đổi quyền của bạn. Phần mềm đã cập nhật theo.',4500)};
   if(me)db.doc('staff/'+me).onSnapshot(d=>{ME_ST=d.exists?d.data():null;chg();first=false},()=>{});
   if(me&&myRole!=='viewer'){const r=db.doc('members/'+me);r.get().then(g=>{const o=g&&g.exists?g.data():{};if(!(o.seenAt>Date.now()-36e5)||o.name!==myName)return r.set({name:myName||'Nhân viên',seenAt:Date.now()})}).catch(()=>{})}}
  const ok=()=>{clearTimeout(tm);status('')};
@@ -34,7 +36,7 @@ show(location.hash.slice(1)||'kho');
  db.doc('settings/shop').onSnapshot(d=>{SHOP=d.exists?d.data():{};saleFsApply()},()=>{});
  db.collection('expenses').onSnapshot(s=>{RAW.EX=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
  db.collection('funds').onSnapshot(s=>{RAW.FU=s.docs.map(d=>({...d.data(),id:d.id}));scope();soon()},()=>{});
- db.doc('settings/branches').onSnapshot(d=>{const o=d.exists?d.data():null;BRS=o&&Array.isArray(o.list)?o.list.filter(b=>b&&b.id):[];if(BR&&!BRS.some(b=>b.id===BR)){BR='';try{localStorage.setItem('kv_br','')}catch{}}scope();brBar();soon()},()=>{});
+ db.doc('settings/branches').onSnapshot(d=>{const o=d.exists?d.data():null;BRS=o&&Array.isArray(o.list)?o.list.filter(b=>b&&b.id):[];if(!placed()&&BR&&!BRS.some(b=>b.id===BR)){BR='';try{localStorage.setItem('kv_br','')}catch{}}scope();crewSet();brBar();applyPerm();soon()},()=>{});
  db.collection('holds').onSnapshot(s=>{RAW.H={};s.docs.forEach(d=>RAW.H[d.id]=d.data());scope();soon()},()=>{});
  db.collection('deliv').onSnapshot(s=>{RAW.DL={};s.docs.forEach(d=>RAW.DL[d.id]=d.data());scope();dvGot();soon()},()=>{});
  db.collection('porders').onSnapshot(s=>{RAW.PO={};s.docs.forEach(d=>RAW.PO[d.id]=d.data());soon()},()=>{});

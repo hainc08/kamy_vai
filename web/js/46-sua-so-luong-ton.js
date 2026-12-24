@@ -113,7 +113,7 @@ function fixNote(){const miss=fixMissing();return R('e_edit')&&miss.length?`<div
 function renderCost(){perSeg($('#eper'),EP,p=>{EP=p;renderCost()});const [a,z]=rng(EP);const inR=t=>t>=a&&t<z;const P=pnl(a,z);
  const ft=fixTot(),nL=EX.filter(e=>inR(e.at)&&isCost(e)).length;
  $('#ekp').innerHTML=`<div class="${P.exT?'bad':''}"><b>${money(P.exT)}</b><span>tổng chi phí (${nL} khoản)</span></div><div><b>${money(ft)}</b><span>chi phí cố định mỗi tháng</span></div>${P.inv?`<div><b>${money(P.inv)}</b><span>chi đầu tư (không tính vào chi phí)</span></div>`:''}`;
- $('#eadd').hidden=$('#efix').hidden=$('#esal').hidden=!R('e_edit');
+ $('#eadd').hidden=$('#efix').hidden=!R('e_edit');$('#esal').hidden=!R('e_sal');
  $('#efixn').innerHTML=fixNote();
  const ce=Object.entries(P.ex).sort((x,y)=>y[1]-x[1]),me=ce[0]?.[1]||1;
  $('#ecat').innerHTML=ce.map(([k,v])=>`<div class="b"><span>${esc(ECAT[k]||k)}</span><b>${money(v)}</b><i style="width:${Math.max(2,v/me*100)}%"></i></div>`).join('')+(ce.length?`<div class="b"><span><b>Tổng chi phí</b></span><b>${money(P.exT)}</b></div>`:'');
@@ -162,12 +162,12 @@ $('#rdebt').onclick=e=>{const t=e.target.closest('[data-dk]');if(t)atOne(()=>deb
 $('#eadd').onclick=()=>expForm();$('#esal').onclick=()=>expForm(null,{cat:'salary'});
 $('#rxp').onclick=()=>xpAsk('báo cáo kinh doanh',reportSpec);
 $('#rdocs').onclick=()=>atOne(docsView);
-$('#rclose').onclick=()=>R('p_pay')||R('r_view')?atOne(()=>closeDay()):toast('Bạn chưa được cấp quyền chốt sổ');
+$('#rclose').onclick=()=>R('c_close')?atOne(()=>closeDay()):toast('Bạn chưa được cấp quyền chốt sổ');
 /* CR-027: nút nhanh ở trang chủ */
-$('#hq').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;if(q==='close')return R('p_pay')||R('r_view')?closeDay():toast('Bạn chưa được cấp quyền chốt sổ');if(q==='rs')return rsForm('');if(q==='ret'){show('nhap');$('#nmode [data-m="ret"]')?.click()}};
+$('#hq').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;if(q==='close')return R('c_close')?closeDay():toast('Bạn chưa được cấp quyền chốt sổ');if(q==='rs')return rsForm('');if(q==='ret'){show('nhap');$('#nmode [data-m="ret"]')?.click()}};
 $('#dlog').onclick=()=>R('d_cancel')||R('r_view')?logView():toast('Bạn chưa được cấp quyền xem nhật ký');
 $('#efix').onclick=()=>fixForm();
-$('#elist').onclick=e=>{const r=e.target.closest('[data-ex]');if(r&&R('e_edit'))expForm(r.dataset.ex)};
+$('#elist').onclick=e=>{const r=e.target.closest('[data-ex]');if(r)expForm(r.dataset.ex)};
 $('#efixn').onclick=$('#tcfix').onclick=async e=>{const b=e.target.closest('[data-fixgo]');if(!b||FIXB||!need())return;const miss=fixMissing();if(!miss.length)return;if(miss.some(x=>x.cat==='salary')&&!await stAdvAsk())return;if(FIXB)return;FIXB=b.disabled=true;const at=Date.now(),m=ym(at),br=BR;
  try{const W=miss.map(x=>({/* mã cố định theo tháng, khoản, nơi: hai máy cùng bấm chỉ ghi một lần (LT-012) */ref:(k=>RAW.EX.some(e=>e.id===k)?db.collection('expenses').doc():db.doc('expenses/'+k))('cd-'+m+'-'+String(x.key).replace(/[^\w-]/g,'_')+(br?'-'+br:'')),d:{cat:x.cat||'other',amount:+x.amount||0,method:'cash',note:x.name||ECAT[x.cat]||'',fixed:x.key,month:m,at,by:myName}}));
   await Promise.all(W.map(w=>w.ref.set(w.d)));FIXB=false;if(BR===br)for(const w of W)upd1(EX,{...w.d,...(br?{br}:{}),id:w.ref.id});

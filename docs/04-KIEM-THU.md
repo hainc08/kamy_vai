@@ -78,6 +78,10 @@ Ký hiệu: ☐ chưa làm, ☑ đạt.
 ## G. Chi nhánh
 - ☐ Tạo chi nhánh, chuyển qua lại: mỗi nơi tồn, phiếu, công nợ, quỹ, báo cáo riêng; mã vải dùng chung.
 - ☐ Chuyển kho giữa chi nhánh (giá 0, chỉ cước, chi phí ở nơi gửi); trang vải hiện "Hàng ở các nơi".
+- ☐ Tạo tài khoản cho một chi nhánh vừa thêm, đăng nhập ở máy khác: vào thẳng chi nhánh đó, không có chỗ đổi nơi, không thấy phiếu, khách, tiền của nơi khác, vẫn thấy số lượng tồn nơi khác (CR-047).
+- ☐ Quản lý chi nhánh: nhập, bán, công nợ, quỹ, báo cáo, chốt sổ của chi nhánh đều làm được; không có mục Tài khoản, sao lưu, thêm chi nhánh.
+- ☐ Chuyển một cây giữa hai tài khoản ở hai nơi: nơi gửi không tự nhận được, nơi nhận không tự chốt được.
+- ☐ Đổi nơi làm việc của một người đang mở app: máy người đó tải lại và vào nơi mới. Còn tài khoản gắn với chi nhánh thì xóa chi nhánh bị báo lỗi.
 
 ## H. Sao lưu, khôi phục, so khớp sau khi chuyển
 - ☐ 💾 Sao lưu trên app cũ → ♻ Khôi phục trên web mới.

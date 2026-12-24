@@ -60,7 +60,7 @@ function debtBook(id){const B=bookOf(id);if(!B)return;const {p,sup,svc,cy}=B;if(
  $('#sh').oninput=null;$('#sh').onkeydown=null;
  $('#sh').onclick=e=>{const back=()=>debtBook(id);if(linkClick(e,id,back))return;
   const r=e.target.closest('[data-mid]');if(r){const m=MV.find(x=>x.id===r.dataset.mid);if(m){slipView(m.id,m);bkWrap(back)}return}
-  const xr=e.target.closest('[data-exid]');if(xr){const x=EX.find(z=>z.id===xr.dataset.exid);if(x&&x.move&&MV.find(m=>m.id===x.move)){slipView(x.move);return bkWrap(back)}if(x&&R('e_edit'))return expForm(x.id,{back:id});return}
+  const xr=e.target.closest('[data-exid]');if(xr){const x=EX.find(z=>z.id===xr.dataset.exid);if(x&&x.move&&MV.find(m=>m.id===x.move)){slipView(x.move);return bkWrap(back)}if(x&&canEx(x))return expForm(x.id,{back:id});return}
   const yr=e.target.closest('[data-yid]');if(yr){payView(yr.dataset.yid);return bkWrap(back)}
   if(e.target.closest('[data-obe]')){if(R('p_edit'))return partnerForm(p.kind,id);if(full||R('p_pay'))return obQuick(p.kind);return}
   const bt=e.target.closest('button');if(!bt)return;const d=bt.dataset;

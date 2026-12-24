@@ -38,7 +38,7 @@ const HELP=[
 <li>Chọn <b>Nhà cung cấp</b> (chưa có thì bấm <b>+ Mới</b>). Ghi số tiền <b>đã trả ngay</b>: <b>Chưa trả</b>, <b>Trả đủ</b> hoặc gõ số. Cước của đơn vị vận chuyển khác thì có thêm ô <b>Trả bên vận chuyển</b> riêng. Chọn tiền mặt hay chuyển khoản. Chọn ngày nhập.</li>
 <li>Bấm <b>Tiếp tục: kiểm tra, lưu</b>. Xem lại bảng, bấm <b>Lưu</b>.</li></ol>
 <div class="tip">💡 Phần chưa trả tự cộng vào <b>nợ NCC</b>. Phiếu phải có <b>nhà cung cấp</b> và <b>giá</b>; thiếu gì phần mềm hiện danh sách, bấm dòng nào tới ô đó.</div>`},
- {g:'Việc hằng ngày',id:'dathang',ic:'📋',t:'Đơn đặt hàng nhà cung cấp, hàng đang về',ok:()=>R('n_in'),b:`
+ {g:'Việc hằng ngày',id:'dathang',ic:'📋',t:'Đơn đặt hàng nhà cung cấp, hàng đang về',ok:()=>R('n_po'),b:`
 <ol><li>Vào <b>Nhập vải</b>, bấm <b>📋 Đơn đặt hàng NCC</b> → <b>+ Đơn đặt mới</b>.</li><li>Chọn nhà cung cấp, ngày hẹn về, rồi gõ mã, màu, số lượng, giá nếu biết. Bấm <b>Lưu đơn đặt</b>.</li>
 <li>Hàng về: mở đơn, bấm <b>Hàng về, lập phiếu nhập</b>. Phiếu nhập điền sẵn phần còn thiếu, bạn gõ số từng cây rồi lưu. Về nhiều lần được.</li><li>Đơn quá ngày hẹn tô đỏ. Không chờ phần thiếu nữa thì bấm <b>Đóng đơn</b>, mở lại được.</li></ol>
 <div class="tip">💡 Đơn đặt chưa làm đổi tồn kho hay công nợ, chỉ phiếu nhập mới đổi. Hủy phiếu nhập thì số đã về của đơn tự lùi lại.</div>`},
@@ -62,7 +62,7 @@ const HELP=[
 <h4>Kênh bán, tìm mã hàng</h4><ul><li>Phiếu bán và đơn giao có ô <b>Kênh bán</b> (Tại shop, Zalo, Facebook…). Bán ở quầy thì mặc định kênh đầu danh sách. Chủ shop sửa danh sách ở <b>⚙ Cài đặt → Kênh bán</b>, cách nhau dấu phẩy.</li><li>Người giao lập đơn phải chọn kênh. Chủ shop chốt đơn thì kênh đi theo sang phiếu bán, đổi được trước khi lưu.</li><li>Người giao gõ mã hoặc tên vải ở ô <b>Tìm mã hàng</b> trên màn Đơn giao: thấy từng màu còn bao nhiêu, ở cửa hàng nào, lô, cây, khổ và phần đang giữ, chờ giao. Chỉ xem, không có giá.</li></ul>
 <h4>Việc cắt</h4><p>Đơn hoặc phiếu có hàng <b>cắt lẻ</b> thì tự sinh việc cắt (khi shop đã tạo tài khoản <b>Nhân viên cắt</b>).</p><ul><li>Chủ shop chọn <b>Người cắt</b> lúc báo hàng, lúc tính tiền, hoặc chọn sau trong đơn, trong phiếu. Phiếu do nhân viên lập nằm ở <b>Bàn giao → Việc cắt → Chưa giao cho ai</b>.</li><li>Người cắt bấm <b>Bắt đầu cắt</b>, cắt lệch thì sửa <b>Số cắt thật</b>, xong bấm <b>✓ Đã cắt xong</b>. Số này điền sẵn cho người giao và lúc chốt đơn; số chốt vẫn là số chủ shop lưu trên phiếu. Chưa cắt xong thì người giao chưa bấm Hoàn thành được.</li><li>Người cắt quên bấm thì chủ shop bấm hộ. Chốt đơn thì việc cắt tự xong.</li><li>Đổi hàng trong đơn thì phải cắt lại.</li></ul>
 <h4>Nhắn tin</h4><p>Mọi người ở cửa hàng và chi nhánh cùng thấy, trừ người cắt và người giao hàng. Bấm 🔔 để tắt, bật chuông. Chủ shop bấm <b>🧹 Dọn tin nhắn</b> để xóa hết hoặc hẹn ngày tự xóa; đơn, phiếu, kho, tiền không đổi.</p>`},
- {g:'Việc hằng ngày',id:'hold',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',ok:()=>R('b_out'),b:`
+ {g:'Việc hằng ngày',id:'hold',ic:'📌',t:'Đặt cọc, giữ hàng cho khách',ok:()=>R('b_hold'),b:`
 <ol><li>Ở <b>Bán vải</b>: chọn khách, điền vải như khi bán.</li><li>Bấm <b>📌 Đặt cọc, giữ hàng</b> (không bấm Tính tiền).</li><li>Ghi tiền cọc, cách trả, <b>ngày hẹn lấy</b>, ghi chú. Bấm <b>Lưu giữ hàng</b>.</li>
 <li>Kho sẽ báo "đang giữ cho khách". Bán cho người khác mà lấn vào phần giữ thì có nhắc.</li>
 <li>Khách đến lấy: ở <b>Bán vải</b>, bấm vào đơn trong khung <b>Đang giữ hàng</b> → <b>Khách lấy hàng, làm phiếu bán</b>. Tiền cọc tự trừ, chỉ thu thêm phần còn lại.</li>
@@ -79,7 +79,7 @@ const HELP=[
 <ol><li>Khi chọn <b>Chuyển khoản</b> (thu khách, trả NCC, chi phí, tính tiền phiếu bán): bấm <b>📎 Gắn ảnh chuyển khoản</b>, chọn nhiều ảnh.</li>
 <li>Quên gắn: mở lại khoản tiền hoặc phiếu, ở mục <b>📷 Ảnh chứng từ</b> bấm <b>＋</b>.</li><li>Bấm vào ảnh để xem to. Xóa ảnh cần mật mã.</li></ol>
 <div class="tip">💡 Khoản chuyển khoản chưa có ảnh sẽ báo đỏ để bạn nhớ bổ sung.</div>`},
- {g:'Việc hằng ngày',id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',ok:()=>R('p_pay')||R('r_view'),b:`
+ {g:'Việc hằng ngày',id:'chot',ic:'🔐',t:'Chốt sổ cuối ngày',ok:()=>R('c_close'),b:`
 <ol><li>Bấm <b>🔒 Chốt sổ</b> ở trang chủ, hoặc vào <b>Báo cáo</b> → <b>Chốt sổ cuối ngày</b>.</li><li>Xem: số phiếu bán, tiền bán, số mét, khách nợ thêm, tiền thu, tiền chi (tiền mặt và chuyển khoản riêng).</li>
 <li>Ghi <b>tiền mặt đầu ngày</b> (tự lấy số đếm lần chốt trước, cộng thu chi tiền mặt từ lúc đó, kể cả ngày quên chốt).</li><li><b>Đếm tiền trong két</b>, ghi vào ô <b>đếm thực tế</b>. Phần mềm báo <b>khớp</b>, <b>dư</b> hay <b>thiếu</b>.</li>
 <li>Bấm <b>Chốt sổ</b>. Có thể <b>Copy gửi Zalo</b> cho chủ, hoặc xuất PDF, Excel.</li></ol>`},
@@ -131,7 +131,7 @@ const HELP=[
 <li>Mua máy móc, kệ tủ, sửa sang: <b>+ Ghi chi phí</b> rồi chọn loại <b>Chi đầu tư</b>. Trừ vào quỹ, không trừ vào lợi nhuận.</li>
 <li><b>Xuất file</b>: lưu danh sách đang lọc ra PDF, Excel.</li></ol>
 <div class="tip">💡 Khoản ghi nợ chưa trả chưa hiện ở đây, trả lúc nào mới hiện lúc đó.</div>`},
- {g:'Khách, tiền, chi phí',id:'cp',ic:'💸',t:'Ghi chi phí (thuê, lương, cước…)',ok:()=>R('e_edit'),b:`
+ {g:'Khách, tiền, chi phí',id:'cp',ic:'💸',t:'Ghi chi phí (thuê, lương, cước…)',ok:()=>R('e_edit')||R('e_sal'),b:`
 <ol><li>Vào <b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>+ Ghi chi phí</b>.</li><li>Chọn loại: thuê mặt bằng, lương, vận chuyển, điện nước, quảng cáo, bao bì, thuế, khác, chi đầu tư.</li>
 <li>Gõ số tiền, nội dung, ngày chi, trả bằng gì (chuyển khoản thì gắn ảnh).</li><li>Trả cho người cần theo dõi nợ (đơn vị vận chuyển…): chọn ở ô <b>Trả cho ai</b>, chọn trả ngay hay ghi nợ.</li></ol>
 <h4>👥 Lương nhân viên</h4><ol><li><b>Khách, công nợ</b> → ô <b>🧾 Chi phí cửa hàng</b> → <b>👥 Lương nhân viên</b> (hoặc <b>+ Ghi chi phí</b> rồi chọn <b>Lương nhân công</b>).</li><li>Gõ <b>Ngày công 1 tháng</b> (mặc định 30).</li><li>Mỗi người: tên, <b>Lương tháng</b>, <b>Ngày nghỉ</b>. Ô <b>Còn lại</b> = lương tháng − ngày nghỉ × (lương tháng ÷ ngày công). Bấm <b>+ Thêm nhân viên</b> để thêm người.</li><li>Tổng còn lại tự điền vào ô Số tiền, nội dung tự ghi “Lương nhân viên tháng…”. Bấm <b>Lưu chi phí</b>.</li><li>Tên và lương tháng được nhớ, tháng sau mở ra chỉ cần gõ ngày nghỉ.</li><li><b>Ứng lương</b>: bấm <b>💵 Ứng lương</b> dưới tên người đó, gõ số tiền, <b>Xác nhận ứng</b>. Lưu ngay và trừ quỹ hôm đó, không cần bấm Lưu chi phí. Từng lần ứng hiện chữ nhỏ dưới tên; ghi nhầm thì bấm ✕ (cần mật mã).</li><li>Cuối tháng, <b>Còn lại</b> đã trừ tiền ứng. Ứng quá lương thì số đỏ có dấu −, phần đó trừ tiếp ở lần lương sau.</li></ol>
@@ -153,14 +153,15 @@ const HELP=[
 <li>Chọn vai. <b>Bán hàng</b>, <b>Thủ kho</b>, <b>Kế toán</b> tích thêm bớt quyền được. <b>Quản lý</b> làm mọi việc như chủ shop, trừ phần Tài khoản. <b>Chỉ xem kho</b> chỉ thấy tồn kho và giá lẻ. Bấm <b>Tạo tài khoản</b>.</li><li>Báo tên tài khoản và mật khẩu cho nhân viên để đăng nhập.</li></ol>
 <h4>Sửa quyền, đặt lại mật khẩu, khóa</h4><ol><li>Vào <b>Tài khoản</b>, bấm vào người cần sửa.</li><li>Đổi tên, email, vai, quyền rồi bấm <b>Lưu thay đổi</b>. Quyền mới có hiệu lực ngay.</li><li>Nhân viên quên mật khẩu: gõ mật khẩu mới → <b>Đặt lại mật khẩu</b>.</li><li>Nhân viên nghỉ việc: <b>Khóa tài khoản</b>. Phiếu cũ giữ nguyên.</li></ol>
 <div class="tip">💡 Nhân viên chỉ thấy và làm được phần được cấp quyền. Hướng dẫn này cũng chỉ hiện phần họ dùng.</div>`},
- {g:'Chủ shop',id:'cn',ic:'🏪',t:'Chi nhánh: kho, khách, công nợ riêng, chuyển hàng',ok:()=>1,b:`
+ {g:'Chủ shop',id:'cn',ic:'🏪',t:'Chi nhánh: kho, khách, công nợ riêng, chuyển hàng',ok:()=>!placed()||trCan(),b:`
 <ol><li>Thêm chi nhánh: <b>⚙</b> → <b>🏪 Chi nhánh</b> → <b>+ Thêm chi nhánh</b>, gõ tên, địa chỉ, số điện thoại (in trên phiếu).</li><li>Có chi nhánh thì trên cùng hiện thanh <b>🏬 Cửa hàng chính ▾</b>. Bấm để chuyển sang làm ở chi nhánh. Thanh màu vàng là đang ở chi nhánh.</li>
 <li>Ở mỗi nơi, kho, nhập, bán, khách, công nợ, phiếu, chi phí, tồn quỹ, báo cáo là <b>riêng</b>, giao diện như nhau. Mẫu vải (mã, màu, giá) dùng chung.</li>
 <li>Một người mua ở cả hai nơi: mỗi nơi một tên (<b>Chị Lan</b>, <b>Chị Lan CN1</b>), rồi mở trang người đó bấm <b>Nối với tên ở nơi khác</b>. Hai nơi xem được công nợ, các lần trả tiền của nhau, số nợ vẫn tính riêng.</li>
 <li>Tồn kho, nợ đầu kỳ của chi nhánh: chuyển sang chi nhánh rồi vào ⚙ → <b>📥 Số dư đầu kỳ</b>, hoặc Kho → cột <b>Tồn kỳ trước</b>, hoặc Khách, công nợ → <b>📥 Nhập … đầu kỳ</b>.</li></ol>
 <h4>Chuyển hàng sang chi nhánh</h4><ol><li>Vào <b>Bán vải</b>, ô khách chọn <b>🏪 tên chi nhánh</b> (nhóm <b>Chuyển hàng nội bộ (giá 0)</b>).</li><li>Chọn vải, cây như khi bán. Không có giá bán, chỉ có ô <b>Chi phí chuyển đi</b> và trả bằng gì.</li><li>Bấm <b>Tiếp tục: chuyển hàng</b> → kiểm lại → lưu. Hàng rời kho nơi gửi; nơi nhận bấm khung đỏ ở đầu <b>trang chủ</b> để duyệt, nơi gửi xác nhận lần cuối (khung cam) thì hàng vào kho nơi nhận đúng từng cây, giữ nguyên giá vốn. Chi phí chuyển ghi vào chi phí của nơi gửi.</li><li>Chuyển nhầm: mở phiếu chuyển ở <b>Phiếu</b> → <b>Hủy phiếu</b>, ghi lý do. Đơn chưa xong thì nơi nhận phải bấm <b>Đồng ý hủy</b> hàng mới về kho; bấm nhầm thì mở phiếu, <b>Rút lại yêu cầu hủy</b>. Đơn đã xong thì hủy được ngay, nếu nơi nhận chưa bán cây nào. Phí vận chuyển ghi kèm bị bỏ; xe đã chạy thì tự ghi lại ở <b>Chi phí cửa hàng</b>.</li><li>Chi nhánh chuyển về cửa hàng chính hoặc sang chi nhánh khác cũng làm y như vậy.</li></ol>
-<h4>Xem hàng ở mọi nơi</h4><p>Bấm vào mã vải ở <b>Kho</b>: bảng <b>🏪 Hàng ở các nơi</b> hiện từng màu, số mét, số cây ở cửa hàng chính và từng chi nhánh, có cột tổng.</p>`},
- {g:'Chủ shop',id:'set',ic:'⚙️',t:'Cài đặt, mật mã, sao lưu',ok:()=>full,b:`
+<h4>Xem hàng ở mọi nơi</h4><p>Bấm vào mã vải ở <b>Kho</b>: bảng <b>🏪 Hàng ở các nơi</b> hiện từng màu, số mét, số cây ở cửa hàng chính và từng chi nhánh, có cột tổng.</p>
+<h4>Tài khoản riêng cho chi nhánh</h4><p>Bấm <b>👤 Tạo tài khoản cho</b> tên chi nhánh trong <b>🏪 Chi nhánh</b>, hoặc vào <b>Tài khoản</b>, ô <b>Nơi làm việc</b> chọn chi nhánh. Người đó đăng nhập là vào thẳng chi nhánh, chỉ thấy và chỉ ghi được phần của chi nhánh, nơi khác chỉ xem được số lượng tồn. Vai <b>Quản lý chi nhánh</b> làm mọi việc trong chi nhánh đó.</p>`},
+ {g:'Chủ shop',id:'set',ic:'⚙️',t:'Cài đặt, mật mã, sao lưu',ok:()=>fullAll(),b:`
 <ol><li>Bấm <b>⚙</b>. Ghi tên shop, số điện thoại, địa chỉ, dòng cuối hóa đơn, số tài khoản, hạn nợ (ngày). Bấm <b>Lưu</b>.</li>
 <li><b>Đổi mật mã chung</b>: gõ mật mã hiện tại và mật mã mới. Quên thì bấm <b>Quên mật mã?</b> (chỉ admin).</li>
 <li><b>💾 Sao lưu</b>: lưu file Excel toàn bộ dữ liệu. <b>Nên làm mỗi tuần</b>, gửi file vào Zalo hoặc Drive.</li><li><b>♻ Khôi phục</b> (admin): chọn file sao lưu để lấy lại dữ liệu. Chỉ làm được khi đã xóa toàn bộ dữ liệu đang có.</li>

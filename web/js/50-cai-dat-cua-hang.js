@@ -1,6 +1,10 @@
 /* ================= CÀI ĐẶT CỬA HÀNG ================= */
 $('#help').onclick=()=>helpView();
-$('#gear').onclick=()=>{tPush();sheet(`<h2>Thông tin cửa hàng</h2><p class="hint">In lên hóa đơn và tin nhắn gửi khách.</p>
+$('#gear').onclick=()=>{tPush();
+ /* Quản lý chi nhánh: chỉ các mục của chi nhánh (CR-047) */
+ if(!R('a_shop')){sheet(`<h2>Cài đặt · ${esc(brName(BR))}</h2><div class="row"><button class="btn g" data-offs>🗂 Mã dừng kinh doanh (${Object.keys(F).length-fabLive().length})</button><button class="btn g" data-ob>📥 Số dư đầu kỳ (tồn kho, công nợ)</button></div><p class="hint" style="margin-top:14px">Tên, địa chỉ, mật mã chung, sao lưu do chủ shop đặt.</p><div class="row" style="margin-top:14px"><button class="btn back" data-x>Đóng</button></div>`);
+  $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)close();else if('offs' in b.dataset)offList();else if('ob' in b.dataset)obView()};return}
+ sheet(`<h2>Thông tin cửa hàng</h2><p class="hint">In lên hóa đơn và tin nhắn gửi khách.</p>
  <label class="f" for="st-n">Tên cửa hàng</label><input id="st-n" class="in" value="${esc(SHOP.name||'')}" placeholder="Kamy vải">
  <label class="f" for="st-p">Số điện thoại</label><input id="st-p" class="in" inputmode="tel" value="${esc(SHOP.phone||'')}">
  <label class="f" for="st-a">Địa chỉ</label><input id="st-a" class="in" value="${esc(SHOP.addr||'')}">

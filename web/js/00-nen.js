@@ -41,26 +41,37 @@ const swc=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;retu
 
 let db=null,user=null,me='',myName='',loaded=false;
 /* ---------- phân quyền ---------- */
-let isOwn=false,editor=false,full=true,myRole='',myUser='',MB={},ME_ST=null;
+/* MYP: nơi làm việc của tài khoản này (CR-047): undefined = mọi nơi, '' = cửa hàng chính, còn lại là mã chi nhánh. boss: Quản lý chi nhánh, full trong đúng chi nhánh đó */
+let MYP,boss=false,full=true;const placed=()=>typeof MYP==='string';
+let isOwn=false,editor=false,myRole='',myUser='',MB={},ME_ST=null;
 const RGR=[['Kho vải',[['k_edit','Thêm, sửa mẫu vải, kiểm kho'],['k_cost','Xem giá nhập, vốn, lãi']]],
- ['Nhập vải',[['n_in','Nhập vải từ NCC'],['n_ret','Nhận khách trả vải']]],
- ['Bán vải',[['b_out','Bán vải'],['b_price','Sửa giá bán, cho chiết khấu']]],
- ['Khách, công nợ',[['p_view','Xem khách, công nợ'],['p_edit','Thêm, sửa, xóa khách và NCC'],['p_pay','Thu tiền, trả tiền']]],
- ['Phiếu',[['d_view','Xem danh sách phiếu'],['d_cancel','Hủy phiếu']]],
- ['Chi phí, báo cáo, cài đặt',[['e_edit','Ghi chi phí (thuê, lương, vận chuyển…)'],['r_view','Xem báo cáo'],['r_all','Xem báo cáo tổng hợp mọi nơi'],['a_shop','Sửa thông tin cửa hàng']]]];
+ ['Nhập vải',[['n_in','Nhập vải từ NCC'],['n_ret','Nhận khách trả vải'],['n_po','Đơn đặt hàng NCC']]],
+ ['Bán vải',[['b_out','Bán vải'],['b_price','Sửa giá bán, cho chiết khấu'],['b_hold','Giữ hàng, đặt cọc'],['b_liq','Thanh lý (bán dưới giá vốn)']]],
+ ['Chuyển hàng, bàn giao',[['t_send','Chuyển hàng, duyệt hàng chuyển'],['g_deliv','Lập đơn bàn giao']]],
+ ['Khách, công nợ',[['p_view','Xem khách, công nợ'],['p_edit','Thêm, sửa, xóa khách và NCC'],['p_pay','Thu tiền, trả tiền'],['q_fund','Bổ sung, rút quỹ'],['c_close','Chốt sổ cuối ngày']]],
+ ['Phiếu',[['d_view','Xem danh sách phiếu'],['d_edit','Sửa phiếu'],['d_cancel','Hủy, khôi phục phiếu']]],
+ ['Chi phí, báo cáo, cài đặt',[['e_edit','Ghi chi phí (thuê, điện nước, vận chuyển…)'],['e_sal','Lương, ứng lương'],['r_view','Xem báo cáo'],['r_all','Xem báo cáo tổng hợp mọi nơi'],['a_shop','Sửa thông tin cửa hàng']]]];
 const RK=RGR.flatMap(g=>g[1].map(x=>x[0]));
 /* quyền mẫu của từng vai nhân viên, giống MEMBER trong server/tai-khoan.mjs */
-const ROLES={manager:['Quản lý',[]],accountant:['Kế toán',['k_cost','p_view','p_edit','p_pay','d_view','e_edit','r_view']],sales:['Bán hàng',['b_out','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','d_view']],viewer:['Chỉ xem kho',[]],cutter:['Nhân viên cắt',[]],shipper:['Nhân viên giao',[]]};
+const ROLES={manager:['Quản lý',[]],brman:['Quản lý chi nhánh',[]],accountant:['Kế toán',['k_cost','p_view','p_edit','p_pay','q_fund','c_close','d_view','e_edit','e_sal','r_view']],sales:['Bán hàng',['b_out','b_hold','b_liq','t_send','g_deliv','p_view','d_view']],stock:['Thủ kho',['k_edit','n_in','n_ret','n_po','t_send','d_view']],viewer:['Chỉ xem kho',[]],cutter:['Nhân viên cắt',[]],shipper:['Nhân viên giao',[]]};
 /* vai chỉ nhận việc được giao (CR-019): không có quyền nào để tích */
 const isWorker=r=>r==='shipper'||r==='cutter';
 /* vai có quyền cố định, không có ô tích (CR-034) */
-const isFixed=r=>isWorker(r)||r==='manager'||r==='viewer';
+const isFixed=r=>isWorker(r)||r==='manager'||r==='brman'||r==='viewer';
+/* vai gắn được với một nơi; Quản lý, chủ shop, admin luôn ở mọi nơi */
+const canPlace=r=>!!ROLES[r]&&r!=='manager';
+/* đủ quyền ở mọi nơi: chủ shop, admin, Quản lý. full có cả Quản lý chi nhánh */
+const fullAll=()=>full&&!boss;
 /* phần tài khoản: chủ shop, admin; quản lý thì không */
-const canAcc=()=>full&&myRole!=='manager';
+const canAcc=()=>fullAll()&&myRole!=='manager';
+/* ô quyền tách ra ở CR-047: tài khoản lưu trước đó chưa có ô mới thì theo quyền cũ. Giống RIGHT_FROM trong server/quyen.mjs */
+const RPAR={t_send:['b_out','n_in'],g_deliv:['b_out'],b_hold:['b_out'],b_liq:['b_out'],n_po:['n_in'],q_fund:['p_pay'],c_close:['p_pay'],e_sal:['e_edit'],d_edit:['d_cancel']};
+const fillR=(r={})=>Object.fromEntries(RK.map(k=>[k,typeof r[k]==='boolean'||!RPAR[k]?r[k]===true:RPAR[k].some(x=>r[x]===true)]));
 const TKR={admin:'Admin',owner:'Chủ shop',...Object.fromEntries(Object.entries(ROLES).map(([k,v])=>[k,v[0]]))};
 const rOf=l=>Object.fromEntries(RK.map(k=>[k,l.includes(k)]));
 let RT=rOf(RK);const R=k=>!!RT[k];
-const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out'),khach:R('p_view')||R('e_edit')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('e_edit'),nhanvien:canAcc()&&!!db,bangiao:RK.some(R)}[v]??true);
+const viewOk=v=>({nhap:R('n_in')||R('n_ret'),ban:R('b_out')||R('b_hold')||(R('t_send')&&BRS.length>0)||dvRep(),khach:R('p_view')||R('e_edit')||R('e_sal')||R('r_view'),don:R('d_view'),baocao:R('r_view')||R('e_edit'),thuchi:R('p_pay')||R('q_fund')||R('e_edit')||R('e_sal'),nhanvien:canAcc()&&!!db,bangiao:RK.some(R)}[v]??true);
+const canEx=x=>R(x?.cat==='salary'?'e_sal':'e_edit');
 let F={},RL={},MV=[],PA={},PY=[],SHOP={},EX=[],COSTS={items:[]};
 /* mã đang kinh doanh; mã đã dừng (off, CR-017) chỉ còn ở ⚙ Cài đặt và phiếu cũ */
 const fabLive=()=>Object.keys(F).filter(id=>!F[id].off);
