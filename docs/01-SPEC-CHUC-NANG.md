@@ -18,7 +18,10 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 - **Admin** (chủ phần mềm; trong mã: `isOwn`): mọi quyền. Một mình admin đổi mật mã chung, khôi phục, xóa toàn bộ dữ liệu, tạo tài khoản Chủ shop. Tài khoản admin đầu tiên tạo từ biến môi trường của server.
 - **Chủ shop** (`full` mà không phải `isOwn`): mọi việc của cửa hàng; tạo, phân quyền, khóa, đặt lại mật khẩu cho nhân viên. Không thấy và không đụng được tài khoản admin, chủ shop khác.
 - **Quản lý** (`manager`): như chủ shop, trừ mọi việc tài khoản; không thấy danh sách, quyền, nhật ký tài khoản.
+- **Quản lý chi nhánh** (`brman`, [CR-047](change-requests/CR-047-tai-khoan-chi-nhanh.md)): mọi việc trong đúng một chi nhánh; không có tài khoản, thông tin cửa hàng, thêm hoặc sửa chi nhánh, sao lưu, báo cáo tổng, dọn tin nhắn nhóm.
 - **Nhân viên** (Bán hàng, Thủ kho, Kế toán): theo quyền chi tiết ở mục 2.2, lưu tại `staff/{uid}`. Riêng **Nhân viên giao**, **Nhân viên cắt** có quyền cố định: một màn việc của mình (mục 4.13, 4.14); **Chỉ xem kho** chỉ có màn Kho vải.
+
+**Nơi làm việc** (CR-047, `staff/{uid}.place`): Cửa hàng chính, một chi nhánh, hoặc Mọi nơi. Chủ shop, admin, Quản lý luôn là mọi nơi. Người gắn một nơi: vào thẳng nơi đó, không đổi được; máy chỉ nhận dữ liệu của nơi đó, cộng số lượng tồn (không giá vốn) của nơi khác và công nợ của khách đã nối tên; server từ chối ghi vào nơi khác.
 
 ### 2.2. Danh sách quyền (key trong code)
 | Nhóm | Key | Ý nghĩa |
@@ -27,14 +30,23 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 | | `k_cost` | Xem giá nhập, vốn, lãi |
 | Nhập vải | `n_in` | Nhập vải từ NCC |
 | | `n_ret` | Nhận khách trả vải |
+| | `n_po` | Đơn đặt hàng NCC (CR-047) |
 | Bán vải | `b_out` | Bán vải |
-| | `b_price` | Sửa giá bán, cho chiết khấu |
+| | `b_price` | Sửa giá bán, cho chiết khấu; server kiểm (CR-047) |
+| | `b_hold` | Giữ hàng, đặt cọc (CR-047) |
+| | `b_liq` | Thanh lý, bán dưới giá vốn (CR-047) |
+| Chuyển hàng, giao hàng | `t_send` | Chuyển hàng, duyệt hàng chuyển (CR-047) |
+| | `g_deliv` | Lập đơn bàn giao (CR-047) |
 | Khách, công nợ | `p_view` | Xem khách, công nợ |
 | | `p_edit` | Thêm, sửa, xóa khách và NCC |
-| | `p_pay` | Thu tiền, trả tiền (và tồn quỹ) |
+| | `p_pay` | Thu tiền, trả tiền |
+| | `q_fund` | Bổ sung, rút quỹ (CR-047) |
+| | `c_close` | Chốt sổ cuối ngày (CR-047) |
 | Phiếu | `d_view` | Xem danh sách phiếu |
-| | `d_cancel` | Hủy phiếu |
+| | `d_edit` | Sửa phiếu (CR-047) |
+| | `d_cancel` | Hủy, khôi phục phiếu |
 | Chi phí, báo cáo, cài đặt | `e_edit` | Ghi chi phí |
+| | `e_sal` | Lương, ứng lương (CR-047) |
 | | `r_view` | Xem báo cáo |
 | | `r_all` | Xem báo cáo tổng hợp mọi nơi (cần có cả `r_view`; mặc định tắt, chủ shop bật cho từng người; admin, chủ shop luôn có). Chỉ ẩn ở giao diện |
 | | `a_shop` | Sửa thông tin cửa hàng |
@@ -42,11 +54,14 @@ Ai cũng đăng nhập bằng **tên tài khoản** và mật khẩu, không t�
 ### 2.3. Vai trò mẫu
 | Vai trò | Quyền |
 |---|---|
-| Bán hàng (`sales`) | b_out, p_view, d_view |
-| Thủ kho (`stock`) | k_edit, n_in, n_ret, d_view |
-| Kế toán (`accountant`, CR-034) | k_cost, p_view, p_edit, p_pay, d_view, e_edit, r_view |
+| Bán hàng (`sales`) | b_out, b_hold, b_liq, t_send, g_deliv, p_view, d_view |
+| Thủ kho (`stock`) | k_edit, n_in, n_ret, n_po, t_send, d_view |
+| Kế toán (`accountant`, CR-034) | k_cost, p_view, p_edit, p_pay, q_fund, c_close, d_view, e_edit, e_sal, r_view |
 | Quản lý (`manager`, CR-034) | Cố định: như chủ shop, trừ mọi việc tài khoản |
+| Quản lý chi nhánh (`brman`, CR-047) | Cố định: mọi quyền trong chi nhánh của mình, trừ `r_all`, `a_shop` |
 | Chỉ xem kho (`viewer`, CR-034) | Cố định: chỉ màn Kho vải, không giá vốn; máy không nhận khách, phiếu, tiền |
+
+Tài khoản lập trước CR-047 chưa có ô mới thì ô đó lấy theo quyền cũ tương ứng (bảng trong CR-047).
 
 Chọn vai là có quyền mẫu, rồi tích thêm hoặc bớt từng quyền. Ai cũng xem được tồn kho. Đổi quyền áp dụng ngay trên máy nhân viên; đổi vai thì máy đó tự tải lại app.
 
@@ -182,7 +197,7 @@ Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính
 ### 4.8. Tài khoản (admin, chủ shop)
 - **Danh sách**: mọi tài khoản mình quản được, nhóm theo vai trò, mỗi nhóm ghi số người; tên, tên tài khoản, lần cuối mở app, nhãn Đã khóa; ô tìm khi có hơn 8 người; **+ Tạo tài khoản** ([CR-005](change-requests/CR-005-man-tai-khoan-giong-kamy-home.md)).
 - **Chi tiết** (bấm vào một người): máy tính hai cột (trái: vai trò và quyền; phải: thông tin, mật khẩu, khóa), điện thoại một cột. Mỗi khối lưu riêng: **Lưu thông tin** (tên đăng nhập, tên hiển thị, email), **Lưu quyền** (vai trò, quyền; mỗi nhóm quyền ghi số đang tích), **Đặt lại mật khẩu**; **Khóa tài khoản**, mở khóa. Đặt lại mật khẩu hoặc khóa thì mọi máy của người đó bị đăng xuất ngay. Đang sửa dở mà rời màn bằng nút Danh sách thì hỏi lại.
-- **Tạo tài khoản** (hộp nổi; quyền theo mẫu của vai, chỉnh ở màn chi tiết sau khi tạo): tên tài khoản (3–30 ký tự: chữ không dấu, số, `.`, `-`, `_`; không trùng), tên hiển thị, email (bắt buộc với chủ shop, được trùng), vai, mật khẩu ban đầu (ít nhất 6 ký tự).
+- **Tạo tài khoản** (hộp nổi; quyền theo mẫu của vai, chỉnh ở màn chi tiết sau khi tạo): tên tài khoản (3–30 ký tự: chữ không dấu, số, `.`, `-`, `_`; không trùng), tên hiển thị, email (bắt buộc với chủ shop, được trùng), vai, **nơi làm việc** (khi đã có chi nhánh, bắt buộc chọn; CR-047), mật khẩu ban đầu (ít nhất 6 ký tự).
 - Nhân viên và chủ shop không có nút đổi hay quên mật khẩu; báo người quản lý đặt lại. Admin tự đổi mật khẩu của mình, phải gõ mật khẩu đang dùng.
 - **Xóa tài khoản**: hỏi mật mã, mọi máy của người đó bị đăng xuất, không khôi phục được; phiếu và nhật ký cũ vẫn giữ tên người làm. Nghỉ tạm thì khóa. Mọi thao tác ghi vào nhật ký.
 
@@ -207,7 +222,7 @@ Xuất PDF/Excel cho báo cáo, theo phạm vi đang xem; ở cửa hàng chính
 - **Trò chuyện chỉ đường** ([CR-045](change-requests/CR-045-tro-chuyen-chi-duong.md)): gõ hoặc nói tên khách, NCC, mẫu vải, số phiếu, nhân viên, chi nhánh hay tên việc thì hiện nút mở đúng trang, không cần AI. Tìm ở mọi nơi, chỉ trong quyền của người hỏi. Mọi vai đều có, kể cả người giao, người cắt (chỉ việc của mình). Không tự lưu, sửa, xóa.
 
 ### 4.11. Chi nhánh
-Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`). Bấm mã vải xem tồn từng màu ở mọi nơi; danh sách chi nhánh (🏪 ở trang chủ) có tổng tồn từng nơi.
+Mỗi nơi (cửa hàng chính, từng chi nhánh) có kho, phiếu, khách, công nợ, chi phí, tồn quỹ, báo cáo riêng; mẫu vải dùng chung. Chọn nơi đang xem lưu theo máy (localStorage `kv_br`); tài khoản gắn một nơi (CR-047) thì cố định ở nơi đó. Còn tài khoản gắn với chi nhánh thì chưa xóa được chi nhánh. Bấm mã vải xem tồn từng màu ở mọi nơi; danh sách chi nhánh (🏪 ở trang chủ) có tổng tồn từng nơi.
 
 **Chuyển hàng, trả hàng giữa các nơi** ([CR-002](change-requests/CR-002-chuyen-hang-chi-nhanh-duyet-don.md)), duyệt hai bước:
 1. **Nơi gửi lập phiếu** ở Bán vải, chế độ chuyển: chọn nơi nhận, chỉ số lượng (giá 0). Chi nhánh trả hàng về cửa hàng chính chọn **lý do trả** (hàng lỗi, hàng hỏng, không bán được, khác). **🚚 Chi phí vận chuyển**: đơn vị vận chuyển (chọn hoặc + Mới), số tiền, Ghi nợ đơn vị vận chuyển (mặc định) hoặc Trả ngay (tiền mặt/chuyển khoản); có tiền thì phải có tên và ngược lại; ghi vào chi phí vận chuyển của nơi gửi. Chi phí vận chuyển chỉ phát sinh ở đây, lúc nơi gửi lập phiếu (chốt 18/12/2026). Lưu: hàng **rời kho nơi gửi ngay** (đang chuyển), **chưa vào kho nơi nhận**. Trạng thái `wait`.

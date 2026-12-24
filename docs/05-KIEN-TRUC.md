@@ -138,9 +138,9 @@ Không đưa file `.env*` lên git. Bộ biến đầy đủ của từng site H
 | Nhân viên vẫn nhận mọi dữ liệu, kể cả giá vốn, lãi (`k_cost` chỉ ẩn trên giao diện) | Để sau |
 | PIN băm SHA-256 không muối (4 số) trong DB: ai đọc được DB là đoán ra PIN | Để sau (cần đổi định dạng sao lưu) |
 | Khóa đăng nhập / PIN nằm trong bộ nhớ: khởi động lại server là mở | Chấp nhận ở giai đoạn này |
-| Không phân quyền theo chi nhánh | Để sau |
+| Không phân quyền theo chi nhánh | CR-047: `server/noi-lam.mjs` lọc dữ liệu gửi đi và chặn ghi theo nơi làm việc |
 | Demo chạy không đăng nhập: ai có đường dẫn cũng là chủ | Có chủ ý; site chỉ chứa dữ liệu giả |
-| Server không kiểm giá bán trên phiếu: nhân viên không có quyền sửa giá vẫn gửi được giá khác nếu gọi thẳng API | Để sau |
+| Server không kiểm giá bán trên phiếu: nhân viên không có quyền sửa giá vẫn gửi được giá khác nếu gọi thẳng API | CR-047: `priceLock` trong `server/quyen.mjs` |
 | Repo GitHub công khai | Không bao giờ commit dữ liệu thật, `*.xlsx`, `.env*` |
 
 ## Nhánh git

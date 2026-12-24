@@ -58,6 +58,7 @@ Góp ý được duyệt sửa thì cập nhật [spec chức năng](01-SPEC-CHU
 | PH-048 | 23/12/2026 | Nhập vải | Đơn đặt hàng nhà cung cấp, theo dõi hàng đang về; ảnh chụp giao diện chuẩn đổi ở Nhập vải ([CR-044](change-requests/CR-044-don-dat-hang-ncc.md)) | thêm | 01 mục 4.2; 03 mục 7e |
 | PH-049 | 23/12/2026 | Trò chuyện AI, mọi màn | Trò chuyện AI: gõ hoặc nói là hiện mục bấm tới đúng chỗ ([CR-045](change-requests/CR-045-tro-chuyen-chi-duong.md)) | thêm | 01 mục 4.10 |
 | PH-050 | 24/12/2026 | Kho, Nhập vải | Khổ × gam/m² ra kg/m và cước 1 mét, giá vốn chuẩn cho tồn đầu kỳ, so số kg lô nhập với chuẩn; ảnh chụp giao diện chuẩn đổi ở Nhập vải ([CR-046](change-requests/CR-046-kg-met-cuoc-gia-von-chuan.md)) | thêm | 01 mục 4.1, 4.2; 02 mục 3; 03 mục 1, 3 |
+| PH-051 | 24/12/2026 | Tài khoản, Chi nhánh | Tài khoản gắn nơi làm việc, vai Quản lý chi nhánh, server chặn xem và ghi nơi khác, 9 ô quyền mới, khóa giá bán ở server ([CR-047](change-requests/CR-047-tai-khoan-chi-nhanh.md)) | thêm | 01 mục 2, 4.8, 4.11; 03 mục staff; 05 mục bảo mật |
 
 ## Lỗi phát hiện khi viết test
 

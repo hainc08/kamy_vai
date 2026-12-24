@@ -169,7 +169,7 @@ Id = id phiếu. Không tham gia công thức nào.
 
 ## 11. Nhân viên, quyền
 - Tài khoản (tên, email, vai, khóa, mật khẩu đã băm) nằm ở bảng riêng `accounts` ([06](06-THIET-KE-DB.md)), không gửi xuống trình duyệt cùng dữ liệu cửa hàng.
-- `staff/{uid}`: `{rights:{<key quyền>:bool}, role, name, at}`: quyền của từng người, chỉ server ghi (qua `/api/accounts`). `uid` là `accounts.uid`.
+- `staff/{uid}`: `{rights:{<key quyền>:bool}, role, name, at, place?}` (`place`, CR-047: không có = mọi nơi, `''` = cửa hàng chính, còn lại là mã chi nhánh): quyền của từng người, chỉ server ghi (qua `/api/accounts`). `uid` là `accounts.uid`.
 - `members/{uid}`: `{name, seenAt}`: mỗi nhân viên tự ghi khi mở app (lần cuối mở app). `invites` của bản cũ không còn dùng.
 Key quyền: xem tài liệu 01 mục 2.2.
 
